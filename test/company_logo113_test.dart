@@ -1,3 +1,6 @@
+import 'package:sk_works/features/invoices/invoice_pdf_service.dart';
+import 'package:sk_works/features/invoices/invoice_settings_repository.dart';
+import 'package:sk_works/domain/invoice_engine.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
@@ -50,6 +53,32 @@ void main(){
   }
   await render('on');
   enabled=false;await CompanyLogo113.ensureLoaded(refresh:true);await render('off');
+  enabled=true;await CompanyLogo113.ensureLoaded(refresh:true);
+ });
+ test('adopted invoice issuer embeds registered logo and respects OFF',()async{
+  final path=Platform.environment['SKO_PDF_FONT_PATH'];
+  if(path==null)return;
+  final output=Directory('../invoice114-pdf')..createSync(recursive:true);
+  final invoice=InvoiceCalculationResult(customerId:'株式会社別会社',billingPeriod:'2026年11月',detailMode:InvoiceDetailMode.siteBreakdownOnInvoice,siteCalculations:[],taxRateBps:1000);
+  const settings=InvoiceSettingsData(companyName:'すみだ建設株式会社',companySealEnabled:false,taxRate:10,welfareRate:0,templateTitle:'請求書',footerNote:'',bankName:'',bankBranch:'',bankAccountType:'普通',bankAccountNumber:'',bankAccountHolder:'');
+  for(final on in [true,false]){
+   enabled=on;await CompanyLogo113.ensureLoaded(refresh:true);
+   final font=pw.Font.ttf(ByteData.sublistView(File(path).readAsBytesSync()));
+   final bytes=await InvoicePdfService.buildPdf([invoice],settings:settings,regularFont:font,boldFont:font);
+   final file=File('${output.path}/invoice-logo-${on?'on':'off'}.pdf')..writeAsBytesSync(bytes);
+   final probe=await Process.run('python',['-c',r'''
+import fitz,sys
+page=fitz.open(sys.argv[1])[0]
+images=page.get_image_info()
+assert len(images)==int(sys.argv[2]), images
+if images:
+ box=fitz.Rect(images[0]['bbox'])
+ assert box.x0<377 and 744<box.y0<810, box
+ assert 7.5<=box.width<=11.1 and abs(box.width-box.height)<.1, box
+assert 'すみだ建設株式会社' in page.get_text()
+''',file.path,on?'1':'0']);
+   expect(probe.exitCode,0,reason:probe.stderr.toString());
+  }
   enabled=true;await CompanyLogo113.ensureLoaded(refresh:true);
  });
  testWidgets('ON displays registered logo at font height; OFF removes it and retains image',(tester)async{

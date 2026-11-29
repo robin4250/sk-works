@@ -533,7 +533,7 @@ class InvoicePdfService {
           child: pw.SizedBox(
             width: w,
             height: h,
-            child: pw.Text(
+            child: CompanyLogoPdf113.text(
               value,
               textAlign: align,
               maxLines: maxLines,

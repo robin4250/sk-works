@@ -91,6 +91,15 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('2026年12月から適用'), findsOneWidget);
+      expect(find.text('会社負担保険料'), findsNothing);
+      await t.scrollUntilVisible(find.text('月次業務支援費精算').first, 120, scrollable: find.byType(Scrollable).last);
+      await t.tap(find.text('月次業務支援費精算').first);
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(TextFormField, '月次業務支援費精算'), findsOneWidget);
+      expect(find.text('会社負担保険料'), findsNothing);
+      await t.scrollUntilVisible(find.text('この項目を使用'), 160, scrollable: find.byType(Scrollable).last);
+      await t.tap(find.text('この項目を使用'));
+      await t.pumpAndSettle();
       await t.scrollUntilVisible(
         find.text('SKB会費'),
         200,
@@ -115,6 +124,8 @@ void main() {
       await t.tap(find.text('この月からの設定を保存'));
       await t.pumpAndSettle();
       expect(repo.saved!.length, 3);
+      expect(repo.saved![1]['name'], '会社負担保険料');
+      expect(repo.saved![1]['source'], 'payroll_employer_social');
       expect(repo.saved![2]['amount_yen'], 10000);
       expect(repo.saved![2]['reason'], '旅行・食事会等の親睦活動費');
       expect(

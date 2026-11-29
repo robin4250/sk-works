@@ -14,6 +14,28 @@ const contractSettlementSources = {
   'fixed': '月次業務支援費精算（固定額）',
 };
 
+// Display aliases only. Existing rule identities and financial source keys stay intact.
+String contractSettlementDisplayName114(Map row) {
+  final name = row['name']?.toString() ?? '';
+  final compact = name.replaceAll(RegExp(r'\s'), '');
+  if (row['source'] == 'payroll_employer_social' && const {
+    '社会保険会社負担', '会社負担保険料', '社会保険料会社負担',
+    '会社負担分の保険料', '社会保険の会社負担分',
+  }.contains(compact)) {
+    return '月次業務支援費精算';
+  }
+  return name;
+}
+
+String contractSettlementDisplayReason114(Map row) {
+  final reason = row['reason']?.toString() ?? '';
+  if (row['source'] == 'payroll_employer_social' &&
+      reason == '契約に基づく精算：すみだ発行の手当明細に対応する会社負担保険料') {
+    return '安全衛生管理及び業務支援に関する費用負担';
+  }
+  return reason;
+}
+
 /// One protected issuer/partner scope; no cross-company payroll reads.
 class ContractSettlementRepository {
   ContractSettlementRepository(
@@ -404,9 +426,9 @@ class _ContractSettlementPageState extends State<ContractSettlementPage> {
           for (var i = 0; i < _rules.length; i++)
             Card(
               child: ListTile(
-                title: CompanyLogoText113(_rules[i]['name'] as String),
+                title: CompanyLogoText113(_tr(contractSettlementDisplayName114(_rules[i]))),
                 subtitle: CompanyLogoText113(
-                  '${_tr(contractSettlementSources[_rules[i]['source']]!)}${_rules[i]['source'] == 'fixed' ? SkoLanguageController.trParams('：{amount}円／月', {'amount': _rules[i]['amount_yen']}) : ''}\n${_rules[i]['reason']}',
+                  '${_tr(contractSettlementSources[_rules[i]['source']]!)}${_rules[i]['source'] == 'fixed' ? SkoLanguageController.trParams('：{amount}円／月', {'amount': _rules[i]['amount_yen']}) : ''}\n${contractSettlementDisplayReason114(_rules[i])}',
                 ),
                 isThreeLine: true,
                 onTap: enabled ? () => _edit(i) : null,
@@ -459,8 +481,8 @@ class _RuleEditor extends StatefulWidget {
 
 class _RuleEditorState extends State<_RuleEditor> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.original?['name']);
-  late final _reason = TextEditingController(text: widget.original?['reason']);
+  late final _name = TextEditingController(text: contractSettlementDisplayName114(widget.original ?? const {}));
+  late final _reason = TextEditingController(text: contractSettlementDisplayReason114(widget.original ?? const {}));
   late final _amount = TextEditingController(
     text: '${widget.original?['amount_yen'] ?? 0}',
   );
@@ -575,8 +597,10 @@ class _RuleEditorState extends State<_RuleEditor> {
                         return;
                       }
                       Navigator.pop(context, <String, dynamic>{
-                        'name': _name.text.trim(),
-                        'reason': _reason.text.trim(),
+                        'name': widget.original != null && _name.text.trim() == contractSettlementDisplayName114(widget.original!)
+                            ? widget.original!['name'] : _name.text.trim(),
+                        'reason': widget.original != null && _reason.text.trim() == contractSettlementDisplayReason114(widget.original!)
+                            ? widget.original!['reason'] : _reason.text.trim(),
                         'source': _source,
                         if (_source == 'fixed')
                           'amount_yen': int.parse(_amount.text),
