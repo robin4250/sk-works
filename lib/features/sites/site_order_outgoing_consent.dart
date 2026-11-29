@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'site_order_outgoing_journal.dart';
 import 'site_order_journal_serial.dart';
+import 'site_order_lifecycle_journal64.dart';
 import 'site_order_outgoing_consent_preview.dart';
 
 /// Durable IDs/digest only. No document body, stamp, amount or PDF is stored.
@@ -198,6 +199,22 @@ class SiteOrderConsentJournal {
   ) => _serial(() async {
     final p = await _preferences();
     await p.reload();
+    if ({
+      ...siteOrderRetiredDocuments64(
+        p,
+        actor,
+        company,
+        reference.prepare.siteId,
+      ),
+      ...siteOrderSharedLifecycleDocuments64(
+        p,
+        actor,
+        company,
+        reference.prepare.siteId,
+      ),
+    }.contains(reference.prepare.documentId)) {
+      throw StateError('この注文の入力は変更済みです。');
+    }
     siteOrderDeliveryMarkers(p, actor, company, reference.prepare.siteId);
     siteOrderRequireUnrecorded(
       p,
@@ -228,6 +245,10 @@ class SiteOrderConsentJournal {
     await p.reload();
     final prefix = _prefix(actor, company, site);
     final archived = siteOrderDeliveryMarkers(p, actor, company, site);
+    final retired = {
+      ...siteOrderRetiredDocuments64(p, actor, company, site),
+      ...siteOrderSharedLifecycleDocuments64(p, actor, company, site),
+    };
     final keys = p.getKeys().where((k) => k.startsWith(prefix)).toList()
       ..sort();
     return List.unmodifiable(
@@ -243,7 +264,9 @@ class SiteOrderConsentJournal {
             return reference;
           })
           .where(
-            (reference) => !archived.containsKey(reference.prepare.requestId),
+            (reference) =>
+                !archived.containsKey(reference.prepare.requestId) &&
+                !retired.contains(reference.prepare.documentId),
           ),
     );
   });

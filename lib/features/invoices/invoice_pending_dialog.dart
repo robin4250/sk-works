@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 enum InvoicePendingAction { review, reload }
@@ -17,10 +18,11 @@ class InvoicePendingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final String explanation;
     if (routeSourcePending) {
       explanation = english
-          ? 'The signed checkout report, actual visited customers or registered rates are not ready. Check the checkout report and billing settings, then reload.'
+          ? "The clock-out report signatures, actual sites visited and registered rates have not been verified. Check the clock-out reports and billing settings, then reload."
           : '退勤日報の署名・実際の訪問先・登録単価などを確認できていません。退勤日報と請求設定を確認して再読み込みしてください。';
     } else if (quantityCheckFailed) {
       explanation = english
@@ -36,23 +38,32 @@ class InvoicePendingDialog extends StatelessWidget {
           : '保存済みの請求書は未確定ですが、このアカウントで確認できる数量承認待ちはありません。承認済みでも、再計算が請求書に反映されていない場合があります。まず再読み込みしてください。変わらない場合は、請求連携のサーバー更新状況と承認権限の確認が必要です。';
     }
     return AlertDialog(
-      title: Text(english ? 'Invoice amount pending' : '請求額は未確定です'),
-      content: SingleChildScrollView(child: Text(
-        '$explanation\n\n${english ? 'This is not a confirmed zero amount.' : '0円で確定した請求書ではありません。'}',
-      )),
+      title: Text(
+        english
+            ? 'Invoice amount pending'
+            : SkoLanguageController.tr("請求額は未確定です"),
+      ),
+      content: SingleChildScrollView(
+        child: Text(
+          '$explanation\n\n${english ? "This invoice has not been finalized at JPY 0." : SkoLanguageController.tr("0円で確定した請求書ではありません。")}',
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(english ? 'Close' : '閉じる'),
+          child: Text(english ? 'Close' : SkoLanguageController.tr("閉じる")),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, InvoicePendingAction.reload),
-          child: Text(english ? 'Reload' : '再読み込み'),
+          child: Text(english ? 'Reload' : SkoLanguageController.tr("再読み込み")),
         ),
         if (canReviewQuantity && !routeSourcePending && !quantityCheckFailed)
           FilledButton(
-            onPressed: () => Navigator.pop(context, InvoicePendingAction.review),
-            child: Text(english ? 'Review Quantity' : '請求数量を確認'),
+            onPressed: () =>
+                Navigator.pop(context, InvoicePendingAction.review),
+            child: Text(
+              english ? 'Review Quantity' : SkoLanguageController.tr("請求数量を確認"),
+            ),
           ),
       ],
     );

@@ -47,7 +47,9 @@ class LineAttendanceCandidateValidator {
 
     for (final candidate in uniqueByKey.values) {
       final key = _workerDateKey(candidate);
-      sitesByWorkerDate.putIfAbsent(key, () => <String>{}).add(candidate.siteName);
+      sitesByWorkerDate
+          .putIfAbsent(key, () => <String>{})
+          .add(candidate.siteName);
       detailsByWorkerDate[key] = (
         date: candidate.workDate,
         worker: candidate.workerName,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sk_works/features/home/friendly_home_content.dart';
+import 'package:sk_works/features/home/home_attention_repository.dart';
+import 'package:sk_works/features/home/home_membership_repository.dart';
 import 'package:sk_works/features/tutorial/tutorial_evidence_repository.dart';
 import 'package:sk_works/features/tutorial/tutorial_home_card.dart';
 import 'package:sk_works/features/tutorial/tutorial_page.dart';
@@ -37,25 +40,45 @@ void main() {
         ),
       ]);
 
-  testWidgets('new custom requirement revives completed home after route refresh',
+  testWidgets('new required documents appear as attention after setup is complete',
       (tester) async {
     final requirements = [requirement(originalId, '以前の書類')];
     var reads = 0;
-    Widget home(int token) => MaterialApp(home: Scaffold(body: TutorialHomeCard(
-      userId: 'user', companyId: 'company',
-      availableActionKeys: const {'document_register'},
-      refreshToken: token, onOpenAction: (_) async {},
-      loadSnapshot: (_) async { reads++; return documents(requirements); },
-    )));
+    Widget home(int token, {bool needsDocument = false}) => MaterialApp(
+      home: Scaffold(
+        body: FriendlyHomeContent(
+          identity: const HomeIdentity(
+            role: 'admin', companyName: '検証会社', displayName: '検証利用者',
+          ),
+          requiredDocumentAttention: RequiredDocumentAttention(
+            missingCount: needsDocument ? 1 : 0,
+            missingNames: needsDocument ? const [addedName] : const [],
+            needsLicense: false,
+            needsQualification: false,
+          ),
+          tutorialCard: TutorialHomeCard(
+            userId: 'user', companyId: 'company',
+            availableActionKeys: const {'document_register'},
+            refreshToken: token, onOpenAction: (_) async {},
+            loadSnapshot: (_) async { reads++; return documents(requirements); },
+          ),
+          moduleEnabled: (_) => false,
+          onOpen: (_) async {},
+          onRefresh: () async {},
+        ),
+      ),
+    );
     await tester.pumpWidget(home(0));
     await tester.pumpAndSettle();
     expect(find.text('SKOの初期準備'), findsNothing);
+    expect(find.byKey(const ValueKey('home-attention-card')), findsNothing);
 
     requirements.add(requirement(addedId, addedName));
-    await tester.pumpWidget(home(1));
-    await tester.pumpAndSettle();
-    expect(find.text('SKOの初期準備'), findsOneWidget);
-    expect(reads, 2);
+    await tester.pumpWidget(home(1, needsDocument: true));
+    await tester.pump();
+    expect(find.text('SKOの初期準備'), findsNothing);
+    expect(find.byKey(const ValueKey('home-attention-card')), findsOneWidget);
+    expect(reads, 1);
     final checkpoints = documents(requirements).tasks.single.checkpoints;
     expect(checkpoints.last.key, 'document:$addedId');
     expect(checkpoints.last.state, TutorialEvidenceState.missing);

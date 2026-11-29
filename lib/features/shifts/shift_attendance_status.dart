@@ -26,13 +26,19 @@ ShiftAttendanceStatus compareConfirmedShift({
   DateTime? confirmedClockIn,
   DateTime? linkedConfirmedClockOut,
 }) {
-  final invalid = !planConfirmed || !attendanceReadComplete || plannedHoliday ||
+  final invalid =
+      !planConfirmed ||
+      !attendanceReadComplete ||
+      plannedHoliday ||
       !scheduledEnd.isAfter(scheduledStart) ||
-      lateGrace.isNegative || earlyGrace.isNegative ||
+      lateGrace.isNegative ||
+      earlyGrace.isNegative ||
       absenceDecisionTime.isBefore(scheduledStart) ||
       (confirmedClockIn != null && confirmedClockIn.isAfter(now)) ||
-      (linkedConfirmedClockOut != null && (confirmedClockIn == null ||
-        linkedConfirmedClockOut.isBefore(confirmedClockIn) || linkedConfirmedClockOut.isAfter(now)));
+      (linkedConfirmedClockOut != null &&
+          (confirmedClockIn == null ||
+              linkedConfirmedClockOut.isBefore(confirmedClockIn) ||
+              linkedConfirmedClockOut.isAfter(now)));
   if (invalid) {
     return const ShiftAttendanceStatus(pending: true, flags: {});
   }
@@ -40,17 +46,23 @@ ShiftAttendanceStatus compareConfirmedShift({
   if (confirmedClockIn == null) {
     if (checkAbsence && !now.isBefore(absenceDecisionTime)) {
       flags.add(ShiftAttendanceFlag.absent);
-      return ShiftAttendanceStatus(pending: false, flags: Set.unmodifiable(flags));
+      return ShiftAttendanceStatus(
+        pending: false,
+        flags: Set.unmodifiable(flags),
+      );
     }
     return const ShiftAttendanceStatus(pending: true, flags: {});
   }
   if (checkLate && confirmedClockIn.isAfter(scheduledStart.add(lateGrace))) {
     flags.add(ShiftAttendanceFlag.late);
   }
-  if (linkedConfirmedClockOut != null && checkEarlyLeave &&
+  if (linkedConfirmedClockOut != null &&
+      checkEarlyLeave &&
       linkedConfirmedClockOut.isBefore(scheduledEnd.subtract(earlyGrace))) {
     flags.add(ShiftAttendanceFlag.earlyLeave);
   }
-  return ShiftAttendanceStatus(pending: linkedConfirmedClockOut == null,
-      flags: Set.unmodifiable(flags));
+  return ShiftAttendanceStatus(
+    pending: linkedConfirmedClockOut == null,
+    flags: Set.unmodifiable(flags),
+  );
 }

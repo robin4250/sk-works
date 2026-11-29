@@ -1,8 +1,10 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../daily_reports/signature_capture_page.dart';
 import 'attendance_cloud_repository.dart';
 import 'past_attendance_request_repository.dart';
+import 'prepared_past_attendance_page.dart';
 
 class BulkAttendancePage extends StatefulWidget {
   const BulkAttendancePage({super.key, required this.repository});
@@ -109,9 +111,9 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
   }
 
   List<String> _allowanceNames(_BulkDayDetails details) => [
-        for (final controller in details.allowances)
-          if (controller.text.trim().isNotEmpty) controller.text.trim(),
-      ];
+    for (final controller in details.allowances)
+      if (controller.text.trim().isNotEmpty) controller.text.trim(),
+  ];
 
   Future<void> _save() async {
     if (_site == null || _site!.isEmpty) {
@@ -166,9 +168,7 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
     }
 
     final signature = await Navigator.of(context).push<SignatureResult>(
-      MaterialPageRoute(
-        builder: (_) => const SignatureCapturePage(),
-      ),
+      MaterialPageRoute(builder: (_) => const SignatureCapturePage()),
     );
     if (signature == null || !mounted) return;
 
@@ -189,7 +189,9 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
   }
 
   void _show(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr(message))));
   }
 
   Widget _numberField({
@@ -201,7 +203,7 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       decoration: InputDecoration(
-        labelText: label,
+        labelText: SkoLanguageController.tr(label),
         suffixText: suffix,
         border: const OutlineInputBorder(),
       ),
@@ -214,8 +216,12 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ExpansionTile(
         key: ValueKey('bulk-day-$day'),
-        title: Text('${_dateText(day)} の詳細'),
-        subtitle: const Text('残業・早出・夜勤・手当を日ごとに設定'),
+        title: Text(
+          SkoLanguageController.trParams("{value0} の詳細", {
+            "value0": _dateText(day),
+          }),
+        ),
+        subtitle: Text(SkoLanguageController.tr("残業・早出・夜勤・手当を日ごとに設定")),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
         children: [
           Row(
@@ -238,33 +244,29 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
             ],
           ),
           const SizedBox(height: 10),
-          _numberField(
-            controller: details.night,
-            label: '夜勤',
-            suffix: '時間',
-          ),
+          _numberField(controller: details.night, label: '夜勤', suffix: '時間'),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  '手当',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                  SkoLanguageController.tr("手当"),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
                 ),
               ),
               TextButton.icon(
                 onPressed: () => setState(details.addAllowance),
                 icon: const Icon(Icons.add),
-                label: const Text('手当を追加'),
+                label: Text(SkoLanguageController.tr("手当を追加")),
               ),
             ],
           ),
           if (details.allowances.isEmpty)
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: Text('手当なし'),
+              child: Text(SkoLanguageController.tr("手当なし")),
             )
           else
             for (var i = 0; i < details.allowances.length; i++) ...[
@@ -274,14 +276,17 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
                     child: TextField(
                       controller: details.allowances[i],
                       decoration: InputDecoration(
-                        labelText: '手当${i + 1}',
-                        hintText: '例：PC、職長、夜間作業',
+                        labelText: SkoLanguageController.trParams(
+                          "手当{value0}",
+                          {"value0": i + 1},
+                        ),
+                        hintText: SkoLanguageController.tr("例：PC、職長、夜間作業"),
                         border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'この手当を削除',
+                    tooltip: SkoLanguageController.tr("この手当を削除"),
                     onPressed: () => setState(() => details.removeAllowance(i)),
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
@@ -293,8 +298,8 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
           TextField(
             controller: details.notes,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: '備考',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("備考"),
               border: OutlineInputBorder(),
             ),
           ),
@@ -305,11 +310,29 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final selectedDays = _selectedDays.toList()..sort();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return Scaffold(
-      appBar: AppBar(title: const Text('おまとめ出勤')),
+      appBar: AppBar(
+        title: Text(SkoLanguageController.tr("おまとめ出勤")),
+        actions: [
+          IconButton(
+            tooltip: SkoLanguageController.isEnglish
+                ? 'Review prepared entries'
+                : '入力候補を確認',
+            icon: const Icon(Icons.file_open_outlined),
+            onPressed: _loading || _saving
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const PreparedPastAttendancePage(),
+                    ),
+                  ),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: FilledButton.icon(
@@ -321,156 +344,181 @@ class _BulkAttendancePageState extends State<BulkAttendancePage> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.done_all),
-          label: Text(_saving ? '申請中…' : 'まとめてサインして申請'),
+          label: Text(
+            _saving
+                ? SkoLanguageController.tr("申請中…")
+                : SkoLanguageController.tr("まとめてサインして申請"),
+          ),
         ),
       ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: () {
-                              setState(() {
-                                _loading = true;
-                                _error = null;
-                              });
-                              _loadLookups();
-                            },
-                            child: const Text('再試行'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: '前の月',
-                            onPressed: () => _changeMonth(-1),
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Expanded(
-                            child: Text(
-                              '${_month.year}年${_month.month}月',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: '次の月',
-                            onPressed: () => _changeMonth(1),
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (var day = 1; day <= _daysInMonth; day++)
-                                Builder(
-                                  builder: (context) {
-                                    final date =
-                                        DateTime(_month.year, _month.month, day);
-                                    final enabled = date.isBefore(today);
-                                    return FilterChip(
-                                      label: Text('$day日'),
-                                      selected: _selectedDays.contains(day),
-                                      onSelected: enabled
-                                          ? (selected) =>
-                                              _setDaySelected(day, selected)
-                                          : null,
-                                    );
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
+                      Text(
+                        SkoLanguageController.tr(_error!),
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        initialValue: _site,
-                        decoration: const InputDecoration(
-                          labelText: '現場',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: _sites
-                            .map((site) => DropdownMenuItem(
-                                  value: site,
-                                  child: Text(site),
-                                ))
-                            .toList(growable: false),
-                        onChanged: (value) => setState(() => _site = value),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        '作業員（複数選択）',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      if (_workers.isEmpty)
-                        const Text('登録可能な作業員がいません。')
-                      else
-                        Card(
-                          child: Column(
-                            children: [
-                              for (final worker in _workers)
-                                CheckboxListTile(
-                                  value: _selectedWorkers.contains(worker),
-                                  title: Text(worker),
-                                  controlAffinity:
-                                      ListTileControlAffinity.leading,
-                                  onChanged: (selected) {
-                                    setState(() {
-                                      if (selected == true) {
-                                        _selectedWorkers.add(worker);
-                                      } else {
-                                        _selectedWorkers.remove(worker);
-                                      }
-                                    });
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                      if (selectedDays.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          '日ごとの入力',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        for (final day in selectedDays) _dayDetailCard(day),
-                      ],
-                      const SizedBox(height: 12),
-                      Text(
-                        '選択: ${_selectedDays.length}日 × ${_selectedWorkers.length}人 = ${_selectedDays.length * _selectedWorkers.length}件',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '選択した日付・作業員を1回のまとめてサインで申請します。承認完了後に正式な出勤データへ反映します。',
+                      FilledButton(
+                        onPressed: () {
+                          setState(() {
+                            _loading = true;
+                            _error = null;
+                          });
+                          _loadLookups();
+                        },
+                        child: Text(SkoLanguageController.tr("再試行")),
                       ),
                     ],
                   ),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: SkoLanguageController.tr("前の月"),
+                        onPressed: () => _changeMonth(-1),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          SkoLanguageController.trParams("{value0}年{value1}月", {
+                            "value0": _month.year,
+                            "value1": _month.month,
+                          }),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: SkoLanguageController.tr("次の月"),
+                        onPressed: () => _changeMonth(1),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var day = 1; day <= _daysInMonth; day++)
+                            Builder(
+                              builder: (context) {
+                                final date = DateTime(
+                                  _month.year,
+                                  _month.month,
+                                  day,
+                                );
+                                final enabled = date.isBefore(today);
+                                return FilterChip(
+                                  label: Text(
+                                    SkoLanguageController.trParams(
+                                      "{value0}日",
+                                      {"value0": day},
+                                    ),
+                                  ),
+                                  selected: _selectedDays.contains(day),
+                                  onSelected: enabled
+                                      ? (selected) =>
+                                            _setDaySelected(day, selected)
+                                      : null,
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _site,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("現場"),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _sites
+                        .map(
+                          (site) =>
+                              DropdownMenuItem(value: site, child: Text(site)),
+                        )
+                        .toList(growable: false),
+                    onChanged: (value) => setState(() => _site = value),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    SkoLanguageController.tr("作業員（複数選択）"),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_workers.isEmpty)
+                    Text(SkoLanguageController.tr("登録可能な作業員がいません。"))
+                  else
+                    Card(
+                      child: Column(
+                        children: [
+                          for (final worker in _workers)
+                            CheckboxListTile(
+                              value: _selectedWorkers.contains(worker),
+                              title: Text(worker),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              onChanged: (selected) {
+                                setState(() {
+                                  if (selected == true) {
+                                    _selectedWorkers.add(worker);
+                                  } else {
+                                    _selectedWorkers.remove(worker);
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (selectedDays.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      SkoLanguageController.tr("日ごとの入力"),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final day in selectedDays) _dayDetailCard(day),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    SkoLanguageController.trParams(
+                      "選択: {value0}日 × {value1}人 = {value2}件",
+                      {
+                        "value0": _selectedDays.length,
+                        "value1": _selectedWorkers.length,
+                        "value2":
+                            _selectedDays.length * _selectedWorkers.length,
+                      },
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    SkoLanguageController.tr(
+                      "選択した日付・作業員を1回のまとめてサインで申請します。承認完了後に正式な出勤データへ反映します。",
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

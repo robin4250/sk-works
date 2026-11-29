@@ -10,6 +10,7 @@ class CompanyPayrollRatesHomeEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final border = BorderSide(
       color: Theme.of(context).colorScheme.primary,
       width: 1.8,
@@ -29,7 +30,7 @@ class CompanyPayrollRatesHomeEntry extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: const Icon(Icons.percent),
-          title: Text(SkoLanguageController.isEnglish ? 'Tax rates' : '税率設定'),
+          title: Text(SkoLanguageController.isEnglish ? 'Tax rates' : SkoLanguageController.tr("税率設定")),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -77,11 +78,16 @@ class _CompanyPayrollRatesHomePageState
       throw StateError('Membership unavailable');
     }
     final row = rows.first;
-    if (!const {'owner', 'admin', 'viewer'}.contains(row['role'])) {
-      throw StateError('Tax rates are unavailable for this role');
-    }
     final id = row['company_id'];
     if (id is! String || id.isEmpty) throw StateError('Missing company');
+    final access = await client.rpc(
+      'my_tax_rate_card_access',
+      params: {'p_company_id': id},
+    );
+    if (client.auth.currentUser?.id != userId ||
+        (access != 'read' && access != 'edit')) {
+      throw StateError('Tax rates are unavailable for this account');
+    }
     return id;
   }
 
@@ -98,7 +104,7 @@ class _CompanyPayrollRatesHomePageState
       return Scaffold(
         appBar: AppBar(
           toolbarHeight: kToolbarHeight,
-          title: Text(english ? 'Tax rates' : '税率設定'),
+          title: Text(english ? 'Tax rates' : SkoLanguageController.tr("税率設定")),
         ),
         body: Center(
           child:
@@ -110,14 +116,14 @@ class _CompanyPayrollRatesHomePageState
                     Text(
                       english
                           ? 'Could not load company information.'
-                          : '会社情報を読み込めませんでした。',
+                          : SkoLanguageController.tr("会社情報を読み込めませんでした。"),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => setState(() {
                         _companyId = _resolve();
                       }),
-                      child: Text(english ? 'Retry' : '再試行'),
+                      child: Text(english ? 'Retry' : SkoLanguageController.tr("再試行")),
                     ),
                   ],
                 )

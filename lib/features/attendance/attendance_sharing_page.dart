@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'worker_attendance_sheet_repository.dart';
@@ -37,20 +38,33 @@ class _AttendanceSharingPageState extends State<AttendanceSharingPage> {
     final agreed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(disable ? '勤怠共有を停止' : '勤怠共有を許可'),
+        title: Text(
+          disable
+              ? SkoLanguageController.tr("勤怠共有を停止")
+              : SkoLanguageController.tr("勤怠共有を許可"),
+        ),
         content: Text(
           disable
-              ? '「${rule['site_name']}」の勤怠共有を停止します。'
-              : '「${rule['site_name']}」の勤怠を「${rule['parent_name']}」と共有します。相手が同じ現場の共有を許可した場合、上位の取引会社にも作業者名・日付・勤務実績が表示されます。',
+              ? SkoLanguageController.trParams("「{value0}」の勤怠共有を停止します。", {
+                  "value0": rule['site_name'],
+                })
+              : SkoLanguageController.trParams(
+                  "「{value0}」の勤怠を「{value1}」と共有します。相手が同じ現場の共有を許可した場合、上位の取引会社にも作業者名・日付・勤務実績が表示されます。",
+                  {"value0": rule['site_name'], "value1": rule['parent_name']},
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(disable ? '停止' : '許可'),
+            child: Text(
+              disable
+                  ? SkoLanguageController.tr("停止")
+                  : SkoLanguageController.tr("許可"),
+            ),
           ),
         ],
       ),
@@ -66,9 +80,9 @@ class _AttendanceSharingPageState extends State<AttendanceSharingPage> {
       if (mounted) setState(() => _rules = Future.value(rows));
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('勤怠共有を変更できませんでした。')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SkoLanguageController.tr("勤怠共有を変更できませんでした。"))),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -77,13 +91,15 @@ class _AttendanceSharingPageState extends State<AttendanceSharingPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('勤怠共有')),
+    appBar: AppBar(title: Text(SkoLanguageController.tr("勤怠共有"))),
     body: FutureBuilder(
       future: _rules,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: Text('勤怠共有の設定を開けませんでした。管理者権限と接続状況を確認してください。'),
+          return Center(
+            child: Text(
+              SkoLanguageController.tr("勤怠共有の設定を開けませんでした。管理者権限と接続状況を確認してください。"),
+            ),
           );
         }
         final rows = snapshot.data;
@@ -91,7 +107,9 @@ class _AttendanceSharingPageState extends State<AttendanceSharingPage> {
           return const Center(child: CircularProgressIndicator());
         }
         if (rows.isEmpty) {
-          return const Center(child: Text('承認済みの上位会社との現場共有がありません。'));
+          return Center(
+            child: Text(SkoLanguageController.tr("承認済みの上位会社との現場共有がありません。")),
+          );
         }
         return ListView(
           children: [
@@ -99,11 +117,15 @@ class _AttendanceSharingPageState extends State<AttendanceSharingPage> {
               ListTile(
                 title: Text(row['site_name'] as String),
                 subtitle: Text(
-                  '${row['parent_name']}  ${row['first_work_date'] ?? '共有なし'}',
+                  '${row['parent_name']}  ${row['first_work_date'] ?? SkoLanguageController.tr("共有なし")}',
                 ),
                 trailing: TextButton(
                   onPressed: _saving ? null : () => _change(row),
-                  child: Text(row['first_work_date'] == null ? '許可' : '停止'),
+                  child: Text(
+                    row['first_work_date'] == null
+                        ? SkoLanguageController.tr("許可")
+                        : SkoLanguageController.tr("停止"),
+                  ),
                 ),
               ),
           ],

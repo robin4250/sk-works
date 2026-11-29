@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
 import 'dart:typed_data';
@@ -11,11 +12,7 @@ import 'vehicle_notification_settings_page.dart';
 import 'vehicle_notification_settings_repository.dart';
 
 class VehicleEditorPage extends StatefulWidget {
-  const VehicleEditorPage({
-    super.key,
-    this.vehicle,
-    this.repository,
-  });
+  const VehicleEditorPage({super.key, this.vehicle, this.repository});
 
   final Map<String, dynamic>? vehicle;
   final VehicleRouteRepository? repository;
@@ -41,6 +38,7 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
   String? _savedVehicleId;
   bool _bodySaved = false;
   String? _partialSaveMessage;
+  String? _partialSaveStage;
   final _uploadedDocumentKinds = <String>{};
   bool _canManageVehicleNotifications = false;
 
@@ -49,15 +47,11 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
     super.initState();
     final row = widget.vehicle;
     _savedVehicleId = row?['id']?.toString();
-    _name = TextEditingController(
-      text: row?['display_name']?.toString() ?? '',
-    );
+    _name = TextEditingController(text: row?['display_name']?.toString() ?? '');
     _registration = TextEditingController(
       text: row?['registration_number']?.toString() ?? '',
     );
-    _odometer = TextEditingController(
-      text: _number(row?['odometer_km']),
-    );
+    _odometer = TextEditingController(text: _number(row?['odometer_km']));
     _storageAddress = TextEditingController(
       text: row?['storage_address']?.toString() ?? '',
     );
@@ -94,17 +88,17 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: const Text('PDF・ファイルから選ぶ'),
+              title: Text(SkoLanguageController.tr("PDF・ファイルから選ぶ")),
               onTap: () => Navigator.pop(context, 'file'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('写真ライブラリから選ぶ'),
+              title: Text(SkoLanguageController.tr("写真ライブラリから選ぶ")),
               onTap: () => Navigator.pop(context, 'gallery'),
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('カメラで撮影'),
+              title: Text(SkoLanguageController.tr("カメラで撮影")),
               onTap: () => Navigator.pop(context, 'camera'),
             ),
           ],
@@ -143,14 +137,7 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
 
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const [
-        'pdf',
-        'jpg',
-        'jpeg',
-        'png',
-        'heic',
-        'heif',
-      ],
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'heic', 'heif'],
     );
     if (file == null) return null;
     return _PendingDocument(
@@ -170,21 +157,24 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
         odometer == null ||
         odometer < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('表示名・車両番号・走行距離を確認してください'),
+        SnackBar(
+          content: Text(SkoLanguageController.tr("表示名・車両番号・走行距離を確認してください")),
         ),
       );
       return;
     }
 
     final row = widget.vehicle;
-    final registrationReady = _registrationDoc != null ||
+    final registrationReady =
+        _registrationDoc != null ||
         _uploadedDocumentKinds.contains('registration') ||
         (row?['registration_document_path']?.toString().isNotEmpty == true);
-    final compulsoryReady = _compulsoryDoc != null ||
+    final compulsoryReady =
+        _compulsoryDoc != null ||
         _uploadedDocumentKinds.contains('compulsory') ||
         (row?['compulsory_insurance_path']?.toString().isNotEmpty == true);
-    final voluntaryReady = _voluntaryDoc != null ||
+    final voluntaryReady =
+        _voluntaryDoc != null ||
         _uploadedDocumentKinds.contains('voluntary') ||
         (row?['voluntary_insurance_path']?.toString().isNotEmpty == true);
     final missingLabels = <String>[
@@ -197,35 +187,45 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
     setState(() => _saving = true);
     var stage = '車両本体';
     try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(widget.vehicle == null ? '車両を登録しますか？' : '車両を更新しますか？'),
-        content: Text(
-          _name.text.trim() +
-              ' / ' +
-              _registration.text.trim() +
-              ' / ' +
-              _odometer.text.trim() +
-              ' km' +
-              (missingLabels.isEmpty
-                  ? ''
-                  : '\n未登録書類は後から追加できます：' +
-                      missingLabels.join('・')),
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            widget.vehicle == null
+                ? SkoLanguageController.tr("車両を登録しますか？")
+                : SkoLanguageController.tr("車両を更新しますか？"),
+          ),
+          content: Text(
+            _name.text.trim() +
+                ' / ' +
+                _registration.text.trim() +
+                ' / ' +
+                _odometer.text.trim() +
+                ' km' +
+                (missingLabels.isEmpty
+                    ? ''
+                    : SkoLanguageController.trParams(
+                        "\n未登録書類は後から追加できます：{value0}",
+                        {
+                          "value0": missingLabels
+                              .map(SkoLanguageController.tr)
+                              .join('・'),
+                        },
+                      )),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(SkoLanguageController.tr("戻る")),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(SkoLanguageController.tr("確定して保存")),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('確定して保存'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
+      );
+      if (!mounted || confirmed != true) return;
 
       final vehicleId = await repository.saveVehicle(
         id: _savedVehicleId,
@@ -255,15 +255,19 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
         );
         _uploadedDocumentKinds.add(entry.$1);
         switch (entry.$1) {
-          case 'registration': _registrationDoc = null;
-          case 'compulsory': _compulsoryDoc = null;
-          case 'voluntary': _voluntaryDoc = null;
+          case 'registration':
+            _registrationDoc = null;
+          case 'compulsory':
+            _compulsoryDoc = null;
+          case 'voluntary':
+            _voluntaryDoc = null;
         }
       }
 
       stage = '未登録書類の通知';
-      final missingAfterSave =
-          await repository.notifyMissingVehicleDocuments(vehicleId);
+      final missingAfterSave = await repository.notifyMissingVehicleDocuments(
+        vehicleId,
+      );
       if (!mounted) return;
       _partialSaveMessage = null;
       await showDialog<void>(
@@ -272,17 +276,26 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
         builder: (context) => PopScope(
           canPop: false,
           child: AlertDialog(
-            title: const Text('保存完了'),
+            title: Text(SkoLanguageController.tr("保存完了")),
             content: Text(
-              (widget.vehicle == null ? '車両を登録しました。' : '車両を更新しました。') +
-              (missingAfterSave.isEmpty
-                ? '車両一覧で確認できます。'
-                : '未登録書類は後から追加してください：' + missingAfterSave.join('・')),
+              (widget.vehicle == null
+                      ? SkoLanguageController.tr("車両を登録しました。")
+                      : SkoLanguageController.tr("車両を更新しました。")) +
+                  (missingAfterSave.isEmpty
+                      ? SkoLanguageController.tr("車両一覧で確認できます。")
+                      : SkoLanguageController.trParams(
+                          "未登録書類は後から追加してください：{value0}",
+                          {
+                            "value0": missingAfterSave
+                                .map(SkoLanguageController.tr)
+                                .join('・'),
+                          },
+                        )),
             ),
             actions: [
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('車両一覧へ'),
+                child: Text(SkoLanguageController.tr("車両一覧へ")),
               ),
             ],
           ),
@@ -293,11 +306,20 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
     } catch (_) {
       if (!mounted) return;
       final message = _bodySaved
-          ? '車両本体は保存済みです。' + stage + 'の処理を完了できませんでした。同じ車両に再試行します。'
+          ? '車両本体は保存済みです。{value0}の処理を完了できませんでした。同じ車両に再試行します。'
           : '車両の保存結果を確認できませんでした。入力は残っています。再保存前に車両一覧で登録状態を確認してください。';
-      setState(() => _partialSaveMessage = message);
+      setState(() {
+        _partialSaveMessage = message;
+        _partialSaveStage = stage;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams(message, {
+              'value0': SkoLanguageController.tr(stage),
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -306,143 +328,162 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final row = widget.vehicle;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(widget.vehicle == null ? '車両を登録' : '車両を変更'),
-      ),
-      body: AbsorbPointer(
-        absorbing: _saving,
-        child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          if (_partialSaveMessage != null)
-            Card(child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(_partialSaveMessage!),
-            )),
-          if (row?['id'] != null && _canManageVehicleNotifications)
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.blue, width: 2),
-              ),
-              onPressed: _saving
-                  ? null
-                  : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => VehicleNotificationSettingsPage(
-                            vehicleId: row!['id'].toString(),
-                            vehicleName: row['display_name']?.toString() ?? '車両',
+        appBar: AppBar(
+          title: Text(
+            widget.vehicle == null
+                ? SkoLanguageController.tr("車両を登録")
+                : SkoLanguageController.tr("車両を変更"),
+          ),
+        ),
+        body: AbsorbPointer(
+          absorbing: _saving,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              if (_partialSaveMessage != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      SkoLanguageController.trParams(_partialSaveMessage!, {
+                        'value0': SkoLanguageController.tr(
+                          _partialSaveStage ?? '',
+                        ),
+                      }),
+                    ),
+                  ),
+                ),
+              if (row?['id'] != null && _canManageVehicleNotifications)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.blue, width: 2),
+                  ),
+                  onPressed: _saving
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VehicleNotificationSettingsPage(
+                              vehicleId: row!['id'].toString(),
+                              vehicleName:
+                                  row['display_name']?.toString() ?? '車両',
+                            ),
                           ),
                         ),
-                      ),
-              icon: const Icon(Icons.notifications_outlined),
-              label: const Text('車両管理者（通知先）'),
-            ),
-          TextField(
-            controller: _name,
-            enabled: !_saving,
-            decoration: const InputDecoration(
-              labelText: '表示名',
-              border: OutlineInputBorder(),
-            ),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: Text(SkoLanguageController.tr("車両管理者（通知先）")),
+                ),
+              TextField(
+                controller: _name,
+                enabled: !_saving,
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("表示名"),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _registration,
+                enabled: !_saving,
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("車両番号"),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _odometer,
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("走行距離"),
+                  suffixText: 'km',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _storageAddress,
+                enabled: !_saving,
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("保管場所（駐車場の住所）"),
+                  hintText: SkoLanguageController.tr("例：東京都墨田区○○1-2-3"),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                SkoLanguageController.tr("車両書類"),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                SkoLanguageController.tr(
+                  "書類は車両登録後に追加しても大丈夫です。未登録がある場合は管理者・サブ管理者へ通知します。",
+                ),
+              ),
+              const SizedBox(height: 8),
+              _documentTile(
+                title: '車検証',
+                existing: _uploadedDocumentKinds.contains('registration')
+                    ? 'saved'
+                    : row?['registration_document_path'],
+                pending: _registrationDoc,
+                onPick: () async {
+                  final value = await _pickDocument('車検証');
+                  if (value != null && mounted) {
+                    setState(() => _registrationDoc = value);
+                  }
+                },
+              ),
+              _documentTile(
+                title: '自賠責保険',
+                existing: _uploadedDocumentKinds.contains('compulsory')
+                    ? 'saved'
+                    : row?['compulsory_insurance_path'],
+                pending: _compulsoryDoc,
+                onPick: () async {
+                  final value = await _pickDocument('自賠責保険');
+                  if (value != null && mounted) {
+                    setState(() => _compulsoryDoc = value);
+                  }
+                },
+              ),
+              _documentTile(
+                title: '任意保険証書',
+                existing: _uploadedDocumentKinds.contains('voluntary')
+                    ? 'saved'
+                    : row?['voluntary_insurance_path'],
+                pending: _voluntaryDoc,
+                onPick: () async {
+                  final value = await _pickDocument('任意保険証書');
+                  if (value != null && mounted) {
+                    setState(() => _voluntaryDoc = value);
+                  }
+                },
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: const Icon(Icons.save_outlined),
+                label: Text(
+                  _saving
+                      ? SkoLanguageController.tr("保存中…")
+                      : SkoLanguageController.tr("確定して保存"),
+                ),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _registration,
-            enabled: !_saving,
-            decoration: const InputDecoration(
-              labelText: '車両番号',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _odometer,
-            enabled: !_saving,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: '走行距離',
-              suffixText: 'km',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _storageAddress,
-            enabled: !_saving,
-            decoration: const InputDecoration(
-              labelText: '保管場所（駐車場の住所）',
-              hintText: '例：東京都墨田区○○1-2-3',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            '車両書類',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            '書類は車両登録後に追加しても大丈夫です。未登録がある場合は管理者・サブ管理者へ通知します。',
-          ),
-          const SizedBox(height: 8),
-          _documentTile(
-            title: '車検証',
-            existing: _uploadedDocumentKinds.contains('registration')
-                ? 'saved'
-                : row?['registration_document_path'],
-            pending: _registrationDoc,
-            onPick: () async {
-              final value = await _pickDocument('車検証');
-              if (value != null && mounted) {
-                setState(() => _registrationDoc = value);
-              }
-            },
-          ),
-          _documentTile(
-            title: '自賠責保険',
-            existing: _uploadedDocumentKinds.contains('compulsory')
-                ? 'saved'
-                : row?['compulsory_insurance_path'],
-            pending: _compulsoryDoc,
-            onPick: () async {
-              final value = await _pickDocument('自賠責保険');
-              if (value != null && mounted) {
-                setState(() => _compulsoryDoc = value);
-              }
-            },
-          ),
-          _documentTile(
-            title: '任意保険証書',
-            existing: _uploadedDocumentKinds.contains('voluntary')
-                ? 'saved'
-                : row?['voluntary_insurance_path'],
-            pending: _voluntaryDoc,
-            onPick: () async {
-              final value = await _pickDocument('任意保険証書');
-              if (value != null && mounted) {
-                setState(() => _voluntaryDoc = value);
-              }
-            },
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(_saving ? '保存中…' : '確定して保存'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-          ),
-        ],
         ),
-      ),
       ),
     );
   }
@@ -455,27 +496,30 @@ class _VehicleEditorPageState extends State<VehicleEditorPage> {
   }) {
     final hasExisting = (existing?.toString() ?? '').isNotEmpty;
     final status = pending != null
-        ? '今回登録: ' + pending.filename
+        ? SkoLanguageController.trParams('今回登録: {filename}', {
+            'filename': pending.filename,
+          })
         : hasExisting
-            ? '登録済み'
-            : '未登録';
+        ? '登録済み'
+        : '未登録';
 
     return Card(
       child: ListTile(
         leading: const Icon(Icons.description_outlined),
-        title: Text(title),
-        subtitle: Text(status),
+        title: Text(SkoLanguageController.tr(title)),
+        subtitle: Text(SkoLanguageController.tr(status)),
         trailing: OutlinedButton.icon(
           onPressed: _saving ? null : onPick,
           icon: const Icon(Icons.upload_file_outlined),
-          label: const Text('登録'),
+          label: Text(SkoLanguageController.tr("登録")),
         ),
       ),
     );
   }
 
   String _number(Object? value) {
-    final number = (value as num?)?.toDouble() ??
+    final number =
+        (value as num?)?.toDouble() ??
         double.tryParse(value?.toString() ?? '') ??
         0;
     if (number == number.roundToDouble()) return number.toInt().toString();

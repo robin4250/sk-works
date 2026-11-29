@@ -9,20 +9,35 @@ class AccountDeletionRepository {
   static const intakeEnabled = false;
 
   static AccountDeletionRepository? maybeCreate() {
-    if (!SupabaseBackend.isInitialized) { return null; }
+    if (!SupabaseBackend.isInitialized) {
+      return null;
+    }
     final client = SupabaseBackend.client;
-    if (client.auth.currentUser == null) { return null; }
+    if (client.auth.currentUser == null) {
+      return null;
+    }
     return AccountDeletionRepository._(client);
   }
 
   Future<AccountDeletionStatus> load() async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) { throw StateError('login_required'); }
-    final response = await _client.functions.invoke('account-deletion', method: HttpMethod.get);
-    if (_client.auth.currentUser?.id != userId) { throw StateError('session_changed'); }
-    if (response.status != 200) { throw StateError('status_unavailable'); }
+    if (userId == null) {
+      throw StateError('login_required');
+    }
+    final response = await _client.functions.invoke(
+      'account-deletion',
+      method: HttpMethod.get,
+    );
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('session_changed');
+    }
+    if (response.status != 200) {
+      throw StateError('status_unavailable');
+    }
     final status = AccountDeletionStatus.fromResponse(response.data);
-    if (status.state == AccountDeletionState.unknown) { throw StateError('status_unavailable'); }
+    if (status.state == AccountDeletionState.unknown) {
+      throw StateError('status_unavailable');
+    }
     return status;
   }
 }

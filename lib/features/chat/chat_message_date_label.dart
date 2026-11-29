@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 /// Message and reference dates are compared in the device's local time zone.
@@ -26,7 +27,7 @@ class ChatMessageDateLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Text(
-        label,
+        SkoLanguageController.tr(label),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           fontSize: 10,
           color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,14 +26,14 @@ void main() {
       'lib/features/people/employee_personnel_print_page.dart',
     ).readAsStringSync();
 
-    expect(detail, contains("'家族・扶養情報'"));
-    expect(detail, contains("if (canViewFamily)"));
-    expect(detail, contains("required this.canViewFamily"));
-    expect(detail, isNot(contains("'扶養対象'")));
-    expect(profile, contains("'家族・扶養情報'"));
-    expect(profile, contains("'配偶者・子供・扶養家族を追加'"));
-    expect(printPage, isNot(contains("'家族・扶養情報'")));
-    expect(printPage, isNot(contains("'扶養対象'")));
+    expect(detail, source_match.literal('家族・扶養情報'));
+    expect(detail, source_match.code("if (canViewFamily)"));
+    expect(detail, source_match.code("required this.canViewFamily"));
+    expect(detail, isNot(source_match.literal('扶養対象')));
+    expect(profile, source_match.literal('家族・扶養情報'));
+    expect(profile, source_match.literal('配偶者・子供・扶養家族を追加'));
+    expect(printPage, isNot(source_match.literal('家族・扶養情報')));
+    expect(printPage, isNot(source_match.literal('扶養対象')));
   });
 
   test('family details are part of personnel approval payload', () {
@@ -46,11 +47,11 @@ void main() {
       '20261002013355_add_worker_family_social_insurance_details.sql',
     ).readAsStringSync();
 
-    expect(peopleRepo, contains("'family_composition'"));
-    expect(peopleRepo, contains("'family_members'"));
-    expect(profile, contains("'family_members'"));
-    expect(migration, contains('private.apply_worker_personnel_payload'));
-    expect(migration, contains('public.worker_family_members'));
-    expect(migration, contains('is_dependent'));
+    expect(peopleRepo, source_match.literal('family_composition'));
+    expect(peopleRepo, source_match.literal('family_members'));
+    expect(profile, source_match.literal('family_members'));
+    expect(migration, source_match.code('private.apply_worker_personnel_payload'));
+    expect(migration, source_match.code('public.worker_family_members'));
+    expect(migration, source_match.code('is_dependent'));
   });
 }

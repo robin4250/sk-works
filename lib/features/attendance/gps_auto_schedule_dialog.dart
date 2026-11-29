@@ -1,11 +1,10 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 class GpsAutoScheduleDraft {
-  const GpsAutoScheduleDraft({
-    required this.weekdays,
-    required this.time,
-  });
+  const GpsAutoScheduleDraft({required this.weekdays, required this.time});
 
   final List<int> weekdays;
   final TimeOfDay time;
@@ -23,7 +22,13 @@ class GpsAutoScheduleDraft {
       6: '土',
       7: '日',
     };
-    final days = weekdays.map((day) => labels[day] ?? '').join('・');
+    final days = weekdays
+        .map(
+          (day) => SkoLanguageController.isEnglish
+              ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1]
+              : labels[day] ?? '',
+        )
+        .join('・');
     return '$days / ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 }
@@ -39,20 +44,20 @@ Future<bool> ensureGpsAutoLocationPermission(BuildContext context) async {
   final openSettings = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('GPS自動出勤には「常に許可」が必要です'),
-      content: const Text(
-        '指定時刻の前後にアプリが画面に出ていない状態でも現在地を確認するため、'
-        'iPhoneの位置情報を「常に」に設定してください。'
-        'GPS自動出勤を使わない時はバックグラウンド位置取得を行いません。',
+      title: Text(SkoLanguageController.tr("GPS自動出勤には「常に許可」が必要です")),
+      content: Text(
+        SkoLanguageController.tr(
+          "指定時刻の前後にアプリが画面に出ていない状態でも現在地を確認するため、iPhoneの位置情報を「常に」に設定してください。GPS自動出勤を使わない時はバックグラウンド位置取得を行いません。",
+        ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('あとで'),
+          child: Text(SkoLanguageController.tr("あとで")),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('iPhone設定を開く'),
+          child: Text(SkoLanguageController.tr("iPhone設定を開く")),
         ),
       ],
     ),
@@ -71,18 +76,19 @@ Future<GpsAutoScheduleDraft?> showGpsAutoScheduleDialog(
   var weekdays = <int>{...initialWeekdays};
   var time = initialTime;
 
-  return showDialog<GpsAutoScheduleDraft>(
+  return showTaskPage<GpsAutoScheduleDraft>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
-        title: const Text('GPS自動出勤の曜日と取得時間'),
+      builder: (context, setDialogState) => TaskPage(
+        title: Text(SkoLanguageController.tr("GPS自動出勤の曜日と取得時間")),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                '選択した曜日の指定時刻前後に位置情報を確認し、'
-                '選択中の現場付近にいる場合だけ自動で出勤を記録します。',
+              Text(
+                SkoLanguageController.tr(
+                  "選択した曜日の指定時刻前後に位置情報を確認し、選択中の現場付近にいる場合だけ自動で出勤を記録します。",
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -99,7 +105,19 @@ Future<GpsAutoScheduleDraft?> showGpsAutoScheduleDialog(
                     (7, '日'),
                   ])
                     FilterChip(
-                      label: Text(entry.$2),
+                      label: Text(
+                        SkoLanguageController.isEnglish
+                            ? const [
+                                'Mon',
+                                'Tue',
+                                'Wed',
+                                'Thu',
+                                'Fri',
+                                'Sat',
+                                'Sun',
+                              ][entry.$1 - 1]
+                            : entry.$2,
+                      ),
                       selected: weekdays.contains(entry.$1),
                       onSelected: (selected) {
                         setDialogState(() {
@@ -117,7 +135,7 @@ Future<GpsAutoScheduleDraft?> showGpsAutoScheduleDialog(
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule_outlined),
-                title: const Text('GPS取得時間'),
+                title: Text(SkoLanguageController.tr("GPS取得時間")),
                 subtitle: Text(
                   '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
                 ),
@@ -138,19 +156,19 @@ Future<GpsAutoScheduleDraft?> showGpsAutoScheduleDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: weekdays.isEmpty
                 ? null
                 : () => Navigator.pop(
-                      dialogContext,
-                      GpsAutoScheduleDraft(
-                        weekdays: weekdays.toList()..sort(),
-                        time: time,
-                      ),
+                    dialogContext,
+                    GpsAutoScheduleDraft(
+                      weekdays: weekdays.toList()..sort(),
+                      time: time,
                     ),
-            child: const Text('保存'),
+                  ),
+            child: Text(SkoLanguageController.tr("保存")),
           ),
         ],
       ),

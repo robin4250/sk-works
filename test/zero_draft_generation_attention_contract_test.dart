@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,13 +11,13 @@ void main() {
       'supabase/migrations/20261004104733_allow_zero_draft_generation_and_payment_certificates.sql',
     );
 
-    expect(migration, contains('refresh_automatic_payroll'));
-    expect(migration, contains('coalesce((settings->>(category||\'_daily\'))::numeric,0)'));
-    expect(migration, contains('automatic_calculation,calculation_blocked'));
-    expect(migration, contains('refresh_automatic_invoice'));
-    expect(migration, contains("'設定未入力'"));
-    expect(migration, contains('payment_certificates'));
-    expect(migration, contains('attendance_refresh_payment_certificate_trigger'));
+    expect(migration, source_match.code('refresh_automatic_payroll'));
+    expect(migration, source_match.code('coalesce((settings->>(category||\'_daily\'))::numeric,0)'));
+    expect(migration, source_match.code('automatic_calculation,calculation_blocked'));
+    expect(migration, source_match.code('refresh_automatic_invoice'));
+    expect(migration, source_match.literal('設定未入力'));
+    expect(migration, source_match.code('payment_certificates'));
+    expect(migration, source_match.code('attendance_refresh_payment_certificate_trigger'));
   });
 
   test('generation setting attention is deduplicated and auto-resolved', () {
@@ -24,12 +25,12 @@ void main() {
       'supabase/migrations/20261004105043_dedupe_generation_setting_notifications.sql',
     );
 
-    expect(migration, contains('generation_setting_issues'));
-    expect(migration, contains('unique(company_id, issue_key)'));
-    expect(migration, contains('upsert_generation_setting_issue'));
-    expect(migration, contains('existing_resolved is not null'));
-    expect(migration, contains('resolved_at=now()'));
-    expect(migration, contains('current_generation_setting_attention'));
+    expect(migration, source_match.code('generation_setting_issues'));
+    expect(migration, source_match.code('unique(company_id, issue_key)'));
+    expect(migration, source_match.code('upsert_generation_setting_issue'));
+    expect(migration, source_match.code('existing_resolved is not null'));
+    expect(migration, source_match.code('resolved_at=now()'));
+    expect(migration, source_match.code('current_generation_setting_attention'));
   });
 
   test('home attention count includes generation setting issues', () {
@@ -37,19 +38,19 @@ void main() {
       'lib/features/home/home_attention_repository.dart',
     );
 
-    expect(repository, contains('generationIssueCount'));
-    expect(repository, contains('generationIssueMessages'));
+    expect(repository, source_match.code('generationIssueCount'));
+    expect(repository, source_match.code('generationIssueMessages'));
     final center = read(
       'lib/features/notifications/attention_center_repository.dart',
     );
-    expect(repository, contains('AttentionCenterRepository'));
-    expect(repository, contains('await _repository.load(companyId: companyId, currentCompany: currentCompany)'));
-    expect(repository, contains('data.snapshot.unresolvedCount'));
-    expect(center, contains('current_generation_setting_attention'));
-    expect(center, contains('mapGenerationAttention'));
+    expect(repository, source_match.code('AttentionCenterRepository'));
+    expect(repository, source_match.code('await _repository.load(companyId: companyId, currentCompany: currentCompany)'));
+    expect(repository, source_match.code('data.snapshot.unresolvedCount'));
+    expect(center, source_match.code('current_generation_setting_attention'));
+    expect(center, source_match.code('mapGenerationAttention'));
     expect(
       repository,
-      contains('missingCount + paidLeaveApprovalCount + generationIssueCount'),
+      source_match.code('missingCount + paidLeaveApprovalCount + generationIssueCount'),
     );
   });
 }

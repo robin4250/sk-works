@@ -67,10 +67,13 @@ class PanelSevenRepository implements PanelSevenSource {
     }
     final actor = session.user.id;
     final token = session.accessToken;
-    bool unchanged() => client.auth.currentSession?.user.id == actor &&
+    bool unchanged() =>
+        client.auth.currentSession?.user.id == actor &&
         client.auth.currentSession?.accessToken == token &&
         client.auth.currentSession?.isExpired == false;
-    final response = await client.auth.getUser(token).timeout(const Duration(seconds: 10));
+    final response = await client.auth
+        .getUser(token)
+        .timeout(const Duration(seconds: 10));
     final user = response.user;
     if (user == null || user.id != actor || !unchanged()) {
       throw StateError('account_session_changed');
@@ -81,7 +84,8 @@ class PanelSevenRepository implements PanelSevenSource {
     }
     bool? secondary;
     try {
-      final raw = await client.rpc('secondary_password_configured')
+      final raw = await client
+          .rpc('secondary_password_configured')
           .setHeader('Authorization', 'Bearer $token')
           .timeout(const Duration(seconds: 10));
       if (raw is bool) {
@@ -93,7 +97,8 @@ class PanelSevenRepository implements PanelSevenSource {
     if (!unchanged()) throw StateError('account_session_changed');
     bool? primary;
     try {
-      final raw = await client.rpc('primary_password_configured')
+      final raw = await client
+          .rpc('primary_password_configured')
           .setHeader('Authorization', 'Bearer $token')
           .timeout(const Duration(seconds: 10));
       if (raw is bool) {
@@ -106,42 +111,64 @@ class PanelSevenRepository implements PanelSevenSource {
     bool? biometricEnabled;
     bool? biometricAvailable;
     try {
-      final prefs = await SharedPreferences.getInstance()
-          .timeout(const Duration(seconds: 5));
-      biometricEnabled = prefs.getBool('sko_secondary_biometric_enabled_$actor') ?? false;
-    } catch (_) { /* Unknown stays unknown. */ }
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 5),
+      );
+      biometricEnabled =
+          prefs.getBool('sko_secondary_biometric_enabled_$actor') ?? false;
+    } catch (_) {
+      /* Unknown stays unknown. */
+    }
     try {
       final availability = biometricAvailability;
       if (availability != null) {
-        biometricAvailable = await availability().timeout(const Duration(seconds: 5));
+        biometricAvailable = await availability().timeout(
+          const Duration(seconds: 5),
+        );
       } else if (kIsWeb) {
         biometricAvailable = false;
       } else {
         final local = LocalAuthentication();
         // Hardware support alone does not establish enrolled Face ID / Touch ID.
         // Read capability and enrollment only; never invoke authentication here.
-        final supported = await local.isDeviceSupported()
-            .timeout(const Duration(seconds: 5)) &&
+        final supported =
+            await local.isDeviceSupported().timeout(
+              const Duration(seconds: 5),
+            ) &&
             await local.canCheckBiometrics.timeout(const Duration(seconds: 5));
-        biometricAvailable = supported &&
-            (await local.getAvailableBiometrics()
-                .timeout(const Duration(seconds: 5))).isNotEmpty;
+        biometricAvailable =
+            supported &&
+            (await local.getAvailableBiometrics().timeout(
+              const Duration(seconds: 5),
+            )).isNotEmpty;
       }
-    } catch (_) { /* No hardware verification claim on plugin failure. */ }
+    } catch (_) {
+      /* No hardware verification claim on plugin failure. */
+    }
     if (!unchanged()) throw StateError('account_session_changed');
-    final providers = (user.identities ?? <UserIdentity>[])
-        .map((identity) => identity.provider).toSet().toList()..sort();
+    final providers =
+        (user.identities ?? <UserIdentity>[])
+            .map((identity) => identity.provider)
+            .toSet()
+            .toList()
+          ..sort();
     final methods = <String>{};
     try {
       // Parse only after the exact JWT was validated with getUser above.
-      final payload = jsonDecode(utf8.decode(
-          base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))),
+      );
       if (payload is Map && payload['amr'] is List) {
         for (final value in payload['amr'] as List) {
           if (value is Map && value['method'] is String) {
             final method = value['method'] as String;
-            if (const {'password', 'oauth', 'otp', 'totp', 'sso/saml'}
-                .contains(method)) {
+            if (const {
+              'password',
+              'oauth',
+              'otp',
+              'totp',
+              'sso/saml',
+            }.contains(method)) {
               methods.add(method);
             }
           }
@@ -167,4 +194,3 @@ class PanelSevenRepository implements PanelSevenSource {
     );
   }
 }
-

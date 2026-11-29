@@ -1,9 +1,11 @@
+import '../../international/language_switcher.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../international/language_controller.dart';
+
 class EmployeeInviteCredentials {
   const EmployeeInviteCredentials({
     required this.phone,
@@ -78,6 +80,7 @@ class _EmployeeInviteScannerPageState extends State<EmployeeInviteScannerPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        bottom: skoLanguageAppBarBottom(context),
         title: Text(SkoLanguageController.tr('従業員登録QRを読み取る')),
         actions: [
           IconButton(
@@ -86,9 +89,7 @@ class _EmployeeInviteScannerPageState extends State<EmployeeInviteScannerPage> {
             onPressed: () => showDialog<void>(
               context: context,
               builder: (dialogContext) => AlertDialog(
-                title: Text(
-                  SkoLanguageController.tr('従業員登録QRを読み取る'),
-                ),
+                title: Text(SkoLanguageController.tr('従業員登録QRを読み取る')),
                 content: Text(
                   SkoLanguageController.tr(
                     'SKO利用者が表示した従業員登録QRコードをカメラで読み取ると、初期ログイン情報が自動入力されます。',
@@ -127,7 +128,7 @@ class _EmployeeInviteScannerPageState extends State<EmployeeInviteScannerPage> {
                   if (_message != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      _message!,
+                      SkoLanguageController.tr(_message!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),

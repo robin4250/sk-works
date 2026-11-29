@@ -121,8 +121,7 @@ class JapanHoliday {
       return (20.8431 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4))
           .floor();
     }
-    return (21.8510 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4))
-        .floor();
+    return (21.8510 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4)).floor();
   }
 
   static int _autumnalEquinoxDay(int year) {
@@ -134,7 +133,6 @@ class JapanHoliday {
       return (23.2488 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4))
           .floor();
     }
-    return (24.2488 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4))
-        .floor();
+    return (24.2488 + 0.242194 * (year - 1980) - ((year - 1980) ~/ 4)).floor();
   }
 }

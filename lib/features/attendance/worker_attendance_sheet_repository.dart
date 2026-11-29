@@ -1,3 +1,5 @@
+import '../operations/vehicle_route_operational_labels61.dart';
+
 import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -5,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/supabase_backend.dart';
 import '../../international/language_controller.dart';
 import 'attendance_work_date.dart';
+import 'attendance_card_read_access.dart';
+import 'attendance_shift_occurrence.dart';
 import '../daily_reports/daily_report_company_allowance_selection.dart';
 import 'worker_attendance_registered_allowances.dart';
 import 'attendance_pending_report_details.dart';
@@ -23,6 +27,31 @@ class PartnerAttendanceWorker {
   final bool shared;
 }
 
+/// Hide a retained parent projection only when the server confirms full visible
+/// coverage for this month and its replacement is actually present in the UI.
+List<PartnerAttendanceWorker> collapseLegacyPartnerWorkers(
+  List<PartnerAttendanceWorker> workers,
+  List<Map<String, dynamic>> aliases,
+) {
+  final sharedIds = workers.where((w) => w.shared).map((w) => w.id).toSet();
+  final hidden = <String>{};
+  for (final alias in aliases) {
+    final source = alias['source_worker_id'],
+        target = alias['target_worker_id'];
+    if (source is! String ||
+        source.isEmpty ||
+        target is! String ||
+        target.isEmpty ||
+        source == target) {
+      throw StateError('過去出勤の会社別対応を確認できません。');
+    }
+    if (sharedIds.contains(target)) hidden.add(source);
+  }
+  return List.unmodifiable(
+    workers.where((w) => w.shared || !hidden.contains(w.id)),
+  );
+}
+
 class AttendanceWorker {
   const AttendanceWorker({required this.id, required this.name});
 
@@ -30,10 +59,147 @@ class AttendanceWorker {
   final String name;
 }
 
+class WorkerAttendanceShift {
+  const WorkerAttendanceShift({
+    required this.entryId,
+    required this.date,
+    required this.category,
+    required this.manDays,
+    required this.overtimeHours,
+    required this.earlyHours,
+    required this.nightHours,
+    required this.allowanceYen,
+    required this.allowanceNames,
+    this.reportId,
+    this.siteName,
+    this.clockIn,
+    this.clockOut,
+  });
+  final String entryId;
+  final String? reportId, siteName;
+  final DateTime date;
+  final AttendanceWorkCategory category;
+  final double manDays, overtimeHours, earlyHours, nightHours;
+  final int allowanceYen;
+  final List<String> allowanceNames;
+  final DateTime? clockIn, clockOut;
+}
+
+List<WorkerAttendanceShift> projectAttendanceShifts(
+  Iterable<Map<String, dynamic>> rows,
+  Iterable<Map<String, dynamic>> punches,
+) {
+  final allPunches = punches.toList();
+  final result = <WorkerAttendanceShift>[];
+  for (final row in rows) {
+    final id = row['id'];
+    final date = DateTime.tryParse(row['work_date']?.toString() ?? '');
+    if (id is! String || id.isEmpty || date == null) continue;
+    AttendanceWorkCategory category;
+    try {
+      category = AttendanceWorkCategory.parse(row['work_category'] ?? 'day');
+    } on FormatException {
+      continue;
+    }
+    final report = row['source_report_id'] as String?;
+    final related = report == null
+        ? <Map<String, dynamic>>[]
+        : allPunches
+              .where(
+                (v) =>
+                    v['daily_report_id'] == report &&
+                    v['work_date']?.toString() == row['work_date']?.toString(),
+              )
+              .toList();
+    final starts = related
+        .where((v) => v['event_type'] == 'clock_in' && v['id'] is String)
+        .toList();
+    DateTime? start, end;
+    if (starts.length == 1) {
+      start = DateTime.tryParse(
+        starts.single['confirmed_at']?.toString() ?? '',
+      )?.toLocal();
+      final finishes = related
+          .where(
+            (v) =>
+                v['event_type'] == 'clock_out' &&
+                v['source_clock_in_id'] == starts.single['id'],
+          )
+          .toList();
+      if (finishes.length == 1) {
+        final value = DateTime.tryParse(
+          finishes.single['confirmed_at']?.toString() ?? '',
+        )?.toLocal();
+        if (value != null && start != null && !value.isBefore(start)) {
+          end = value;
+        }
+      }
+    }
+    double number(Object? v) => (v as num?)?.toDouble() ?? 0;
+    final names = row['allowance_names'];
+    final site = row['sites'];
+    result.add(
+      WorkerAttendanceShift(
+        entryId: id,
+        date: DateTime(date.year, date.month, date.day),
+        category: category,
+        manDays: number(row['base_man_days']),
+        overtimeHours: number(row['overtime_hours']),
+        earlyHours: number(row['early_hours']),
+        nightHours: number(row['night_hours']),
+        allowanceYen: (row['allowance_amount'] as num?)?.toInt() ?? 0,
+        allowanceNames: List.unmodifiable(
+          names is List ? names.whereType<String>() : const <String>[],
+        ),
+        reportId: report,
+        siteName: site is Map ? site['name']?.toString() : null,
+        clockIn: start,
+        clockOut: end,
+      ),
+    );
+  }
+  result.sort((a, b) {
+    final date = a.date.compareTo(b.date);
+    if (date != 0) return date;
+    final c = a.category.index.compareTo(b.category.index);
+    return c != 0 ? c : a.entryId.compareTo(b.entryId);
+  });
+  return List.unmodifiable(result);
+}
+
+/// Screen, print preview and PDF use the same independent work rows.
+List<WorkerAttendanceDay> expandedAttendanceDays(
+  Iterable<WorkerAttendanceDay> days,
+) => [
+  for (final day in days)
+    if (day.shifts.isEmpty)
+      day
+    else
+      for (final shift in day.shifts)
+        WorkerAttendanceDay(
+          date: day.date,
+          siteName: shift.siteName,
+          clockIn: shift.clockIn,
+          clockOut: shift.clockOut,
+          manDays: shift.manDays,
+          overtimeHours: shift.overtimeHours,
+          earlyHours: shift.earlyHours,
+          nightHours: shift.nightHours,
+          allowanceYen: shift.allowanceYen,
+          allowanceNames: shift.allowanceNames,
+          allowanceUnits: day.allowanceUnits,
+          shiftLabel: shift.category.label(
+            english: SkoLanguageController.isEnglish,
+          ),
+        ),
+];
+
 class WorkerAttendanceDay {
   const WorkerAttendanceDay({
     required this.date,
     this.siteName,
+    this.shifts = const <WorkerAttendanceShift>[],
+    this.shiftLabel,
     this.routeNames = const <String>[],
     this.clockIn,
     this.clockOut,
@@ -55,6 +221,15 @@ class WorkerAttendanceDay {
 
   final DateTime date;
   final String? siteName;
+  final List<WorkerAttendanceShift> shifts;
+  final String? shiftLabel;
+  int get shiftCount => shifts
+      .map(
+        (s) =>
+            s.reportId == null ? 'entry:${s.entryId}' : 'report:${s.reportId}',
+      )
+      .toSet()
+      .length;
   final List<String> routeNames;
   String get destinationLabel =>
       routeNames.isEmpty ? siteName ?? '' : routeNames.join('／');
@@ -172,6 +347,60 @@ class WorkerAttendanceSheetRepository {
   }
 
   Stream<AuthState> get partnerAuthChanges => _client.auth.onAuthStateChange;
+
+  String? get currentAttendanceActor {
+    try {
+      return _partnerActorSession();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> overviewReadScope() => _withPartnerSession(
+    (session, bearer) async =>
+        '$session/${await _partnerCompany(session, bearer)}',
+  );
+
+  bool overviewActorIsCurrent(String scope) {
+    try {
+      return scope.startsWith('${_partnerActorSession()}/');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Set<String>> overviewReplacedEmployeeIds(
+    DateTime month,
+    List<PartnerAttendanceWorker> partners,
+  ) => _withPartnerSession((session, bearer) async {
+    final shared = partners.where((w) => w.shared).map((w) => w.id).toSet();
+    if (shared.isEmpty) return <String>{};
+    try {
+      final rows = await _client
+          .rpc(
+            'read_legacy_partner_worker_links',
+            params: {'p_month': _dbDate(DateTime(month.year, month.month))},
+          )
+          .setHeader('Authorization', 'Bearer $bearer');
+      if (rows is! List ||
+          rows.any(
+            (r) =>
+                r is! Map ||
+                r['source_worker_id'] is! String ||
+                r['target_worker_id'] is! String,
+          )) {
+        throw StateError('過去出勤の会社別対応を確認できません。');
+      }
+      return <String>{
+        for (final row in rows)
+          if (shared.contains(row['target_worker_id']))
+            row['source_worker_id'] as String,
+      };
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202' && e.code != '42883') rethrow;
+      return <String>{};
+    }
+  });
   bool partnerWorkerIsCurrent(PartnerAttendanceWorker worker) {
     try {
       return _partnerActorSession() == worker.actorSession;
@@ -231,7 +460,7 @@ class WorkerAttendanceSheetRepository {
       throw StateError(
         _partnerText(
           '協力会社の出勤表を開く会社を一意に確認できません。',
-          'The company for partner attendance cannot be uniquely confirmed.',
+          "Could not identify a unique company for the subcontractor attendance sheet.",
         ),
       );
     }
@@ -317,7 +546,7 @@ class WorkerAttendanceSheetRepository {
         throw StateError(
           _partnerText(
             '協力会社と作業者の対応を確認できません。',
-            'The partner company and worker mapping could not be confirmed.',
+            "Could not verify the link between the subcontractor and worker.",
           ),
         );
       }
@@ -349,6 +578,28 @@ class WorkerAttendanceSheetRepository {
               shared: true,
             ),
           );
+        }
+      }
+      if (shared.isNotEmpty) {
+        try {
+          final aliases = await _client
+              .rpc(
+                'read_legacy_partner_worker_links',
+                params: {'p_month': _dbDate(DateTime(month.year, month.month))},
+              )
+              .setHeader('Authorization', 'Bearer $bearer');
+          if (aliases is! List) throw StateError('過去出勤の会社別対応を確認できません。');
+          final collapsed = collapseLegacyPartnerWorkers(
+            result,
+            List<Map<String, dynamic>>.from(aliases),
+          );
+          result
+            ..clear()
+            ..addAll(collapsed);
+        } on PostgrestException catch (e) {
+          // Web may be released ahead of the optional historical migration.
+          // Never hide a worker on a permission/error response or an old server.
+          if (e.code != 'PGRST202' && e.code != '42883') rethrow;
         }
       }
       if (await _partnerCompany(session, bearer) != company) {
@@ -451,14 +702,14 @@ class WorkerAttendanceSheetRepository {
       throw StateError(
         _partnerText(
           '協力会社作業者の所属が変わりました。',
-          'The partner worker affiliation has changed.',
+          "The subcontractor worker's company membership has changed.",
         ),
       );
     }
     final rows = await _client
         .from('attendance_entries')
         .select(
-          'id,company_id,worker_id,site_id,route_assignment_id,work_date,source_report_id,base_man_days,overtime_hours,early_hours,night_hours,sites(id,name,company_id)',
+          'id,company_id,worker_id,site_id,route_assignment_id,work_date,source_report_id,work_category,base_man_days,overtime_hours,early_hours,night_hours,sites(id,name,company_id)',
         )
         .eq('company_id', company)
         .eq('worker_id', worker.id)
@@ -511,7 +762,7 @@ class WorkerAttendanceSheetRepository {
         throw StateError(
           _partnerText(
             '協力会社の出勤記録を確認できません。',
-            'Partner attendance records could not be verified.',
+            "Could not verify subcontractor attendance records.",
           ),
         );
       }
@@ -533,7 +784,7 @@ class WorkerAttendanceSheetRepository {
       throw StateError(
         _partnerText(
           '協力会社作業者の所属が変わりました。',
-          'The partner worker affiliation has changed.',
+          "The subcontractor worker's company membership has changed.",
         ),
       );
     }
@@ -544,6 +795,33 @@ class WorkerAttendanceSheetRepository {
   });
 
   Future<List<AttendanceWorker>> loadCompanyWorkers() async {
+    final access = AttendanceCardReadAccess(_client);
+    final gate = await access.context();
+    if (gate != null) {
+      final raw = await access.projection(gate);
+      final rows = raw['workers'];
+      if (rows is! List ||
+          rows.any(
+            (row) =>
+                row is! Map ||
+                row['id'] is! String ||
+                row['name'] is! String ||
+                row.keys.any((key) => key != 'id' && key != 'name'),
+          )) {
+        throw StateError(
+          attendanceReadError('Attendance permission response is invalid.'),
+        );
+      }
+      return [
+        for (final row in rows)
+          AttendanceWorker(
+            id: row['id'] as String,
+            name: (row['name'] as String).trim().isEmpty
+                ? '名前未登録'
+                : (row['name'] as String).trim(),
+          ),
+      ];
+    }
     final companyId = await _companyId();
     final rows = await _client
         .from('workers')
@@ -615,6 +893,59 @@ class WorkerAttendanceSheetRepository {
     final end = DateTime(month.year, month.month + 1, 1);
     final startText = _dbDate(start);
     final endText = _dbDate(end);
+    final access = AttendanceCardReadAccess(_client);
+    final gate = await access.context(workerId: targetWorkerId);
+    if (gate != null) {
+      final raw = await access.projection(
+        gate,
+        workerId: targetWorkerId,
+        month: startText,
+      );
+      List<Map<String, dynamic>> rows(String key) {
+        final value = raw[key];
+        if (value is! List || value.any((row) => row is! Map)) {
+          throw StateError(
+            attendanceReadError('Attendance permission response is invalid.'),
+          );
+        }
+        return [for (final row in value) Map<String, dynamic>.from(row as Map)];
+      }
+
+      final attendance = rows('attendance_rows');
+      final reportIds = <String>{
+        for (final row in attendance)
+          if (row['source_report_id'] is String)
+            row['source_report_id'] as String,
+      };
+      final leave = raw['leave_summary'];
+      if (leave is! Map ||
+          leave['company_id'] != gate.companyId ||
+          leave['worker_id'] != targetWorkerId ||
+          leave['granted_days'] is! num ||
+          (leave['granted_days'] as num) < 0) {
+        throw StateError(
+          attendanceReadError('Attendance leave summary response is invalid.'),
+        );
+      }
+      return projectMonth(
+        month,
+        attendanceRows: attendance,
+        registered: workerAttendanceRegisteredAllowances(
+          rows('registered_rows'),
+          reportIds: reportIds,
+          workerId: targetWorkerId,
+        ),
+        pendingReports: AttendancePendingReportDetails.parse(
+          rows('pending_rows'),
+          workerId: targetWorkerId,
+          month: start,
+        ),
+        verificationRows: rows('verification_rows'),
+        allApprovedLeaveRows: rows('leave_rows'),
+        grantedDays: _number(leave['granted_days']),
+        rawUnits: raw['allowance_units'],
+      );
+    }
 
     final attendanceRows = await _client
         .from('attendance_entries')
@@ -668,16 +999,18 @@ class WorkerAttendanceSheetRepository {
       pendingDetailsUnavailable = true;
     }
 
-    final verificationRows = await _client
-        .from('attendance_verifications')
-        .select(
-          'event_type, confirmed_at, work_date, site_id, sites(name), route_assignment_id, route_assignments(route_name), daily_reports(report_date)',
-        )
-        .eq('worker_id', targetWorkerId)
-        .or(
-          'and(work_date.gte.$startText,work_date.lt.$endText),and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.add(const Duration(days: 1)).toUtc().toIso8601String()})',
-        )
-        .order('confirmed_at');
+    final verificationRows = await VehicleRouteOperationalLabels61(_client).list(
+      () => _client
+          .from('attendance_verifications')
+          .select(
+            'id,source_clock_in_id,daily_report_id,event_type, confirmed_at, work_date, site_id, sites(name), route_assignment_id, route_assignments(route_name), daily_reports(report_date)',
+          )
+          .eq('worker_id', targetWorkerId)
+          .or(
+            'and(work_date.gte.$startText,work_date.lt.$endText),and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.add(const Duration(days: 1)).toUtc().toIso8601String()})',
+          )
+          .order('confirmed_at'),
+    );
 
     final allApprovedLeaveRows = await _client
         .from('paid_leave_requests')
@@ -696,10 +1029,17 @@ class WorkerAttendanceSheetRepository {
     final grantedDays = _number(summary['granted_days']);
 
     final rawUnits = await _client.rpc('my_attendance_allowance_units');
-    return projectMonth(month, attendanceRows: attendanceRows, registered: registered,
-      pendingReports: pendingReports, pendingDetailsUnavailable: pendingDetailsUnavailable,
-      verificationRows: verificationRows, allApprovedLeaveRows: allApprovedLeaveRows,
-      grantedDays: grantedDays, rawUnits: rawUnits);
+    return projectMonth(
+      month,
+      attendanceRows: attendanceRows,
+      registered: registered,
+      pendingReports: pendingReports,
+      pendingDetailsUnavailable: pendingDetailsUnavailable,
+      verificationRows: verificationRows,
+      allApprovedLeaveRows: allApprovedLeaveRows,
+      grantedDays: grantedDays,
+      rawUnits: rawUnits,
+    );
   }
 
   /// The interactive screen and retirement renderer project the same signed,
@@ -718,6 +1058,9 @@ class WorkerAttendanceSheetRepository {
     final start = DateTime(month.year, month.month, 1);
     final end = DateTime(month.year, month.month + 1, 1);
     final drafts = <DateTime, _DayDraft>{};
+    attendanceRows = attendanceRows.toList();
+    verificationRows = verificationRows.toList();
+    final shifts = projectAttendanceShifts(attendanceRows, verificationRows);
 
     for (final raw in attendanceRows) {
       final row = Map<String, dynamic>.from(raw);
@@ -852,7 +1195,10 @@ class WorkerAttendanceSheetRepository {
       allowanceUnits: Map<String, String>.unmodifiable(allowanceUnits),
       days: {
         for (final entry in drafts.entries)
-          entry.key: entry.value.toValue(allowanceUnits),
+          entry.key: entry.value.toValue(
+            allowanceUnits,
+            shifts.where((s) => s.date == entry.key).toList(),
+          ),
       },
     );
   }
@@ -908,27 +1254,28 @@ class _DayDraft {
     clockOut: clockOut,
   );
 
-  WorkerAttendanceDay toValue(Map<String, String> allowanceUnits) =>
-      WorkerAttendanceDay(
-        date: date,
-        siteName: siteName,
-        routeNames: List<String>.unmodifiable(routeNames),
-        clockIn: clockIn,
-        clockOut: clockOut,
-        overtimeHours: overtimeHours,
-        earlyHours: earlyHours,
-        nightHours: nightHours,
-        manDays: manDays,
-        hasHolidayWork: hasHolidayWork,
-        allowanceYen: allowanceYen,
-        allowanceNames: List<String>.unmodifiable(allowanceNames),
-        companyAllowanceSelections: List.unmodifiable(
-          companyAllowanceSelections,
-        ),
-        allowanceUnits: Map<String, String>.unmodifiable(allowanceUnits),
-        pendingReports: List.unmodifiable(pendingReports),
-        paidLeave: paidLeave,
-        paidLeaveOrdinal: paidLeaveOrdinal,
-        paidLeaveRemaining: paidLeaveRemaining,
-      );
+  WorkerAttendanceDay toValue(
+    Map<String, String> allowanceUnits,
+    List<WorkerAttendanceShift> shifts,
+  ) => WorkerAttendanceDay(
+    date: date,
+    shifts: List.unmodifiable(shifts),
+    siteName: siteName,
+    routeNames: List<String>.unmodifiable(routeNames),
+    clockIn: clockIn,
+    clockOut: clockOut,
+    overtimeHours: overtimeHours,
+    earlyHours: earlyHours,
+    nightHours: nightHours,
+    manDays: manDays,
+    hasHolidayWork: hasHolidayWork,
+    allowanceYen: allowanceYen,
+    allowanceNames: List<String>.unmodifiable(allowanceNames),
+    companyAllowanceSelections: List.unmodifiable(companyAllowanceSelections),
+    allowanceUnits: Map<String, String>.unmodifiable(allowanceUnits),
+    pendingReports: List.unmodifiable(pendingReports),
+    paidLeave: paidLeave,
+    paidLeaveOrdinal: paidLeaveOrdinal,
+    paidLeaveRemaining: paidLeaveRemaining,
+  );
 }

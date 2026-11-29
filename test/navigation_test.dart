@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sk_works/main.dart';
+import 'package:sk_works/features/home/friendly_home_content.dart';
 
 void main() {
   Future<void> pumpHome(WidgetTester tester) async {
@@ -10,7 +11,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('admin home routes through employee resources to people module', (
+  testWidgets('offline home cannot open company employee records without a selected company', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
@@ -23,27 +24,18 @@ void main() {
     expect(find.text('社員資格書類').hitTestable(), findsOneWidget);
     await tester.tap(find.text('社員資格書類'));
     await tester.pumpAndSettle();
-    expect(find.text('社員データ'), findsOneWidget);
-    await tester.ensureVisible(find.text('社員データ'));
-    await tester.pump();
-    await tester.tap(find.text('社員データ'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('新規登録'), findsOneWidget);
+    expect(find.text('社員データ'), findsNothing);
+    expect(find.text('新規登録'), findsNothing);
+    expect(find.byType(FriendlyHomeContent), findsOneWidget);
   });
 
-  testWidgets('admin home routes to invoice module', (tester) async {
+  testWidgets('offline home does not advertise unscoped financial records', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpHome(tester);
-
-    expect(find.text('請求書'), findsOneWidget);
-    await tester.ensureVisible(find.text('請求書'));
-    await tester.pump();
-    await tester.tap(find.text('請求書'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('請求作成'), findsOneWidget);
+    expect(find.text('請求書'), findsNothing);
+    expect(find.text('請求・支払'), findsNothing);
+    expect(find.text('請求作成'), findsNothing);
   });
 
   testWidgets('admin home routes to settings module', (tester) async {
@@ -92,8 +84,9 @@ void main() {
     expect(find.text('個別給与設定'), findsNothing);
     await tester.tap(find.text('社員資格書類'));
     await tester.pumpAndSettle();
-    expect(find.text('社員データ'), findsOneWidget);
-    expect(find.text('従業員資格'), findsOneWidget);
-    expect(find.text('必要書類'), findsOneWidget);
+    expect(find.text('社員データ'), findsNothing);
+    expect(find.text('従業員資格'), findsNothing);
+    expect(find.text('必要書類'), findsNothing);
+    expect(find.byType(ReorderableListView), findsOneWidget);
   });
 }

@@ -44,6 +44,7 @@ void main() {
           expect(button.right, lessThanOrEqualTo(rail.right));
           expect(button.top, greaterThanOrEqualTo(rail.top));
           expect(button.bottom, lessThanOrEqualTo(rail.bottom));
+          expect(button.bottom, closeTo(rail.bottom, .1));
           expect(button.overlaps(frame), isFalse);
           expect(confirm.hitTestable(), findsOneWidget);
           expect(find.descendant(of: find.byType(AppBar), matching: confirm), findsNothing);
@@ -102,6 +103,8 @@ void main() {
       expect(button.right, lessThanOrEqualTo(926 - 44 - 16));
       expect(button.top, greaterThanOrEqualTo(rail.top));
       expect(button.bottom, lessThanOrEqualTo(rail.bottom));
+      expect(button.bottom, closeTo(rail.bottom, .1));
+      expect(button.bottom, lessThanOrEqualTo(428 - 180));
       expect(confirm.hitTestable(), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.tap(confirm); await t.pumpAndSettle();

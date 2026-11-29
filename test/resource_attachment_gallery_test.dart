@@ -48,7 +48,7 @@ void main() {
     expect(find.text('3/3'), findsOneWidget); expect(find.text(List.filled(8, '次の長い書類名').join()), findsOneWidget);
     await tester.drag(find.byType(PageView), Offset(tester.getSize(find.byType(PageView)).width * .75, 0)); await tester.pumpAndSettle();
     expect(find.text('2/3'), findsOneWidget);
-    final close = find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == '閉じる');
+    final close = find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == '戻る');
     final rect=tester.getRect(close);expect(rect.right,lessThanOrEqualTo(320));expect(rect.bottom,lessThanOrEqualTo(568));
     final callback = tester.widget<IconButton>(close).onPressed!;
     await tester.tap(close); callback(); await tester.pumpAndSettle();
@@ -165,9 +165,9 @@ void main() {
     await open(tester);expect(find.text('1/2'),findsOneWidget);
     await tester.drag(find.byType(PageView),Offset(-tester.getSize(find.byType(PageView)).width*.75,0));await tester.pumpAndSettle();
     expect(find.text('資格B'),findsOneWidget);expect(find.text('2/2'),findsOneWidget);
-    await tester.tap(find.byWidgetPredicate((widget)=>widget is IconButton&&widget.tooltip=='閉じる'));await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((widget)=>widget is IconButton&&widget.tooltip=='戻る'));await tester.pumpAndSettle();
     expect(find.text('登録済全体'),findsOneWidget);
-    final close=find.widgetWithText(TextButton,'閉じる');final callback=tester.widget<TextButton>(close).onPressed!;
+    final close=find.widgetWithText(TextButton,'戻る');final callback=tester.widget<TextButton>(close).onPressed!;
     await tester.tap(close);callback();await tester.pumpAndSettle();
     expect(find.text('parent'),findsOneWidget);expect(find.byType(Dialog),findsNothing);expect(tester.takeException(),isNull);
   });

@@ -14,9 +14,10 @@ Future<Uint8List> downloadAuthenticatedStorageObject(
   }
 
   final random = Random.secure();
-  final nonce = List.generate(16, (_) => random.nextInt(256))
-      .map((value) => value.toRadixString(16).padLeft(2, '0'))
-      .join();
+  final nonce = List.generate(
+    16,
+    (_) => random.nextInt(256),
+  ).map((value) => value.toRadixString(16).padLeft(2, '0')).join();
   final bytes = await client.storage
       .from(bucket)
       .setHeader('Authorization', 'Bearer ${session.accessToken}')

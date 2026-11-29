@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'employee_invite_repository.dart';
@@ -32,10 +33,7 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
       _message = null;
     });
     try {
-      await repository.registerEmployee(
-        name: _name.text,
-        phone: _phone.text,
-      );
+      await repository.registerEmployee(name: _name.text, phone: _phone.text);
       if (!mounted) return;
       setState(() {
         _name.clear();
@@ -44,7 +42,9 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _message = error.toString().replaceFirst('Bad state: ', ''));
+      setState(
+        () => _message = error.toString().replaceFirst('Bad state: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -52,20 +52,25 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('従業員登録', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: Text(
+          SkoLanguageController.tr("従業員登録"),
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'ここでは従業員の名前と携帯電話番号だけを先に登録します。'
-                  '登録後、従業員登録の一覧からTestFlightと初回ログイン情報の案内を作成します。',
+                  SkoLanguageController.tr(
+                    "ここでは従業員の名前と携帯電話番号だけを先に登録します。登録後、従業員登録の一覧からTestFlightと初回ログイン情報の案内を作成します。",
+                  ),
                 ),
               ),
             ),
@@ -73,8 +78,8 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
             TextField(
               controller: _name,
               enabled: !_busy,
-              decoration: const InputDecoration(
-                labelText: '名前 *',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("名前 *"),
                 prefixIcon: Icon(Icons.person_outline),
               ),
             ),
@@ -83,16 +88,15 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
               controller: _phone,
               enabled: !_busy,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: '携帯電話番号 *',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("携帯電話番号 *"),
                 hintText: '09012345678',
                 prefixIcon: Icon(Icons.phone_iphone_outlined),
               ),
             ),
             if (_message != null) ...[
               const SizedBox(height: 12),
-              Text(
-                _message!,
+              Text(SkoLanguageController.tr(_message!),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: _message!.contains('登録しました')
@@ -110,7 +114,7 @@ class _EmployeeRegistrationPageState extends State<EmployeeRegistrationPage> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.person_add_alt_1),
-              label: Text(_busy ? '登録中…' : '従業員を登録'),
+              label: Text(_busy ? SkoLanguageController.tr("登録中…") : SkoLanguageController.tr("従業員を登録")),
             ),
           ],
         ),

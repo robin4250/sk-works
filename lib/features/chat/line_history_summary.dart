@@ -27,7 +27,8 @@ class LineHistorySummary {
       totalMessages += 1;
       counts.update(message.sender, (value) => value + 1, ifAbsent: () => 1);
 
-      if (firstTimestamp == null || message.timestamp.isBefore(firstTimestamp)) {
+      if (firstTimestamp == null ||
+          message.timestamp.isBefore(firstTimestamp)) {
         firstTimestamp = message.timestamp;
       }
       if (lastTimestamp == null || message.timestamp.isAfter(lastTimestamp)) {

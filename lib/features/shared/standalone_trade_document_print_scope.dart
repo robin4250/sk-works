@@ -53,7 +53,8 @@ class StandaloneTradeDocumentPrintScope {
 
   void begin(Uint8List bytes) {
     _check();
-    if (_printing || _visibility != StandalonePrintVisibility.resumed ||
+    if (_printing ||
+        _visibility != StandalonePrintVisibility.resumed ||
         !identical(bytes, _currentBytes())) {
       _refuse();
     }
@@ -64,10 +65,13 @@ class StandaloneTradeDocumentPrintScope {
 
   Uint8List layout() {
     _check();
-    if (!_printing || _target != _currentTarget() ||
+    if (!_printing ||
+        _target != _currentTarget() ||
         !identical(_bytes, _currentBytes()) ||
-        !const {StandalonePrintVisibility.resumed, StandalonePrintVisibility.inactive}
-            .contains(_visibility)) {
+        !const {
+          StandalonePrintVisibility.resumed,
+          StandalonePrintVisibility.inactive,
+        }.contains(_visibility)) {
       _refuse();
     }
     return _bytes!;

@@ -27,12 +27,12 @@ void main() {
   });
   test('registered company requirements show their actual purpose', () {
     final rows = TutorialEvidenceRepository.operationalCheckpoints(
-      'company_document_selection', {'rows': [
+      'company_document_selection', {'selection_confirmed':true,'selection_token':'a' * 64,'rows': [
         {'id': 'a', 'name': '社内書類', 'scope': 'internal'},
         {'id': 'b', 'name': '取引先書類', 'scope': 'upstream'},
         {'id': 'c', 'name': '共通書類', 'scope': 'both'},
       ]}, 'company');
-    expect(rows.map((row) => row.label), [
+    expect(rows.skip(1).map((row) => row.label), [
       '社内：社内書類', '取引会社：取引先書類', '社内・取引会社：共通書類']);
     expect(rows.every((row) => row.state == TutorialEvidenceState.saved), isTrue);
   });
@@ -42,4 +42,16 @@ void main() {
     expect(rows.single.state, TutorialEvidenceState.saved);
     expect(rows.single.evidenceKey, contains('qualification'));
   });
+  test('requirement rows without confirmed company selection do not complete setup', () {
+    final rows = TutorialEvidenceRepository.operationalCheckpoints('company_document_selection', {'rows':[{'id':'a','name':'書類','scope':'internal'}]}, 'company');
+    expect(rows.every((row) => row.state == TutorialEvidenceState.unknown), isTrue);
+  });
+  test('changed selected set is pending and explicit empty selection can be complete', () {
+    final pending = TutorialEvidenceRepository.operationalCheckpoints('company_document_selection', {'rows':[], 'selection_confirmed':false,'selection_token':'b'*64}, 'company');
+    expect(pending.single.state, TutorialEvidenceState.missing);
+    final confirmed = TutorialEvidenceRepository.operationalCheckpoints('company_document_selection', {'rows':[], 'selection_confirmed':true,'selection_token':'b'*64}, 'company');
+    expect(confirmed.single.state, TutorialEvidenceState.saved);
+    expect(confirmed.single.evidenceKey, contains('company-required-selection:company:'));
+  });
+
 }

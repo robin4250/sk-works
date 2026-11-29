@@ -1,4 +1,3 @@
-import 'site_workflow_capability_fixture.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,9 +11,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 String _id(int n) => '92000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
 Map<String, dynamic> _synthetic() {
-  final evidence = jsonDecode(
-    File('tool/canonical_renderer/synthetic-evidence.json').readAsStringSync(),
-  ) as Map;
+  final evidence =
+      jsonDecode(
+            File(
+              'tool/canonical_renderer/synthetic-evidence.json',
+            ).readAsStringSync(),
+          )
+          as Map;
   final company = (evidence['body'] as Map)['issuer_company_id'];
   final identity = {
     'site_id': _id(10),
@@ -63,6 +66,9 @@ Map<String, dynamic> _synthetic() {
     'same_session': true,
   };
   return {
+    // Explicit future-client HTTP mock contract, not an advertised server
+    // capability and never inferred for a legacy Native receipt artifact.
+    'qualifiedWorkflow64Fixture': true,
     'actor': _id(1),
     'company': company,
     'session': _id(2),
@@ -137,8 +143,65 @@ class _Wire extends http.BaseClient {
   };
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/rest/v1/rpc/site_order_workflow_access64') {
+      final enabled = data['qualifiedWorkflow64Fixture'] == true;
+      final receipt = <String, dynamic>{
+        'contract_version': 2,
+        'workflow_contract_version': 2,
+        'actor_id': data['actor'],
+        'company_id': data['company'],
+        'session_id': data['session'],
+        'role': 'manager',
+        'complete_qualified': enabled,
+        'can_create': enabled,
+        'can_mutate': enabled,
+        'can_edit_saved': enabled,
+        'can_delete_saved': enabled,
+      };
+      if (mode == 'gate-off') {
+        for (final k in [
+          'complete_qualified',
+          'can_create',
+          'can_mutate',
+          'can_edit_saved',
+          'can_delete_saved',
+        ]) {
+          receipt[k] = false;
+        }
+      }
+      if (mode == 'gate-forged-company') receipt['company_id'] = _id(900);
+      if (mode == 'gate-forged-session') receipt['session_id'] = _id(901);
+      if (mode == 'gate-extra') receipt['untrusted'] = true;
+      return http.StreamedResponse(
+        Stream.value(utf8.encode(jsonEncode(receipt))),
+        200,
+        headers: {'content-type': 'application/json'},
+        request: request,
+      );
+    }
     if (request.url.path == '/rest/v1/rpc/site_order_workflow_capabilities') {
-      return supportedSiteWorkflowCapability(request, actor: data['actor'], company: data['company'], session: data['session']);
+      // The preserved read contract does not authorize any new writer action.
+      return http.StreamedResponse(
+        Stream.value(
+          utf8.encode(
+            jsonEncode({
+              'contract_version': 1,
+              'workflow_contract_version': 1,
+              'actor_id': data['actor'],
+              'company_id': data['company'],
+              'session_id': data['session'],
+              'role': 'manager',
+              'master_enabled': false,
+              'can_read': true,
+              'can_create': false,
+              'can_mutate': false,
+            }),
+          ),
+        ),
+        200,
+        headers: {'content-type': 'application/json'},
+        request: request,
+      );
     }
     Object body;
     int status = 200;
@@ -172,7 +235,10 @@ class _Wire extends http.BaseClient {
         body = receipt;
       }
     } else {
-      expect(request.url.path, '/functions/v1/site-order-workflow/outgoing');
+      expect(
+        request.url.path,
+        '/functions/v1/site-order-workflow-write64/outgoing',
+      );
       final command = jsonDecode((request as http.Request).body) as Map;
       final identity = data['identity'] as Map;
       for (final entry in identity.entries) {
@@ -345,8 +411,9 @@ void main() {
       expect(unknown.observed, false);
       expect(unknown.retryAutomatically, false);
       expect(
-        (await repository.pendingOutgoingConsents(reference.prepare.siteId))
-            .length,
+        (await repository.pendingOutgoingConsents(
+          reference.prepare.siteId,
+        )).length,
         1,
       );
       for (final mode in ['wrong-job-binding', 'clearable']) {

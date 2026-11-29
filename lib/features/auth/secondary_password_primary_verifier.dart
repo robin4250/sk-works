@@ -40,15 +40,21 @@ class SecondaryPasswordPrimaryVerifier {
     }
     SecondaryResetSessionGuard guard;
     try {
-      guard = SecondaryResetSessionGuard(currentSession: currentSession,
-        changes: authChanges);
-    } on StateError { return false; }
+      guard = SecondaryResetSessionGuard(
+        currentSession: currentSession,
+        changes: authChanges,
+      );
+    } on StateError {
+      return false;
+    }
     if (currentSession()?.user.id != user.id) {
       await guard.close();
       return false;
     }
     try {
-      final originalKey = SecondaryResetSessionGuard.identityOf(currentSession());
+      final originalKey = SecondaryResetSessionGuard.identityOf(
+        currentSession(),
+      );
       final client = _createClient();
       AuthResponse response;
       bool distinctTemporarySession = false;
@@ -59,22 +65,37 @@ class SecondaryPasswordPrimaryVerifier {
           password: password,
           captchaToken: captchaToken,
         );
-        final temporaryKey = SecondaryResetSessionGuard.identityOf(response.session);
-        distinctTemporarySession = temporaryKey != null && temporaryKey != originalKey;
+        final temporaryKey = SecondaryResetSessionGuard.identityOf(
+          response.session,
+        );
+        distinctTemporarySession =
+            temporaryKey != null && temporaryKey != originalKey;
       } finally {
         try {
           // Never revoke the original/global session if Auth unexpectedly reuses it.
-          final temporaryKey = SecondaryResetSessionGuard.identityOf(client.currentSession);
-          if (temporaryKey != null && temporaryKey != originalKey &&
-              temporaryKey != SecondaryResetSessionGuard.identityOf(currentSession())) {
+          final temporaryKey = SecondaryResetSessionGuard.identityOf(
+            client.currentSession,
+          );
+          if (temporaryKey != null &&
+              temporaryKey != originalKey &&
+              temporaryKey !=
+                  SecondaryResetSessionGuard.identityOf(currentSession())) {
             await client.signOut(scope: SignOutScope.local);
           }
-        } finally { client.dispose(); }
+        } finally {
+          client.dispose();
+        }
       }
-      try { await guard.checkAfterQueuedEvents(); }
-      on StateError { return false; }
-      return distinctTemporarySession && response.user?.id == user.id && currentUser()?.id == user.id;
-    } finally { await guard.close(); }
+      try {
+        await guard.checkAfterQueuedEvents();
+      } on StateError {
+        return false;
+      }
+      return distinctTemporarySession &&
+          response.user?.id == user.id &&
+          currentUser()?.id == user.id;
+    } finally {
+      await guard.close();
+    }
   }
 }
-

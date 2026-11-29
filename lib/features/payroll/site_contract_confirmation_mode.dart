@@ -9,5 +9,6 @@ SiteContractConfirmationMode siteContractConfirmationMode(Object? workspace) {
     return SiteContractConfirmationMode.unknown;
   }
   return proposals.any((row) => (row['seals'] as List).isNotEmpty)
-      ? SiteContractConfirmationMode.sealed : SiteContractConfirmationMode.legacy;
+      ? SiteContractConfirmationMode.sealed
+      : SiteContractConfirmationMode.legacy;
 }

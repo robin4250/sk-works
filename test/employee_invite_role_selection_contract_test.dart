@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,37 +11,37 @@ void main() {
       'supabase/migrations/20260922024000_add_invite_role_and_approver_selection.sql',
     );
 
-    expect(sql, contains('requested_role'));
-    expect(sql, contains('requested_approval_assignee'));
-    expect(sql, contains('replace_approval_assignee_user_id'));
-    expect(sql, contains("requested_role in ('viewer','manager')"));
-    expect(sql, contains('approval_assignee_limit_reached'));
-    expect(sql, contains('approval_assignee_replacement_invalid'));
-    expect(sql, contains('pg_advisory_xact_lock'));
+    expect(sql, source_match.code('requested_role'));
+    expect(sql, source_match.code('requested_approval_assignee'));
+    expect(sql, source_match.code('replace_approval_assignee_user_id'));
+    expect(sql, source_match.code("requested_role in ('viewer','manager')"));
+    expect(sql, source_match.code('approval_assignee_limit_reached'));
+    expect(sql, source_match.code('approval_assignee_replacement_invalid'));
+    expect(sql, source_match.code('pg_advisory_xact_lock'));
   });
 
-  test('only full admins can request sub-admin or approver at invite time', () {
+  test('initial invitations only grant ordinary employee access', () {
     final edge = read('supabase/functions/create-employee-invite/index.ts');
 
-    expect(edge, contains('callerRole === "owner" || callerRole === "admin"'));
-    expect(edge, contains('requestedRole'));
-    expect(edge, contains('requestedApprovalAssignee'));
+    expect(edge, source_match.code('callerRole === "owner" || callerRole === "admin"'));
+    expect(edge, source_match.code('requestedRole'));
+    expect(edge, source_match.code('requestedApprovalAssignee'));
     expect(
       edge,
-      contains('サブ管理者・承認担当者の指定は管理者だけが行えます。'),
+      source_match.code('初回の招待は一般ユーザーです。本登録後に権限付与から変更してください。'),
     );
-    expect(edge, contains('approval_assignee_limit_reached'));
+    expect(edge, source_match.code('閲覧者招待は管理者だけが行えます。'));
   });
 
   test('admin invite UI supports fourth-approver replacement popup', () {
     final page = read('lib/features/people/employee_invite_page.dart');
 
-    expect(page, contains('サブ管理者にする'));
-    expect(page, contains('承認担当者にする'));
-    expect(page, contains('承認担当者は最大3名です'));
-    expect(page, contains('この人を外す'));
-    expect(page, contains("child: Text(_tr('閉じる', 'Close'))"));
-    expect(page, contains('_makeSubAdmin = true'));
+    expect(page, source_match.code('サブ管理者にする'));
+    expect(page, source_match.code('承認担当者にする'));
+    expect(page, source_match.code('承認担当者は最大3名です'));
+    expect(page, source_match.code('この人を外す'));
+    expect(page, source_match.code("child: Text(_tr('閉じる', 'Close'))"));
+    expect(page, source_match.code('_makeSubAdmin = true'));
   });
 
   test('onboarding reviewers can see requested role and replacement', () {
@@ -54,32 +55,33 @@ void main() {
       'lib/features/auth/employee_onboarding_repository.dart',
     );
 
-    expect(migration, contains('pending_employee_onboarding_review_rows'));
-    expect(repository, contains('pending_employee_onboarding_review_rows'));
-    expect(page, contains('本登録後の役割'));
-    expect(page, contains('承認担当者'));
-    expect(page, contains('入れ替え対象'));
+    expect(migration, source_match.code('pending_employee_onboarding_review_rows'));
+    expect(repository, source_match.code('pending_employee_onboarding_review_rows'));
+    expect(page, source_match.code('本登録後の役割'));
+    expect(page, source_match.code('承認担当者'));
+    expect(page, source_match.code('入れ替え対象'));
   });
 
   test('unified registration preserves admin initial guidance and sub-admin addition', () {
     final app = read('lib/app_v2.dart');
 
-    expect(app, contains("key: 'employee_register'"));
-    expect(app, contains('EmployeeRegistrationPage'));
-    expect(app, isNot(contains("key: 'initial_registration'")));
-    expect(app, contains("case 'initial_registration':"));
-    expect(app, contains('EmployeeInitialRegistrationPage'));
-    expect(app, contains('_isAdmin ? const EmployeeInitialRegistrationPage() : const EmployeeRegistrationPage()'));
+    expect(app, source_match.code("key: 'employee_register'"));
+    expect(read('lib/features/people/employee_initial_registration_page.dart'), source_match.code('EmployeeRegistrationPage()'));
+    expect(app, isNot(source_match.code("key: 'initial_registration'")));
+    expect(app, source_match.code("case 'initial_registration':"));
+    expect(app, source_match.code('EmployeeInitialRegistrationPage'));
+    expect(app, source_match.code("if (!_identity.can('can_view_card_employee_register') || _identity.companyId == null) { return; }"));
+    expect(app, source_match.code('EmployeeInitialRegistrationPage(companyId: _identity.companyId)'));
   });
 
-  test('manuals describe invite-time role and approver selection', () {
+  test('manuals direct role changes and viewer invitations to permission management', () {
     final manual = read('lib/features/help/manual_content.dart');
 
-    expect(manual, contains('従業員登録時に必要なら「サブ管理者にする」をON'));
-    expect(manual, contains('4人目なら現在の3名から外す人を選ぶ'));
+    expect(manual, source_match.code('従業員を一般ユーザーとして登録'));
+    expect(manual, source_match.code('閲覧者を追加する場合は「閲覧者招待」を開く'));
     expect(
       manual,
-      contains('役割・承認担当者の指定は管理者だけが行えます'),
+      source_match.code('役割とカード権限の指定・承認担当者の指定は管理者が行います。'),
     );
   });
 }

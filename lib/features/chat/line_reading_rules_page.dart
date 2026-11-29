@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'line_reading_rules.dart';
@@ -69,11 +71,15 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
     );
     var kind = initial?.kind ?? LineReadingKind.site;
     final controller = TextEditingController(text: initial?.value ?? phrase);
-    final result = await showDialog<LineReadingRule>(
+    final result = await showTaskPage<LineReadingRule>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          title: Text('「$phrase」の振り分け'),
+        builder: (context, update) => TaskPage(
+          title: Text(
+            SkoLanguageController.trParams("「{value0}」の振り分け", {
+              "value0": phrase,
+            }),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -82,7 +88,10 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
                 isExpanded: true,
                 items: [
                   for (final k in LineReadingKind.values)
-                    DropdownMenuItem(value: k, child: Text(k.label)),
+                    DropdownMenuItem(
+                      value: k,
+                      child: Text(SkoLanguageController.tr(k.label)),
+                    ),
                 ],
                 onChanged: (k) {
                   if (k != null) update(() => kind = k);
@@ -91,12 +100,14 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
               TextField(
                 controller: controller,
                 maxLength: 80,
-                decoration: const InputDecoration(labelText: '正式名称・読み取り値'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("正式名称・読み取り値"),
+                ),
               ),
               if (kind == LineReadingKind.site ||
                   kind == LineReadingKind.worker)
                 DropdownButton<String>(
-                  hint: const Text('登録済みの対象を選ぶ'),
+                  hint: Text(SkoLanguageController.tr("登録済みの対象を選ぶ")),
                   isExpanded: true,
                   items: [
                     for (final name
@@ -110,13 +121,13 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
                     if (value != null) controller.text = value;
                   },
                 ),
-              const Text('元の投稿は変更しません。曖昧な読み取りは月別表で確認します。'),
+              Text(SkoLanguageController.tr("元の投稿は変更しません。曖昧な読み取りは月別表で確認します。")),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('閉じる'),
+              child: Text(SkoLanguageController.tr('戻る')),
             ),
             FilledButton(
               onPressed: () {
@@ -131,7 +142,7 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
                   );
                 }
               },
-              child: const Text('設定'),
+              child: Text(SkoLanguageController.tr("設定")),
             ),
           ],
         ),
@@ -149,23 +160,43 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
   Future<void> _save() async {
     setState(() => busy = true);
     try {
-      final predicted = <String, LineReadingRule>{for (final rule in rules) rule.phrase: rule};
+      final predicted = <String, LineReadingRule>{
+        for (final rule in rules) rule.phrase: rule,
+      };
       for (final phrase in lineReadingPhrases(widget.sources)) {
-        final candidate = lineAutomaticReadingRule(phrase.phrase,
-          saved: rules, sites: sites, workers: workers);
-        if (candidate != null) predicted.putIfAbsent(phrase.phrase, () => candidate);
+        final candidate = lineAutomaticReadingRule(
+          phrase.phrase,
+          saved: rules,
+          sites: sites,
+          workers: workers,
+        );
+        if (candidate != null)
+          predicted.putIfAbsent(phrase.phrase, () => candidate);
       }
       final saved = predicted.values.toList();
       final result = await repo!.save(widget.groupId, revision, saved);
       if (!mounted) return;
-      setState(() { revision = result['revision'] as int; rules = saved; });
+      setState(() {
+        revision = result['revision'] as int;
+        rules = saved;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('保存しました。登録した語句は次回の新規読取へ反映します。保存済みの行は保持します。')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr(
+              "保存しました。登録した語句は次回の新規読取へ反映します。保存済みの行は保持します。",
+            ),
+          ),
+        ),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('保存できませんでした。他の更新がある場合は再読込してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr("保存できませんでした。他の更新がある場合は再読込してください。"),
+            ),
+          ),
         );
       }
     } finally {
@@ -175,9 +206,10 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final phrases = lineReadingPhrases(widget.sources);
     return Scaffold(
-      appBar: AppBar(title: const Text('初期設定・読み取りルール')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("初期設定・読み取りルール"))),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
@@ -186,24 +218,33 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(error!),
-                  TextButton(onPressed: _load, child: const Text('再読込')),
+                  TextButton(
+                    onPressed: _load,
+                    child: Text(SkoLanguageController.tr("再読込")),
+                  ),
                 ],
               ),
             )
           : ListView(
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(
-                    '繰り返し使う語句を選んで、現場・氏名・手当などに振り分けます。原文と出典は保持します。既存の手修正・確定データを自動で上書きしません。現場・氏名の登録名は次回の新規読取へ反映します。手当・勤務区分・残業・早出・対象外も語句単位で読み取ります。時間がない残業・早出は仮1時間とし、月別表でその数値だけ直せます。',
+                    SkoLanguageController.tr(
+                      "繰り返し使う語句を選んで、現場・氏名・手当などに振り分けます。原文と出典は保持します。既存の手修正・確定データを自動で上書きしません。現場・氏名の登録名は次回の新規読取へ反映します。手当・勤務区分・残業・早出・対象外も語句単位で読み取ります。時間がない残業・早出は仮1時間とし、月別表でその数値だけ直せます。",
+                    ),
                   ),
                 ),
                 for (final r in rules)
                   ListTile(
                     title: Text('${r.phrase} → ${r.value}'),
-                    subtitle: Text('保存する設定・${r.kind.label}'),
+                    subtitle: Text(
+                      SkoLanguageController.trParams("保存する設定・{value0}", {
+                        "value0": SkoLanguageController.tr(r.kind.label),
+                      }),
+                    ),
                     trailing: IconButton(
-                      tooltip: 'ルールを削除',
+                      tooltip: SkoLanguageController.tr("ルールを削除"),
                       onPressed: editable && !busy
                           ? () => setState(() => rules.remove(r))
                           : null,
@@ -212,34 +253,45 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
                   ),
                 const Divider(),
                 if (phrases.isEmpty)
-                  const ListTile(title: Text('元データを取り込むと語句が表示されます')),
+                  ListTile(
+                    title: Text(
+                      SkoLanguageController.tr("元データを取り込むと語句が表示されます"),
+                    ),
+                  ),
                 for (final p in phrases)
                   ListTile(
-                    title: Text('${p.phrase}　${p.count}回'),
+                    title: Text(
+                      SkoLanguageController.trParams("{value0}　{value1}回", {
+                        "value0": p.phrase,
+                        "value1": p.count,
+                      }),
+                    ),
                     subtitle: Text(
                       rules.any((r) => r.phrase == p.phrase)
-                          ? '手動設定済み'
+                          ? SkoLanguageController.tr("手動設定済み")
                           : lineAutomaticReadingRule(
                                   p.phrase,
                                   sites: sites,
                                   workers: workers,
                                 ) !=
                                 null
-                          ? '自動候補・確認してください'
-                          : '要確認・未設定',
+                          ? SkoLanguageController.tr("自動候補・確認してください")
+                          : SkoLanguageController.tr("要確認・未設定"),
                     ),
                     trailing: OutlinedButton(
                       onPressed: editable && !busy
                           ? () => _edit(p.phrase)
                           : null,
                       child: Text(
-                        lineAutomaticReadingRule(
-                              p.phrase,
-                              saved: rules,
-                              sites: sites,
-                              workers: workers,
-                            )?.kind.label ??
-                            '振り分け先',
+                        SkoLanguageController.tr(
+                          lineAutomaticReadingRule(
+                                p.phrase,
+                                saved: rules,
+                                sites: sites,
+                                workers: workers,
+                              )?.kind.label ??
+                              "振り分け先",
+                        ),
                       ),
                     ),
                     onTap: editable && !busy ? () => _edit(p.phrase) : null,
@@ -251,7 +303,11 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
           padding: const EdgeInsets.all(12),
           child: FilledButton(
             onPressed: editable && !busy ? _save : null,
-            child: Text(busy ? '保存中…' : '読み取りルールを保存'),
+            child: Text(
+              busy
+                  ? SkoLanguageController.tr("保存中…")
+                  : SkoLanguageController.tr("読み取りルールを保存"),
+            ),
           ),
         ),
       ),

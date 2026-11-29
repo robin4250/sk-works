@@ -1,3 +1,4 @@
+import '../auth/secondary_reset_session_guard.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
@@ -30,16 +31,12 @@ class TodayAttendanceRecord {
 
   String get companyLabel =>
       isPartner && partnerCompanyName?.trim().isNotEmpty == true
-          ? partnerCompanyName!.trim()
-          : (isPartner ? '下請け' : '自社');
+      ? partnerCompanyName!.trim()
+      : (isPartner ? '下請け' : '自社');
 }
 
-
 class TodayAttendanceHistoryDay {
-  const TodayAttendanceHistoryDay({
-    required this.date,
-    required this.records,
-  });
+  const TodayAttendanceHistoryDay({required this.date, required this.records});
 
   final DateTime date;
   final List<TodayAttendanceRecord> records;
@@ -71,6 +68,7 @@ class TodayAttendanceSnapshot {
 
 class TodayAttendanceRepository {
   TodayAttendanceRepository._(this._client);
+  TodayAttendanceRepository.forTesting(this._client);
 
   final SupabaseClient _client;
 
@@ -88,9 +86,39 @@ class TodayAttendanceRepository {
         .from('company_members')
         .select('company_id')
         .eq('user_id', user.id)
-        .limit(1);
-    if (rows.isEmpty) throw StateError('会社情報が見つかりません。');
+        .isFilter('employment_ended_at', null)
+        .limit(2);
+    if (rows.length != 1) throw StateError('現在の所属会社を確認してください。');
     return rows.first['company_id'] as String;
+  }
+
+  Future<List<Map<String, dynamic>>> loadWorkDetails(
+    String workerId,
+    DateTime day,
+  ) async {
+    final guard = SecondaryResetSessionGuard(
+      currentSession: () => _client.auth.currentSession,
+      changes: _client.auth.onAuthStateChange,
+    );
+    try {
+      await guard.checkAfterQueuedEvents();
+      final company = await _companyId();
+      final date =
+          '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      final rows = await _client
+          .from('attendance_entries')
+          .select(
+            'id,work_date,work_category,base_man_days,regular_hours,overtime_hours,early_hours,sites(name)',
+          )
+          .eq('company_id', company)
+          .eq('worker_id', workerId)
+          .eq('work_date', date)
+          .order('id');
+      await guard.checkAfterQueuedEvents();
+      return rows.map((x) => Map<String, dynamic>.from(x)).toList();
+    } finally {
+      await guard.close();
+    }
   }
 
   Future<TodayAttendanceSnapshot> loadToday() async {
@@ -140,8 +168,9 @@ class TodayAttendanceRepository {
         draft.siteName = site['name'].toString().trim();
       }
 
-      final confirmed =
-          DateTime.tryParse(row['confirmed_at']?.toString() ?? '')?.toLocal();
+      final confirmed = DateTime.tryParse(
+        row['confirmed_at']?.toString() ?? '',
+      )?.toLocal();
       if (confirmed == null) continue;
 
       final eventType = row['event_type']?.toString();
@@ -201,12 +230,16 @@ class TodayAttendanceRepository {
       final workerId = row['worker_id']?.toString() ?? '';
       if (workerId.isEmpty) continue;
 
-      final confirmed =
-          DateTime.tryParse(row['confirmed_at']?.toString() ?? '')?.toLocal();
+      final confirmed = DateTime.tryParse(
+        row['confirmed_at']?.toString() ?? '',
+      )?.toLocal();
       if (confirmed == null) continue;
 
       final day = DateTime(confirmed.year, confirmed.month, confirmed.day);
-      final byWorker = draftsByDay.putIfAbsent(day, () => <String, _TodayDraft>{});
+      final byWorker = draftsByDay.putIfAbsent(
+        day,
+        () => <String, _TodayDraft>{},
+      );
       final draft = byWorker.putIfAbsent(
         workerId,
         () => _TodayDraft(
@@ -247,18 +280,21 @@ class TodayAttendanceRepository {
         () {
           final date = todayStart.subtract(Duration(days: offset));
           final key = DateTime(date.year, date.month, date.day);
-          final records = (draftsByDay[key]?.values
-                      .map((draft) => draft.toRecord())
-                      .toList(growable: false) ??
-                  const <TodayAttendanceRecord>[])
-              .toList()
-            ..sort((a, b) {
-              final at =
-                  a.lastConfirmedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-              final bt =
-                  b.lastConfirmedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-              return bt.compareTo(at);
-            });
+          final records =
+              (draftsByDay[key]?.values
+                          .map((draft) => draft.toRecord())
+                          .toList(growable: false) ??
+                      const <TodayAttendanceRecord>[])
+                  .toList()
+                ..sort((a, b) {
+                  final at =
+                      a.lastConfirmedAt ??
+                      DateTime.fromMillisecondsSinceEpoch(0);
+                  final bt =
+                      b.lastConfirmedAt ??
+                      DateTime.fromMillisecondsSinceEpoch(0);
+                  return bt.compareTo(at);
+                });
           return TodayAttendanceHistoryDay(date: key, records: records);
         }(),
     ];
@@ -292,14 +328,14 @@ class _TodayDraft {
   DateTime? clockOutAt;
 
   TodayAttendanceRecord toRecord() => TodayAttendanceRecord(
-        workerId: workerId,
-        workerName: workerName,
-        affiliation: affiliation,
-        partnerCompanyName: partnerCompanyName,
-        siteName: siteName,
-        lastEventType: lastEventType,
-        lastConfirmedAt: lastConfirmedAt,
-        clockInAt: clockInAt,
-        clockOutAt: clockOutAt,
-      );
+    workerId: workerId,
+    workerName: workerName,
+    affiliation: affiliation,
+    partnerCompanyName: partnerCompanyName,
+    siteName: siteName,
+    lastEventType: lastEventType,
+    lastConfirmedAt: lastConfirmedAt,
+    clockInAt: clockInAt,
+    clockOutAt: clockOutAt,
+  );
 }

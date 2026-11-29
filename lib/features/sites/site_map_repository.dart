@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
+import '../companies/trade_purpose_selectors61.dart';
 
 class SiteMapWorkspace {
   const SiteMapWorkspace({
@@ -66,47 +67,47 @@ class SiteMapRepository {
     // Prefer the linked company directory's address for each role record.
     // Older role records can still supply addresses for unmigrated map entries.
     try {
-      final tradeRaw = await _client.rpc('trade_company_workspace');
-      if (tradeRaw is List) {
-        final tradeRows = tradeRaw
-            .whereType<Map>()
-            .map((row) => Map<String, dynamic>.from(row))
-            .toList(growable: false);
+      final tradeRaw = await TradePurposeSelectors61(
+        _client,
+      ).read('trade_company_map_contacts61');
+      final tradeRows = tradeRaw
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
 
-        customers = _mergeCompanyPlaces(
-          master: tradeRows
-              .where((row) => _hasRole(row, 'customer'))
-              .map(
-                (row) => {
-                  'trade_company_id': row['id'],
-                  'customer_id': row['customer_id'],
-                  'customer_name': row['name']?.toString() ?? '',
-                  'address': row['address']?.toString() ?? '',
-                },
-              )
-              .toList(growable: false),
-          legacy: legacyCustomers,
-          nameKey: 'customer_name',
-          idKey: 'customer_id',
-        );
+      customers = _mergeCompanyPlaces(
+        master: tradeRows
+            .where((row) => _hasRole(row, 'customer'))
+            .map(
+              (row) => {
+                'trade_company_id': row['id'],
+                'customer_id': row['customer_id'],
+                'customer_name': row['name']?.toString() ?? '',
+                'address': row['address']?.toString() ?? '',
+              },
+            )
+            .toList(growable: false),
+        legacy: legacyCustomers,
+        nameKey: 'customer_name',
+        idKey: 'customer_id',
+      );
 
-        partners = _mergeCompanyPlaces(
-          master: tradeRows
-              .where((row) => _hasRole(row, 'subcontractor'))
-              .map(
-                (row) => {
-                  'trade_company_id': row['id'],
-                  'partner_id': row['partner_company_id'],
-                  'partner_name': row['name']?.toString() ?? '',
-                  'address': row['address']?.toString() ?? '',
-                },
-              )
-              .toList(growable: false),
-          legacy: legacyPartners,
-          nameKey: 'partner_name',
-          idKey: 'partner_id',
-        );
-      }
+      partners = _mergeCompanyPlaces(
+        master: tradeRows
+            .where((row) => _hasRole(row, 'subcontractor'))
+            .map(
+              (row) => {
+                'trade_company_id': row['id'],
+                'partner_id': row['partner_company_id'],
+                'partner_name': row['name']?.toString() ?? '',
+                'address': row['address']?.toString() ?? '',
+              },
+            )
+            .toList(growable: false),
+        legacy: legacyPartners,
+        nameKey: 'partner_name',
+        idKey: 'partner_id',
+      );
     } catch (_) {
       // Older/non-management accounts can still use the legacy map workspace.
     }

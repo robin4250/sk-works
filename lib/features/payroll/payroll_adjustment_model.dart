@@ -1,7 +1,4 @@
-enum PayrollAdjustmentDirection {
-  addition,
-  deduction,
-}
+enum PayrollAdjustmentDirection { addition, deduction }
 
 class PayrollAdjustmentType {
   const PayrollAdjustmentType({

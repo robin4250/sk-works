@@ -3,12 +3,7 @@ enum PersonalCompanyConnectionDirection {
   companyInvitesPerson,
 }
 
-enum PersonalCompanyConnectionStatus {
-  pending,
-  accepted,
-  rejected,
-  revoked,
-}
+enum PersonalCompanyConnectionStatus { pending, accepted, rejected, revoked }
 
 class PersonalCompanyConnectionRequest {
   const PersonalCompanyConnectionRequest({

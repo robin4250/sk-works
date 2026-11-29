@@ -93,6 +93,8 @@ void main() {
     await open(tester, repo, TradeCompanyPageMode.customer);
     await tester.tap(find.text('Old Company'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('会社情報'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('会社情報を編集'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Updated Company');

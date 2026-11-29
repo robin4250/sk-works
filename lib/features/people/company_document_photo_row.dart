@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 /// Actions wrap below the photo label so deletion stays visible on a phone.
@@ -34,27 +35,27 @@ class CompanyDocumentPhotoRow extends StatelessWidget {
           TextButton.icon(
             onPressed: onPreview,
             icon: const Icon(Icons.zoom_in),
-            label: const Text('プレビュー'),
+            label: Text(SkoLanguageController.tr("プレビュー")),
           ),
           TextButton.icon(
             onPressed: onMoveUp,
             icon: const Icon(Icons.arrow_upward),
-            label: const Text('上へ'),
+            label: Text(SkoLanguageController.tr("上へ")),
           ),
           TextButton.icon(
             onPressed: onMoveDown,
             icon: const Icon(Icons.arrow_downward),
-            label: const Text('下へ'),
+            label: Text(SkoLanguageController.tr("下へ")),
           ),
           TextButton.icon(
             onPressed: onReplace,
             icon: const Icon(Icons.swap_horiz),
-            label: const Text('差し替え'),
+            label: Text(SkoLanguageController.tr("差し替え")),
           ),
           TextButton.icon(
             onPressed: onRemove,
             icon: const Icon(Icons.delete_outline),
-            label: const Text('写真を削除'),
+            label: Text(SkoLanguageController.tr("写真を削除")),
           ),
         ],
       ),

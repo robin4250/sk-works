@@ -12,6 +12,7 @@ class RequiredDocumentAttention {
     this.generationIssueMessages = const [],
     this.unresolvedCountOverride,
     this.notificationPreviews = const [],
+    this.notificationPreviewItems = const [],
     this.unknownDocumentNames = const [],
     this.documentEvidenceUnavailable = false,
   });
@@ -26,11 +27,14 @@ class RequiredDocumentAttention {
 
   final int? unresolvedCountOverride;
   final List<String> notificationPreviews;
+  final List<AttentionCenterItem> notificationPreviewItems;
   final List<String> unknownDocumentNames;
   final bool documentEvidenceUnavailable;
-  bool get hasUnknownDocumentEvidence => documentEvidenceUnavailable || unknownDocumentNames.isNotEmpty;
+  bool get hasUnknownDocumentEvidence =>
+      documentEvidenceUnavailable || unknownDocumentNames.isNotEmpty;
 
-  int get unresolvedCount => unresolvedCountOverride ??
+  int get unresolvedCount =>
+      unresolvedCountOverride ??
       (missingCount + paidLeaveApprovalCount + generationIssueCount);
   bool get hasMissing => unresolvedCount > 0;
 }
@@ -45,16 +49,40 @@ class HomeAttentionRepository {
     return repository == null ? null : HomeAttentionRepository._(repository);
   }
 
-  Future<RequiredDocumentAttention> loadRequiredDocumentAttention({required String companyId, String? Function()? currentCompany}) async {
-    final data = await _repository.load(companyId: companyId, currentCompany: currentCompany);
-    final pending = data.snapshot.items.where((item) => item.needsAction);
-    final documents = pending.where((item) => item.source == 'required_document');
-    final generation = pending.where((item) => item.source == 'generation_setting');
+  Future<RequiredDocumentAttention> loadRequiredDocumentAttention({
+    required String companyId,
+    String? Function()? currentCompany,
+    bool includeRequiredDocuments = true,
+  }) async {
+    final data = await _repository.load(
+      companyId: companyId,
+      currentCompany: currentCompany,
+    );
+    final pending = data.snapshot.items.where(
+      (item) =>
+          item.needsAction &&
+          (includeRequiredDocuments || item.source != 'required_document'),
+    );
+    final documents = pending.where(
+      (item) => item.source == 'required_document',
+    );
+    final generation = pending.where(
+      (item) => item.source == 'generation_setting',
+    );
     return RequiredDocumentAttention(
-      unknownDocumentNames: data.snapshot.items.where((item) =>
-          item.source == 'required_document' && item.state == AttentionCenterState.unknown)
-          .map((item) => item.title).toList(),
-      documentEvidenceUnavailable: data.unavailableSources.contains('required_documents'),
+      unknownDocumentNames: includeRequiredDocuments
+          ? data.snapshot.items
+                .where(
+                  (item) =>
+                      item.source == 'required_document' &&
+                      item.state == AttentionCenterState.unknown,
+                )
+                .map((item) => item.title)
+                .toList()
+          : const [],
+      documentEvidenceUnavailable:
+          includeRequiredDocuments &&
+          data.unavailableSources.contains('required_documents'),
       notificationPreviews: pending
           .map(
             (item) => item.body.trim().isEmpty
@@ -62,14 +90,17 @@ class HomeAttentionRepository {
                 : '${item.title}：${item.body}',
           )
           .toList(),
+      notificationPreviewItems: pending.toList(growable: false),
       missingCount: documents.length,
       missingNames: documents.map((item) => item.title).toList(),
       needsLicense: false,
       needsQualification: false,
-      paidLeaveApprovalCount: pending.where((item) => item.source == 'paid_leave').length,
+      paidLeaveApprovalCount: pending
+          .where((item) => item.source == 'paid_leave')
+          .length,
       generationIssueCount: generation.length,
       generationIssueMessages: generation.map((item) => item.body).toList(),
-      unresolvedCountOverride: data.snapshot.unresolvedCount,
+      unresolvedCountOverride: pending.length,
     );
   }
 }

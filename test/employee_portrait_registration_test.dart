@@ -19,9 +19,10 @@ class _NativeFixtureHttp extends HttpOverrides {}
 class _Documents extends WorkerDocumentRepository {
  _Documents(this.fixture):super.forTesting(fixture.client);
  final managed.Fixture fixture;
- bool missing=false,inactive=false,foreign=false;
+ bool missing=false,inactive=false,foreign=false;Object? loadError;
  Completer<void>? readHold,readEntered;
  @override Future<Map<String,List<Map<String,dynamic>>>> loadAll({bool includeHiddenRequirements=false}) async {
+  final error=loadError;if(error!=null)throw error;
   final hold=readHold;if(hold!=null){if(readEntered?.isCompleted==false){readEntered!.complete();}await hold.future;}
   return {
   'workers':[if(!inactive){'id':managed.worker,'status':'active'}],
@@ -177,10 +178,10 @@ void main(){
       photoPicker:(innerContext)=>editWorkerDocumentPhotos(innerContext,paths:const [],useRootNavigator:false,initialPhotos:[photo()],signedUrl:(_)=>throw StateError('not a saved fixture')))));
     await drainPortraitIo(tester);
     await tester.tap(find.byKey(const Key('employee-portrait-pick')));await tester.pump();await tester.pump(const Duration(milliseconds:250));
-    expect(find.byType(AlertDialog),findsOneWidget);expect(find.byType(Image),findsOneWidget);
+    expect(find.text('写真を確定'),findsOneWidget);expect(find.byType(Image),findsOneWidget);
     if(revoke){session.revoke();}else{session.didChangeAppLifecycleState(AppLifecycleState.paused);}
     await tester.pump();await tester.pump(const Duration(milliseconds:250));
-    expect(find.byType(AlertDialog),findsNothing);expect(find.byType(Image),findsNothing);expect(find.text('写真を確定'),findsNothing);
+    expect(find.text('写真を確定'),findsNothing);expect(find.byType(Image),findsNothing);expect(find.text('写真を確定'),findsNothing);
     if(!revoke){session.didChangeAppLifecycleState(AppLifecycleState.resumed);await tester.runAsync(session.refresh);await tester.pump();}
     expect(find.byType(Image),findsNothing);expect(find.text('写真を確定'),findsNothing);expect(f.mutations,isEmpty);
    } finally {await cleanupPortraitIo(tester,closeFixture);await tester.pumpWidget(const SizedBox());}
@@ -215,4 +216,58 @@ void main(){
    await tester.pumpWidget(const SizedBox());
   }
  },timeout:const Timeout(Duration(seconds:30)));
+ testWidgets('initial read failure is not reported as a save and never uploads',(tester) async {
+  docs.loadError=Exception('fixture read failure');
+  try {
+   await tester.pumpWidget(MaterialApp(home:EmployeePortraitRegistrationPage(privacySession:session,workerId:managed.worker,companyName:'テスト会社',repositoryOverride:repo)));
+   await drainPortraitIo(tester);
+   expect(find.text('写真の登録情報を読み込めませんでした。画面を開き直して確認してください。'),findsOneWidget);
+   expect(find.text('写真を保存できませんでした。元の登録を再読み込みして確認してください。'),findsNothing);
+   expect(tester.widget<OutlinedButton>(find.byKey(const Key('employee-portrait-pick'))).onPressed,isNull);
+   expect(f.mutations,isEmpty);
+  } finally {await cleanupPortraitIo(tester,closeFixture);await tester.pumpWidget(const SizedBox());}
+ });
+ testWidgets('route refresh polling and real portrait admission share fresh proof',(tester) async {
+  await tester.runAsync(repo.dispose);session.dispose();privacyReads=0;bool hold=false;final pending=Completer<PersonnelPrivacySnapshot>();
+  PersonnelPrivacySnapshot fresh()=>PersonnelPrivacySnapshot(actor:managed.actor,company:managed.company,role:'owner',canManage:true,records:[{'id':managed.worker}]);
+  session=PersonnelPrivacySession(actor:managed.actor,company:managed.company,currentActor:()=>f.client.auth.currentUser?.id,load:(){privacyReads++;return hold?pending.future:Future.value(fresh());});
+  repo=EmployeePortraitRepository.forTesting(privacySession:session,workerId:managed.worker,client:f.client,documents:docs);
+  await tester.runAsync(session.read);hold=true;
+  try {
+   await tester.pumpWidget(MaterialApp(home:PersonnelPrivacyView(session:session,builder:(_,__)=>EmployeePortraitRegistrationPage(privacySession:session,workerId:managed.worker,companyName:'テスト会社',repositoryOverride:repo))));
+   await tester.pump();unawaited(session.refresh());await tester.pump();expect(privacyReads,2);
+   pending.complete(fresh());await drainPortraitIo(tester);
+   expect(tester.widget<OutlinedButton>(find.byKey(const Key('employee-portrait-pick'))).onPressed,isNotNull);
+   expect(find.text('写真を保存できませんでした。元の登録を再読み込みして確認してください。'),findsNothing);expect(f.mutations,isEmpty);
+  } finally {await cleanupPortraitIo(tester,closeFixture);await tester.pumpWidget(const SizedBox());}
+ });
+
+ for(final save in [false,true]){
+  testWidgets('actual SDK cold restore permits portrait first load and explicit ${save?'save':'selection'}',(tester) async {
+   await tester.runAsync(() async {
+    await repo.dispose();session.dispose();
+    await f.client.auth.setInitialSession(jsonEncode(f.client.auth.currentSession!.toJson()));
+    final initial=f.client.auth.currentSession!;
+    await f.client.auth.recoverSession(jsonEncode(initial.toJson()));
+    final captured=f.client.auth.currentSession!;
+    final cached=await f.client.auth.onAuthStateChange.first;
+    expect(identical(cached.session,initial),isTrue);
+    expect(identical(initial,captured),isFalse);
+    expect(jsonEncode(initial.toJson()),jsonEncode(captured.toJson()));
+    session=PersonnelPrivacySession(actor:managed.actor,company:managed.company,currentActor:()=>f.client.auth.currentUser?.id,currentSessionToken:()=>f.client.auth.currentSession?.accessToken,
+     load:()async=>PersonnelPrivacySnapshot(actor:managed.actor,company:managed.company,role:f.role,canManage:f.role!='viewer',records:[{'id':managed.worker}]));
+    repo=EmployeePortraitRepository.forTesting(privacySession:session,workerId:managed.worker,client:f.client,documents:docs);
+   });
+   try {
+    await tester.pumpWidget(MaterialApp(home:EmployeePortraitRegistrationPage(privacySession:session,workerId:managed.worker,companyName:'テスト会社',repositoryOverride:repo,photoPicker:(_)async=>[photo()])));
+    await drainPortraitIo(tester);
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('employee-portrait-pick'))).onPressed,isNotNull);
+    expect(f.mutations,isEmpty);
+    await tester.tap(find.byKey(const Key('employee-portrait-pick')));await tester.pump();await drainPortraitIo(tester);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('employee-portrait-save'))).onPressed,isNotNull);expect(f.mutations,isEmpty);
+    if(save){await tester.tap(find.byKey(const Key('employee-portrait-save')));await tester.pump();await drainPortraitIo(tester);expect(f.saved,isNotNull);}
+   } finally {await cleanupPortraitIo(tester,closeFixture);await tester.pumpWidget(const SizedBox());}
+  },timeout:const Timeout(Duration(seconds:30)));
+ }
+
 }

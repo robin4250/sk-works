@@ -1,3 +1,4 @@
+import '../../data/document_thumbnail109.dart';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -313,14 +314,34 @@ class QualificationCloudRepository {
   Future<String> createOwnQualificationPhotoUrl({
     required String qualificationId,
     required String storagePath,
-  }) => _readOwnPhoto(qualificationId, storagePath,
-      (scope, row) => scope.signPhoto(storagePath, row));
+  }) => _readOwnPhoto(
+    qualificationId,
+    storagePath,
+    (scope, row) => scope.signPhoto(storagePath, row),
+  );
+
+  Future<Uint8List> downloadOwnQualificationThumbnail({
+    required String qualificationId,
+    required String storagePath,
+  }) => _readOwnPhoto(
+    qualificationId,
+    storagePath,
+    (_, __) => downloadDocumentThumbnail109(
+      _client,
+      bucket: 'qualification-certificates',
+      path: storagePath,
+    ),
+    thumbnail: true,
+  );
 
   Future<Uint8List> downloadOwnQualificationPhoto({
     required String qualificationId,
     required String storagePath,
-  }) => _readOwnPhoto(qualificationId, storagePath,
-      (scope, row) => scope.downloadPhoto(storagePath, row));
+  }) => _readOwnPhoto(
+    qualificationId,
+    storagePath,
+    (scope, row) => scope.downloadPhoto(storagePath, row),
+  );
 
   Future<void> validateOwnQualificationPhoto({
     required String qualificationId,
@@ -330,8 +351,10 @@ class QualificationCloudRepository {
   Future<T> _readOwnPhoto<T>(
     String qualificationId,
     String storagePath,
-    Future<T> Function(QualificationDocumentReadScope, Map<String, dynamic>) load,
-  ) async {
+    Future<T> Function(QualificationDocumentReadScope, Map<String, dynamic>)
+    load, {
+    bool thumbnail = false,
+  }) async {
     final scope = await QualificationDocumentReadScope.capture(_client);
     final worker = await scope.ownWorker();
     final rows = await scope.photoRows(
@@ -345,6 +368,10 @@ class QualificationCloudRepository {
       throw StateError('本人の資格証写真を確認できませんでした。');
     }
     scope.validatePhotoPath(storagePath, rows.single);
+    if (thumbnail) {
+      // Live original-object RLS is checked by the edge, including cached JPEGs.
+      return scope.read(() => load(scope, rows.single));
+    }
     await scope.verify(worker: worker);
     final result = await load(scope, rows.single);
     final fresh = await scope.photoRows(

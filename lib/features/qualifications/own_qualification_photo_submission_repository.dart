@@ -193,8 +193,9 @@ class OwnQualificationPhotoSubmissionRepository {
     if (!cap.available) throw StateError('資格証写真の申請は準備中です。');
     final selected = validateOwnQualificationPhotoSelection(
       photos: photos,
-      savedPaths: QualificationCloudRepository.ownPhotoAttachments(row)
-          .map((photo) => photo.path),
+      savedPaths: QualificationCloudRepository.ownPhotoAttachments(
+        row,
+      ).map((photo) => photo.path),
     );
     if (selected.length > cap.maxPhotos) throw StateError('写真の選択枚数を減らしてください。');
     if (!cap.uploadAllowed && selected.any((photo) => photo.bytes != null)) {
@@ -203,8 +204,10 @@ class OwnQualificationPhotoSubmissionRepository {
     if (await pending() != null) throw StateError('先に保留中の写真申請を再確認してください。');
     final existing = await submissions();
     _check(scope.userId);
-    if (existing.any((request) =>
-        request['target_id'] == row['id'] && request['status'] == 'pending')) {
+    if (existing.any(
+      (request) =>
+          request['target_id'] == row['id'] && request['status'] == 'pending',
+    )) {
       throw StateError('この資格は写真の承認待ちです。再送せず、承認待ち→資格写真の承認待ちで確認してください。');
     }
     final slots = <Map<String, dynamic>>[
@@ -422,7 +425,14 @@ class OwnQualificationPhotoSubmissionRepository {
 
   String _extension(String name) {
     final extension = name.split('.').last.toLowerCase();
-    if (!const ['jpg', 'jpeg', 'png', 'heic', 'heif', 'pdf'].contains(extension)) {
+    if (!const [
+      'jpg',
+      'jpeg',
+      'png',
+      'heic',
+      'heif',
+      'pdf',
+    ].contains(extension)) {
       throw StateError('JPEG・PNG・HEIC形式の写真またはPDFを選択してください。');
     }
     return extension;

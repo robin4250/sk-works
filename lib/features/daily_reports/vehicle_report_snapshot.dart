@@ -1,7 +1,15 @@
 class VehicleReportSnapshot {
-  const VehicleReportSnapshot({required this.workerId, required this.sourceId,
-    required this.vehicleId, required this.vehicleName, required this.hasEvent,
-    this.eventId, this.previousKm, this.currentKm, this.distanceKm});
+  const VehicleReportSnapshot({
+    required this.workerId,
+    required this.sourceId,
+    required this.vehicleId,
+    required this.vehicleName,
+    required this.hasEvent,
+    this.eventId,
+    this.previousKm,
+    this.currentKm,
+    this.distanceKm,
+  });
   final String workerId;
   final String sourceId;
   final String vehicleId;
@@ -13,7 +21,10 @@ class VehicleReportSnapshot {
   final double? distanceKm;
 }
 
-List<VehicleReportSnapshot> parseVehicleReportContext(Object? value, String workDate) {
+List<VehicleReportSnapshot> parseVehicleReportContext(
+  Object? value,
+  String workDate,
+) {
   if (value is! List) {
     throw StateError('車両の勤務記録を確認できません');
   }
@@ -21,9 +32,12 @@ List<VehicleReportSnapshot> parseVehicleReportContext(Object? value, String work
   final sources = <String>{};
   final result = <VehicleReportSnapshot>[];
   double? number(Object? raw) {
-    final parsed = raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '');
+    final parsed = raw is num
+        ? raw.toDouble()
+        : double.tryParse(raw?.toString() ?? '');
     return parsed != null && parsed.isFinite && parsed >= 0 ? parsed : null;
   }
+
   for (final row in value) {
     if (row is! Map || row['has_claim'] is! bool || row['has_event'] is! bool) {
       throw StateError('車両の勤務記録が不明です');
@@ -42,14 +56,33 @@ List<VehicleReportSnapshot> parseVehicleReportContext(Object? value, String work
     final previous = number(row['previous_km']);
     final current = number(row['current_km']);
     final distance = number(row['distance_km']);
-    if (worker.isEmpty || source.isEmpty || vehicle.isEmpty || !workers.add(worker) ||
-        !sources.add(source) || row['work_date'] != workDate ||
-        (hasEvent && (event == null || event.isEmpty || previous == null || current == null || distance == null))) {
+    if (worker.isEmpty ||
+        source.isEmpty ||
+        vehicle.isEmpty ||
+        !workers.add(worker) ||
+        !sources.add(source) ||
+        row['work_date'] != workDate ||
+        (hasEvent &&
+            (event == null ||
+                event.isEmpty ||
+                previous == null ||
+                current == null ||
+                distance == null))) {
       throw StateError('車両の対象勤務・メーター記録が一致しません');
     }
-    result.add(VehicleReportSnapshot(workerId: worker, sourceId: source, vehicleId: vehicle,
-      vehicleName: row['vehicle_name']?.toString() ?? '', hasEvent: hasEvent,
-      eventId: event, previousKm: previous, currentKm: current, distanceKm: distance));
+    result.add(
+      VehicleReportSnapshot(
+        workerId: worker,
+        sourceId: source,
+        vehicleId: vehicle,
+        vehicleName: row['vehicle_name']?.toString() ?? '',
+        hasEvent: hasEvent,
+        eventId: event,
+        previousKm: previous,
+        currentKm: current,
+        distanceKm: distance,
+      ),
+    );
   }
   return List.unmodifiable(result);
 }

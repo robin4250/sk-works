@@ -7,7 +7,12 @@ String read(String path) => File(path).readAsStringSync();
 void main() {
   test('payment certificates are reachable from the management menu', () {
     final app = read('lib/app_v2.dart');
-    expect(app, contains("key: 'payment_certificates'"));
+    expect(app, contains('key: invoicePaymentsActionKey'));
+    expect(app, contains("case 'payment_certificates':"));
+    final chooser = read('lib/features/home/invoice_payments_page.dart');
+    expect(chooser, contains("('payment_certificates', '支払証明書'"));
+    expect(chooser, contains(r'if (availableKeys.contains(entry.$1))'));
+    expect(app, contains('await _openHomeAction(childKey);'));
     expect(app, contains("case 'payment_certificate_settings':"));
     expect(app, contains('PaymentCertificatesPage'));
     expect(app, contains('PartnerPaymentSettingsPage'));

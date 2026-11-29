@@ -13,7 +13,9 @@ List<Map<String, dynamic>> orderChatFriends(
   final indexed = friends.indexed.toList();
   // Without complete dates, preserve the server order rather than inventing
   // a registration order for undated rows.
-  if (friends.every((row) => DateTime.tryParse(row['created_at']?.toString() ?? '') != null)) {
+  if (friends.every(
+    (row) => DateTime.tryParse(row['created_at']?.toString() ?? '') != null,
+  )) {
     indexed.sort((a, b) {
       final at = DateTime.parse(a.$2['created_at'].toString());
       final bt = DateTime.parse(b.$2['created_at'].toString());

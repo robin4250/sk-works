@@ -22,10 +22,16 @@ void main() {
       await SkoOrientationPolicy.initialize(tester.view);
       await SkoOrientationPolicy.enterSignature();
       await SkoOrientationPolicy.enterSignature();
+      await tester.pump();
+      expect(SkoOrientationPolicy.signatureActive.value, isTrue);
       await SkoOrientationPolicy.leaveSignature();
+      await tester.pump();
+      expect(SkoOrientationPolicy.signatureActive.value, isTrue);
       expect(orientations.last, ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],
         reason: 'one remaining signature route keeps landscape');
       await SkoOrientationPolicy.leaveSignature();
+      await tester.pump();
+      expect(SkoOrientationPolicy.signatureActive.value, isFalse);
       expect(orientations, [
         ['DeviceOrientation.portraitUp'],
         ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -13,21 +14,8 @@ import 'site_order_outgoing_body_factory.dart';
 import 'site_order_outgoing_entries.dart';
 import 'site_order_outgoing_journal.dart';
 import 'site_order_workflow_repository.dart';
-
-/// Returned RAM input is not an approved/sent order. A future guarded writer
-/// must persist IDs, stage once, fetch the server body and obtain fresh consent.
-class SiteOrderReviewedInput {
-  SiteOrderReviewedInput(
-    this.pending,
-    Map<String, dynamic> body,
-    this.connectionFingerprint,
-  ) : _body = jsonEncode(body);
-  final SiteOrderPendingPrepare pending;
-  final String connectionFingerprint;
-  final String _body;
-  Map<String, dynamic> get body =>
-      Map<String, dynamic>.from(jsonDecode(_body) as Map);
-}
+import 'site_order_reviewed_input.dart';
+export 'site_order_reviewed_input.dart';
 
 /// Source-only input/review route. No main entry, prepare, sign or send API.
 /// Targets must come from a verified read-only registered directory; selection
@@ -41,6 +29,9 @@ class SiteOrderOutgoingEntryPage extends StatefulWidget {
     this.targets,
     this.initial = const {},
     this.initialReviewed,
+    this.savedBodySeed,
+    this.initialTradeId,
+    this.lockTradeSelection = false,
     this.previewBuilder,
     this.render,
   });
@@ -52,6 +43,12 @@ class SiteOrderOutgoingEntryPage extends StatefulWidget {
 
   /// RAM-only return-to-input contents; all document/request IDs are regenerated.
   final SiteOrderReviewedInput? initialReviewed;
+
+  /// Editable values from a saved original only. Fresh authority and all new
+  /// prepare identities still come from the ordinary registered-source flow.
+  final Map<String, dynamic>? savedBodySeed;
+  final String? initialTradeId;
+  final bool lockTradeSelection;
   @visibleForTesting
   final Widget Function(Uint8List)? previewBuilder;
   @visibleForTesting
@@ -84,12 +81,12 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
     WidgetsBinding.instance.addObserver(this);
     widget.api.addListener(_scopeChanged);
     _targets = List.unmodifiable(widget.targets ?? const []);
-    final previous = widget.initialReviewed?.body;
+    final previous = widget.initialReviewed?.body ?? widget.savedBodySeed;
     final firstRow = previous == null
         ? null
         : ((previous['form_fields'] as Map)['rows'] as List).first as Map;
     if (previous != null) {
-      _trade = widget.initialReviewed!.pending.tradeId;
+      _trade = widget.initialReviewed?.pending.tradeId ?? widget.initialTradeId;
       _paperEdits = {
         for (final key in [
           'issue_date',
@@ -198,7 +195,10 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
         oldWidget.siteId != widget.siteId ||
         oldWidget.issueDate != widget.issueDate ||
         !identical(oldWidget.targets, widget.targets) ||
-        !identical(oldWidget.initialReviewed, widget.initialReviewed)) {
+        !identical(oldWidget.initialReviewed, widget.initialReviewed) ||
+        !identical(oldWidget.savedBodySeed, widget.savedBodySeed) ||
+        oldWidget.initialTradeId != widget.initialTradeId ||
+        oldWidget.lockTradeSelection != widget.lockTradeSelection) {
       oldWidget.api.removeListener(_scopeChanged);
       _retire();
     }
@@ -322,10 +322,12 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
         pending: pending,
         termsSnapshot: TradeDocumentTermsSnapshot.reference,
       );
-      final draft = entries.applyTo(
-        factory
-            .newEditor(issueDate: widget.issueDate)
-            .withChanges(_paperEdits ?? {}),
+      final draft = factory.withCompanyContacts(
+        entries.applyTo(
+          factory
+              .newEditor(issueDate: widget.issueDate)
+              .withChanges(_paperEdits ?? {}),
+        ),
       );
       final canonical = factory.canonicalForPrepare(draft);
       final bytes =
@@ -450,27 +452,36 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
         animation: _retirementChanges,
         builder: (_, __) => _retired
             ? AlertDialog(
-                title: const Text('画面を開き直してください。'),
+                title: Text(SkoLanguageController.tr("画面を開き直してください。")),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('閉じる'),
+                    child: Text(SkoLanguageController.tr("閉じる")),
                   ),
                 ],
               )
             : AlertDialog(
-                title: const Text('注文内容の確認'),
+                title: Text(SkoLanguageController.tr("注文内容の確認")),
                 content: Text(
-                  '${body['work_name']}\n${(body['counterparty'] as Map)['name']}\n単価 ${row['unit_price_yen']}円／${row['unit']}\n発注金額 ${body['total_amount_yen']}円',
+                  SkoLanguageController.trParams(
+                    "{value0}\n{value1}\n単価 {value2}円／{value3}\n発注金額 {value4}円",
+                    {
+                      "value0": body['work_name'],
+                      "value1": (body['counterparty'] as Map)['name'],
+                      "value2": row['unit_price_yen'],
+                      "value3": row['unit'],
+                      "value4": body['total_amount_yen'],
+                    },
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('入力画面に戻る'),
+                    child: Text(SkoLanguageController.tr("入力画面に戻る")),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('内容を確認'),
+                    child: Text(SkoLanguageController.tr("内容を確認")),
                   ),
                 ],
               ),
@@ -525,29 +536,29 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('注文書の入力'),
+      title: Text(SkoLanguageController.tr("注文書の入力")),
       actions: [
         if (_step == 0)
           IconButton(
-            tooltip: 'キーボードを閉じる',
+            tooltip: SkoLanguageController.tr("キーボードを閉じる"),
             onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
             icon: const Icon(Icons.keyboard_hide_outlined),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('閉じる'),
+          child: Text(SkoLanguageController.tr("閉じる")),
         ),
       ],
     ),
     body: _retired
-        ? Center(child: Text(_error ?? '開き直してください。'))
+        ? Center(child: Text(_error ?? SkoLanguageController.tr("開き直してください。")))
         : Column(
             children: [
               if (_busy && !_confirming) const LinearProgressIndicator(),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_error!),
+                  child: Text(SkoLanguageController.trError(_error!)),
                 ),
               Expanded(
                 child: _step == 0
@@ -566,7 +577,9 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                                   controller: _controllers[entry.key],
                                   enabled: !_busy,
                                   decoration: InputDecoration(
-                                    labelText: entry.value,
+                                    labelText: SkoLanguageController.tr(
+                                      entry.value,
+                                    ),
                                   ),
                                   textInputAction: TextInputAction.done,
                                   keyboardType:
@@ -586,7 +599,7 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                               ),
                             FilledButton(
                               onPressed: _busy ? null : _toTargets,
-                              child: const Text('入力を確定'),
+                              child: Text(SkoLanguageController.tr("入力を確定")),
                             ),
                           ],
                         ),
@@ -596,11 +609,15 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                         padding: const EdgeInsets.all(16),
                         children: [
                           if (_targets.isEmpty)
-                            const Text('共有先に使える連携済み協力会社はありません。'),
+                            Text(
+                              SkoLanguageController.tr(
+                                "共有先に使える連携済み協力会社はありません。",
+                              ),
+                            ),
                           DropdownButtonFormField<String>(
                             initialValue: _trade,
-                            decoration: const InputDecoration(
-                              labelText: '登録済み協力会社',
+                            decoration: InputDecoration(
+                              labelText: SkoLanguageController.tr("登録済み協力会社"),
                             ),
                             items: [
                               for (final target in _targets)
@@ -609,7 +626,7 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                                   child: Text(target.name),
                                 ),
                             ],
-                            onChanged: _busy
+                            onChanged: _busy || widget.lockTradeSelection
                                 ? null
                                 : (value) => setState(() => _trade = value),
                           ),
@@ -618,11 +635,11 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                             onPressed: _busy || _trade == null
                                 ? null
                                 : _bindAndPreview,
-                            child: const Text('注文書を確認'),
+                            child: Text(SkoLanguageController.tr("注文書を確認")),
                           ),
                           TextButton(
                             onPressed: _busy ? null : _backToInput,
-                            child: const Text('入力画面に戻る'),
+                            child: Text(SkoLanguageController.tr("入力画面に戻る")),
                           ),
                         ],
                       )
@@ -650,15 +667,21 @@ class _SiteOrderOutgoingEntryPageState extends State<SiteOrderOutgoingEntryPage>
                             children: [
                               TextButton(
                                 onPressed: _busy ? null : _backToInput,
-                                child: const Text('入力画面に戻る'),
+                                child: Text(
+                                  SkoLanguageController.tr("入力画面に戻る"),
+                                ),
                               ),
                               TextButton(
                                 onPressed: _busy ? null : _editPaper,
-                                child: const Text('プレビューを編集'),
+                                child: Text(
+                                  SkoLanguageController.tr("プレビューを編集"),
+                                ),
                               ),
                               FilledButton(
                                 onPressed: _busy ? null : _confirmReview,
-                                child: const Text('注文内容を確認'),
+                                child: Text(
+                                  SkoLanguageController.tr("注文内容を確認"),
+                                ),
                               ),
                             ],
                           ),

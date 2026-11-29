@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
 
 import '../../international/language_controller.dart';
@@ -10,8 +11,7 @@ class PaidLeaveApprovalsPage extends StatefulWidget {
   final String? initialRequestId;
 
   @override
-  State<PaidLeaveApprovalsPage> createState() =>
-      _PaidLeaveApprovalsPageState();
+  State<PaidLeaveApprovalsPage> createState() => _PaidLeaveApprovalsPageState();
 }
 
 class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
@@ -60,15 +60,20 @@ class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
     final repository = _repository;
     if (repository == null) return;
     // Notification targets already carry dates from their permitted RLS read.
-    final dates = item.leaveDates ??
-        await repository.loadBatchDates(item.batchId);
+    final dates =
+        item.leaveDates ?? await repository.loadBatchDates(item.batchId);
     if (!mounted) return;
 
     final note = TextEditingController();
-    final decision = await showDialog<bool?>(
+    final decision = await showTaskPage<bool?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${item.requestedByName} / ${item.dateCount}日'),
+      builder: (dialogContext) => TaskPage(
+        title: Text(
+          SkoLanguageController.trParams("{value0} / {value1}日", {
+            "value0": item.requestedByName,
+            "value1": item.dateCount,
+          }),
+        ),
         content: SizedBox(
           width: 480,
           child: SingleChildScrollView(
@@ -83,16 +88,21 @@ class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
                   ),
                 if (item.reason.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text('理由：${item.reason}'),
+                  Text(
+                    SkoLanguageController.trParams("理由：{value0}", {
+                      "value0": item.reason,
+                    }),
+                  ),
                 ],
                 const SizedBox(height: 12),
-                if (item.canDecide) TextField(
-                  controller: note,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: '承認・却下メモ（任意）',
+                if (item.canDecide)
+                  TextField(
+                    controller: note,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("承認・却下メモ（任意）"),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -100,16 +110,18 @@ class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('閉じる'),
+            child: Text(SkoLanguageController.tr('戻る')),
           ),
-          if (item.canDecide) OutlinedButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('却下'),
-          ),
-          if (item.canDecide) FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('承認'),
-          ),
+          if (item.canDecide)
+            OutlinedButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(SkoLanguageController.tr("却下")),
+            ),
+          if (item.canDecide)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(SkoLanguageController.tr("承認")),
+            ),
         ],
       ),
     );
@@ -135,8 +147,8 @@ class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
     SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '有給申請の承認待ち',
+        title: Text(
+          SkoLanguageController.tr("有給申請の承認待ち"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: const [SkoNotificationBell()],
@@ -145,50 +157,67 @@ class _PaidLeaveApprovalsPageState extends State<PaidLeaveApprovalsPage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(child: Text(_error!, textAlign: TextAlign.center))
-                : _items.isEmpty
-                    ? Center(child: Text(SkoLanguageController.tr(
-                        widget.initialRequestId == null
-                          ? '承認待ちの有給申請はありません'
-                          : '対象の申請を表示できません。閲覧権限を確認してください。')))
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.all(12),
-                          itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final item = _items[index];
-                            return Card(
-                              child: ListTile(
-                                enabled: !_busy,
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.event_available_outlined),
-                                ),
-                                title: Text(
-                                  item.requestedByName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${item.dateCount}日 / ${_date(item.firstDate)}'
-                                  '${item.firstDate == item.lastDate ? '' : '〜${_date(item.lastDate)}'}'
-                                  ' / ${SkoLanguageController.tr(switch (item.status) {
-                                    'approved' => '承認済み',
-                                    'rejected' => '却下済み',
-                                    'pending' => '承認待ち',
-                                    _ => '申請状態を確認してください',
-                                  })}',
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _open(item),
-                              ),
-                            );
-                          },
+            ? Center(
+                child: Text(
+                  SkoLanguageController.tr(_error!),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : _items.isEmpty
+            ? Center(
+                child: Text(
+                  SkoLanguageController.tr(
+                    widget.initialRequestId == null
+                        ? '承認待ちの有給申請はありません'
+                        : '対象の申請を表示できません。閲覧権限を確認してください。',
+                  ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    return Card(
+                      child: ListTile(
+                        enabled: !_busy,
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.event_available_outlined),
                         ),
+                        title: Text(
+                          item.requestedByName,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        subtitle: Text(
+                          SkoLanguageController.trParams(
+                            "{value0}日 / {value1}{value2} / {value3}",
+                            {
+                              "value0": item.dateCount,
+                              "value1": _date(item.firstDate),
+                              "value2": item.firstDate == item.lastDate
+                                  ? ''
+                                  : '〜${_date(item.lastDate)}',
+                              "value3": SkoLanguageController.tr(
+                                switch (item.status) {
+                                  'approved' => '承認済み',
+                                  'rejected' => '却下済み',
+                                  'pending' => '承認待ち',
+                                  _ => '申請状態を確認してください',
+                                },
+                              ),
+                            },
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _open(item),
                       ),
+                    );
+                  },
+                ),
+              ),
       ),
     );
   }

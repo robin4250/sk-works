@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'company_transfer_send_page.dart';
 
 class WorkerDocumentSendPage extends StatelessWidget {
-  const WorkerDocumentSendPage({
-    super.key,
-    required this.workerIds,
-  });
+  const WorkerDocumentSendPage({super.key, required this.workerIds});
 
   final Set<String> workerIds;
 

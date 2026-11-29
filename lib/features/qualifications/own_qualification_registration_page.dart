@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -127,7 +128,9 @@ class _OwnQualificationRegistrationPageState
   Widget _sessionChangedPage() => Scaffold(
     appBar: AppBar(
       title: Text(
-        SkoLanguageController.isEnglish ? 'Session changed' : 'ログイン状態が変わりました',
+        SkoLanguageController.isEnglish
+            ? 'Session changed'
+            : SkoLanguageController.tr("ログイン状態が変わりました"),
       ),
     ),
     body: Center(
@@ -136,7 +139,7 @@ class _OwnQualificationRegistrationPageState
         child: Text(
           SkoLanguageController.isEnglish
               ? 'Close this page and reopen it from your current account.'
-              : 'この画面を閉じて、現在のアカウントから開き直してください。',
+              : SkoLanguageController.tr("この画面を閉じて、現在のアカウントから開き直してください。"),
           textAlign: TextAlign.center,
         ),
       ),
@@ -282,6 +285,10 @@ class _OwnQualificationRegistrationPageState
     final selection = await editWorkerDocumentPhotos(
       context,
       paths: photos.map((photo) => photo.path).toList(),
+      thumbnail: (path) => cloud.downloadOwnQualificationThumbnail(
+        qualificationId: row['id'].toString(),
+        storagePath: path,
+      ),
       download: (path) => cloud.downloadOwnQualificationPhoto(
         qualificationId: row['id'].toString(),
         storagePath: path,
@@ -311,16 +318,24 @@ class _OwnQualificationRegistrationPageState
         SnackBar(
           content: Text(
             result.status == 'approved'
-                ? '写真の変更は承認済みです。'
-                : '写真申請を送信しました。会社の管理者・承認担当者が「承認待ち」→「資格写真の承認待ち」で確認します。承認後に反映します。',
+                ? SkoLanguageController.tr("写真の変更は承認済みです。")
+                : SkoLanguageController.tr(
+                    "写真申請を送信しました。会社の管理者・承認担当者が「承認待ち」→「資格写真の承認待ち」で確認します。承認後に反映します。",
+                  ),
           ),
         ),
       );
     } catch (error) {
       if (!mounted || repository.actor != actor) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('写真申請を確認してください: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("写真申請を確認してください: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     } finally {
       if (mounted && repository.actor == actor) {
         setState(() => _photoBusy = false);
@@ -343,18 +358,24 @@ class _OwnQualificationRegistrationPageState
         SnackBar(
           content: Text(
             result.status == 'approved'
-                ? '写真の変更は承認済みです。'
+                ? SkoLanguageController.tr("写真の変更は承認済みです。")
                 : result.status == 'rejected'
-                ? (result.cancelled ? '未送信の写真申請の取消を確認しました。' : '写真申請は却下されています。')
-                : '同じ写真申請の送信を確認しました。承認待ちです。',
+                ? (result.cancelled
+                      ? SkoLanguageController.tr("未送信の写真申請の取消を確認しました。")
+                      : SkoLanguageController.tr("写真申請は却下されています。"))
+                : SkoLanguageController.tr("同じ写真申請の送信を確認しました。承認待ちです。"),
           ),
         ),
       );
     } catch (_) {
       if (mounted && repository.actor == actor) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('写真申請を確認できませんでした。写真を再送せず同じ申請を再確認してください。'),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr(
+                "写真申請を確認できませんでした。写真を再送せず同じ申請を再確認してください。",
+              ),
+            ),
           ),
         );
       }
@@ -376,18 +397,20 @@ class _OwnQualificationRegistrationPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('未送信の写真申請を取り消す'),
-        content: const Text(
-          'サーバーで本人の下書きと確認できた場合だけ取り消します。承認待ち・承認済みの申請と登録済み写真は変更しません。写真ファイルは削除しません。',
+        title: Text(SkoLanguageController.tr("未送信の写真申請を取り消す")),
+        content: Text(
+          SkoLanguageController.tr(
+            "サーバーで本人の下書きと確認できた場合だけ取り消します。承認待ち・承認済みの申請と登録済み写真は変更しません。写真ファイルは削除しません。",
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('下書きを取り消す'),
+            child: Text(SkoLanguageController.tr("下書きを取り消す")),
           ),
         ],
       ),
@@ -398,13 +421,21 @@ class _OwnQualificationRegistrationPageState
       await repository.cancelDraft(expectedRequestId: requestId);
       if (!mounted || actor != repository.actor) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('未送信の写真申請を取り消しました。新しい申請を作成できます。')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr("未送信の写真申請を取り消しました。新しい申請を作成できます。"),
+          ),
+        ),
       );
     } catch (_) {
       if (mounted && actor == repository.actor) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('本人の下書きの取消結果を確認できませんでした。保留を解除せず同じ申請を再確認してください。'),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr(
+                "本人の下書きの取消結果を確認できませんでした。保留を解除せず同じ申請を再確認してください。",
+              ),
+            ),
           ),
         );
       }
@@ -422,13 +453,13 @@ class _OwnQualificationRegistrationPageState
         .toList();
     if (rows.isEmpty) return null;
     return switch (rows.first['status']) {
-      'pending' => '写真変更：承認待ち',
-      'approved' => '写真変更：承認済み',
+      'pending' => SkoLanguageController.tr("写真変更：承認待ち"),
+      'approved' => SkoLanguageController.tr("写真変更：承認済み"),
       'rejected' =>
         rows.first['photo_cancelled'] == true
-            ? '写真申請：下書き取消済み'
-            : '写真変更：却下（登録内容は保持）',
-      _ => '写真変更：状態を確認してください',
+            ? SkoLanguageController.tr("写真申請：下書き取消済み")
+            : SkoLanguageController.tr("写真変更：却下（登録内容は保持）"),
+      _ => SkoLanguageController.tr("写真変更：状態を確認してください"),
     };
   }
 
@@ -448,9 +479,9 @@ class _OwnQualificationRegistrationPageState
         })
         .toList(growable: false);
     if (filteredMasters.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('該当する資格種類がありません')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(SkoLanguageController.tr("該当する資格種類がありません"))),
+      );
       return;
     }
 
@@ -467,18 +498,18 @@ class _OwnQualificationRegistrationPageState
 
     setState(() => _registrationDialogOpen = true);
     Future<dynamic>? dialogCompleted;
-    final draft = await showDialog<Map<String, dynamic>>(
+    final draft = await showTaskPage<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
         dialogCompleted ??= ModalRoute.of(dialogContext)?.completed;
         return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
+          builder: (context, setDialogState) => TaskPage(
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 24,
             ),
             constraints: const BoxConstraints(maxWidth: 560),
-            title: const Text('自分の資格を登録'),
+            title: Text(SkoLanguageController.tr("自分の資格を登録")),
             content: SizedBox(
               width: double.maxFinite,
               child: SingleChildScrollView(
@@ -488,7 +519,11 @@ class _OwnQualificationRegistrationPageState
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '登録者：${_worker?['name'] ?? '本人'}',
+                        SkoLanguageController.trParams("登録者：{value0}", {
+                          "value0":
+                              _worker?['name'] ??
+                              SkoLanguageController.tr("本人"),
+                        }),
                         style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ),
@@ -496,12 +531,17 @@ class _OwnQualificationRegistrationPageState
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: masterId,
-                      decoration: const InputDecoration(labelText: '資格種類'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("資格種類"),
+                      ),
                       items: [
                         for (final row in filteredMasters)
                           DropdownMenuItem(
                             value: row['id']?.toString(),
-                            child: Text(row['name']?.toString() ?? '資格'),
+                            child: Text(
+                              row['name']?.toString() ??
+                                  SkoLanguageController.tr("資格"),
+                            ),
                           ),
                       ],
                       onChanged: (value) =>
@@ -510,12 +550,16 @@ class _OwnQualificationRegistrationPageState
                     const SizedBox(height: 12),
                     TextField(
                       controller: certificateController,
-                      decoration: const InputDecoration(labelText: '証明書番号'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("証明書番号"),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: issuerController,
-                      decoration: const InputDecoration(labelText: '発行元'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("発行元"),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     _DateTile(
@@ -568,17 +612,25 @@ class _OwnQualificationRegistrationPageState
                               );
                             },
                       icon: const Icon(Icons.attach_file),
-                      label: Text('資格証を選択（${selectedAttachments.length}件）'),
+                      label: Text(
+                        SkoLanguageController.trParams("資格証を選択（{value0}件）", {
+                          "value0": selectedAttachments.length,
+                        }),
+                      ),
                     ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        '資格情報の登録後、資格証を変更申請として送信します。承認後に反映されます。送信が停止中の場合は登録後に追加できます。',
+                        SkoLanguageController.tr(
+                          "資格情報の登録後、資格証を変更申請として送信します。承認後に反映されます。送信が停止中の場合は登録後に追加できます。",
+                        ),
                       ),
                     ),
                     TextField(
                       controller: notesController,
-                      decoration: const InputDecoration(labelText: '備考'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("備考"),
+                      ),
                       maxLines: 2,
                     ),
                   ],
@@ -588,7 +640,7 @@ class _OwnQualificationRegistrationPageState
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('キャンセル'),
+                child: Text(SkoLanguageController.tr("キャンセル")),
               ),
               FilledButton(
                 onPressed: masterId == null
@@ -602,7 +654,7 @@ class _OwnQualificationRegistrationPageState
                         'notes': notesController.text.trim(),
                         'attachments': selectedAttachments,
                       }),
-                child: const Text('登録'),
+                child: Text(SkoLanguageController.tr("登録")),
               ),
             ],
           ),
@@ -651,7 +703,11 @@ class _OwnQualificationRegistrationPageState
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('資格情報は登録済みです。資格証の申請結果を一覧で確認してください。')),
+            SnackBar(
+              content: Text(
+                SkoLanguageController.tr("資格情報は登録済みです。資格証の申請結果を一覧で確認してください。"),
+              ),
+            ),
           );
           return;
         }
@@ -661,15 +717,23 @@ class _OwnQualificationRegistrationPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            attachments.isEmpty ? '自分の資格を登録しました' : '資格情報を登録し、資格証を申請しました。',
+            attachments.isEmpty
+                ? SkoLanguageController.tr("自分の資格を登録しました")
+                : SkoLanguageController.tr("資格情報を登録し、資格証を申請しました。"),
           ),
         ),
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('資格を登録できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("資格を登録できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     }
   }
 
@@ -733,7 +797,11 @@ class _OwnQualificationRegistrationPageState
         }
         entries.add(
           _ownQualificationAttachment(
-            label: i == 0 ? '表面' : i == 1 ? '裏面' : '追加写真 ${i - 1}',
+            label: i == 0
+                ? '表面'
+                : i == 1
+                ? '裏面'
+                : '追加写真 ${i - 1}',
             path: path,
             id: id,
             index: i,
@@ -790,7 +858,11 @@ class _OwnQualificationRegistrationPageState
                       builder: (context, snapshot) {
                         if (actor == null ||
                             actor != repository.currentUserId) {
-                          return const Text('ログイン状態が変わりました。画面を開き直してください。');
+                          return Text(
+                            SkoLanguageController.tr(
+                              "ログイン状態が変わりました。画面を開き直してください。",
+                            ),
+                          );
                         }
                         if (snapshot.connectionState != ConnectionState.done) {
                           return const SizedBox(
@@ -799,8 +871,10 @@ class _OwnQualificationRegistrationPageState
                           );
                         }
                         if (snapshot.hasError || snapshot.data == null) {
-                          return const Text(
-                            '資格証写真を表示できませんでした。資格一覧へ戻って再度開いてください。',
+                          return Text(
+                            SkoLanguageController.tr(
+                              "資格証写真を表示できませんでした。資格一覧へ戻って再度開いてください。",
+                            ),
                           );
                         }
                         if (photos[index].path.toLowerCase().endsWith('.pdf')) {
@@ -808,35 +882,44 @@ class _OwnQualificationRegistrationPageState
                             onPressed: () async {
                               if (actor != repository.currentUserId) return;
                               try {
-                                final bytes = await repository.downloadOwnQualificationPhoto(
-                                  qualificationId: row['id'].toString(),
-                                  storagePath: photos[index].path,
-                                );
-                                if (!context.mounted || actor != repository.currentUserId) return;
-                                await Navigator.of(context).push(MaterialPageRoute<void>(
-                                  builder: (_) => Scaffold(
-                                    appBar: AppBar(title: Text(title)),
-                                    body: PdfPreview(
-                                      build: (_) async => bytes,
-                                      allowPrinting: false,
-                                      allowSharing: false,
-                                      canChangeOrientation: false,
-                                      canChangePageFormat: false,
+                                final bytes = await repository
+                                    .downloadOwnQualificationPhoto(
+                                      qualificationId: row['id'].toString(),
+                                      storagePath: photos[index].path,
+                                    );
+                                if (!context.mounted ||
+                                    actor != repository.currentUserId)
+                                  return;
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => Scaffold(
+                                      appBar: AppBar(title: Text(title)),
+                                      body: PdfPreview(
+                                        build: (_) async => bytes,
+                                        allowPrinting: false,
+                                        allowSharing: false,
+                                        canChangeOrientation: false,
+                                        canChangePageFormat: false,
+                                      ),
                                     ),
                                   ),
-                                ));
+                                );
                               } catch (_) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('PDFを開けませんでした。'),
+                                    SnackBar(
+                                      content: Text(
+                                        SkoLanguageController.tr(
+                                          "PDFを開けませんでした。",
+                                        ),
+                                      ),
                                     ),
                                   );
                                 }
                               }
                             },
                             icon: const Icon(Icons.picture_as_pdf_outlined),
-                            label: const Text('PDFを開く'),
+                            label: Text(SkoLanguageController.tr("PDFを開く")),
                           );
                         }
                         return InteractiveViewer(
@@ -845,8 +928,9 @@ class _OwnQualificationRegistrationPageState
                           child: Image.memory(
                             snapshot.data!,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                const Text('資格証写真を表示できませんでした。'),
+                            errorBuilder: (_, __, ___) => Text(
+                              SkoLanguageController.tr("資格証写真を表示できませんでした。"),
+                            ),
                           ),
                         );
                       },
@@ -890,18 +974,18 @@ class _OwnQualificationRegistrationPageState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                '資格登録について',
+              Text(
+                SkoLanguageController.tr("資格登録について"),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
               ),
               const SizedBox(height: 12),
-              const Text('ログイン中の本人の資格だけを表示します'),
+              Text(SkoLanguageController.tr("ログイン中の本人の資格だけを表示します")),
               const SizedBox(height: 12),
               Text(_photoNotice),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('閉じる'),
+                child: Text(SkoLanguageController.tr("閉じる")),
               ),
             ],
           ),
@@ -912,6 +996,7 @@ class _OwnQualificationRegistrationPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (!_pageSessionCurrent) return _sessionChangedPage();
     final masterById = {
       for (final row in _masters) row['id']?.toString() ?? '': row,
@@ -935,18 +1020,18 @@ class _OwnQualificationRegistrationPageState
     return Scaffold(
       resizeToAvoidBottomInset: !_registrationDialogOpen,
       appBar: AppBar(
-        title: const Text(
-          '資格登録',
+        title: Text(
+          SkoLanguageController.tr("資格登録"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           IconButton(
-            tooltip: '資格登録の説明',
+            tooltip: SkoLanguageController.tr("資格登録の説明"),
             onPressed: _showRegistrationHelp,
             icon: const Icon(Icons.help_outline),
           ),
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -973,7 +1058,8 @@ class _OwnQualificationRegistrationPageState
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _worker?['name']?.toString() ?? '本人',
+                            _worker?['name']?.toString() ??
+                                SkoLanguageController.tr("本人"),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontWeight: FontWeight.w900),
@@ -995,10 +1081,13 @@ class _OwnQualificationRegistrationPageState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (_photoError != null) Text(_photoError!),
+                            if (_photoError != null)
+                              Text(SkoLanguageController.trError(_photoError!)),
                             if (_pendingPhotos != null) ...[
-                              const Text(
-                                '送信結果が未確認の写真申請があります。写真を再送せず同じ申請を確認してください。',
+                              Text(
+                                SkoLanguageController.tr(
+                                  "送信結果が未確認の写真申請があります。写真を再送せず同じ申請を確認してください。",
+                                ),
                               ),
                               OutlinedButton.icon(
                                 onPressed:
@@ -1006,14 +1095,18 @@ class _OwnQualificationRegistrationPageState
                                     ? null
                                     : _recoverPhotos,
                                 icon: const Icon(Icons.refresh),
-                                label: const Text('保留中の写真申請を再確認'),
+                                label: Text(
+                                  SkoLanguageController.tr("保留中の写真申請を再確認"),
+                                ),
                               ),
                               TextButton(
                                 onPressed:
                                     _photoBusy || !_photoCapability.available
                                     ? null
                                     : _cancelPendingPhotos,
-                                child: const Text('未送信の下書きを取り消す'),
+                                child: Text(
+                                  SkoLanguageController.tr("未送信の下書きを取り消す"),
+                                ),
                               ),
                             ],
                             if (_photoBusy) const LinearProgressIndicator(),
@@ -1025,21 +1118,25 @@ class _OwnQualificationRegistrationPageState
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
                     child: TextField(
                       controller: _searchController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 12,
                         ),
                         prefixIcon: Icon(Icons.search),
-                        hintText: '資格種類・証明書番号で検索',
+                        hintText: SkoLanguageController.tr("資格種類・証明書番号で検索"),
                       ),
                       onChanged: (value) => setState(() => _query = value),
                     ),
                   ),
                   Expanded(
                     child: qualifications.isEmpty
-                        ? const Center(child: Text('登録済みの資格はありません'))
+                        ? Center(
+                            child: Text(
+                              SkoLanguageController.tr("登録済みの資格はありません"),
+                            ),
+                          )
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                             itemCount: qualifications.length,
@@ -1070,9 +1167,11 @@ class _OwnQualificationRegistrationPageState
                                     id: row['id'].toString(),
                                     index: index,
                                     title: title,
-                                    known: unregistered || row.containsKey(field),
+                                    known:
+                                        unregistered || row.containsKey(field),
                                     repository: repository,
-                                    isCurrent: () => actor != null &&
+                                    isCurrent: () =>
+                                        actor != null &&
                                         actor == repository?.currentUserId,
                                   ),
                               ];
@@ -1151,12 +1250,13 @@ class _DateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final text = value == null
         ? '未設定'
         : '${value!.year}/${value!.month.toString().padLeft(2, '0')}/${value!.day.toString().padLeft(2, '0')}';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label),
+      title: Text(SkoLanguageController.tr(label)),
       subtitle: Text(text),
       trailing: const Icon(Icons.calendar_month_outlined),
       onTap: onTap,
@@ -1172,6 +1272,7 @@ class _OwnQualificationError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1180,12 +1281,15 @@ class _OwnQualificationError extends StatelessWidget {
           children: [
             const Icon(Icons.cloud_off_outlined, size: 42),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('再読み込み'),
+              label: Text(SkoLanguageController.tr("再読み込み")),
             ),
           ],
         ),
@@ -1218,11 +1322,29 @@ ResourceAttachment _ownQualificationAttachment({
     previewKey: 'qualification:$id:$index',
     recordTitle: title,
     known: known,
-    loadBytes: registered ? () => checked(() => repository.downloadOwnQualificationPhoto(
-      qualificationId: id, storagePath: path!,
-    )) : null,
-    validateAccess: registered ? () => checked(() => repository.validateOwnQualificationPhoto(
-      qualificationId: id, storagePath: path!,
-    )) : null,
+    loadThumbnail: registered
+        ? () => checked(
+            () => repository.downloadOwnQualificationThumbnail(
+              qualificationId: id,
+              storagePath: path!,
+            ),
+          )
+        : null,
+    loadBytes: registered
+        ? () => checked(
+            () => repository.downloadOwnQualificationPhoto(
+              qualificationId: id,
+              storagePath: path!,
+            ),
+          )
+        : null,
+    validateAccess: registered
+        ? () => checked(
+            () => repository.validateOwnQualificationPhoto(
+              qualificationId: id,
+              storagePath: path!,
+            ),
+          )
+        : null,
   );
 }

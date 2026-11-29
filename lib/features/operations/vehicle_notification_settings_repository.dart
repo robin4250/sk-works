@@ -34,9 +34,9 @@ class VehicleNotificationSettings {
       suggestedUserIds: ids('suggested_user_ids'),
       candidates: json['candidates'] is List
           ? (json['candidates'] as List)
-              .whereType<Map>()
-              .map((row) => Map<String, dynamic>.from(row))
-              .toList(growable: false)
+                .whereType<Map>()
+                .map((row) => Map<String, dynamic>.from(row))
+                .toList(growable: false)
           : const [],
     );
   }

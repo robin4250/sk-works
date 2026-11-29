@@ -30,10 +30,9 @@ class LineAttendanceStatusParser {
   List<LineAttendanceStatus> parse(String body) {
     final statuses = <LineAttendanceStatus>[];
 
-    for (final rawLine in lineBodyForReading(body)
-        .replaceAll('\r\n', '\n')
-        .replaceAll('\r', '\n')
-        .split('\n')) {
+    for (final rawLine in lineBodyForReading(
+      body,
+    ).replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n')) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
 
@@ -51,10 +50,13 @@ class LineAttendanceStatusParser {
           overtimeHours: _hoursAfter(detail, '残業'),
           earlyHours: _hoursAfter(detail, '早出'),
           isNightWork: detail.contains('夜勤'),
-          hasSteelAllowance: detail.contains('鉄骨') || RegExp(r'\bPC\b', caseSensitive: false).hasMatch(detail),
+          hasSteelAllowance:
+              detail.contains('鉄骨') ||
+              RegExp(r'\bPC\b', caseSensitive: false).hasMatch(detail),
           isHolidayWork: detail.contains('休日'),
           allowanceNames: [
-            if (RegExp(r'\bPC\b', caseSensitive: false).hasMatch(detail)) 'PC手当',
+            if (RegExp(r'\bPC\b', caseSensitive: false).hasMatch(detail))
+              'PC手当',
             if (detail.contains('鉄骨')) '鉄骨手当',
           ],
         ),
@@ -69,7 +71,9 @@ class LineAttendanceStatusParser {
         value.contains('残業') ||
         value.contains('早出') ||
         value.contains('夜勤') ||
-        value.contains('鉄骨') || value.contains('休日') || RegExp(r'\bPC\b', caseSensitive: false).hasMatch(value);
+        value.contains('鉄骨') ||
+        value.contains('休日') ||
+        RegExp(r'\bPC\b', caseSensitive: false).hasMatch(value);
   }
 
   double _hoursAfter(String value, String label) {

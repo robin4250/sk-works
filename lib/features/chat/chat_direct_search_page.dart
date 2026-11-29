@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 /// Searches only the selected direct conversation already authorized by RLS.
@@ -17,6 +18,7 @@ class _ChatDirectSearchPageState extends State<ChatDirectSearchPage> {
   String _query = '';
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final query = _query.trim().toLowerCase();
     final matches = query.isEmpty
         ? <Map<String, dynamic>>[]
@@ -28,26 +30,37 @@ class _ChatDirectSearchPageState extends State<ChatDirectSearchPage> {
               )
               .toList();
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.peerName}のトーク検索')),
+      appBar: AppBar(
+        title: Text(
+          SkoLanguageController.trParams("{value0}のトーク検索", {
+            "value0": widget.peerName,
+          }),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'トーク内容を検索',
-                hintText: '住所など',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("トーク内容を検索"),
+                hintText: SkoLanguageController.tr("住所など"),
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 12),
-            child: Text('この個別トークで読み込み済みのメッセージが対象です。'),
+            child: Text(SkoLanguageController.tr("この個別トークで読み込み済みのメッセージが対象です。")),
           ),
-          if (query.isNotEmpty) Text('${matches.length}件'),
+          if (query.isNotEmpty)
+            Text(
+              SkoLanguageController.trParams("{value0}件", {
+                "value0": matches.length,
+              }),
+            ),
           Expanded(
             child: ListView.builder(
               itemCount: matches.length,
@@ -60,7 +73,7 @@ class _ChatDirectSearchPageState extends State<ChatDirectSearchPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '${row['sender_display_name'] ?? 'SKOユーザー'}　${row['sent_at'] ?? ''}',
+                    '${row['sender_display_name'] ?? SkoLanguageController.tr("SKOユーザー")}　${row['sent_at'] ?? ''}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.pop(context, row['id']?.toString()),

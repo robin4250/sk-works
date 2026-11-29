@@ -197,6 +197,26 @@ void main() {
     await rejected;
     expect(w.calls.last.headers['authorization'],'Bearer ${session()['access_token']}');
   });
+  test('employee sets primary password after the SDK restores the session', () async {
+    await w.seed();
+    final initial = w.client.auth.currentSession;
+    await w.client.auth.recoverSession(jsonEncode(session()));
+    expect(w.client.auth.currentSession, isNot(same(initial)));
+    w.respond = (request) async {
+      if (request.url.path.endsWith('/employee_onboarding_state')) {
+        return Wire.json({
+          'invite_id': other,
+          'status': 'invited',
+          'expires_at': '2100-01-01T00:00:00Z',
+        });
+      }
+      if (request.method == 'PUT') return Wire.json({'user': user()});
+      expect(request.url.path, endsWith('/mark_employee_initial_password_changed'));
+      return http.Response('null', 200, headers: {'content-type': 'application/json'});
+    };
+    await w.onboarding.setEmployeePrimaryPassword('synthetic-new-password');
+    expect(w.calls.map((request) => request.method), ['POST', 'PUT', 'POST']);
+  });
   test('missing or malformed context session stops before SDK network',() async {
     await expectLater(w.auth.updateUser(UserAttributes(data:{'test':true})),throwsStateError);
     await w.client.auth.setInitialSession(jsonEncode({...session(),'access_token':'malformed'}));

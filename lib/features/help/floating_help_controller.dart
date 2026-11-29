@@ -16,8 +16,9 @@ class FloatingHelpController {
   static final ValueNotifier<double> yFraction = ValueNotifier<double>(0.88);
   static final ValueNotifier<String?> currentFeatureKey =
       ValueNotifier<String?>(null);
-  static final ValueNotifier<ManualRole> role =
-      ValueNotifier<ManualRole>(ManualRole.general);
+  static final ValueNotifier<ManualRole> role = ValueNotifier<ManualRole>(
+    ManualRole.general,
+  );
   static final ValueNotifier<Set<String>> visibleFeatureKeys =
       ValueNotifier<Set<String>>(<String>{});
 
@@ -26,11 +27,12 @@ class FloatingHelpController {
     enabled.value = prefs.getBool(_enabledKey) ?? true;
     final savedX = prefs.getDouble(_xKey);
     final savedY = prefs.getDouble(_yKey);
-    final legacyUntouchedDefault =
-        savedX == 1.0 && savedY == 1.0;
+    final legacyUntouchedDefault = savedX == 1.0 && savedY == 1.0;
     xFraction.value = (savedX ?? 1.0).clamp(0.0, 1.0);
-    yFraction.value =
-        (legacyUntouchedDefault ? 0.88 : (savedY ?? 0.88)).clamp(0.0, 1.0);
+    yFraction.value = (legacyUntouchedDefault ? 0.88 : (savedY ?? 0.88)).clamp(
+      0.0,
+      1.0,
+    );
     if (legacyUntouchedDefault) {
       await prefs.setDouble(_yKey, 0.88);
     }

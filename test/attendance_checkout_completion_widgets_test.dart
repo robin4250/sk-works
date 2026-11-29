@@ -1,3 +1,4 @@
+import 'package:sk_works/features/attendance/employee_shift_capture58.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -56,6 +57,8 @@ class _Repository implements AttendanceVerificationRepository {
   @override
   Future<bool> canManageAttendance() async => false;
   @override
+  Future<EmployeeShiftCaptureCapability58?> loadEmployeeShiftCapability58() async => null;
+  @override
   Future<CaptureVerificationDraft?> loadPendingCaptureDraft() async => null;
   @override
   Future<Map<String, dynamic>> createVerification({
@@ -63,6 +66,7 @@ class _Repository implements AttendanceVerificationRepository {
     String? siteId,
     required String eventType,
     required String verificationMode,
+    EmployeeShiftKind58 workCategory = EmployeeShiftKind58.day,
     double? latitude,
     double? longitude,
     double? accuracyM,

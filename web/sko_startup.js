@@ -3,7 +3,7 @@
   // External invitation links can replace only the fragment in an open tab.
   // Flutter reads the invitation when it starts, so start it with the new link.
   const initialHash = window.location.hash;
-  const invitationHash = /^#\/?\?(customer|subcontractor|sko|work_pass)_invite=[a-f0-9]{48}$/;
+  const invitationHash = /^#\/?\?(?:(customer|subcontractor|sko|work_pass)_invite=[a-f0-9]{48}|guide_invite=[a-f0-9-]{36})$/;
   window.addEventListener('hashchange', event => {
     const next = new URL(event.newURL);
     if (next.hash !== initialHash && invitationHash.test(next.hash)) {
@@ -19,7 +19,17 @@
   const message = document.getElementById('sko-startup-message');
   const retry = document.getElementById('sko-startup-retry');
   if (!panel || !message || !retry) return;
-  const english = /^en(?:-|$)/i.test(navigator.language || '');
+  let preferredLanguage = new URL(window.location.href).searchParams.get('lang');
+  if (preferredLanguage !== 'ja' && preferredLanguage !== 'en') preferredLanguage = null;
+  try {
+    const stored = window.localStorage.getItem('flutter.sko_language_code');
+    if (preferredLanguage === null && stored !== null) preferredLanguage = JSON.parse(stored);
+  } catch (_) {
+    // Storage may be unavailable in a private or restricted browser session.
+  }
+  const english = preferredLanguage === 'en'
+    || (preferredLanguage !== 'ja' && /^en(?:-|$)/i.test(navigator.language || ''));
+  document.documentElement.lang = english ? 'en' : 'ja';
   if (english) {
     panel.setAttribute('lang', 'en');
     message.textContent = 'Loading…';

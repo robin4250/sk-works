@@ -1,3 +1,4 @@
+import '../../branding/company_logo113.dart';
 import '../../domain/company_seal_design.dart';
 import '../../domain/company_uploaded_seal_png.dart';
 import '../../domain/company_seal_snapshot.dart';
@@ -157,8 +158,10 @@ class CompanySealPdf {
   /// Cache immutable asset data, not a font's document-bound mutable state.
   /// Every PDF document receives its own font wrapper, including concurrent
   /// invoice/payroll rendering. A failed asset load can be retried.
-  static Future<pw.Font> loadFont() async =>
-      pw.Font.ttf(await (_fontData ??= _loadFontData()));
+  static Future<pw.Font> loadFont() async {
+    await CompanyLogo113.ensureLoaded();
+    return pw.Font.ttf(await (_fontData ??= _loadFontData()));
+  }
 
   static Future<ByteData> _loadFontData() async {
     try {
@@ -209,8 +212,12 @@ class CompanySealPdf {
       if (companyId == null || companyId.isEmpty || uploadedPng == null) {
         throw StateError('The saved uploaded PNG seal is missing.');
       }
-      return pw.Image(pw.MemoryImage(uploadedPng.bytes), width: size,
-          height: size, fit: pw.BoxFit.contain);
+      return pw.Image(
+        pw.MemoryImage(uploadedPng.bytes),
+        width: size,
+        height: size,
+        fit: pw.BoxFit.contain,
+      );
     }
     if (CompanySealDesign.isPng(style)) {
       if (!CompanySealDesign.matches(companyId, companyName)) {
@@ -261,21 +268,21 @@ class CompanySealPdf {
                       child: RegExp(r'^\s$').hasMatch(String.fromCharCode(rune))
                           ? pw.SizedBox()
                           : pw.FittedBox(
-                        fit: pw.BoxFit.fill,
-                        child: pw.Text(
-                          String.fromCharCode(rune),
-                          style: pw.TextStyle(
-                            color: red,
-                            fontSize: size * .24,
-                            font: font,
-                            // Keep rare registered characters visible using the
-                            // document's full Japanese font when absent here.
-                            fontFallback: fallbackFont == null
-                                ? const []
-                                : [fallbackFont],
-                          ),
-                        ),
-                      ),
+                              fit: pw.BoxFit.fill,
+                              child: pw.Text(
+                                String.fromCharCode(rune),
+                                style: pw.TextStyle(
+                                  color: red,
+                                  fontSize: size * .24,
+                                  font: font,
+                                  // Keep rare registered characters visible using the
+                                  // document's full Japanese font when absent here.
+                                  fontFallback: fallbackFont == null
+                                      ? const []
+                                      : [fallbackFont],
+                                ),
+                              ),
+                            ),
                     ),
                 ],
               ),
@@ -285,5 +292,3 @@ class CompanySealPdf {
     );
   }
 }
-
-

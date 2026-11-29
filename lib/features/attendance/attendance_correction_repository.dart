@@ -32,18 +32,18 @@ class AttendanceCorrectionEntry {
   final String notes;
 
   Map<String, dynamic> snapshot() => {
-        'date': date,
-        'workerName': workerName,
-        'siteName': siteName,
-        'workCategory': workCategory,
-        'manDays': manDays,
-        'overtimeHours': overtimeHours,
-        'earlyHours': earlyHours,
-        'nightHours': nightHours,
-        'allowanceYen': allowanceYen,
-        'allowanceNames': allowanceNames,
-        'notes': notes,
-      };
+    'date': date,
+    'workerName': workerName,
+    'siteName': siteName,
+    'workCategory': workCategory,
+    'manDays': manDays,
+    'overtimeHours': overtimeHours,
+    'earlyHours': earlyHours,
+    'nightHours': nightHours,
+    'allowanceYen': allowanceYen,
+    'allowanceNames': allowanceNames,
+    'notes': notes,
+  };
 }
 
 class AttendanceCorrectionRepository {
@@ -71,8 +71,8 @@ class AttendanceCorrectionRepository {
 
     final companyId = rows.first['company_id'].toString();
     final permissions = await _client.rpc('current_feature_permissions');
-    final canManage = permissions is Map &&
-        permissions['can_manage_attendance'] == true;
+    final canManage =
+        permissions is Map && permissions['can_manage_attendance'] == true;
 
     return (companyId: companyId, canManage: canManage);
   }
@@ -84,8 +84,11 @@ class AttendanceCorrectionRepository {
     }
 
     final start = DateTime(month.year, month.month, 1);
-    final end = DateTime(month.year, month.month + 1, 1)
-        .subtract(const Duration(days: 1));
+    final end = DateTime(
+      month.year,
+      month.month + 1,
+      1,
+    ).subtract(const Duration(days: 1));
 
     final rows = await _client
         .from('attendance_entries')
@@ -109,7 +112,8 @@ class AttendanceCorrectionRepository {
           siteName: raw['sites'] is Map
               ? (raw['sites'] as Map)['name']?.toString() ?? ''
               : '',
-          workCategory: raw['work_category']?.toString().trim().isNotEmpty == true
+          workCategory:
+              raw['work_category']?.toString().trim().isNotEmpty == true
               ? raw['work_category'].toString().trim()
               : 'day',
           manDays: _number(raw['base_man_days']),
@@ -118,7 +122,8 @@ class AttendanceCorrectionRepository {
           nightHours: _number(raw['night_hours']),
           allowanceYen: (raw['allowance_amount'] as num?)?.toInt() ?? 0,
           allowanceNames: [
-            for (final value in (raw['allowance_names'] as List<dynamic>? ?? const []))
+            for (final value
+                in (raw['allowance_names'] as List<dynamic>? ?? const []))
               if (value?.toString().trim().isNotEmpty == true)
                 value.toString().trim(),
           ],

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'site_order_journal_serial.dart';
+import 'site_order_lifecycle_journal64.dart';
 
 /// A request quarantine, not an editable order. Only UUIDs are durable.
 class SiteOrderPendingPrepare {
@@ -87,6 +88,10 @@ class SiteOrderOutgoingJournal {
     await p.reload();
     final prefix = _prefix(actor, company, site);
     final archived = siteOrderDeliveryMarkers(p, actor, company, site);
+    final retired = {
+      ...siteOrderRetiredDocuments64(p, actor, company, site),
+      ...siteOrderSharedLifecycleDocuments64(p, actor, company, site),
+    };
     final keys = p.getKeys().where((k) => k.startsWith(prefix)).toList()
       ..sort();
     return keys
@@ -98,7 +103,11 @@ class SiteOrderOutgoingJournal {
           }
           return entry;
         })
-        .where((entry) => !archived.containsKey(entry.requestId))
+        .where(
+          (entry) =>
+              !archived.containsKey(entry.requestId) &&
+              !retired.contains(entry.documentId),
+        )
         .toList(growable: false);
   });
 
@@ -120,13 +129,19 @@ class SiteOrderOutgoingJournal {
       entry.requestId,
     );
     final archived = siteOrderDeliveryMarkers(p, actor, company, entry.siteId);
+    final retired = {
+      ...siteOrderRetiredDocuments64(p, actor, company, entry.siteId),
+      ...siteOrderSharedLifecycleDocuments64(p, actor, company, entry.siteId),
+    };
+    if (retired.contains(entry.documentId)) throw StateError('この注文の入力は変更済みです。');
     for (final key in p.getKeys().where((key) => key.startsWith(prefix))) {
       final existing = SiteOrderPendingPrepare.fromJson(
         jsonDecode(p.getString(key)!),
       );
       if (key != '$prefix${existing.requestId}' ||
           existing.siteId != entry.siteId ||
-          !archived.containsKey(existing.requestId)) {
+          (!archived.containsKey(existing.requestId) &&
+              !retired.contains(existing.documentId))) {
         throw StateError('前の注文の結果を確認してください。');
       }
     }

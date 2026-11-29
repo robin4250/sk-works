@@ -42,7 +42,8 @@ class InvoiceAcceptanceResolver {
         throw StateError('注文請書の自動生成設定を確認できません。');
       }
     }
-    if (workspace['auto_generate'] == false || templateAuto == false) return null;
+    if (workspace['auto_generate'] == false || templateAuto == false)
+      return null;
     if ((workspace['source_locked'] == true && parentSealSnapshot == null) ||
         ((parentSealSnapshot == null) != (parentSealEnabled == null))) {
       throw StateError('元の請求書の印影を確認できません。');
@@ -51,7 +52,13 @@ class InvoiceAcceptanceResolver {
     final payload = Map<String, dynamic>.from(defaults);
     // Templates may change prose only, never parties, amounts, month or seal.
     if (template is Map) {
-      for (final key in ['acceptance_text', 'notes', 'payment_conditions', 'work_name', 'work_address']) {
+      for (final key in [
+        'acceptance_text',
+        'notes',
+        'payment_conditions',
+        'work_name',
+        'work_address',
+      ]) {
         if (template[key] is String) payload[key] = template[key];
       }
     }
@@ -86,10 +93,14 @@ class InvoiceAcceptanceResolver {
             TradeDocumentTermsSnapshot.initialize(result),
             allowAmountEditing: false,
             initializeDefaults: workspace['form_fields_schema_version'] == 2,
-            initializeExtendedFields: workspace['form_fields_schema_version'] == 2,
+            initializeExtendedFields:
+                workspace['form_fields_schema_version'] == 2,
           ).payload
         : result;
-    return TradeDocumentAttachment.fromJson({'version': 1, 'payload': initialized});
+    return TradeDocumentAttachment.fromJson({
+      'version': 1,
+      'payload': initialized,
+    });
   }
 
   static Map<String, dynamic>? _parentSealPayload(CompanySealSnapshot seal) {
@@ -110,5 +121,3 @@ class InvoiceAcceptanceResolver {
     return value;
   }
 }
-
-

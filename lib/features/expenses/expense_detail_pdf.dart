@@ -1,3 +1,4 @@
+import '../../branding/company_logo_pdf113.dart';
 import 'dart:math' as math;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -19,7 +20,9 @@ class ExpenseDetailPdf {
     int? costRecoveryAmountYen,
     bool costRecoveryIsDeduction = false,
   }) {
-    if (costRecoveryIsDeduction && (kind != ExpenseDocument.paymentCertificate || costRecoveryAmountYen == null)) {
+    if (costRecoveryIsDeduction &&
+        (kind != ExpenseDocument.paymentCertificate ||
+            costRecoveryAmountYen == null)) {
       throw StateError('経費差引の帳票対象・原額を確認できません。');
     }
     final selected = switch (kind) {
@@ -33,16 +36,24 @@ class ExpenseDetailPdf {
         subjectId,
       ),
     };
-    if (costRecoveryAmountYen != null && (kind == ExpenseDocument.payroll ||
-        selected.entries.any((claim) => claim.approval != ExpenseApproval.approved || claim.withdrawn) ||
-        selected.entries.fold<int>(0, (sum, claim) => sum + claim.amountYen) != costRecoveryAmountYen)) {
+    if (costRecoveryAmountYen != null &&
+        (kind == ExpenseDocument.payroll ||
+            selected.entries.any(
+              (claim) =>
+                  claim.approval != ExpenseApproval.approved || claim.withdrawn,
+            ) ||
+            selected.entries.fold<int>(
+                  0,
+                  (sum, claim) => sum + claim.amountYen,
+                ) !=
+                costRecoveryAmountYen)) {
       throw StateError('別途経費の内訳と帳票金額が一致しません。');
     }
     if (selected.entries.isEmpty) return;
     final rows = <pw.TableRow>[];
     pw.Widget cell(String text, {bool header = false}) => pw.Padding(
       padding: const pw.EdgeInsets.all(5),
-      child: pw.Text(
+      child: CompanyLogoPdf113.text(
         text,
         style: pw.TextStyle(font: header ? boldFont : regularFont, fontSize: 9),
       ),
@@ -94,20 +105,24 @@ class ExpenseDetailPdf {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
+              CompanyLogoPdf113.text(
                 '経費申請明細',
                 style: pw.TextStyle(font: boldFont, fontSize: 17),
               ),
-              pw.Text(
+              CompanyLogoPdf113.text(
                 costRecoveryAmountYen == null
                     ? '承認・未承認・却下の履歴を表示。却下は精算対象外です。'
-                    : costRecoveryIsDeduction ? '帳票から差し引いた経費の原額内訳です。税・福利厚生費の加算対象外です。' : '帳票に加算した別途経費の内訳です。税・福利厚生費の加算対象外です。',
+                    : costRecoveryIsDeduction
+                    ? '帳票から差し引いた経費の原額内訳です。税・福利厚生費の加算対象外です。'
+                    : '帳票に加算した別途経費の内訳です。税・福利厚生費の加算対象外です。',
                 style: const pw.TextStyle(fontSize: 9),
               ),
-              pw.Text(
+              CompanyLogoPdf113.text(
                 costRecoveryAmountYen == null
                     ? '申請額の一覧です。支給・請求・支払額は表紙をご確認ください。'
-                    : costRecoveryIsDeduction ? '経費差引（原額）：$costRecoveryAmountYen円。表紙の支払金額から差し引いています。' : '別途経費合計：$costRecoveryAmountYen円。表紙の合計に含まれています。',
+                    : costRecoveryIsDeduction
+                    ? '経費差引（原額）：$costRecoveryAmountYen円。表紙の支払金額から差し引いています。'
+                    : '別途経費合計：$costRecoveryAmountYen円。表紙の合計に含まれています。',
                 style: const pw.TextStyle(fontSize: 9),
               ),
             ],
@@ -115,13 +130,13 @@ class ExpenseDetailPdf {
         ),
         footer: (context) => pw.Align(
           alignment: pw.Alignment.centerRight,
-          child: pw.Text(
+          child: CompanyLogoPdf113.text(
             '${context.pageNumber}',
             style: const pw.TextStyle(fontSize: 9),
           ),
         ),
         build: (_) => selected.entries.isEmpty
-            ? [pw.Text('対象の申請はありません。')]
+            ? [CompanyLogoPdf113.text('対象の申請はありません。')]
             : [
                 pw.Table(
                   columnWidths: const {

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -21,11 +22,16 @@ class SiteOrderOutgoingComposePage extends StatefulWidget {
     required this.api,
     required this.siteId,
     required this.issueDate,
+    this.initialPrepared,
     this.previewBuilder,
     this.inputBuilder,
   });
   final SiteOrderWorkflowApi api;
   final String siteId, issueDate;
+
+  /// A saved revision already prepared by the server. It still requires a
+  /// fresh server preview and the user's explicit consent; never re-prepares.
+  final SiteOrderReviewedInput? initialPrepared;
   @visibleForTesting
   final Widget Function(Uint8List)? previewBuilder;
   @visibleForTesting
@@ -65,6 +71,22 @@ class _SiteOrderOutgoingComposePageState
       final decisions = await widget.api.pendingOutgoingConsents(widget.siteId);
       _require();
       if (!mounted) {
+        return;
+      }
+      final initial = widget.initialPrepared;
+      if (initial != null && allowed) {
+        if (initial.pending.siteId != widget.siteId ||
+            prepares.length != 1 ||
+            decisions.isNotEmpty ||
+            jsonEncode(prepares.single.toJson()) !=
+                jsonEncode(initial.pending.toJson())) {
+          throw StateError('訂正版の保存状態を確認してください。');
+        }
+        _input = initial;
+        _prepareStarted = true;
+        _allowed = true;
+        _pending = false;
+        await _loadPreview();
         return;
       }
       setState(() {
@@ -124,7 +146,8 @@ class _SiteOrderOutgoingComposePageState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.api != widget.api ||
         oldWidget.siteId != widget.siteId ||
-        oldWidget.issueDate != widget.issueDate) {
+        oldWidget.issueDate != widget.issueDate ||
+        oldWidget.initialPrepared != widget.initialPrepared) {
       oldWidget.api.removeListener(_scopeChanged);
       _retire();
     }
@@ -333,27 +356,29 @@ class _SiteOrderOutgoingComposePageState
         animation: _scopeChanges,
         builder: (_, __) => _retired
             ? AlertDialog(
-                title: const Text('画面を開き直してください。'),
+                title: Text(SkoLanguageController.tr("画面を開き直してください。")),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('閉じる'),
+                    child: Text(SkoLanguageController.tr("閉じる")),
                   ),
                 ],
               )
             : AlertDialog(
-                title: const Text('入力画面に戻る'),
-                content: const Text(
-                  '未確定の準備を停止して入力に戻ります。入力内容は引き継ぎます。送信済みの注文の取消ではありません。',
+                title: Text(SkoLanguageController.tr("入力画面に戻る")),
+                content: Text(
+                  SkoLanguageController.tr(
+                    "未確定の準備を停止して入力に戻ります。入力内容は引き継ぎます。送信済みの注文の取消ではありません。",
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('戻る'),
+                    child: Text(SkoLanguageController.tr("戻る")),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('準備を停止して入力へ'),
+                    child: Text(SkoLanguageController.tr("準備を停止して入力へ")),
                   ),
                 ],
               ),
@@ -521,23 +546,25 @@ class _SiteOrderOutgoingComposePageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('注文書の作成'),
+      title: Text(SkoLanguageController.tr("注文書の作成")),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('閉じる'),
+          child: Text(SkoLanguageController.tr("閉じる")),
         ),
       ],
     ),
     body: _retired
-        ? Center(child: Text(_message ?? '画面を開き直してください。'))
+        ? Center(
+            child: Text(_message ?? SkoLanguageController.tr("画面を開き直してください。")),
+          )
         : Column(
             children: [
               if (_busy) const LinearProgressIndicator(),
               if (_message != null)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(_message!),
+                  child: Text(SkoLanguageController.tr(_message!)),
                 ),
               if (_pdf != null)
                 Expanded(
@@ -562,8 +589,12 @@ class _SiteOrderOutgoingComposePageState
                   child: Center(
                     child: Text(
                       _input == null
-                          ? '工事内容を入力し、登録済み協力会社を選んでください。'
-                          : '入力した内容を保存し、会社の角印を含む内容を確認します。',
+                          ? SkoLanguageController.tr(
+                              "工事内容を入力し、登録済み協力会社を選んでください。",
+                            )
+                          : SkoLanguageController.tr(
+                              "入力した内容を保存し、会社の角印を含む内容を確認します。",
+                            ),
                     ),
                   ),
                 ),
@@ -573,7 +604,9 @@ class _SiteOrderOutgoingComposePageState
                   onChanged: _busy || !_allowed
                       ? null
                       : (value) => setState(() => _agreed = value == true),
-                  title: const Text('内容と自社の角印を確認し、この内容での押印に同意します。'),
+                  title: Text(
+                    SkoLanguageController.tr("内容と自社の角印を確認し、この内容での押印に同意します。"),
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -584,7 +617,11 @@ class _SiteOrderOutgoingComposePageState
                     if (!_prepareStarted && _allowed && !_pending)
                       FilledButton(
                         onPressed: _busy ? null : _openInput,
-                        child: Text(_input == null ? '注文書を入力' : '入力画面に戻る'),
+                        child: Text(
+                          _input == null
+                              ? SkoLanguageController.tr("注文書を入力")
+                              : SkoLanguageController.tr("入力画面に戻る"),
+                        ),
                       ),
                     if (_input != null &&
                         !_prepareStarted &&
@@ -592,26 +629,26 @@ class _SiteOrderOutgoingComposePageState
                         _allowed)
                       FilledButton(
                         onPressed: _busy ? null : _prepare,
-                        child: const Text('押印前の内容を確認'),
+                        child: Text(SkoLanguageController.tr("押印前の内容を確認")),
                       ),
                     if (_prepareStarted && !_decisionStarted)
                       TextButton(
                         onPressed: _busy ? null : _backToInput,
-                        child: const Text('入力画面に戻る'),
+                        child: Text(SkoLanguageController.tr("入力画面に戻る")),
                       ),
                     if (_prepareStarted &&
                         !_decisionStarted &&
                         _preview == null)
                       OutlinedButton(
                         onPressed: _busy ? null : _checkPrepare,
-                        child: const Text('準備結果を照会'),
+                        child: Text(SkoLanguageController.tr("準備結果を照会")),
                       ),
                     if (_preview != null && !_decisionStarted)
                       FilledButton(
                         onPressed: _busy || !_allowed || !_agreed
                             ? null
                             : _confirm,
-                        child: const Text('押印内容を確定'),
+                        child: Text(SkoLanguageController.tr("押印内容を確定")),
                       ),
                     if (_preparedJobId != null &&
                         _reference != null &&
@@ -652,16 +689,16 @@ class _SiteOrderOutgoingComposePageState
                                   }
                                 }
                               },
-                        child: const Text('原本保存・共有の確認'),
+                        child: Text(SkoLanguageController.tr("原本保存・共有の確認")),
                       ),
                     if (_decisionStarted)
                       OutlinedButton(
                         onPressed: _busy ? null : _checkDecision,
-                        child: const Text('保存結果を照会'),
+                        child: Text(SkoLanguageController.tr("保存結果を照会")),
                       ),
                     OutlinedButton(
                       onPressed: _busy ? null : _openRecovery,
-                      child: const Text('確認待ちの注文'),
+                      child: Text(SkoLanguageController.tr("確認待ちの注文")),
                     ),
                   ],
                 ),

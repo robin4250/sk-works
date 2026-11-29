@@ -46,14 +46,24 @@ class InvoiceListCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       invoice.emptyAfterAttendanceMove
-                          ? (english ? 'No billable items' : '請求対象なし')
+                          ? (english
+                                ? 'No billable items'
+                                : SkoLanguageController.tr("請求対象なし"))
                           : pending
                           ? (invoice.routeSourcePending
-                              ? (english ? 'Checkout report or billing settings pending' : '退勤日報・請求設定の確認待ち')
-                              : (english ? 'Quantity approval pending' : '請求数量の承認待ち'))
+                                ? (english
+                                      ? "Awaiting clock-out report and billing settings review"
+                                      : SkoLanguageController.tr(
+                                          "退勤日報・請求設定の確認待ち",
+                                        ))
+                                : (english
+                                      ? 'Quantity approval pending'
+                                      : SkoLanguageController.tr("請求数量の承認待ち")))
                           : (english
                                 ? '${invoice.siteCalculations.length} sites'
-                                : '${invoice.siteCalculations.length}現場'),
+                                : SkoLanguageController.trParams("{value0}現場", {
+                                    "value0": invoice.siteCalculations.length,
+                                  })),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -62,11 +72,13 @@ class InvoiceListCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 pending
-                    ? (english ? 'Pending' : '未確定')
+                    ? (english
+                          ? "Not finalized"
+                          : SkoLanguageController.tr("未確定"))
                     : invoiceAmountLabel(invoice.grandTotalYen),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(width: 4),
               const Icon(Icons.chevron_right),

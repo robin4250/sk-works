@@ -9,11 +9,11 @@ void main() {
 
     expect(page, contains("SkoLanguageController.isEnglish"));
     expect(page, contains("'Site Details'"));
-    expect(page, contains("'Share with Subcontractors / Business Partners'"));
-    expect(page, contains("'Business Partner'"));
+    expect(page, contains("Share with subcontractors / clients"));
+    expect(page, contains("Client"));
     expect(page, contains("'Site Address'"));
     expect(page, contains("'Nearest Station'"));
-    expect(page, contains("'Site Manager'"));
+    expect(page, contains("Site supervisor"));
     expect(page, contains("'Site Photos'"));
     expect(page, contains("'Edit / Register'"));
     expect(page, contains("'Request Site Completion'"));

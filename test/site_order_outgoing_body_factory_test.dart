@@ -70,38 +70,69 @@ SiteOrderOutgoingBodyFactory _factory({
 );
 
 void main() {
-  test('registered PNG asset is checked separately from canonical body budget', () {
-    const png =
-        'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAALUlEQVR4nO3OIQEAAAwEoetf+hdjBoWlVat9mYCAgICAgICAgICAgICAwHfgAIP/+kx2iamjAAAAAElFTkSuQmCC';
-    final original = base64Decode(png), bytes = Uint8List(1048576);
-    final offset = original.length - 12,
-        paddingLength = bytes.length - original.length - 12;
-    bytes.setRange(0, offset, original);
-    final data = ByteData.sublistView(bytes)..setUint32(offset, paddingLength);
-    bytes.setRange(offset + 4, offset + 8, const [118, 112, 65, 103]);
-    data.setUint32(offset + 8 + paddingLength, 0xe2d78d2b);
-    bytes.setRange(bytes.length - 12, bytes.length, original.sublist(offset));
-    final context = _context();
-    (context['own_seal'] as Map)['snapshot'] = {
-      'version': 2,
-      'style': 'uploaded_png',
-      'name': '合成甲会社',
-      'company_id': _id(2),
-      'png_version_id': _id(10),
-      'png_base64': base64Encode(bytes),
-      'png_sha256':
-          '5f92af7cdc287da4dda4728edb9910da2cbd16d1ed336d99e8532662c1f60f8b',
-    };
-    final factory = _factory(context: context),
-        draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
-          'total_amount_yen': 120,
-          'tax_amount_yen': 20,
-        });
-    expect(jsonEncode(draft.payload).length, greaterThan(16384));
-    final canonical = factory.canonicalForPrepare(draft);
-    expect(jsonEncode(canonical).length, lessThan(16384));
-    expect(canonical.containsKey('company_seal_snapshot'), false);
-  });
+  test(
+    'site contact section remains separate from hand-written notes and financial/issuer identity',
+    () {
+      final context = _context();
+      context['document_contacts'] = [
+        {'label': 'HP', 'value': 'https://sumida.cc'},
+      ];
+      final f = _factory(context: context);
+      final before = f.newEditor(issueDate: '2026-10-31').withChanges({
+        'total_amount_yen': 120,
+        'tax_amount_yen': 20,
+        'notes': '手入力' * 200,
+      });
+      final after = f.withCompanyContacts(before);
+      expect(after.payload['notes'], startsWith('手入力' * 200));
+      expect(after.payload['notes'], contains('【発行会社の連絡先 #'));
+      expect(
+        f.withCompanyContacts(after).payload['notes'],
+        after.payload['notes'],
+      );
+      final body = f.canonicalForPrepare(after);
+      expect(body['issuer'], before.payload['issuer']);
+      expect(body['total_amount_yen'], 120);
+      expect(body['tax_amount_yen'], 20);
+      expect(body['notes'], after.payload['notes']);
+    },
+  );
+  test(
+    'registered PNG asset is checked separately from canonical body budget',
+    () {
+      const png =
+          'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAALUlEQVR4nO3OIQEAAAwEoetf+hdjBoWlVat9mYCAgICAgICAgICAgICAwHfgAIP/+kx2iamjAAAAAElFTkSuQmCC';
+      final original = base64Decode(png), bytes = Uint8List(1048576);
+      final offset = original.length - 12,
+          paddingLength = bytes.length - original.length - 12;
+      bytes.setRange(0, offset, original);
+      final data = ByteData.sublistView(bytes)
+        ..setUint32(offset, paddingLength);
+      bytes.setRange(offset + 4, offset + 8, const [118, 112, 65, 103]);
+      data.setUint32(offset + 8 + paddingLength, 0xe2d78d2b);
+      bytes.setRange(bytes.length - 12, bytes.length, original.sublist(offset));
+      final context = _context();
+      (context['own_seal'] as Map)['snapshot'] = {
+        'version': 2,
+        'style': 'uploaded_png',
+        'name': '合成甲会社',
+        'company_id': _id(2),
+        'png_version_id': _id(10),
+        'png_base64': base64Encode(bytes),
+        'png_sha256':
+            '5f92af7cdc287da4dda4728edb9910da2cbd16d1ed336d99e8532662c1f60f8b',
+      };
+      final factory = _factory(context: context),
+          draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
+            'total_amount_yen': 120,
+            'tax_amount_yen': 20,
+          });
+      expect(jsonEncode(draft.payload).length, greaterThan(16384));
+      final canonical = factory.canonicalForPrepare(draft);
+      expect(jsonEncode(canonical).length, lessThan(16384));
+      expect(canonical.containsKey('company_seal_snapshot'), false);
+    },
+  );
   test('new editor reuses adopted defaults and never fabricates money', () {
     final factory = _factory(),
         draft = factory.newEditor(issueDate: '2026-10-31'),
@@ -118,22 +149,25 @@ void main() {
     expect(body['notes'], tradeDocumentDefaultNotes);
     expect(() => factory.canonicalForPrepare(draft), throwsFormatException);
   });
-  test('canonical candidate strips editor-only seal and retains pinned terms and exact parties', () {
-    final factory = _factory(),
-        draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
-          'total_amount_yen': 120,
-          'tax_amount_yen': 20,
-        });
-    final body = factory.canonicalForPrepare(draft);
-    expect(body.containsKey('company_seal_snapshot'), false);
-    expect(body.containsKey('company_seal_enabled'), false);
-    expect(body['contract_terms'], TradeDocumentTermsSnapshot.reference);
-    expect(body['issuer'], _context()['issuer']);
-    expect(body['counterparty'], _context()['counterparty']);
-    expect(body['transaction_id'], _id(5));
-    expect(body['total_amount_yen'], 120);
-    expect((draft.payload['company_seal_snapshot'] as Map)['name'], '合成甲会社');
-  });
+  test(
+    'canonical candidate strips editor-only seal and retains pinned terms and exact parties',
+    () {
+      final factory = _factory(),
+          draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
+            'total_amount_yen': 120,
+            'tax_amount_yen': 20,
+          });
+      final body = factory.canonicalForPrepare(draft);
+      expect(body.containsKey('company_seal_snapshot'), false);
+      expect(body.containsKey('company_seal_enabled'), false);
+      expect(body['contract_terms'], TradeDocumentTermsSnapshot.reference);
+      expect(body['issuer'], _context()['issuer']);
+      expect(body['counterparty'], _context()['counterparty']);
+      expect(body['transaction_id'], _id(5));
+      expect(body['total_amount_yen'], 120);
+      expect((draft.payload['company_seal_snapshot'] as Map)['name'], '合成甲会社');
+    },
+  );
   test(
     'prepared explicit blanks and payment conditions never get new defaults',
     () {
@@ -215,21 +249,24 @@ void main() {
     };
     expect(() => factory.editorForPreparedBody(body), throwsFormatException);
   });
-  test('received direction and foreign seal cannot be reinterpreted as own new order', () {
-    final factory = _factory(),
-        draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
-          'total_amount_yen': 120,
-          'tax_amount_yen': 20,
-        });
-    final body = factory.canonicalForPrepare(draft)
-      ..['issuer_company_id'] = _id(9);
-    expect(() => factory.editorForPreparedBody(body), throwsStateError);
-    final context = _context();
-    (context['own_seal'] as Map)['snapshot'] = {
-      'version': 1,
-      'style': 'legacy',
-      'name': '合成乙会社',
-    };
-    expect(() => _factory(context: context), throwsStateError);
-  });
+  test(
+    'received direction and foreign seal cannot be reinterpreted as own new order',
+    () {
+      final factory = _factory(),
+          draft = factory.newEditor(issueDate: '2026-10-31').withChanges({
+            'total_amount_yen': 120,
+            'tax_amount_yen': 20,
+          });
+      final body = factory.canonicalForPrepare(draft)
+        ..['issuer_company_id'] = _id(9);
+      expect(() => factory.editorForPreparedBody(body), throwsStateError);
+      final context = _context();
+      (context['own_seal'] as Map)['snapshot'] = {
+        'version': 1,
+        'style': 'legacy',
+        'name': '合成乙会社',
+      };
+      expect(() => _factory(context: context), throwsStateError);
+    },
+  );
 }

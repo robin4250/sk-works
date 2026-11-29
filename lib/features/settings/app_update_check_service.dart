@@ -1,10 +1,11 @@
 import 'app_store_version_repository.dart';
 import 'app_version_policy.dart';
 
-typedef AppStoreLookup = Future<AppStoreVersionInfo?> Function({
-  required String bundleId,
-  required String country,
-});
+typedef AppStoreLookup =
+    Future<AppStoreVersionInfo?> Function({
+      required String bundleId,
+      required String country,
+    });
 
 class AppUpdateNoticeData {
   const AppUpdateNoticeData({
@@ -23,9 +24,8 @@ class AppUpdateNoticeData {
 }
 
 class AppUpdateCheckService {
-  AppUpdateCheckService({
-    AppStoreLookup? lookup,
-  }) : _lookup = lookup ?? _defaultLookup;
+  AppUpdateCheckService({AppStoreLookup? lookup})
+    : _lookup = lookup ?? _defaultLookup;
 
   final AppStoreLookup _lookup;
 
@@ -35,10 +35,7 @@ class AppUpdateCheckService {
   }) async {
     final repository = AppStoreVersionRepository();
     try {
-      return await repository.lookup(
-        bundleId: bundleId,
-        country: country,
-      );
+      return await repository.lookup(bundleId: bundleId, country: country);
     } finally {
       repository.close();
     }
@@ -50,10 +47,7 @@ class AppUpdateCheckService {
     String country = 'jp',
     String? minimumSupportedVersion,
   }) async {
-    final published = await _lookup(
-      bundleId: bundleId,
-      country: country,
-    );
+    final published = await _lookup(bundleId: bundleId, country: country);
     if (published == null) return null;
 
     final policy = AppVersionPolicy(

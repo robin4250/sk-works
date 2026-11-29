@@ -175,7 +175,8 @@ class SecurityIncidentEvent {
         (row['generation'] != null && row['generation'] is! int) ||
         (row['sequence'] as int) < 1 ||
         (row['generation'] != null &&
-            ((row['generation'] as int) < 1 || (row['generation'] as int) > 1000000))) {
+            ((row['generation'] as int) < 1 ||
+                (row['generation'] as int) > 1000000))) {
       throw const FormatException('Security records unavailable');
     }
     return SecurityIncidentEvent(

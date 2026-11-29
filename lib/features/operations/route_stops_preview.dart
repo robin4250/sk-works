@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 class RouteStopsPreview extends StatelessWidget {
@@ -6,6 +7,7 @@ class RouteStopsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (route == null) return const SizedBox.shrink();
     final raw = route!['route_stops'];
     final stops = raw is List ? raw.whereType<Map>().toList() : <Map>[];
@@ -19,11 +21,14 @@ class RouteStopsPreview extends StatelessWidget {
       children: [
         const SizedBox(height: 20),
         Text(
-          '回る順番（${stops.length}地点）',
+          SkoLanguageController.trParams("回る順番（{value0}地点）", {
+            "value0": stops.length,
+          }),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Text('登録済みルートの予定順です。'),
-        if (stops.isEmpty) const Text('地点が未登録です。ルート管理で登録してください。'),
+        Text(SkoLanguageController.tr("登録済みルートの予定順です。")),
+        if (stops.isEmpty)
+          Text(SkoLanguageController.tr("地点が未登録です。ルート管理で登録してください。")),
         for (var i = 0; i < stops.length; i++)
           _stopPreview(context, stops[i], i + 1),
       ],

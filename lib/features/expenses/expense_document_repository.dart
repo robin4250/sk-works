@@ -78,22 +78,44 @@ class ExpenseDocumentDetails {
       return c;
     });
     final costAmount = v['cost_recovery_amount_yen'];
-    if (costAmount != null && (kind == ExpenseDocument.payroll ||
-        costAmount is! int || costAmount < 0)) {
+    if (costAmount != null &&
+        (kind == ExpenseDocument.payroll ||
+            costAmount is! int ||
+            costAmount < 0)) {
       throw StateError('別途経費の帳票金額を確認できません。');
     }
     ExpenseCostDirectionV2Candidate? directional;
     if (v.containsKey('expense_cost_direction_v2')) {
-      if (kind != ExpenseDocument.paymentCertificate || v['revision'] is! int || v['document_id'] != documentId) {
+      if (kind != ExpenseDocument.paymentCertificate ||
+          v['revision'] is! int ||
+          v['document_id'] != documentId) {
         throw StateError('方向付き経費の帳票対象を確認できません。');
       }
-      directional = ExpenseCostDirectionV2Candidate.parse(v['expense_cost_direction_v2'], expected: ExpenseCostContext(
-        kind: ExpenseCostDocumentKind.paymentCertificate, companyId: company, documentId: documentId,
-        subjectId: subject, month: '${date.year}-${date.month.toString().padLeft(2, '0')}', documentRevision: v['revision'] as int));
-      directional.verifyDetails({...directional.fields, 'claims': entries.map((claim) => {
-        'id': claim.id, 'revision': claim.revision, 'amount_yen': claim.amountYen,
-      }).toList()});
-      if (costAmount != directional.amountYen) throw StateError('方向付き経費の原額が一致しません。');
+      directional = ExpenseCostDirectionV2Candidate.parse(
+        v['expense_cost_direction_v2'],
+        expected: ExpenseCostContext(
+          kind: ExpenseCostDocumentKind.paymentCertificate,
+          companyId: company,
+          documentId: documentId,
+          subjectId: subject,
+          month: '${date.year}-${date.month.toString().padLeft(2, '0')}',
+          documentRevision: v['revision'] as int,
+        ),
+      );
+      directional.verifyDetails({
+        ...directional.fields,
+        'claims': entries
+            .map(
+              (claim) => {
+                'id': claim.id,
+                'revision': claim.revision,
+                'amount_yen': claim.amountYen,
+              },
+            )
+            .toList(),
+      });
+      if (costAmount != directional.amountYen)
+        throw StateError('方向付き経費の原額が一致しません。');
     }
     return ExpenseDocumentDetails(
       kind: kind,
@@ -122,8 +144,14 @@ class ExpenseDocumentRepository {
         !SupabaseBackend.isInitialized) {
       return null;
     }
-    return _loadFromClient(SupabaseBackend.client, kind, id, month,
-        revision: revision, updatedAt: updatedAt);
+    return _loadFromClient(
+      SupabaseBackend.client,
+      kind,
+      id,
+      month,
+      revision: revision,
+      updatedAt: updatedAt,
+    );
   }
 
   @visibleForTesting
@@ -134,8 +162,14 @@ class ExpenseDocumentRepository {
     DateTime month, {
     int? revision,
     String? updatedAt,
-  }) => _loadFromClient(client, kind, id, month,
-      revision: revision, updatedAt: updatedAt);
+  }) => _loadFromClient(
+    client,
+    kind,
+    id,
+    month,
+    revision: revision,
+    updatedAt: updatedAt,
+  );
 
   static Future<ExpenseDocumentDetails> _loadFromClient(
     SupabaseClient client,

@@ -1,3 +1,4 @@
+import '../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/rate_formula_settings.dart';
@@ -46,6 +47,7 @@ class RateFormulaEditorCard extends StatefulWidget {
     this.initialPayType = 'daily',
     this.initialMonthlySalaryYen = 0,
     this.compact = false,
+    this.allowPayTypeChange = true,
   });
 
   final String title;
@@ -59,6 +61,7 @@ class RateFormulaEditorCard extends StatefulWidget {
 
   /// Keeps the existing calculation contract; only the presentation changes.
   final bool compact;
+  final bool allowPayTypeChange;
 
   @override
   State<RateFormulaEditorCard> createState() => _RateFormulaEditorCardState();
@@ -90,8 +93,8 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
     _payType = widget.initialPayType == 'monthly'
         ? 'monthly'
         : (formula.hourlyBase || widget.initialPayType == 'hourly')
-            ? 'hourly'
-            : 'daily';
+        ? 'hourly'
+        : 'daily';
     _hourlyBase = _payType == 'hourly';
     final rawFormula = widget.initialFormula is Map
         ? Map<String, dynamic>.from(widget.initialFormula as Map)
@@ -106,18 +109,19 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
     );
     _formula = {
       'hours': TextEditingController(text: _num(formula.hoursPerDay)),
-      'overtime':
-          TextEditingController(text: _num(formula.overtimeMultiplier)),
+      'overtime': TextEditingController(text: _num(formula.overtimeMultiplier)),
       'early': TextEditingController(text: _num(formula.earlyMultiplier)),
       'night': TextEditingController(text: _num(formula.nightMultiplier)),
-      'night_overtime':
-          TextEditingController(text: _num(formula.nightOvertimeMultiplier)),
-      'holiday':
-          TextEditingController(text: _num(formula.holidayMultiplier)),
-      'holiday_overtime':
-          TextEditingController(text: _num(formula.holidayOvertimeMultiplier)),
-      'holiday_night':
-          TextEditingController(text: _num(formula.holidayNightMultiplier)),
+      'night_overtime': TextEditingController(
+        text: _num(formula.nightOvertimeMultiplier),
+      ),
+      'holiday': TextEditingController(text: _num(formula.holidayMultiplier)),
+      'holiday_overtime': TextEditingController(
+        text: _num(formula.holidayOvertimeMultiplier),
+      ),
+      'holiday_night': TextEditingController(
+        text: _num(formula.holidayNightMultiplier),
+      ),
       'holiday_night_overtime': TextEditingController(
         text: _num(formula.holidayNightOvertimeMultiplier),
       ),
@@ -145,32 +149,31 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
   }
 
   RateFormulaSettings get currentFormula => RateFormulaSettings(
-        hourlyBase: _hourlyBase,
-        hoursPerDay: _double('hours', 8),
-        overtimeMultiplier: _double('overtime', 1.25),
-        earlyMultiplier: _double('early', 1.25),
-        nightMultiplier: _double('night', 1.5),
-        nightOvertimeMultiplier: _double('night_overtime', 1.25),
-        holidayMultiplier: _double('holiday', 1.35),
-        holidayOvertimeMultiplier: _double('holiday_overtime', 1.25),
-        holidayNightMultiplier: _double('holiday_night', 1.6),
-        holidayNightOvertimeMultiplier:
-            _double('holiday_night_overtime', 1.25),
-      );
+    hourlyBase: _hourlyBase,
+    hoursPerDay: _double('hours', 8),
+    overtimeMultiplier: _double('overtime', 1.25),
+    earlyMultiplier: _double('early', 1.25),
+    nightMultiplier: _double('night', 1.5),
+    nightOvertimeMultiplier: _double('night_overtime', 1.25),
+    holidayMultiplier: _double('holiday', 1.35),
+    holidayOvertimeMultiplier: _double('holiday_overtime', 1.25),
+    holidayNightMultiplier: _double('holiday_night', 1.6),
+    holidayNightOvertimeMultiplier: _double('holiday_night_overtime', 1.25),
+  );
 
   double _double(String key, double fallback) =>
       double.tryParse(_formula[key]?.text.trim() ?? '') ?? fallback;
 
   RateFormulaDraft get draft => RateFormulaDraft(
-        baseRateYen: int.tryParse(_base.text.trim()) ?? 0,
-        formula: currentFormula,
-        overrides: {
-          for (final row in rows)
-            row.$1: int.tryParse(_overrides[row.$1]!.text.trim()) ?? 0,
-        },
-        payType: _payType,
-        monthlySalaryYen: int.tryParse(_monthlySalary.text.trim()) ?? 0,
-      );
+    baseRateYen: int.tryParse(_base.text.trim()) ?? 0,
+    formula: currentFormula,
+    overrides: {
+      for (final row in rows)
+        row.$1: int.tryParse(_overrides[row.$1]!.text.trim()) ?? 0,
+    },
+    payType: _payType,
+    monthlySalaryYen: int.tryParse(_monthlySalary.text.trim()) ?? 0,
+  );
 
   void _emit() {
     if (!mounted) return;
@@ -180,6 +183,7 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final value = draft;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -199,25 +203,36 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
             const SizedBox(height: 10),
             SegmentedButton<String>(
               showSelectedIcon: !widget.compact,
-              style: widget.compact ? ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
+              style: widget.compact
+                  ? ButtonStyle(
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
+                      foregroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : null,
+                      ),
+                    )
+                  : null,
+              segments: [
+                ButtonSegment(
+                  value: 'daily',
+                  label: Text(SkoLanguageController.tr("日給")),
                 ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : null,
+                ButtonSegment(
+                  value: 'hourly',
+                  label: Text(SkoLanguageController.tr("時給")),
                 ),
-              ) : null,
-              segments: const [
-                ButtonSegment(value: 'daily', label: Text('日給')),
-                ButtonSegment(value: 'hourly', label: Text('時給')),
-                ButtonSegment(value: 'monthly', label: Text('月給')),
+                ButtonSegment(
+                  value: 'monthly',
+                  label: Text(SkoLanguageController.tr("月給")),
+                ),
               ],
               selected: {_payType},
-              onSelectionChanged: widget.enabled
+              onSelectionChanged: widget.enabled && widget.allowPayTypeChange
                   ? (values) {
                       _payType = values.first;
                       _hourlyBase = _payType == 'hourly';
@@ -232,10 +247,12 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
                 enabled: widget.enabled,
                 keyboardType: TextInputType.number,
                 onChanged: (_) => _emit(),
-                decoration: const InputDecoration(
-                  labelText: '月固定給',
-                  suffixText: '円',
-                  helperText: '給料明細の基本給として毎月固定で反映します。',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("月固定給"),
+                  suffixText: SkoLanguageController.tr("円"),
+                  helperText: SkoLanguageController.tr(
+                    "給料明細の基本給として毎月固定で反映します。",
+                  ),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -249,13 +266,15 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
                 onChanged: (_) => _emit(),
                 decoration: InputDecoration(
                   labelText: _payType == 'hourly'
-                      ? '基準時給'
+                      ? SkoLanguageController.tr("基準時給")
                       : _payType == 'monthly'
-                      ? '計算用 1日基本ベース'
-                      : '1日単価',
-                  suffixText: '円',
+                      ? SkoLanguageController.tr("計算用 1日基本ベース")
+                      : SkoLanguageController.tr("1日単価"),
+                  suffixText: SkoLanguageController.tr("円"),
                   helperText: _payType == 'monthly'
-                      ? '月固定給とは別です。残業・早出・夜勤・休日系の自動計算だけに使います。'
+                      ? SkoLanguageController.tr(
+                          "月固定給とは別です。残業・早出・夜勤・休日系の自動計算だけに使います。",
+                        )
                       : null,
                   helperMaxLines: 2,
                   border: const OutlineInputBorder(),
@@ -267,13 +286,15 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
               maintainState: widget.compact,
               tilePadding: EdgeInsets.zero,
               title: Text(
-                widget.compact ? '詳細設定' : '計算式を変更',
+                widget.compact
+                    ? SkoLanguageController.tr("詳細設定")
+                    : SkoLanguageController.tr("計算式を変更"),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               subtitle: Text(
                 widget.compact
-                    ? '残業・早出・夜勤・休日の単価と計算式'
-                    : '式の数字は保存できます。0円の単価は自動計算を使用します。',
+                    ? SkoLanguageController.tr("残業・早出・夜勤・休日の単価と計算式")
+                    : SkoLanguageController.tr("式の数字は保存できます。0円の単価は自動計算を使用します。"),
               ),
               children: [
                 if (widget.compact && _payType == 'monthly') ...[
@@ -285,13 +306,15 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
                     onChanged: (_) => _emit(),
                     decoration: InputDecoration(
                       labelText: _payType == 'hourly'
-                          ? '基準時給'
+                          ? SkoLanguageController.tr("基準時給")
                           : _payType == 'monthly'
-                          ? '計算用 1日基本ベース'
-                          : '1日単価',
-                      suffixText: '円',
+                          ? SkoLanguageController.tr("計算用 1日基本ベース")
+                          : SkoLanguageController.tr("1日単価"),
+                      suffixText: SkoLanguageController.tr("円"),
                       helperText: _payType == 'monthly'
-                          ? '月固定給とは別です。残業・早出・夜勤・休日系の自動計算だけに使います。'
+                          ? SkoLanguageController.tr(
+                              "月固定給とは別です。残業・早出・夜勤・休日系の自動計算だけに使います。",
+                            )
                           : null,
                       helperMaxLines: 2,
                       border: const OutlineInputBorder(),
@@ -322,18 +345,18 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
   }
 
   Widget _factor(String key, String label) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: TextField(
-          controller: _formula[key],
-          enabled: widget.enabled,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => _emit(),
-          decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(
+      controller: _formula[key],
+      enabled: widget.enabled,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: (_) => _emit(),
+      decoration: InputDecoration(
+        labelText: SkoLanguageController.tr(label),
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 
   Widget _rateRow(String key, String label, RateFormulaDraft value) {
     final auto = switch (key) {
@@ -344,23 +367,24 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
       'holiday' => value.formula.holiday(value.baseRateYen),
       'holiday_overtime' => value.formula.holidayOvertime(value.baseRateYen),
       'holiday_night' => value.formula.holidayNight(value.baseRateYen),
-      'holiday_night_overtime' =>
-        value.formula.holidayNightOvertime(value.baseRateYen),
+      'holiday_night_overtime' => value.formula.holidayNightOvertime(
+        value.baseRateYen,
+      ),
       _ => 0,
     };
     final formula = switch (key) {
       'overtime' => value.formula.overtimeFormula(value.baseRateYen),
       'early' => value.formula.earlyFormula(value.baseRateYen),
       'night' => value.formula.nightFormula(value.baseRateYen),
-      'night_overtime' =>
-        value.formula.nightOvertimeFormula(value.baseRateYen),
+      'night_overtime' => value.formula.nightOvertimeFormula(value.baseRateYen),
       'holiday' => value.formula.holidayFormula(value.baseRateYen),
-      'holiday_overtime' =>
-        value.formula.holidayOvertimeFormula(value.baseRateYen),
-      'holiday_night' =>
-        value.formula.holidayNightFormula(value.baseRateYen),
-      'holiday_night_overtime' =>
-        value.formula.holidayNightOvertimeFormula(value.baseRateYen),
+      'holiday_overtime' => value.formula.holidayOvertimeFormula(
+        value.baseRateYen,
+      ),
+      'holiday_night' => value.formula.holidayNightFormula(value.baseRateYen),
+      'holiday_night_overtime' => value.formula.holidayNightOvertimeFormula(
+        value.baseRateYen,
+      ),
       _ => '',
     };
     return Padding(
@@ -371,9 +395,14 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
         keyboardType: TextInputType.number,
         onChanged: (_) => _emit(),
         decoration: InputDecoration(
-          labelText: '$label 直接入力',
-          suffixText: '円',
-          helperText: '自動 ¥$auto　式: $formula（0なら自動 / 1円以上なら直接入力優先）',
+          labelText: SkoLanguageController.trParams("{value0} 直接入力", {
+            "value0": SkoLanguageController.tr(label),
+          }),
+          suffixText: SkoLanguageController.tr("円"),
+          helperText: SkoLanguageController.trParams(
+            "自動 ¥{value0}　式: {value1}（0なら自動 / 1円以上なら直接入力優先）",
+            {"value0": auto, "value1": formula},
+          ),
           helperMaxLines: 2,
           border: const OutlineInputBorder(),
         ),
@@ -381,6 +410,7 @@ class _RateFormulaEditorCardState extends State<RateFormulaEditorCard> {
     );
   }
 
-  static String _num(double value) =>
-      value == value.roundToDouble() ? value.toInt().toString() : value.toString();
+  static String _num(double value) => value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toString();
 }

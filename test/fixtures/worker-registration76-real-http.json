@@ -1,0 +1,129 @@
+{
+  "actor_id": "b80c10fa-c8fc-4ed0-9d0d-9824bbaab830",
+  "employees": [
+    {
+      "id": "e0f8da30-d726-46c9-b971-135b90f4cb8e",
+      "name": "SYNTHETIC PEER",
+      "phone": "09000000001",
+      "invitation_id": "5f130bb2-9cfb-4b6b-af78-0836cf605001",
+      "worker_active": true,
+      "account_linked": true,
+      "invitation_status": "approved",
+      "registration_kind": "employee",
+      "registration_basis": "approved_invitation",
+      "registration_state": "registered",
+      "registration_details": {
+        "approved_at": "2026-11-27T16:27:45.242964+09:00",
+        "submitted_at": "2026-11-27T14:18:56.95814+09:00",
+        "initial_setup": {
+          "role": "employee",
+          "tasks": [
+            {
+              "key": "personal_profile",
+              "action_key": "profile",
+              "checkpoints": [
+                {
+                  "key": "display_name",
+                  "label": "\u6c0f\u540d",
+                  "state": "saved",
+                  "evidence_key": "683256e8-dc6b-4672-888f-f90da21d1a1b:display_name",
+                  "status_label": null
+                },
+                {
+                  "key": "phone",
+                  "label": "\u96fb\u8a71\u756a\u53f7",
+                  "state": "saved",
+                  "evidence_key": "683256e8-dc6b-4672-888f-f90da21d1a1b:phone",
+                  "status_label": null
+                }
+              ],
+              "required_for_completion": true
+            },
+            {
+              "key": "personnel_profile",
+              "action_key": "profile",
+              "checkpoints": [
+                {
+                  "key": "name",
+                  "label": "\u6c0f\u540d",
+                  "state": "saved",
+                  "evidence_key": "e0f8da30-d726-46c9-b971-135b90f4cb8e:name",
+                  "status_label": null
+                }
+              ],
+              "required_for_completion": true
+            },
+            {
+              "key": "required_documents",
+              "action_key": "document_register",
+              "checkpoints": [
+                {
+                  "key": "documents",
+                  "label": "\u5fc5\u9808\u66f8\u985e",
+                  "state": "not_applicable",
+                  "evidence_key": null,
+                  "status_label": null
+                }
+              ],
+              "required_for_completion": true
+            }
+          ],
+          "applicable": true,
+          "unknown_reason": null,
+          "guide_contract_version": 1
+        },
+        "account_active": true,
+        "contract_version": 1,
+        "password_changed_at": "2026-11-26T16:18:56.95814+09:00",
+        "auth_last_sign_in_at": "2026-11-27T16:18:56.575856+09:00",
+        "auth_activity_visible": true,
+        "invitation_created_at": "2026-11-25T16:18:56.95814+09:00",
+        "invitation_expires_at": "2026-11-28T16:18:56.95814+09:00",
+        "last_invitation_cancelled": false
+      },
+      "has_active_membership": true,
+      "initial_password_expired": false,
+      "initial_registration_completed": true
+    },
+    {
+      "id": "c2e09278-e7be-42b7-9f97-9cd55d48fa0a",
+      "name": "SYNTHETIC VIEWER",
+      "phone": "09000000002",
+      "invitation_id": "edae46c8-0ce9-4357-8647-19cfab3f66df",
+      "worker_active": true,
+      "account_linked": false,
+      "invitation_status": "invited",
+      "registration_kind": "viewer",
+      "registration_basis": "invitation_in_progress",
+      "registration_state": "in_progress",
+      "registration_details": {
+        "approved_at": null,
+        "submitted_at": null,
+        "initial_setup": {
+          "role": "viewer",
+          "tasks": [],
+          "applicable": false,
+          "unknown_reason": null,
+          "guide_contract_version": 1
+        },
+        "account_active": false,
+        "contract_version": 1,
+        "password_changed_at": null,
+        "auth_last_sign_in_at": null,
+        "auth_activity_visible": true,
+        "invitation_created_at": "2026-11-27T16:18:56.958796+09:00",
+        "invitation_expires_at": "2026-11-28T16:18:56.958796+09:00",
+        "last_invitation_cancelled": false
+      },
+      "has_active_membership": false,
+      "initial_password_expired": false,
+      "initial_registration_completed": false
+    }
+  ],
+  "company_id": "fa4726cd-97d2-406e-83a2-15caf50d11bd",
+  "observed_at": "2026-11-27T16:30:34.090547+09:00",
+  "contract_version": 1,
+  "employee_register_admin": true,
+  "employee_register_access": "edit",
+  "progress_details_version": 1
+}

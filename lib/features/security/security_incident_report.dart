@@ -54,7 +54,8 @@ class SecurityIncidentReportData {
   String get json => const JsonEncoder.withIndent('  ').convert({
     ...metadata,
     'metadata_sha256': digest,
-    'integrity_notice': 'Digest comparison only; this is not a signature or proof of authenticity.',
+    'integrity_notice':
+        'Digest comparison only; this is not a signature or proof of authenticity.',
   });
   List<String> lines(bool english) => [
     ...record.reportLines(english),

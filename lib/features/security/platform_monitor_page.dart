@@ -1,9 +1,14 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'platform_monitor_repository.dart';
 
 class PlatformMonitorPage extends StatefulWidget {
-  const PlatformMonitorPage({super.key, this.checkAvailable, this.loadSnapshot});
+  const PlatformMonitorPage({
+    super.key,
+    this.checkAvailable,
+    this.loadSnapshot,
+  });
   final Future<bool> Function()? checkAvailable;
   final Future<PlatformMonitorSnapshot> Function(String password)? loadSnapshot;
   @override
@@ -25,7 +30,8 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
   @override
   void initState() {
     super.initState();
-    _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    _lifecycle =
+        WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
     if (_lifecycle == AppLifecycleState.resumed) {
       _check();
@@ -51,7 +57,9 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
         _error = null;
       });
     } else if (!wasResumed) {
-      setState(() { _checking = true; });
+      setState(() {
+        _checking = true;
+      });
       _check();
     }
   }
@@ -62,25 +70,46 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
     try {
       final check = widget.checkAvailable ?? _repository?.available;
       final available = check != null && await check();
-      if (mounted && generation == _generation && _lifecycle == AppLifecycleState.resumed) {
-        setState(() { _checking = false; _available = available; });
+      if (mounted &&
+          generation == _generation &&
+          _lifecycle == AppLifecycleState.resumed) {
+        setState(() {
+          _checking = false;
+          _available = available;
+        });
       }
     } catch (_) {
-      if (mounted && generation == _generation && _lifecycle == AppLifecycleState.resumed) {
-        setState(() { _checking = false; _error = '接続・権限を確認できません。再度開いてください。'; });
+      if (mounted &&
+          generation == _generation &&
+          _lifecycle == AppLifecycleState.resumed) {
+        setState(() {
+          _checking = false;
+          _error = '接続・権限を確認できません。再度開いてください。';
+        });
       }
     }
   }
 
   Future<void> _load() async {
-    if (_busy || !_available || _lifecycle != AppLifecycleState.resumed || _password.text.isEmpty) return;
+    if (_busy ||
+        !_available ||
+        _lifecycle != AppLifecycleState.resumed ||
+        _password.text.isEmpty)
+      return;
     final load = widget.loadSnapshot ?? _repository?.load;
     if (load == null) return;
     final generation = ++_generation;
     final password = _password.text;
     _password.clear();
-    setState(() { _busy = true; _error = null; _snapshot = null; });
-    bool current() => mounted && generation == _generation && _lifecycle == AppLifecycleState.resumed;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _snapshot = null;
+    });
+    bool current() =>
+        mounted &&
+        generation == _generation &&
+        _lifecycle == AppLifecycleState.resumed;
     try {
       final snapshot = await load(password);
       if (current()) setState(() => _snapshot = snapshot);
@@ -103,9 +132,12 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
   }
 
   static const _results = {
-    'unknown': '結果不明', 'http_success': 'HTTP成功（攻撃判定ではありません）',
-    'unauthenticated': '認証要求を拒否（401）', 'forbidden': 'アクセスを拒否（403）',
-    'rate_limited': '回数制限（429）', 'server_error': 'サーバーエラー',
+    'unknown': '結果不明',
+    'http_success': 'HTTP成功（攻撃判定ではありません）',
+    'unauthenticated': '認証要求を拒否（401）',
+    'forbidden': 'アクセスを拒否（403）',
+    'rate_limited': '回数制限（429）',
+    'server_error': 'サーバーエラー',
     'permission_denied': '権限エラー（42501・原因未確定）',
   };
 
@@ -113,32 +145,95 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('プラットフォーム監視')),
-      body: _checking ? const Center(child: CircularProgressIndicator()) : ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('Supabaseの実ログ由来の安全化済み記録です。合成のセキュリティ記録とは別に表示します。日時・対象は収集範囲内のみで、攻撃や人物の特定を意味しません。'),
-          const SizedBox(height: 12),
-          if (_error != null) Text(_error!),
-          if (!_available && _error == null)
-            const Text('監視未開始：収集または再認証の準備が完了していません。安全確認済み・記録なしという意味ではありません。'),
-          if (_available) ...[
-            TextField(controller: _password, enabled: !_busy, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'ログインパスワード（表示のたびに再認証）')),
-            FilledButton(onPressed: _busy ? null : _load, child: Text(_busy ? '認証・取得中…' : '再認証して記録を表示')),
-          ],
-          if (_snapshot case final snapshot?) ...[
-            const Text('常時監視の証明ではありません。各最新100件・保存対象7日以内。収集が止まった時間や保存上限の欠落は、下の収集範囲と合わせて確認してください。'),
-            if (snapshot.windows.isEmpty)
-              const Text('収集範囲の保存記録がありません。監視が動作した証拠はまだありません。'),
-            for (final window in snapshot.windows)
-              ListTile(title: Text('${window['source']}・${window['event_count']}件'), subtitle: Text('${window['window_from']} ～ ${window['window_to']}\n${window['coverage'] == 'capacity_limited' ? '件数上限に到達・不足の可能性' : '指定範囲の取得（連続収集は未保証）'}')),
-            if (snapshot.events.isEmpty)
-              const Text('保存対象の記録はありません。攻撃がなかったことや安全性を証明しません。'),
-            for (final event in snapshot.events)
-              ListTile(title: Text(_results[event['result']]!), subtitle: Text('${event['occurred_at']}・${event['source']}\n対象：${event['target_key'] == null ? '不明' : (event['target_key'] as String).substring(0, 12)}（匿名化）\nアクセス元：不明・同一元の追跡はできません。')),
-          ],
-        ],
-      ),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("プラットフォーム監視"))),
+      body: _checking
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  SkoLanguageController.tr(
+                    "Supabaseの実ログ由来の安全化済み記録です。合成のセキュリティ記録とは別に表示します。日時・対象は収集範囲内のみで、攻撃や人物の特定を意味しません。",
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_error != null) Text(SkoLanguageController.tr(_error!)),
+                if (!_available && _error == null)
+                  Text(
+                    SkoLanguageController.tr(
+                      "監視未開始：収集または再認証の準備が完了していません。安全確認済み・記録なしという意味ではありません。",
+                    ),
+                  ),
+                if (_available) ...[
+                  TextField(
+                    controller: _password,
+                    enabled: !_busy,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr(
+                        "ログインパスワード（表示のたびに再認証）",
+                      ),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _busy ? null : _load,
+                    child: Text(_busy ? SkoLanguageController.tr("認証・取得中…") : SkoLanguageController.tr("再認証して記録を表示")),
+                  ),
+                ],
+                if (_snapshot case final snapshot?) ...[
+                  Text(
+                    SkoLanguageController.tr(
+                      "常時監視の証明ではありません。各最新100件・保存対象7日以内。収集が止まった時間や保存上限の欠落は、下の収集範囲と合わせて確認してください。",
+                    ),
+                  ),
+                  if (snapshot.windows.isEmpty)
+                    Text(
+                      SkoLanguageController.tr(
+                        "収集範囲の保存記録がありません。監視が動作した証拠はまだありません。",
+                      ),
+                    ),
+                  for (final window in snapshot.windows)
+                    ListTile(
+                      title: Text(
+                        SkoLanguageController.trParams("{value0}・{value1}件", {
+                          "value0": window['source'],
+                          "value1": window['event_count'],
+                        }),
+                      ),
+                      subtitle: Text(
+                        '${window['window_from']} ～ ${window['window_to']}\n${window['coverage'] == 'capacity_limited' ? SkoLanguageController.tr("件数上限に到達・不足の可能性") : SkoLanguageController.tr("指定範囲の取得（連続収集は未保証）")}',
+                      ),
+                    ),
+                  if (snapshot.events.isEmpty)
+                    Text(
+                      SkoLanguageController.tr(
+                        "保存対象の記録はありません。攻撃がなかったことや安全性を証明しません。",
+                      ),
+                    ),
+                  for (final event in snapshot.events)
+                    ListTile(
+                      title: Text(_results[event['result']]!),
+                      subtitle: Text(
+                        SkoLanguageController.trParams(
+                          "{value0}・{value1}\n対象：{value2}（匿名化）\nアクセス元：不明・同一元の追跡はできません。",
+                          {
+                            "value0": event['occurred_at'],
+                            "value1": event['source'],
+                            "value2": event['target_key'] == null
+                                ? SkoLanguageController.tr("不明")
+                                : (event['target_key'] as String).substring(
+                                    0,
+                                    12,
+                                  ),
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
     ),
   );
 }

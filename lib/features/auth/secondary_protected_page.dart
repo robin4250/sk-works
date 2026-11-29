@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../data/supabase_backend.dart';
 import 'secure_onboarding_repository.dart';
 import 'secondary_password_reset_page.dart';
 import 'secondary_entry_access.dart';
+import 'secondary_biometric_device113.dart';
 
 class SecondaryProtectedPage extends StatefulWidget {
   const SecondaryProtectedPage({
@@ -41,30 +43,98 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   bool _obscureConfirm = true;
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
+  bool _deviceBiometricRegistered113 = false;
   bool _enableBiometricOnSetup = false;
   String? _message;
   int _generation = 0;
   bool _nativePrompt = false;
+  bool _backgroundSuspended = false;
+  bool _resumePending = false;
+  OverlayEntry? _privacyCurtain;
+  int _curtainEpoch = 0;
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
   Completer<void>? _resumeWaiter;
   SecondaryEntryAccess? _entryAccess;
 
   void _entryInvalidated() {
-    if (mounted && _unlocked && _entryAccess?.isOpen == false) {
+    if (mounted &&
+        _unlocked &&
+        _entryAccess?.isOpen == false &&
+        _entryAccess?.isSuspended != true) {
+      final scopedPrivacy = _entryAccess?.canResumeAfterBackground == true;
+      if (scopedPrivacy) {
+        _showPrivacyCurtain();
+      }
       _generation++;
       setState(() {
         _unlocked = false;
+        _backgroundSuspended = false;
+        _resumePending = false;
         _busy = false;
         _password.clear();
-        _message = '勤怠管理を開くため、もう一度本人確認してください。';
+        _message = SkoLanguageController.isEnglish
+            ? 'Verify your identity again to open ${SkoLanguageController.tr(widget.title)}.'
+            : '${widget.title}を開くため、もう一度本人確認してください。';
       });
+      if (scopedPrivacy) {
+        unawaited(_closeChildRoutesAndCurtain());
+      }
+    }
+  }
+
+  void _showPrivacyCurtain() {
+    if (!mounted || _privacyCurtain != null) {
+      return;
+    }
+    final entry = OverlayEntry(
+      builder: (_) => const Positioned.fill(
+        child: BlockSemantics(
+          child: AbsorbPointer(
+            child: Material(
+              key: ValueKey('secondary-entry-privacy-curtain'),
+              child: Center(child: Icon(Icons.lock_outline, size: 48)),
+            ),
+          ),
+        ),
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(entry);
+    _privacyCurtain = entry;
+  }
+
+  void _removePrivacyCurtain() {
+    _curtainEpoch++;
+    _privacyCurtain?.remove();
+    _privacyCurtain?.dispose();
+    _privacyCurtain = null;
+  }
+
+  Future<void> _closeChildRoutesAndCurtain() async {
+    final sequence = ++_curtainEpoch;
+    final protectedRoute = ModalRoute.of(context);
+    final transitions = <Future<dynamic>>[];
+    Navigator.of(context).popUntil((route) {
+      if (route == protectedRoute || route.isFirst) {
+        return true;
+      }
+      if (route is TransitionRoute<dynamic>) {
+        transitions.add(route.completed);
+      }
+      return false;
+    });
+    await Future.wait(transitions);
+    if (mounted && sequence == _curtainEpoch) {
+      _removePrivacyCurtain();
     }
   }
 
   bool _sameAttempt(int generation, String actor, String token) {
-    if (!mounted || generation != _generation || !SupabaseBackend.isInitialized) return false;
+    if (!mounted || generation != _generation || !SupabaseBackend.isInitialized)
+      return false;
     final session = SupabaseBackend.client.auth.currentSession;
-    return session?.user.id == actor && session?.accessToken == token && session?.isExpired == false;
+    return session?.user.id == actor &&
+        session?.accessToken == token &&
+        session?.isExpired == false;
   }
 
   bool _acceptAttempt(int generation, String actor, String token) {
@@ -93,13 +163,19 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     return false;
   }
 
-  Future<bool> _finishNativePrompt(int generation, String actor, String token) async {
+  Future<bool> _finishNativePrompt(
+    int generation,
+    String actor,
+    String token,
+  ) async {
     if (!_acceptAttempt(generation, actor, token)) return false;
     if (_lifecycle == AppLifecycleState.inactive) {
       _resumeWaiter = Completer<void>();
       await _resumeWaiter!.future;
     }
-    if (!_acceptAttempt(generation, actor, token) || _lifecycle != AppLifecycleState.resumed) return false;
+    if (!_acceptAttempt(generation, actor, token) ||
+        _lifecycle != AppLifecycleState.resumed)
+      return false;
     _nativePrompt = false;
     return true;
   }
@@ -110,17 +186,28 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   @override
   void initState() {
     super.initState();
-    _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    _lifecycle =
+        WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
     _loadState();
   }
 
   Future<void> _loadState() async {
-    if (mounted) setState(() { _configuredLoading = true; _configurationKnown = false; _message = null; });
+    if (mounted)
+      setState(() {
+        _configuredLoading = true;
+        _configurationKnown = false;
+        _message = null;
+      });
     final repository = _repository;
     final userId = repository?.currentUser?.id;
-    final session = SupabaseBackend.isInitialized ? SupabaseBackend.client.auth.currentSession : null;
-    if (repository == null || userId == null || session == null || session.isExpired) {
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    if (repository == null ||
+        userId == null ||
+        session == null ||
+        session.isExpired) {
       if (!mounted) return;
       setState(() {
         _configuredLoading = false;
@@ -136,7 +223,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       }
       await _entryAccess?.prepare();
       if (!_acceptAttempt(generation, userId, token)) return;
-      final configured = await repository.secondaryPasswordConfigured(accessToken: token);
+      final configured = await repository.secondaryPasswordConfigured(
+        accessToken: token,
+      );
       if (!_acceptAttempt(generation, userId, token)) return;
       final prefs = await SharedPreferences.getInstance();
       if (!_acceptAttempt(generation, userId, token)) return;
@@ -146,12 +235,17 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       final supported = !kIsWeb && await _localAuth.isDeviceSupported();
       if (!_acceptAttempt(generation, userId, token)) return;
       final available = supported && await _localAuth.canCheckBiometrics;
+      final deviceRegistered =
+          _entryAccess?.supportsDeviceBiometric == true && available
+          ? await SecondaryBiometricDevice113.isRegistered(userId)
+          : false;
       if (!_acceptAttempt(generation, userId, token)) return;
       setState(() {
         _secondaryConfigured = configured;
         _configurationKnown = true;
         _biometricEnabled = enabled;
         _biometricAvailable = available;
+        _deviceBiometricRegistered113 = deviceRegistered;
         _configuredLoading = false;
       });
     } catch (error) {
@@ -169,7 +263,11 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     if (state == AppLifecycleState.resumed) {
       _resumeWaiter?.complete();
       _resumeWaiter = null;
-      if (_configuredLoading) _loadState();
+      if (_backgroundSuspended) {
+        unawaited(_resumeEntry());
+      } else if (_configuredLoading) {
+        _loadState();
+      }
       return;
     }
     // A native prompt may make iOS inactive; never expose content until resumed.
@@ -178,6 +276,20 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      if (state != AppLifecycleState.detached &&
+          _unlocked &&
+          _entryAccess?.canResumeAfterBackground == true &&
+          (_entryAccess!.isOpen || _entryAccess!.isSuspended)) {
+        _generation++;
+        _backgroundSuspended = true;
+        _showPrivacyCurtain();
+        _resumePending = false;
+        _password.clear();
+        _confirm.clear();
+        _entryAccess!.suspendForBackground();
+        if (mounted) setState(() {});
+        return;
+      }
       _generation++;
       _entryAccess?.invalidate();
       _resumeWaiter?.complete();
@@ -199,9 +311,38 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     }
   }
 
+  Future<void> _resumeEntry() async {
+    if (_resumePending || !_backgroundSuspended || !mounted) {
+      return;
+    }
+    final generation = ++_generation;
+    setState(() => _resumePending = true);
+    final ok = await _entryAccess!.resumeAfterBackground();
+    if (!mounted ||
+        generation != _generation ||
+        _lifecycle != AppLifecycleState.resumed) {
+      return;
+    }
+    setState(() {
+      _resumePending = false;
+      _backgroundSuspended = false;
+      _unlocked = ok && _entryAccess!.isOpen;
+      if (!_unlocked)
+        _message = SkoLanguageController.isEnglish
+            ? 'Verify your identity again to reopen this page.'
+            : 'もう一度本人確認して、この画面を開いてください。';
+    });
+    if (_unlocked) {
+      _removePrivacyCurtain();
+    } else {
+      await _closeChildRoutesAndCurtain();
+    }
+  }
+
   @override
   void dispose() {
     _generation++;
+    _removePrivacyCurtain();
     _entryAccess?.removeListener(_entryInvalidated);
     unawaited(_entryAccess?.close() ?? Future<void>.value());
     _resumeWaiter?.complete();
@@ -215,9 +356,15 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   Future<void> _saveSecondaryPassword() async {
     final repository = _repository;
     final userId = repository?.currentUser?.id;
-    final session = SupabaseBackend.isInitialized ? SupabaseBackend.client.auth.currentSession : null;
-    if (_busy || _lifecycle != AppLifecycleState.resumed || repository == null ||
-        userId == null || session == null || session.isExpired) {
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    if (_busy ||
+        _lifecycle != AppLifecycleState.resumed ||
+        repository == null ||
+        userId == null ||
+        session == null ||
+        session.isExpired) {
       return;
     }
     final password = _password.text;
@@ -242,7 +389,10 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       if (enableBiometric) {
         _nativePrompt = true;
         final ok = await _localAuth.authenticate(
-          localizedReason: '${widget.title}の第2認証にFace ID / Touch IDを使用します',
+          localizedReason: SkoLanguageController.trParams(
+            '{screen}の第2認証にFace ID / Touch IDを使用します',
+            {'screen': SkoLanguageController.tr(widget.title)},
+          ),
           options: const AuthenticationOptions(
             biometricOnly: true,
             stickyAuth: true,
@@ -253,12 +403,15 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
           throw StateError('生体認証を確認できませんでした。');
         }
       }
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       // The native prompt exception ends before server or preferences work.
       // Later inactive events must invalidate the pending save normally.
       _nativePrompt = false;
-      final alreadyConfigured =
-          await repository.secondaryPasswordConfigured(accessToken: token);
+      final alreadyConfigured = await repository.secondaryPasswordConfigured(
+        accessToken: token,
+      );
       if (!_acceptAttempt(generation, userId, token) ||
           _lifecycle != AppLifecycleState.resumed) {
         return;
@@ -274,20 +427,32 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         return;
       }
       await repository.setSecondaryPassword(password, accessToken: token);
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       if (_entryAccess?.requiredByServer == true &&
           !await _entryAccess!.unlock(password)) {
-        throw StateError('勤怠管理の入口認証を完了できませんでした。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Unable to verify access to ${SkoLanguageController.tr(widget.title)}.'
+              : '${widget.title}の入口認証を完了できませんでした。',
+        );
       }
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       final prefs = await SharedPreferences.getInstance();
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       await prefs.setBool(
         'sko_secondary_biometric_enabled_$userId',
         enableBiometric,
       );
 
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _secondaryConfigured = true;
         _biometricEnabled = enableBiometric;
@@ -297,8 +462,12 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         _confirm.clear();
       });
     } catch (error) {
-      if (_nativePrompt && !await _finishNativePrompt(generation, userId, token)) return;
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (_nativePrompt &&
+          !await _finishNativePrompt(generation, userId, token))
+        return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _busy = false;
         _message = '第2パスワードを設定できませんでした: $error';
@@ -310,9 +479,15 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
 
   Future<void> _unlockWithPassword() async {
     final repository = _repository;
-    final session = SupabaseBackend.isInitialized ? SupabaseBackend.client.auth.currentSession : null;
-    if (_busy || _lifecycle != AppLifecycleState.resumed || repository == null ||
-        session == null || session.isExpired || _password.text.isEmpty) {
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    if (_busy ||
+        _lifecycle != AppLifecycleState.resumed ||
+        repository == null ||
+        session == null ||
+        session.isExpired ||
+        _password.text.isEmpty) {
       return;
     }
     final actor = session.user.id, token = session.accessToken;
@@ -324,10 +499,20 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     });
 
     try {
+      await _entryAccess?.prepareForPasswordAttempt();
+      if (!_acceptAttempt(generation, actor, token) ||
+          _lifecycle != AppLifecycleState.resumed) {
+        return;
+      }
       final ok = _entryAccess?.requiredByServer == true
           ? await _entryAccess!.unlock(_password.text)
-          : await repository.verifySecondaryPassword(_password.text, accessToken: token);
-      if (!_acceptAttempt(generation, actor, token) || _lifecycle != AppLifecycleState.resumed) return;
+          : await repository.verifySecondaryPassword(
+              _password.text,
+              accessToken: token,
+            );
+      if (!_acceptAttempt(generation, actor, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       if (!ok) {
         setState(() {
           _busy = false;
@@ -336,13 +521,36 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         return;
       }
 
+      if (_entryAccess?.supportsDeviceBiometric == true &&
+          _biometricAvailable) {
+        _nativePrompt = true;
+        try {
+          await SecondaryBiometricDevice113.enroll(
+            SupabaseBackend.client,
+            _password.text,
+          );
+          if (_acceptAttempt(generation, actor, token))
+            _deviceBiometricRegistered113 = true;
+        } catch (_) {
+          // Enrollment failure must not prevent the verified password fallback.
+          if (_acceptAttempt(generation, actor, token))
+            _deviceBiometricRegistered113 = false;
+        }
+        if (!await _finishNativePrompt(generation, actor, token)) return;
+        _nativePrompt = false;
+      }
+      if (!_acceptAttempt(generation, actor, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _busy = false;
         _unlocked = true;
         _password.clear();
       });
     } catch (error) {
-      if (!_acceptAttempt(generation, actor, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, actor, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _busy = false;
         _message = error.toString().contains('temporarily locked')
@@ -353,12 +561,26 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   }
 
   Future<void> _unlockWithBiometric() async {
-    if (_entryAccess?.requiredByServer == true) return;
+    if (_entryAccess?.requiredByServer == true &&
+        (_entryAccess?.supportsDeviceBiometric != true ||
+            !_deviceBiometricRegistered113)) {
+      setState(
+        () => _message = SkoLanguageController.isEnglish
+            ? 'First open this page with your secondary password to register biometrics on this device.'
+            : '初回は第2パスワードで開き、この端末の生体認証を登録してください。',
+      );
+      return;
+    }
     final repository = _repository;
     final userId = repository?.currentUser?.id;
-    final session = SupabaseBackend.isInitialized ? SupabaseBackend.client.auth.currentSession : null;
-    if (_busy || _lifecycle != AppLifecycleState.resumed || session == null ||
-        session.isExpired || userId == null) {
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    if (_busy ||
+        _lifecycle != AppLifecycleState.resumed ||
+        session == null ||
+        session.isExpired ||
+        userId == null) {
       return;
     }
     final token = session.accessToken;
@@ -370,22 +592,31 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     });
 
     try {
-      final ok = await _localAuth.authenticate(
-        localizedReason: '${widget.title}を開くため本人確認します',
-        options: const AuthenticationOptions(
-          biometricOnly: true,
-          stickyAuth: true,
-        ),
-      );
+      final reason = SkoLanguageController.trParams('{screen}を開くため本人確認します', {
+        'screen': SkoLanguageController.tr(widget.title),
+      });
+      final ok = _entryAccess?.requiredByServer == true
+          ? await _entryAccess!.unlockWithDeviceBiometric(reason)
+          : await _localAuth.authenticate(
+              localizedReason: reason,
+              options: const AuthenticationOptions(
+                biometricOnly: true,
+                stickyAuth: true,
+              ),
+            );
       if (!await _finishNativePrompt(generation, userId, token)) return;
 
       if (ok && !_biometricEnabled) {
         final prefs = await SharedPreferences.getInstance();
-        if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+        if (!_acceptAttempt(generation, userId, token) ||
+            _lifecycle != AppLifecycleState.resumed)
+          return;
         await prefs.setBool('sko_secondary_biometric_enabled_$userId', true);
       }
 
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _busy = false;
         _unlocked = ok;
@@ -396,11 +627,19 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         }
       });
     } catch (error) {
-      if (_nativePrompt && !await _finishNativePrompt(generation, userId, token)) return;
-      if (!_acceptAttempt(generation, userId, token) || _lifecycle != AppLifecycleState.resumed) return;
+      if (_nativePrompt &&
+          !await _finishNativePrompt(generation, userId, token))
+        return;
+      if (!_acceptAttempt(generation, userId, token) ||
+          _lifecycle != AppLifecycleState.resumed)
+        return;
       setState(() {
         _busy = false;
-        _message = '生体認証を利用できません: $error';
+        _message = _entryAccess?.requiredByServer == true
+            ? (SkoLanguageController.isEnglish
+                  ? 'Biometric verification was not completed. Open with your secondary password to register this device again.'
+                  : '生体認証を確認できませんでした。第2パスワードで開いて、この端末を再登録してください。')
+            : '生体認証を利用できません: $error';
       });
     } finally {
       if (mounted && generation == _generation) _nativePrompt = false;
@@ -434,9 +673,10 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_configuredLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
+        appBar: AppBar(title: Text(SkoLanguageController.tr(widget.title))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -444,19 +684,22 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     // Never present password setup when authentication state was not loaded.
     if (_message != null && !_configurationKnown) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
+        appBar: AppBar(title: Text(SkoLanguageController.tr(widget.title))),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: Text(_message!, textAlign: TextAlign.center),
+                child: Text(
+                  SkoLanguageController.tr(_message!),
+                  textAlign: TextAlign.center,
+                ),
               ),
               OutlinedButton.icon(
                 onPressed: _loadState,
                 icon: const Icon(Icons.refresh),
-                label: const Text('再読み込み'),
+                label: Text(SkoLanguageController.tr("再読み込み")),
               ),
             ],
           ),
@@ -464,11 +707,42 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       );
     }
 
-    if (_unlocked) return widget.child;
+    if (_unlocked && _entryAccess?.canResumeAfterBackground != true) {
+      return widget.child;
+    }
+    if (_unlocked || _backgroundSuspended) {
+      final visible =
+          _unlocked &&
+          !_backgroundSuspended &&
+          _lifecycle == AppLifecycleState.resumed;
+      return Stack(
+        children: [
+          Visibility(
+            visible: visible,
+            maintainState: true,
+            child: IgnorePointer(
+              ignoring: !visible,
+              child: TickerMode(enabled: visible, child: widget.child),
+            ),
+          ),
+          if (!visible)
+            Scaffold(
+              appBar: AppBar(
+                title: Text(SkoLanguageController.tr(widget.title)),
+              ),
+              body: Center(
+                child: _resumePending
+                    ? const CircularProgressIndicator()
+                    : const Icon(Icons.lock_outline),
+              ),
+            ),
+        ],
+      );
+    }
 
     if (!_secondaryConfigured) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
+        appBar: AppBar(title: Text(SkoLanguageController.tr(widget.title))),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -484,21 +758,23 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         const Icon(Icons.password_outlined, size: 54),
                         const SizedBox(height: 14),
                         Text(
-                          '第2パスワードを設定',
+                          SkoLanguageController.tr("第2パスワードを設定"),
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w900),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '${widget.title}を開くための第2パスワードを初回だけ設定します。'
-                          '通常ログイン用の本パスワードとは別にしてください。',
+                          SkoLanguageController.trParams(
+                            "{value0}を開くための第2パスワードを初回だけ設定します。通常ログイン用の本パスワードとは別にしてください。",
+                            {"value0": SkoLanguageController.tr(widget.title)},
+                          ),
                         ),
                         const SizedBox(height: 20),
                         TextField(
                           controller: _password,
                           obscureText: _obscure,
                           decoration: InputDecoration(
-                            labelText: '第2パスワード',
+                            labelText: SkoLanguageController.tr("第2パスワード"),
                             prefixIcon: const Icon(Icons.password_outlined),
                             suffixIcon: IconButton(
                               onPressed: () =>
@@ -516,7 +792,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                           controller: _confirm,
                           obscureText: _obscureConfirm,
                           decoration: InputDecoration(
-                            labelText: '第2パスワード（確認）',
+                            labelText: SkoLanguageController.tr("第2パスワード（確認）"),
                             prefixIcon: const Icon(Icons.password_outlined),
                             suffixIcon: IconButton(
                               onPressed: () => setState(
@@ -530,11 +806,14 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                             ),
                           ),
                         ),
-                        if (_biometricAvailable && _entryAccess?.requiredByServer != true) ...[
+                        if (_biometricAvailable &&
+                            _entryAccess?.requiredByServer != true) ...[
                           const SizedBox(height: 8),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Face ID / Touch IDも使う'),
+                            title: Text(
+                              SkoLanguageController.tr("Face ID / Touch IDも使う"),
+                            ),
                             value: _enableBiometricOnSetup,
                             onChanged: (value) =>
                                 setState(() => _enableBiometricOnSetup = value),
@@ -543,7 +822,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         if (_message != null) ...[
                           const SizedBox(height: 10),
                           Text(
-                            _message!,
+                            SkoLanguageController.tr(_message!),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                             ),
@@ -553,7 +832,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         FilledButton.icon(
                           onPressed: _busy ? null : _saveSecondaryPassword,
                           icon: const Icon(Icons.save_outlined),
-                          label: const Text('設定して開く'),
+                          label: Text(SkoLanguageController.tr("設定して開く")),
                         ),
                       ],
                     ),
@@ -567,7 +846,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(SkoLanguageController.tr(widget.title))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -583,12 +862,17 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                       const Icon(Icons.lock_person_outlined, size: 54),
                       const SizedBox(height: 14),
                       Text(
-                        '第2認証が必要です',
+                        SkoLanguageController.tr("第2認証が必要です"),
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 8),
-                      Text('${widget.title}を開くため、第2パスワードで確認します。'),
+                      Text(
+                        SkoLanguageController.trParams(
+                          "{value0}を開くため、第2パスワードで確認します。",
+                          {"value0": SkoLanguageController.tr(widget.title)},
+                        ),
+                      ),
                       const SizedBox(height: 20),
                       TextField(
                         controller: _password,
@@ -596,7 +880,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         onSubmitted: (_) =>
                             _busy ? null : _unlockWithPassword(),
                         decoration: InputDecoration(
-                          labelText: '第2パスワード',
+                          labelText: SkoLanguageController.tr("第2パスワード"),
                           prefixIcon: const Icon(Icons.password_outlined),
                           suffixIcon: IconButton(
                             onPressed: () =>
@@ -612,7 +896,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                       if (_message != null) ...[
                         const SizedBox(height: 10),
                         Text(
-                          _message!,
+                          SkoLanguageController.tr(_message!),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -622,21 +906,28 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                       FilledButton.icon(
                         onPressed: _busy ? null : _unlockWithPassword,
                         icon: const Icon(Icons.lock_open_outlined),
-                        label: const Text('第2パスワードで開く'),
+                        label: Text(SkoLanguageController.tr("第2パスワードで開く")),
                       ),
                       TextButton(
                         onPressed: _busy ? null : _resetPassword,
-                        child: const Text('第2パスワードを再設定'),
+                        child: Text(SkoLanguageController.tr("第2パスワードを再設定")),
                       ),
-                      if (_biometricAvailable && _entryAccess?.requiredByServer != true) ...[
+                      if (_biometricAvailable &&
+                          (_entryAccess?.requiredByServer != true ||
+                              _entryAccess?.supportsDeviceBiometric ==
+                                  true)) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: _busy ? null : _unlockWithBiometric,
                           icon: const Icon(Icons.fingerprint),
                           label: Text(
                             _biometricEnabled
-                                ? 'Face ID / Touch IDで開く'
-                                : 'Face ID / Touch IDを使って開く',
+                                ? SkoLanguageController.tr(
+                                    "Face ID / Touch IDで開く",
+                                  )
+                                : SkoLanguageController.tr(
+                                    "Face ID / Touch IDを使って開く",
+                                  ),
                           ),
                         ),
                       ],
@@ -651,4 +942,3 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     );
   }
 }
-

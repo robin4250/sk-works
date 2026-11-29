@@ -86,6 +86,7 @@ void main(){
  test('RLS metadata history uses selected site/status and keyset beyond one month',()async{
   var reads=0;final client=SupabaseClient('https://example.invalid','fixture-public',authOptions:const AuthClientOptions(autoRefreshToken:false),httpClient:MockClient((request)async{
    Object body;
+   if(request.url.path.endsWith('/auth/v1/token'))return http.Response(jsonEncode({'access_token':'opaque-mock-daily-report-session','refresh_token':'opaque-mock-refresh','token_type':'bearer','expires_in':3600,'user':{'id':actor,'aud':'authenticated','app_metadata':{},'user_metadata':{},'created_at':'2026-11-21T00:00:00Z'}}),200,headers:{'content-type':'application/json'},request:request);
    if(request.url.path.endsWith('/daily_reports')){
     expect(request.url.queryParameters['site_id'],'eq.$site');expect(request.url.queryParameters['status'],'in.("signed","completed")');
     expect(request.url.queryParameters['select'],isNot(contains('signature_json')));expect(request.url.queryParameters.containsKey('report_date'),isFalse);
@@ -95,6 +96,7 @@ void main(){
    }else if(request.url.path.endsWith('/company_members')){body=[];}else{throw StateError('unexpected request');}
    return http.Response(jsonEncode(body),200,headers:{'content-type':'application/json'},request:request);
   }));clients.add(client);
+  await client.auth.signInWithPassword(email:'synthetic@example.test',password:'mock-test-only');
   final result=await _Reads(client).listSiteHistory(row('anchor',DateTime(2026,10,26)));expect(reads,2);expect(result.complete,isTrue);expect(result.entries.length,201);expect(result.entries.last.date.year,2027);
  });
 }

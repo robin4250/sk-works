@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -7,12 +9,22 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../international/language_controller.dart';
 import 'employee_invite_repository.dart';
 import 'employee_invite_sms.dart';
-import '../referrals/app_installation_invitation.dart';
+import 'member_card_permission.dart';
 
 class EmployeeInvitePage extends StatefulWidget {
-  const EmployeeInvitePage({super.key, this.canAssignManagementRole = false});
+  const EmployeeInvitePage({
+    super.key,
+    this.canAssignManagementRole = false,
+    this.repository,
+  }) : isViewerInvitation = false;
+
+  const EmployeeInvitePage.viewer({super.key, this.repository})
+    : isViewerInvitation = true,
+      canAssignManagementRole = false;
 
   final bool canAssignManagementRole;
+  final bool isViewerInvitation;
+  final EmployeeInviteRepository? repository;
 
   @override
   State<EmployeeInvitePage> createState() => _EmployeeInvitePageState();
@@ -21,7 +33,57 @@ class EmployeeInvitePage extends StatefulWidget {
 class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _repository = EmployeeInviteRepository.maybeCreate();
+  late final EmployeeInviteRepository? _repository;
+  StreamSubscription? _authSubscription;
+  static const _initialApproverAssignmentSupported = false;
+  MemberInvitationCardOptions? _cardOptions;
+  final _memberCards = <String, MemberCardAccess>{};
+  bool _cardLoading = false;
+  bool _sessionChanged = false;
+  bool _invitationOutcomeUncertain = false;
+  String? _cardError;
+  int _generation = 0;
+
+  bool get _needsCards => widget.isViewerInvitation || _makeSubAdmin;
+
+  Future<void> _loadCardOptions() async {
+    final repository = _repository;
+    if (repository == null || _cardLoading || _sessionChanged) return;
+    final generation = _generation;
+    setState(() {
+      _cardLoading = true;
+      _cardError = null;
+    });
+    try {
+      final options = await repository.loadMemberInvitationCardOptions();
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        final previous = _cardOptions?.companyId == options.companyId
+            ? Map<String, MemberCardAccess>.from(_memberCards)
+            : const <String, MemberCardAccess>{};
+        _cardOptions = options;
+        _memberCards
+          ..clear()
+          ..addAll({
+            for (final key in options.cardKeys)
+              key: previous[key] ?? MemberCardAccess.none,
+          });
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(
+          () => _cardError = _tr(
+            'カード設定を取得できません。招待は作成していません。',
+            'Card settings could not be loaded. No invitation has been created.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _cardLoading = false);
+      }
+    }
+  }
 
   bool _busy = false;
   bool _assigneeLoading = false;
@@ -30,6 +92,8 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
   String? _replaceApprovalAssigneeUserId;
   List<ApprovalAssigneeOption> _currentApprovalAssignees = const [];
   EmployeeInviteResult? _result;
+  Timer? _secretTimer;
+  bool _secretCheckInFlight = false;
   String? _error;
 
   String _tr(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
@@ -37,13 +101,39 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.canAssignManagementRole) {
+    _repository = widget.repository ?? EmployeeInviteRepository.maybeCreate();
+    final repository = _repository;
+    final session = repository?.sessionKey;
+    _authSubscription = repository?.authChanges.listen((_) {
+      if (!mounted || repository.sessionKey == session) return;
+      setState(() {
+        _generation++;
+        _sessionChanged = true;
+        _cardOptions = null;
+        _memberCards.clear();
+        _result = null;
+        _busy = false;
+        _cardLoading = false;
+        _error = _tr(
+          'ログイン情報が変わりました。画面を開き直してください。',
+          'Your session changed. Close and reopen this page.',
+        );
+      });
+    });
+    if (widget.isViewerInvitation || widget.canAssignManagementRole) {
+      _loadCardOptions();
+    }
+    if (_initialApproverAssignmentSupported && widget.canAssignManagementRole) {
       _loadApprovalAssignees();
     }
   }
 
   @override
   void dispose() {
+    _secretTimer?.cancel();
+    _result = null;
+    _generation++;
+    unawaited(_authSubscription?.cancel() ?? Future<void>.value());
     _name.dispose();
     _phone.dispose();
     super.dispose();
@@ -150,8 +240,21 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
   }
 
   Future<void> _create() async {
+    if (_busy || _sessionChanged || _invitationOutcomeUncertain) return;
     final repository = _repository;
-    if (repository == null) return;
+    if (repository == null ||
+        (_needsCards && (_cardLoading || _cardOptions == null))) {
+      return;
+    }
+    if (_makeApprovalAssignee && !_initialApproverAssignmentSupported) {
+      setState(
+        () => _error = _tr(
+          'この招待では承認担当者を追加できません。',
+          'Approvers cannot be assigned through this invitation.',
+        ),
+      );
+      return;
+    }
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
       setState(
         () => _error = _tr(
@@ -184,52 +287,95 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
       _error = null;
     });
 
+    final generation = _generation;
     try {
       final result = await repository.createInvite(
         name: _name.text,
         phone: _phone.text,
-        requestedRole: _makeSubAdmin ? 'manager' : 'viewer',
+        requestedRole: widget.isViewerInvitation
+            ? 'reader'
+            : _makeSubAdmin
+            ? 'manager'
+            : 'viewer',
+        memberCardOptions: _needsCards ? _cardOptions : null,
+        memberCards: _needsCards ? Map.unmodifiable(_memberCards) : null,
         requestedApprovalAssignee: _makeApprovalAssignee,
         replaceApprovalAssigneeUserId: _replaceApprovalAssigneeUserId,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
+      if (!await _reauthorizeSecret()) return;
       setState(() {
         _busy = false;
         _result = result;
       });
+      _secretTimer?.cancel();
+      _secretTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (_result != null) unawaited(_reauthorizeSecret());
+      });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _busy = false;
-        _error = error.toString().replaceFirst('Bad state: ', '');
+        if (error is MemberInvitationOutcomeUnconfirmed) {
+          _invitationOutcomeUncertain = true;
+          _error = _tr(
+            '招待の作成結果を確認できません。従業員一覧で招待状態を確認してください。',
+            'The invitation result could not be confirmed. Check its status in the employee list.',
+          );
+        } else {
+          _error = error.toString().replaceFirst('Bad state: ', '');
+        }
       });
     }
   }
 
-  String _shareText(
-    EmployeeInviteResult result,
-  ) => appendSkoInstallationInvitation(
-    SkoLanguageController.isEnglish
-        ? 'An SKO employee registration has been created.\n'
-              'Phone: ${result.phone}\n'
-              'Temporary password: ${result.temporaryPassword}\n'
-              'Open the SKO app and sign in with the temporary password. Set your permanent password after the first sign-in.'
-        : 'SKOの従業員登録が作成されました。\n'
-              '電話番号: ${result.phone}\n'
-              '初回ログインパスワード: ${result.temporaryPassword}\n'
-              'パスワードだけをコピーしてください。SKOで電話番号を入力し、「③ 初回パスワードを貼り付け」→「④ ログイン」を押してください。',
-    guideUrl: 'https://skojapan.com/install/employee/',
-    english: SkoLanguageController.isEnglish,
-  );
+  String _shareText(EmployeeInviteResult result) =>
+      employeeInviteSms(result, isViewerInvitation: widget.isViewerInvitation);
+
+  Future<bool> _reauthorizeSecret() async {
+    final repository = _repository;
+    if (repository == null || _sessionChanged || _secretCheckInFlight)
+      return false;
+    _secretCheckInFlight = true;
+    try {
+      if (_needsCards) {
+        final previous = _cardOptions;
+        final current = await repository.loadMemberInvitationCardOptions();
+        if (previous == null || current.companyId != previous.companyId) {
+          throw StateError('Company changed');
+        }
+      } else {
+        await repository.requireRegistrationEdit();
+      }
+      return mounted && !_sessionChanged;
+    } catch (_) {
+      repository.clearRegistrationSecrets();
+      if (mounted)
+        setState(() {
+          _result = null;
+          _invitationOutcomeUncertain = true;
+          _error = _tr(
+            '招待を表示する権限を確認してください。画面を開き直してください。',
+            'Your invitation permissions could not be verified. Close and reopen this page.',
+          );
+        });
+      _secretTimer?.cancel();
+      return false;
+    } finally {
+      _secretCheckInFlight = false;
+    }
+  }
 
   Future<void> _share(EmployeeInviteResult result) async {
+    if (!await _reauthorizeSecret()) return;
     await SharePlus.instance.share(ShareParams(text: _shareText(result)));
   }
 
   Future<void> _sendEmployeeSms(EmployeeInviteResult result) async {
+    if (!await _reauthorizeSecret()) return;
     final phone = result.phone.trim();
     if (phone.isEmpty) return;
-    final body = employeeInviteSms(result);
+    final body = _shareText(result);
     final uri = Uri(
       scheme: 'sms',
       path: phone,
@@ -241,14 +387,16 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('SMS作成画面を開けませんでした。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(SkoLanguageController.tr("SMS作成画面を開けませんでした。"))),
+      );
     }
   }
 
   void _reset() {
+    _secretTimer?.cancel();
     setState(() {
+      _generation++;
       _result = null;
       _name.clear();
       _phone.clear();
@@ -256,14 +404,18 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
       _makeApprovalAssignee = false;
       _replaceApprovalAssigneeUserId = null;
       _error = null;
+      for (final key in _memberCards.keys) {
+        _memberCards[key] = MemberCardAccess.none;
+      }
     });
-    if (widget.canAssignManagementRole) {
+    if (_initialApproverAssignmentSupported && widget.canAssignManagementRole) {
       _loadApprovalAssignees();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final result = _result;
     final replacementName = _replaceApprovalAssigneeUserId == null
         ? null
@@ -280,7 +432,9 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _tr('従業員登録', 'Employee Registration'),
+          widget.isViewerInvitation
+              ? _tr('閲覧者招待', "Invite a Viewer")
+              : _tr('従業員登録', "Employee registration"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -292,14 +446,19 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  widget.canAssignManagementRole
+                  widget.isViewerInvitation
+                      ? _tr(
+                          '閲覧者として招待する方の名前と携帯電話番号を入力してください。',
+                          "Enter the name and mobile phone number of the person to invite as a Viewer.",
+                        )
+                      : widget.canAssignManagementRole
                       ? _tr(
                           '従業員登録はSKOを利用中の会社メンバーなら行えます。管理者はこの画面でサブ管理者・承認担当者の指定もできます。',
-                          'Any company member using SKO can register an employee. Administrators can also assign sub-administrator and approval roles here.',
+                          "Any company member using SKO can register employees. Administrators can also assign Sub-administrator and Approver roles here.",
                         )
                       : _tr(
                           '従業員登録はSKOを利用中の会社メンバーなら行えます。一般ユーザーとして招待します。サブ管理者・承認担当者の指定は管理者が行います。',
-                          'Any company member using SKO can register an employee. This invitation creates a general user. Management roles are assigned by an administrator.',
+                          "Any company member using SKO can register employees. They are invited as Standard users. Administrators assign Sub-administrator and Approver roles.",
                         ),
                 ),
               ),
@@ -334,7 +493,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        _tr('役割・承認権限', 'Role & Approval Access'),
+                        _tr('本登録後の役割', 'Role after registration approval'),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 17,
@@ -343,11 +502,13 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                       const SizedBox(height: 6),
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(_tr('サブ管理者にする', 'Make sub-administrator')),
+                        title: Text(
+                          _tr('サブ管理者にする', "Assign as Sub-administrator"),
+                        ),
                         subtitle: Text(
                           _tr(
-                            '請求書・管理者用現場データ・現場単価は表示しません',
-                            'Invoices, administrator-only site data, and site rates remain hidden.',
+                            '下のカードごとに、閲覧のみ・編集OKを選びます。',
+                            'Choose read-only or editing access for each card below.',
                           ),
                         ),
                         value: _makeSubAdmin,
@@ -364,29 +525,40 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                                 });
                               },
                       ),
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(_tr('承認担当者にする', 'Make approval assignee')),
-                        subtitle: Text(
-                          _assigneeLoading
-                              ? _tr(
-                                  '現在の承認担当者を確認中...',
-                                  'Checking current approvers...',
-                                )
-                              : SkoLanguageController.isEnglish
-                              ? 'Current ${_currentApprovalAssignees.length} / 3${replacementName == null ? '' : ' → Replace with $replacementName'}'
-                              : '現在 ${_currentApprovalAssignees.length} / 3名${replacementName == null ? '' : '　→ $replacementNameさんと入れ替え予定'}',
+                      if (_initialApproverAssignmentSupported)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_tr('承認担当者にする', "Assign as Approver")),
+                          subtitle: Text(
+                            _assigneeLoading
+                                ? _tr(
+                                    '現在の承認担当者を確認中...',
+                                    'Checking current approvers...',
+                                  )
+                                : SkoLanguageController.isEnglish
+                                ? 'Current ${_currentApprovalAssignees.length} / 3${replacementName == null ? '' : ' → Replace with $replacementName'}'
+                                : SkoLanguageController.trParams(
+                                    "現在 {value0} / 3名{value1}",
+                                    {
+                                      "value0":
+                                          _currentApprovalAssignees.length,
+                                      "value1": replacementName == null
+                                          ? ''
+                                          : '　→ $replacementNameさんと入れ替え予定',
+                                    },
+                                  ),
+                          ),
+                          value: _makeApprovalAssignee,
+                          onChanged: _busy || _assigneeLoading
+                              ? null
+                              : (value) => _setApprovalAssignee(value ?? false),
                         ),
-                        value: _makeApprovalAssignee,
-                        onChanged: _busy || _assigneeLoading
-                            ? null
-                            : (value) => _setApprovalAssignee(value ?? false),
-                      ),
-                      if (_makeApprovalAssignee)
+                      if (_initialApproverAssignmentSupported &&
+                          _makeApprovalAssignee)
                         Text(
                           _tr(
                             '承認担当者を選ぶと、サブ管理者も自動でONになります。',
-                            'Selecting an approval assignee also enables sub-administrator automatically.',
+                            "Assigning an Approver also enables the Sub-administrator role automatically.",
                           ),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -395,22 +567,66 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                 ),
               ),
             ],
+            if (_needsCards && result == null) ...[
+              const SizedBox(height: 16),
+              Text(
+                _tr('開けるカードと編集の許可', 'Cards and editing access'),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              if (_cardLoading) const LinearProgressIndicator(),
+              if (_cardError != null) Text(_cardError!),
+              if (!_cardLoading && _cardOptions == null && !_sessionChanged)
+                TextButton(
+                  onPressed: _loadCardOptions,
+                  child: Text(_tr('再読み込み', 'Reload')),
+                ),
+              for (final card in memberPermissionCards.where(
+                (card) => _cardOptions?.cardKeys.contains(card.key) == true,
+              ))
+                MemberCardAccessSelector(
+                  card: card,
+                  available: true,
+                  access: _memberCards[card.key] ?? MemberCardAccess.none,
+                  onChanged: _busy || _sessionChanged
+                      ? null
+                      : (value) {
+                          setState(() => _memberCards[card.key] = value);
+                        },
+                ),
+              Text(
+                _tr(
+                  '編集OKのカードだけ変更を保存できます。権限は本登録の承認時に適用されます。',
+                  'Changes can be saved only for cards with editing access. Permissions take effect when registration is approved.',
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             if (result == null)
               FilledButton.icon(
-                onPressed: _busy ? null : _create,
+                onPressed:
+                    _busy ||
+                        _invitationOutcomeUncertain ||
+                        _sessionChanged ||
+                        (_needsCards && (_cardLoading || _cardOptions == null))
+                    ? null
+                    : _create,
                 icon: _busy
                     ? const SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.person_add_alt_1),
-                label: Text(_tr('従業員登録を作成', 'Create Employee Registration')),
+                label: Text(
+                  widget.isViewerInvitation
+                      ? _tr('閲覧者を登録', 'Register viewer')
+                      : _tr('従業員登録を作成', "Create employee registration"),
+                ),
               ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(
-                _error!,
+                SkoLanguageController.trError(_error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
@@ -424,7 +640,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        _tr('初回ログインパスワード', 'Temporary Login Password'),
+                        _tr('初回ログインパスワード', "Temporary sign-in password"),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 20,
@@ -436,7 +652,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                           _makeApprovalAssignee
                               ? _tr(
                                   '本登録後：サブ管理者・承認担当者',
-                                  'After registration: Sub-admin + Approver',
+                                  "After registration: Sub-administrator / Approver",
                                 )
                               : _tr(
                                   '本登録後：サブ管理者',
@@ -458,6 +674,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () async {
+                          if (!await _reauthorizeSecret()) return;
                           await Clipboard.setData(
                             ClipboardData(text: result.temporaryPassword),
                           );
@@ -475,7 +692,10 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                         },
                         icon: const Icon(Icons.copy_outlined),
                         label: Text(
-                          _tr('① 初回ログインパスワードをコピー', '① Copy Temporary Password'),
+                          _tr(
+                            '① 初回ログインパスワードをコピー',
+                            "1. Copy temporary password",
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -483,14 +703,14 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                         onPressed: () => _share(result),
                         icon: const Icon(Icons.ios_share),
                         label: Text(
-                          _tr('SMS・メッセージなどで共有', 'Share by SMS or Message'),
+                          _tr('SMS・メッセージなどで共有', "Share by SMS or message"),
                         ),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () => _sendEmployeeSms(result),
                         icon: const Icon(Icons.sms_outlined),
-                        label: const Text('SMS送信'),
+                        label: Text(SkoLanguageController.tr("SMS送信")),
                       ),
                     ],
                   ),
@@ -503,7 +723,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
                   child: Column(
                     children: [
                       Text(
-                        _tr('QRコードで渡す', 'Share by QR Code'),
+                        _tr('QRコードで渡す', "Share QR code"),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
@@ -532,7 +752,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
               FilledButton.tonalIcon(
                 onPressed: _reset,
                 icon: const Icon(Icons.person_add_alt),
-                label: Text(_tr('続けて別の従業員を登録', 'Register Another Employee')),
+                label: Text(_tr('続けて別の従業員を登録', "Register another employee")),
               ),
             ],
           ],

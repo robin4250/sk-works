@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,24 +31,31 @@ class _SecurityActorBoundaryState extends State<SecurityActorBoundary> {
   void initState() {
     super.initState();
     final initialized = SupabaseBackend.isInitialized;
-    _actor = widget.initialActor ??
+    _actor =
+        widget.initialActor ??
         (initialized ? SupabaseBackend.client.auth.currentUser?.id : null);
-    _revoked = _actor == null ||
+    _revoked =
+        _actor == null ||
         (initialized && SupabaseBackend.client.auth.currentUser?.id != _actor);
-    final changes = widget.actorChanges ??
+    final changes =
+        widget.actorChanges ??
         (initialized
-            ? SupabaseBackend.client.auth.onAuthStateChange
-                .map((event) => event.session?.user.id)
+            ? SupabaseBackend.client.auth.onAuthStateChange.map(
+                (event) => event.session?.user.id,
+              )
             : const Stream<String?>.empty());
-    _subscription = changes.listen((actor) {
-      if (mounted && !_revoked && actor != _actor) {
-        setState(() => _revoked = true);
-      }
-    }, onError: (Object error) {
-      if (mounted) {
-        setState(() => _revoked = true);
-      }
-    });
+    _subscription = changes.listen(
+      (actor) {
+        if (mounted && !_revoked && actor != _actor) {
+          setState(() => _revoked = true);
+        }
+      },
+      onError: (Object error) {
+        if (mounted) {
+          setState(() => _revoked = true);
+        }
+      },
+    );
   }
 
   @override
@@ -59,8 +67,12 @@ class _SecurityActorBoundaryState extends State<SecurityActorBoundary> {
   @override
   Widget build(BuildContext context) => _revoked
       ? Scaffold(
-          appBar: AppBar(title: const Text('セキュリティ記録')),
-          body: const Center(child: Text('本人確認が失効しました。画面を閉じて開き直してください。')),
+          appBar: AppBar(title: Text(SkoLanguageController.tr("セキュリティ記録"))),
+          body: Center(
+            child: Text(
+              SkoLanguageController.tr("本人確認が失効しました。画面を閉じて開き直してください。"),
+            ),
+          ),
         )
       : widget.child;
 }

@@ -1,0 +1,570 @@
+{
+  "sequence": 6,
+  "title": "賃金の口座振込同意書",
+  "asset": "assets/employee-forms/original-06-v2.pdf",
+  "source_sha256": "ae753b6360d3b233393b50de5c9845f50b0c681c6dc71d3149e1dafd0aac74e6",
+  "pdf_sha256": "81adbe83a92021b1b86acd7bda6b832aebe17bb1f97aba046ec0e1dbd125fc0a",
+  "fields": [
+    {
+      "id": "original06-monthly_salary_transfer",
+      "page": 0,
+      "kind": "text",
+      "x": 173,
+      "y": 277,
+      "width": 359,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bonus_transfer",
+      "page": 0,
+      "kind": "text",
+      "x": 173,
+      "y": 317,
+      "width": 359,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-retirement_transfer",
+      "page": 0,
+      "kind": "text",
+      "x": 173,
+      "y": 357,
+      "width": 359,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_name",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 457,
+      "width": 464,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_branch",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 492,
+      "width": 334,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_account_type",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 527,
+      "width": 464,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_account_number",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 562,
+      "width": 464,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_holder_kana",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 597,
+      "width": 464,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-bank_branch_code",
+      "page": 0,
+      "kind": "text",
+      "x": 415,
+      "y": 492,
+      "width": 117,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original06-transfer_start_month",
+      "page": 0,
+      "kind": "text",
+      "x": 68,
+      "y": 662,
+      "width": 424,
+      "height": 22,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.hire_date"
+    },
+    {
+      "id": "original06-agreed_date",
+      "page": 0,
+      "kind": "text",
+      "x": 58,
+      "y": 713,
+      "width": 194,
+      "height": 25,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.hire_date"
+    },
+    {
+      "id": "original06-company-name-11",
+      "page": 0,
+      "kind": "text",
+      "x": 55,
+      "y": 749,
+      "width": 220,
+      "height": 16.0,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "company.name"
+    },
+    {
+      "id": "original06-company-representative_name-12",
+      "page": 0,
+      "kind": "text",
+      "x": 106,
+      "y": 773,
+      "width": 143,
+      "height": 14.4,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "company.representative_name"
+    },
+    {
+      "id": "original06-worker_address",
+      "page": 0,
+      "kind": "text",
+      "x": 288,
+      "y": 722,
+      "width": 264,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.address"
+    },
+    {
+      "id": "original06-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 314,
+      "y": 765,
+      "width": 216,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original06-worker_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 535,
+      "y": 764,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.seal"
+    }
+  ],
+  "input_slots": [
+    {
+      "key": "monthly_salary_transfer",
+      "label": "毎月の賃金 振込希望範囲・金額",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 170,
+      "y": 274,
+      "width": 365,
+      "height": 25,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "bonus_transfer",
+      "label": "賞与 振込希望範囲・金額",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 170,
+      "y": 314,
+      "width": 365,
+      "height": 25,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "retirement_transfer",
+      "label": "退職金 振込希望範囲・金額",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 170,
+      "y": 354,
+      "width": 365,
+      "height": 25,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "bank_name",
+      "label": "金融機関店名",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 445,
+      "width": 470,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "bank_branch",
+      "label": "支店名",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 480,
+      "width": 340,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "bank_account_type",
+      "label": "預金の種類",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 515,
+      "width": 470,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "bank_account_number",
+      "label": "口座番号",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 550,
+      "width": 470,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "bank_holder_kana",
+      "label": "名義人(カタカナ)",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 585,
+      "width": 470,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "bank_branch_code",
+      "label": "支店コード",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 412,
+      "y": 480,
+      "width": 123,
+      "height": 29,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "input"
+    },
+    {
+      "key": "transfer_start_month",
+      "label": "口座支払開始希望年月",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 65,
+      "y": 659,
+      "width": 430,
+      "height": 28,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "agreed_date",
+      "label": "令和 年月日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 55,
+      "y": 710,
+      "width": 200,
+      "height": 31,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "worker_address",
+      "label": "現住所",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 285,
+      "y": 710,
+      "width": 270,
+      "height": 33,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "worker_signature",
+      "label": "氏名 自署",
+      "kind": "signature",
+      "initial_value": null,
+      "signer_role": "employee",
+      "source_blank_or_explicit_variable": true,
+      "x": 311,
+      "y": 762,
+      "width": 222,
+      "height": 21,
+      "page": 0
+    },
+    {
+      "key": "worker_seal",
+      "label": "印",
+      "kind": "seal",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 532,
+      "y": 761,
+      "width": 23,
+      "height": 25,
+      "page": 0
+    }
+  ],
+  "signer_roles": [
+    "employee"
+  ],
+  "guarantor_id_required": false,
+  "reviewed": false,
+  "company_values_source": "registered_company_only",
+  "input_frame_rule": "manual_only",
+  "warnings": [
+    "原本に印刷された錦糸町支店（082）・普通は個人の口座初期値にしません。本人確認済み情報を入力してください。"
+  ],
+  "signing_blocked": false,
+  "requires_formal_work_rules": false,
+  "source_constants_not_autofilled": {
+    "bank_branch": "錦糸町支店",
+    "bank_branch_code": "082",
+    "bank_account_type": "普通"
+  },
+  "page_geometry": [
+    {
+      "page": 0,
+      "width": 595.2755905511812,
+      "height": 841.8897637795277
+    }
+  ],
+  "reserved_role_fields": [
+    {
+      "id": "original06-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 314,
+      "y": 765,
+      "width": 216,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original06-worker_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 535,
+      "y": 764,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.seal"
+    }
+  ],
+  "applicability_policy": null,
+  "source_constants": {},
+  "policy_draft": {
+    "reviewed": false,
+    "fields": [
+      {
+        "key": "original06-monthly_salary_transfer",
+        "label": "毎月の賃金 振込希望範囲・金額",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bonus_transfer",
+        "label": "賞与 振込希望範囲・金額",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-retirement_transfer",
+        "label": "退職金 振込希望範囲・金額",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_name",
+        "label": "金融機関店名",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_branch",
+        "label": "支店名",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_account_type",
+        "label": "預金の種類",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_account_number",
+        "label": "口座番号",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_holder_kana",
+        "label": "名義人(カタカナ)",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-bank_branch_code",
+        "label": "支店コード",
+        "owner": "employee",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original06-transfer_start_month",
+        "label": "口座支払開始希望年月",
+        "owner": "employee",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.hire_date"
+      },
+      {
+        "key": "original06-agreed_date",
+        "label": "令和 年月日",
+        "owner": "employee",
+        "kind": "date",
+        "required": false,
+        "autofill_source": "worker.hire_date"
+      },
+      {
+        "key": "original06-company-name-11",
+        "label": "会社名",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.name"
+      },
+      {
+        "key": "original06-company-representative_name-12",
+        "label": "代表者名",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.representative_name"
+      },
+      {
+        "key": "original06-worker_address",
+        "label": "現住所",
+        "owner": "employee",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.address"
+      }
+    ],
+    "signer_roles": [
+      "employee"
+    ],
+    "guarantor_id_required": false,
+    "guardian_id_required": false
+  }
+}

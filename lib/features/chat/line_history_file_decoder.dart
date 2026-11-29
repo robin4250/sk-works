@@ -14,10 +14,11 @@ String decodeLineHistoryFile(List<int> bytes, String fileName) {
     final candidates = archive.files.where((entry) {
       final path = entry.name.replaceAll('\\', '/');
       final parts = path.split('/');
-      return entry.isFile && !entry.isSymbolicLink &&
-        !parts.contains('__MACOSX') &&
-        !parts.any((part) => part.startsWith('._')) &&
-        path.toLowerCase().endsWith('.txt');
+      return entry.isFile &&
+          !entry.isSymbolicLink &&
+          !parts.contains('__MACOSX') &&
+          !parts.any((part) => part.startsWith('._')) &&
+          path.toLowerCase().endsWith('.txt');
     }).toList();
     if (candidates.length != 1) {
       throw const FormatException('ZIP needs one LINE history text');
@@ -27,7 +28,8 @@ String decodeLineHistoryFile(List<int> bytes, String fileName) {
       throw const FormatException('Oversized expanded LINE text');
     }
     final contents = entry.readBytes();
-    if (contents == null || contents.isEmpty ||
+    if (contents == null ||
+        contents.isEmpty ||
         contents.length > lineHistoryFileLimitBytes) {
       throw const FormatException('Unreadable LINE text');
     }

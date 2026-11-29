@@ -45,8 +45,8 @@ void main() {
     expect(homeEnd, greaterThan(homeStart));
     final homeDashboard = app.substring(homeStart, homeEnd);
     expect(homeDashboard, contains('extendBodyBehindAppBar: true'));
-    expect(homeDashboard, contains('preferredSize: Size.fromHeight(chromeVisible ? 64 : 0)'));
-    expect(homeDashboard, contains('toolbarHeight: chromeVisible ? 64 : 0'));
+    expect(homeDashboard, contains('preferredSize: const Size.fromHeight(64)'));
+    expect(homeDashboard, contains('toolbarHeight: 64'));
     expect(homeDashboard, contains('MediaQuery.paddingOf(context).top + 72'));
     expect(homeDashboard, contains('Stack('));
     expect(homeDashboard, contains('Colors.white.withAlpha('));
@@ -59,6 +59,8 @@ void main() {
     expect(homeDashboard, contains('forceMaterialTransparency: true'));
     expect(homeDashboard, contains('_homeAppearance.wallpaperOpacity'));
     expect(homeDashboard, contains('chromeVisible'));
+    expect(homeDashboard, contains('child: SkoStableScrollChrome('));
+    expect(homeDashboard, contains('visible: chromeVisible'));
     expect(homeDashboard, isNot(contains('AnimatedContainer(')));
   });
 }

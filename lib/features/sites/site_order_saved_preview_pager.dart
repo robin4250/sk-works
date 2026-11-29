@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 import 'dart:convert';
 
@@ -71,7 +72,8 @@ class _ArchivedOrderPdfState extends State<_ArchivedOrderPdf> {
 
   @override
   Widget build(BuildContext context) {
-    if (_error != null) return Center(child: Text(_error!));
+    SkoLanguageController.watch(context);
+    if (_error != null) return Center(child: Text(SkoLanguageController.trError(_error!)));
     if (_images == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -84,7 +86,7 @@ class _ArchivedOrderPdfState extends State<_ArchivedOrderPdf> {
               setState(() => _zoomed = false);
               widget.onZoomChanged(false);
             },
-            child: const Text('全体表示に戻す'),
+            child: Text(SkoLanguageController.tr("全体表示に戻す")),
           ),
         Expanded(
           child: InteractiveViewer(
@@ -121,8 +123,9 @@ class SiteOrderSavedEntry {
     required this.endsOn,
     required this.pdfSha256,
   }) {
-    if (!RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')
-            .hasMatch(packageId) ||
+    if (!RegExp(
+          r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+        ).hasMatch(packageId) ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(pdfSha256)) {
       throw const FormatException('保存された原本を確認できません。');
     }
@@ -238,15 +241,15 @@ class _SiteOrderSavedPreviewPagerState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       leading: IconButton(
-        tooltip: '閉じる',
+        tooltip: SkoLanguageController.tr("閉じる"),
         onPressed: () => Navigator.pop(context),
         icon: const Icon(Icons.close),
       ),
-      title: Text(_retired ? '注文書' : _entries[_index].displayTitle),
+      title: Text(_retired ? SkoLanguageController.tr("注文書") : _entries[_index].displayTitle),
       actions: [
         if (!_retired && widget.openOutput != null)
           IconButton(
-            tooltip: '印刷・保存',
+            tooltip: SkoLanguageController.tr("印刷・保存"),
             icon: const Icon(Icons.print_outlined),
             onPressed: () {
               _check();
@@ -256,15 +259,29 @@ class _SiteOrderSavedPreviewPagerState
       ],
     ),
     body: _retired
-        ? const Center(child: Text('画面を閉じて開き直してください。'))
+        ? Center(child: Text(SkoLanguageController.tr("画面を閉じて開き直してください。")))
         : Column(
             children: [
               Text(
-                '${_entries[_index].period}   ${_index + 1} / ${_entries.length}件',
+                SkoLanguageController.trParams(
+                  "{value0}   {value1} / {value2}件",
+                  {
+                    "value0": _entries[_index].period,
+                    "value1": _index + 1,
+                    "value2": _entries.length,
+                  },
+                ),
               ),
               if (_loading) const LinearProgressIndicator(),
               if (_error != null)
-                TextButton(onPressed: _next, child: Text('$_error  再確認')),
+                TextButton(
+                  onPressed: _next,
+                  child: Text(
+                    SkoLanguageController.trParams("{value0}  再確認", {
+                      "value0": _error,
+                    }),
+                  ),
+                ),
               Expanded(
                 child: PageView.builder(
                   controller: _controller,

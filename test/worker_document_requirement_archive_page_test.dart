@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sk_works/features/people/worker_document_page.dart';
@@ -113,7 +114,7 @@ void main() {
         widget is IconButton && widget.tooltip == '項目削除は準備中です')).onPressed, isNull);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNotNull);
   });
-  testWidgets('new document dialogs use 320px screen and remain operable above keyboard', (tester) async {
+  testWidgets('new document pages use 320px screen and remain operable above keyboard', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -121,10 +122,10 @@ void main() {
     await open(tester, large: true);
     await tester.tap(find.text('必要書類を追加'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(AlertDialog)).width, greaterThanOrEqualTo(288));
+    expect(tester.getSize(find.byType(TaskPage)).width, greaterThanOrEqualTo(288));
     await tester.tap(find.text('新しい書類を登録'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(AlertDialog)).width, greaterThanOrEqualTo(288));
+    expect(tester.getSize(find.byType(TaskPage)).width, greaterThanOrEqualTo(288));
     await tester.enterText(find.byType(TextField).last, '新規書類');
     await tester.ensureVisible(find.widgetWithText(FilledButton, '追加'));
     await tester.tap(find.widgetWithText(FilledButton, '追加'));

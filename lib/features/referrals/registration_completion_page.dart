@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -19,7 +20,11 @@ class RegistrationCompletionActions extends StatelessWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('配布ページを開けませんでした。もう一度お試しください。')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr("配布ページを開けませんでした。もう一度お試しください。"),
+          ),
+        ),
       );
     }
   }
@@ -42,11 +47,13 @@ class RegistrationCompletionActions extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.phone_iphone_outlined),
-              title: const Text('iPhone・iPad（TestFlight）'),
+              title: Text(SkoLanguageController.tr("iPhone・iPad（TestFlight）")),
               onTap: () => _open(sheetContext, skoTestFlightInvitationUrl),
             ),
             ListTile(
-              title: const Text('Android（Google Play 内部テスト）'),
+              title: Text(
+                SkoLanguageController.tr("Android（Google Play 内部テスト）"),
+              ),
               onTap: () => _open(sheetContext, skoGooglePlayInternalTestingUrl),
             ),
           ],
@@ -59,11 +66,14 @@ class RegistrationCompletionActions extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FilledButton(onPressed: onContinue, child: const Text('このままWebで使う')),
+      FilledButton(
+        onPressed: onContinue,
+        child: Text(SkoLanguageController.tr("このままWebで使う")),
+      ),
       const SizedBox(height: 8),
       OutlinedButton(
         onPressed: () => _install(context),
-        child: const Text('アプリを入れる'),
+        child: Text(SkoLanguageController.tr("アプリを入れる")),
       ),
     ],
   );
@@ -76,7 +86,7 @@ class RegistrationCompletionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('登録完了')),
+    appBar: AppBar(title: Text(SkoLanguageController.tr("登録完了"))),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -88,7 +98,7 @@ class RegistrationCompletionPage extends StatelessWidget {
               const Icon(Icons.check_circle_outline, size: 48),
               const SizedBox(height: 16),
               Text(
-                '登録が完了しました',
+                SkoLanguageController.tr("登録が完了しました"),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge,
               ),

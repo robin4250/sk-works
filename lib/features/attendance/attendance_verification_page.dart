@@ -16,6 +16,7 @@ import '../notifications/notification_bell.dart';
 import 'attendance_cloud_repository.dart';
 import 'attendance_verification_repository.dart';
 import 'attendance_shift_context.dart';
+import 'employee_shift_capture58.dart';
 import 'attendance_checkout_minute_guard.dart';
 import 'gps_photo_capture_controller.dart';
 import 'gps_photo_capture_result.dart';
@@ -45,18 +46,30 @@ import 'checkout_report_resume_action.dart';
     final text = value?.toString().trim();
     return text == null || text.isEmpty ? null : text;
   }
+
   if (selection.isNotEmpty) {
     final site = id(selection['site_id']);
-    return (siteId: site, routeId: site == null ? id(selection['route_assignment_id']) : null);
+    return (
+      siteId: site,
+      routeId: site == null ? id(selection['route_assignment_id']) : null,
+    );
   }
   final route = id(selectedRouteId) ?? id(gpsSchedule['route_assignment_id']);
-  return (siteId: route == null ? id(gpsSchedule['site_id']) : null, routeId: route);
+  return (
+    siteId: route == null ? id(gpsSchedule['site_id']) : null,
+    routeId: route,
+  );
 }
 
 class AttendanceDestinationSiteField extends StatelessWidget {
-  const AttendanceDestinationSiteField({super.key, required this.siteId,
-    required this.routeId, required this.sites, required this.locked,
-    required this.onChanged});
+  const AttendanceDestinationSiteField({
+    super.key,
+    required this.siteId,
+    required this.routeId,
+    required this.sites,
+    required this.locked,
+    required this.onChanged,
+  });
   final String? siteId;
   final String? routeId;
   final List<Map<String, dynamic>> sites;
@@ -66,16 +79,36 @@ class AttendanceDestinationSiteField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String?>(
     key: ValueKey('site:$siteId'),
+    isExpanded: true,
     initialValue: siteId,
-    decoration: const InputDecoration(labelText: '現場',
-      prefixIcon: Icon(Icons.business_outlined), border: OutlineInputBorder()),
+    decoration: InputDecoration(
+      labelText: SkoLanguageController.tr("現場"),
+      prefixIcon: Icon(Icons.business_outlined),
+      border: OutlineInputBorder(),
+    ),
     items: [
-      const DropdownMenuItem<String?>(value: null, child: Text('未登録（ルートで出勤）')),
-      for (final site in sites) DropdownMenuItem<String?>(
-        value: site['id']?.toString(), child: Text(site['name']?.toString() ?? '現場')),
+      DropdownMenuItem<String?>(
+        value: null,
+        child: Text(
+          SkoLanguageController.tr("未登録（ルートで出勤）"),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      for (final site in sites)
+        DropdownMenuItem<String?>(
+          value: site['id']?.toString(),
+          child: Text(
+            site['name']?.toString() ?? SkoLanguageController.tr("現場"),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
     ],
     // A route's individual stops are selected after clock-in, at arrival.
-    onChanged: locked || (routeId?.trim().isNotEmpty ?? false) ? null : onChanged,
+    onChanged: locked || (routeId?.trim().isNotEmpty ?? false)
+        ? null
+        : onChanged,
   );
 }
 
@@ -93,17 +126,20 @@ class AttendanceVerificationPage extends StatefulWidget {
   });
 
   final String? initialEventType;
+
   /// Scheduled confirmation is bound to one saved clock-in, never the first
   /// open shift returned by the workspace.
   final String? initialSourceClockInId;
   final ScheduledCheckoutTarget? scheduledCheckoutTarget;
   final AttendanceVerificationRepository? repository;
-  final Future<void> Function(BuildContext, Map<String, dynamic>)? openSavedReport;
+  final Future<void> Function(BuildContext, Map<String, dynamic>)?
+  openSavedReport;
   final CheckoutReportResumeRepository? reportResumeRepository;
   @visibleForTesting
   final ScheduledCheckoutRepository? scheduledCheckoutRepositoryForTesting;
   @visibleForTesting
-  final Future<void> Function(BuildContext, String sourceId, DateTime workDate)? groupCheckoutForTesting;
+  final Future<void> Function(BuildContext, String sourceId, DateTime workDate)?
+  groupCheckoutForTesting;
 
   @override
   State<AttendanceVerificationPage> createState() =>
@@ -112,10 +148,13 @@ class AttendanceVerificationPage extends StatefulWidget {
 
 class _AttendanceVerificationPageState
     extends State<AttendanceVerificationPage> {
-  late final _repository = widget.repository ?? AttendanceVerificationRepository.maybeCreate();
-  late final _scheduledSettings = widget.scheduledCheckoutRepositoryForTesting ??
+  late final _repository =
+      widget.repository ?? AttendanceVerificationRepository.maybeCreate();
+  late final _scheduledSettings =
+      widget.scheduledCheckoutRepositoryForTesting ??
       (widget.repository == null && SupabaseBackend.isInitialized
-          ? ScheduledCheckoutRepository(SupabaseBackend.client) : null);
+          ? ScheduledCheckoutRepository(SupabaseBackend.client)
+          : null);
   final _bulkAttendanceRepository = AttendanceCloudRepository.maybeCreate();
   final _picker = ImagePicker();
   final _journeyRepository = RouteJourneyCaptureRepository.maybeCreate();
@@ -134,6 +173,8 @@ class _AttendanceVerificationPageState
   String _mode = 'none';
   String? _workerId;
   String? _siteId;
+  EmployeeShiftCaptureCapability58? _employeeShiftCapability58;
+  EmployeeShiftKind58 _employeeShiftKind58 = EmployeeShiftKind58.day;
   late String _eventType;
   List<int> _gpsWeekdays = const [1, 2, 3, 4, 5];
   TimeOfDay _gpsTime = const TimeOfDay(hour: 8, minute: 0);
@@ -152,15 +193,20 @@ class _AttendanceVerificationPageState
   Map<String, dynamic>? _savedCaptureVerification;
   String? _savedVerificationActor;
   AttendanceShiftContext? _unconfirmedCheckout;
-  bool get _editingLocked => _saving || _pendingCaptureDraft != null || _savedCaptureVerification != null || _unconfirmedCheckout != null;
+  bool get _editingLocked =>
+      _saving ||
+      _pendingCaptureDraft != null ||
+      _savedCaptureVerification != null ||
+      _unconfirmedCheckout != null;
   bool _canManageAttendance = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _eventType =
-        widget.initialEventType == 'clock_out' ? 'clock_out' : 'clock_in';
+    _eventType = widget.initialEventType == 'clock_out'
+        ? 'clock_out'
+        : 'clock_in';
     _load();
   }
 
@@ -183,7 +229,8 @@ class _AttendanceVerificationPageState
     try {
       if (widget.initialSourceClockInId != null) {
         _pinnedCheckoutActor ??= repository.userId;
-        if (_pinnedCheckoutActor == null || repository.userId != _pinnedCheckoutActor) {
+        if (_pinnedCheckoutActor == null ||
+            repository.userId != _pinnedCheckoutActor) {
           throw StateError('通知のログイン状態が変わりました。退勤確認を開き直してください。');
         }
       }
@@ -194,6 +241,7 @@ class _AttendanceVerificationPageState
         repository.loadAttendanceSelectionWorkspace(),
         repository.loadHomeAttendanceStatus(),
         repository.canManageAttendance(),
+        repository.loadEmployeeShiftCapability58(),
       ]);
 
       final workspace = values[3] as Map<String, dynamic>;
@@ -207,45 +255,62 @@ class _AttendanceVerificationPageState
 
       final scheduleDays = schedule['weekdays'] is List
           ? (schedule['weekdays'] as List)
-              .whereType<num>()
-              .map((value) => value.toInt())
-              .toList(growable: false)
+                .whereType<num>()
+                .map((value) => value.toInt())
+                .toList(growable: false)
           : const <int>[1, 2, 3, 4, 5];
 
-      var selectedMode = selection['mode']?.toString() ??
+      var selectedMode =
+          selection['mode']?.toString() ??
           (schedule['enabled'] == true ? 'gps_auto' : 'none');
       if (selectedMode == 'location') selectedMode = 'gps_auto';
 
       final sites = values[1] as List<Map<String, dynamic>>;
       final destination = resolveAttendanceClockInDestination(
-        selection: selection, gpsSchedule: schedule,
+        selection: selection,
+        gpsSchedule: schedule,
         selectedRouteId: status.selectedRouteId,
       );
 
       final pendingCapture = await repository.loadPendingCaptureDraft();
-      final gpsSelection = _eventType == 'clock_in' && selectedMode == 'gps_auto' &&
-          pendingCapture == null && _scheduledSettings != null
-          ? await GpsWorkScheduleSelection.load(repository: _scheduledSettings,
-              siteId: destination.siteId, routeId: destination.routeId,
+      final gpsSelection =
+          _eventType == 'clock_in' &&
+              selectedMode == 'gps_auto' &&
+              pendingCapture == null &&
+              _scheduledSettings != null
+          ? await GpsWorkScheduleSelection.load(
+              repository: _scheduledSettings,
+              siteId: destination.siteId,
+              routeId: destination.routeId,
               fallbackWeekdays: scheduleDays,
-              fallbackClockIn: gpsTimeFromDatabase(schedule['local_time']))
+              fallbackClockIn: gpsTimeFromDatabase(schedule['local_time']),
+            )
           : null;
       final requestedSource = widget.initialSourceClockInId;
       if (requestedSource != null &&
           (widget.initialEventType != 'clock_out' ||
-           status.openShifts.where((shift) => shift.id == requestedSource).length != 1 ||
-           (pendingCapture != null &&
-            (pendingCapture.payload['event_type'] != 'clock_out' ||
-             pendingCapture.payload['source_clock_in_id'] != requestedSource)))) {
+              status.openShifts
+                      .where((shift) => shift.id == requestedSource)
+                      .length !=
+                  1 ||
+              (pendingCapture != null &&
+                  (pendingCapture.payload['event_type'] != 'clock_out' ||
+                      pendingCapture.payload['source_clock_in_id'] !=
+                          requestedSource)))) {
         throw StateError('通知の勤務原本を確認できません。退勤確認へ戻って再読み込みしてください。');
       }
       final scheduledTarget = widget.scheduledCheckoutTarget;
       if (scheduledTarget != null) {
-        final selected = status.openShifts.where((shift) => shift.id == scheduledTarget.sourceId).toList();
-        if (requestedSource != scheduledTarget.sourceId || selected.length != 1 ||
+        final selected = status.openShifts
+            .where((shift) => shift.id == scheduledTarget.sourceId)
+            .toList();
+        if (requestedSource != scheduledTarget.sourceId ||
+            selected.length != 1 ||
             selected.single.workerId != scheduledTarget.workerId ||
-            selected.single.workDate != DateTime.parse(scheduledTarget.workDate) ||
-            selected.single.siteId != scheduledTarget.siteId || selected.single.routeId != scheduledTarget.routeId ||
+            selected.single.workDate !=
+                DateTime.parse(scheduledTarget.workDate) ||
+            selected.single.siteId != scheduledTarget.siteId ||
+            selected.single.routeId != scheduledTarget.routeId ||
             await repository.captureCompanyId() != scheduledTarget.companyId) {
           throw StateError('通知の本人・会社・勤務日・現場が一致しません。退勤確認へ戻ってください。');
         }
@@ -255,30 +320,47 @@ class _AttendanceVerificationPageState
       final journeys = _journeyRepository;
       if (journeys != null) {
         // Staged optional feature must never block existing attendance loading.
-        try { pendingJourneySourceIds = (await journeys.allPending()).map((draft) => draft.sourceId).toList(); } catch (_) { /* Preserve the stored record. */ }
-        for (final shift in status.openShifts.where((row) => row.routeId != null && row.verificationMode == 'location_photo')) {
+        try {
+          pendingJourneySourceIds = (await journeys.allPending())
+              .map((draft) => draft.sourceId)
+              .toList();
+        } catch (_) {
+          /* Preserve the stored record. */
+        }
+        for (final shift in status.openShifts.where(
+          (row) =>
+              row.routeId != null && row.verificationMode == 'location_photo',
+        )) {
           if (await journeys.enabled(shift.id)) journeyShifts.add(shift);
         }
       }
       if (!mounted) return;
-      if (widget.initialSourceClockInId != null && repository.userId != _pinnedCheckoutActor) {
+      if (widget.initialSourceClockInId != null &&
+          repository.userId != _pinnedCheckoutActor) {
         throw StateError('通知のログイン状態が変わりました。退勤確認を開き直してください。');
       }
       setState(() {
         _workers = values[0] as List<Map<String, dynamic>>;
         _sites = sites
-            .where((row) => row['status']?.toString() != 'completed' || status.openShifts.any((shift) => shift.siteId == row['id']?.toString()))
+            .where(
+              (row) =>
+                  row['status']?.toString() != 'completed' ||
+                  status.openShifts.any(
+                    (shift) => shift.siteId == row['id']?.toString(),
+                  ),
+            )
             .toList(growable: false);
         _recent = values[2] as List<Map<String, dynamic>>;
-        _workerId =
-            _workers.isEmpty ? null : _workers.first['id']?.toString();
+        _workerId = _workers.isEmpty ? null : _workers.first['id']?.toString();
         _siteId = destination.siteId;
         _mode = selectedMode;
-        _gpsWeekdays =
-            scheduleDays.isEmpty ? const [1, 2, 3, 4, 5] : scheduleDays;
+        _gpsWeekdays = scheduleDays.isEmpty
+            ? const [1, 2, 3, 4, 5]
+            : scheduleDays;
         _gpsTime = gpsTimeFromDatabase(schedule['local_time']);
         _gpsSelection = gpsSelection;
-        _gpsTwoTimesConfirmed = gpsSelection != null && gpsSelection.expectedRevision > 0;
+        _gpsTwoTimesConfirmed =
+            gpsSelection != null && gpsSelection.expectedRevision > 0;
         if (gpsSelection != null) {
           _gpsWeekdays = gpsSelection.draft.weekdays;
           _gpsTime = gpsSelection.draft.clockIn;
@@ -289,27 +371,38 @@ class _AttendanceVerificationPageState
         _routeId = destination.routeId;
         _routeName = status.selectedRouteName;
         _canManageAttendance = values[5] == true;
+        _employeeShiftCapability58 =
+            values[6] as EmployeeShiftCaptureCapability58?;
         _openShifts = status.openShifts;
         _journeyShifts = journeyShifts;
         _pendingJourneySourceIds = pendingJourneySourceIds;
         _shift = requestedSource != null
             ? _openShifts.singleWhere((shift) => shift.id == requestedSource)
-            : _eventType == 'clock_out' && _openShifts.length == 1 ? _openShifts.single : null;
+            : _eventType == 'clock_out' && _openShifts.length == 1
+            ? _openShifts.single
+            : null;
         if (_shift != null) _selectShift(_shift!);
         if (requestedSource != null) _workerId = _shift!.workerId;
         _pendingCaptureDraft = pendingCapture;
         if (pendingCapture != null) {
           _shift = null;
           for (final shift in _openShifts) {
-            if (shift.id == pendingCapture.payload['source_clock_in_id']) { _shift = shift; }
+            if (shift.id == pendingCapture.payload['source_clock_in_id']) {
+              _shift = shift;
+            }
           }
           _eventType = pendingCapture.payload['event_type'] as String;
+          _employeeShiftKind58 =
+              pendingCapture.payload['work_category'] == 'night'
+              ? EmployeeShiftKind58.night
+              : EmployeeShiftKind58.day;
           _mode = 'location_photo';
           _workerId = pendingCapture.payload['worker_id'] as String;
           _siteId = pendingCapture.payload['site_id'] as String?;
           _routeId = pendingCapture.payload['route_assignment_id'] as String?;
           _vehicleId = pendingCapture.payload['vehicle_id'] as String?;
-          _noteController.text = pendingCapture.payload['note'] as String? ?? '';
+          _noteController.text =
+              pendingCapture.payload['note'] as String? ?? '';
         }
         _loading = false;
         _error = null;
@@ -352,7 +445,13 @@ class _AttendanceVerificationPageState
     );
     if (count == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$count件の過去出勤をまとめて登録しました')),
+      SnackBar(
+        content: Text(
+          SkoLanguageController.trParams("{value0}件の過去出勤をまとめて登録しました", {
+            "value0": count,
+          }),
+        ),
+      ),
     );
     await _load();
   }
@@ -368,46 +467,67 @@ class _AttendanceVerificationPageState
       return;
     }
     try {
-    final selection = _gpsSelection ?? await GpsWorkScheduleSelection.load(
-      repository: _scheduledSettings, siteId: _siteId, routeId: _routeId,
-      fallbackWeekdays: _gpsWeekdays, fallbackClockIn: _gpsTime);
-    if (!mounted) return;
-    final schedule = await selection.choose(context);
-    if (schedule == null || !mounted) return;
+      final selection =
+          _gpsSelection ??
+          await GpsWorkScheduleSelection.load(
+            repository: _scheduledSettings,
+            siteId: _siteId,
+            routeId: _routeId,
+            fallbackWeekdays: _gpsWeekdays,
+            fallbackClockIn: _gpsTime,
+          );
+      if (!mounted) return;
+      final schedule = await selection.choose(context);
+      if (schedule == null || !mounted) return;
 
-    setState(() {
-      _mode = 'gps_auto';
-      _gpsSelection = schedule;
-      _gpsWeekdays = schedule.draft.weekdays;
-      _gpsTime = schedule.draft.clockIn;
-      _gpsCheckoutTime = schedule.draft.checkoutReminder;
-      _gpsTwoTimesConfirmed = true;
-    });
+      setState(() {
+        _mode = 'gps_auto';
+        _gpsSelection = schedule;
+        _gpsWeekdays = schedule.draft.weekdays;
+        _gpsTime = schedule.draft.clockIn;
+        _gpsCheckoutTime = schedule.draft.checkoutReminder;
+        _gpsTwoTimesConfirmed = true;
+      });
     } catch (error) {
-      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('出退勤時刻の設定を確認できません: $error'))); }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.trParams("出退勤時刻の設定を確認できません: {value0}", {
+                "value0": error,
+              }),
+            ),
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final isClockOut = _eventType == 'clock_out';
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: kToolbarHeight,
         title: Text(
-          isClockOut ? '退勤' : '出勤',
+          isClockOut
+              ? SkoLanguageController.tr("退勤")
+              : SkoLanguageController.tr("出勤"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
-          IconButton(key: const ValueKey('checkout-report-resume-help'),
+          IconButton(
+            key: const ValueKey('checkout-report-resume-help'),
             tooltip: SkoLanguageController.tr('退勤後の日報'),
             onPressed: () => showCheckoutReportResumeHelp(context),
-            icon: const Icon(Icons.help_outline)),
-          if (widget.initialSourceClockInId == null) const SkoNotificationBell(),
+            icon: const Icon(Icons.help_outline),
+          ),
+          if (widget.initialSourceClockInId == null)
+            const SkoNotificationBell(),
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _editingLocked ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -419,15 +539,41 @@ class _AttendanceVerificationPageState
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                 children: [
+                  if (!isClockOut &&
+                      _employeeShiftCapability58?.nightCapture == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: EmployeeShiftChoice58(
+                        capability: _employeeShiftCapability58!,
+                        value: _employeeShiftKind58,
+                        enabled:
+                            !_editingLocked && _pendingCaptureDraft == null,
+                        english: SkoLanguageController.isEnglish,
+                        onChanged: (value) => setState(() {
+                          _employeeShiftKind58 = value;
+                          if (value == EmployeeShiftKind58.night) {
+                            _mode = 'location_photo';
+                          }
+                        }),
+                      ),
+                    ),
                   if (_pendingCaptureDraft != null)
-                    Card(child: Padding(padding: const EdgeInsets.all(12),
-                      child: Text(SkoLanguageController.tr('撮影記録の登録結果が未確認です。同じ記録で再確認してください。対象・写真は変更できません。')))),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          SkoLanguageController.tr(
+                            '撮影記録の登録結果が未確認です。同じ記録で再確認してください。対象・写真は変更できません。',
+                          ),
+                        ),
+                      ),
+                    ),
                   if (_error != null)
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          _error!,
+                          SkoLanguageController.tr(_error!),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -435,60 +581,109 @@ class _AttendanceVerificationPageState
                       ),
                     ),
                   for (final pendingJourneySourceId in _pendingJourneySourceIds)
-                    OutlinedButton.icon(onPressed: _saving ? null : () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RouteJourneyCapturePage(sourceId: pendingJourneySourceId)));
-                      if (mounted) await _load();
-                    }, icon: const Icon(Icons.camera_alt_outlined), label: Text(SkoLanguageController.tr('保留中の途中現場記録を再確認'))),
+                    OutlinedButton.icon(
+                      onPressed: _saving
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => RouteJourneyCapturePage(
+                                    sourceId: pendingJourneySourceId,
+                                  ),
+                                ),
+                              );
+                              if (mounted) await _load();
+                            },
+                      icon: const Icon(Icons.camera_alt_outlined),
+                      label: Text(SkoLanguageController.tr('保留中の途中現場記録を再確認')),
+                    ),
                   for (final journey in _journeyShifts)
-                    OutlinedButton.icon(onPressed: _saving || _pendingCaptureDraft != null ? null : () async {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RouteJourneyCapturePage(sourceId: journey.id)));
-                      if (mounted) await _load();
-                    }, icon: const Icon(Icons.add_a_photo_outlined), label: Text('${SkoLanguageController.tr('途中現場のGPS＋写真')}: ${_shiftLabel(journey)}')),
+                    OutlinedButton.icon(
+                      onPressed: _saving || _pendingCaptureDraft != null
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => RouteJourneyCapturePage(
+                                    sourceId: journey.id,
+                                  ),
+                                ),
+                              );
+                              if (mounted) await _load();
+                            },
+                      icon: const Icon(Icons.add_a_photo_outlined),
+                      label: Text(
+                        '${SkoLanguageController.tr('途中現場のGPS＋写真')}: ${_shiftLabel(journey)}',
+                      ),
+                    ),
                   if (isClockOut && _openShifts.isNotEmpty) ...[
                     DropdownButtonFormField<String>(
-                      key: ValueKey('shift:${_shift?.id}:${_openShifts.length}'),
+                      key: ValueKey(
+                        'shift:${_shift?.id}:${_openShifts.length}',
+                      ),
                       initialValue: _shift?.id,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '退勤する勤務',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("退勤する勤務"),
                         border: OutlineInputBorder(),
                       ),
                       items: [
                         for (final shift in _openShifts)
-                          DropdownMenuItem(value: shift.id, child: Text(_shiftLabel(shift), overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                            value: shift.id,
+                            child: Text(
+                              _shiftLabel(shift),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                       ],
-                      onChanged: _editingLocked || widget.initialSourceClockInId != null ? null : (value) {
-                        if (value == null) return;
-                        setState(() => _selectShift(_openShifts.firstWhere((shift) => shift.id == value)));
-                      },
+                      onChanged:
+                          _editingLocked ||
+                              widget.initialSourceClockInId != null
+                          ? null
+                          : (value) {
+                              if (value == null) return;
+                              setState(
+                                () => _selectShift(
+                                  _openShifts.firstWhere(
+                                    (shift) => shift.id == value,
+                                  ),
+                                ),
+                              );
+                            },
                     ),
                     const SizedBox(height: 12),
                   ],
                   const InputStepHeading(number: '①', title: '出勤方法を確認'),
                   DropdownButtonFormField<String>(
                     key: ValueKey('method:$_mode'),
+                    isExpanded: true,
                     initialValue: _mode,
-                    decoration: const InputDecoration(
-                      labelText: '出勤方法',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("出勤方法"),
                       prefixIcon: Icon(Icons.tune_outlined),
                       border: OutlineInputBorder(),
                     ),
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                         value: 'none',
-                        child: Text('未選択'),
+                        child: Text(SkoLanguageController.tr("未選択")),
                       ),
                       DropdownMenuItem(
                         value: 'manual',
-                        child: Text('手動'),
+                        child: Text(SkoLanguageController.tr("手動")),
                       ),
                       DropdownMenuItem(
                         value: 'gps_auto',
-                        child: Text('GPS自動出勤'),
+                        child: Text(SkoLanguageController.tr("GPS自動出勤")),
                       ),
                       DropdownMenuItem(
                         value: 'location_photo',
-                        child: Text('位置情報＋写真（確定時のみ）'),
+                        child: Text(
+                          SkoLanguageController.tr("位置情報＋写真（確定時のみ）"),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                     onChanged: _editingLocked ? null : _changeMode,
@@ -498,11 +693,20 @@ class _AttendanceVerificationPageState
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.schedule_outlined),
-                        title: const Text('GPS出勤・退勤確認の設定'),
+                        title: Text(SkoLanguageController.tr("GPS出勤・退勤確認の設定")),
                         subtitle: Text(
-                          '${GpsAutoScheduleDraft(weekdays: _gpsWeekdays, time: _gpsTime).label}\n退勤確認：${_gpsTwoTimesConfirmed
-                              ? '${_gpsCheckoutTime.hour.toString().padLeft(2, '0')}:${_gpsCheckoutTime.minute.toString().padLeft(2, '0')}'
-                              : '未設定'}',
+                          SkoLanguageController.trParams(
+                            "{value0}\n退勤確認：{value1}",
+                            {
+                              "value0": GpsAutoScheduleDraft(
+                                weekdays: _gpsWeekdays,
+                                time: _gpsTime,
+                              ).label,
+                              "value1": _gpsTwoTimesConfirmed
+                                  ? '${_gpsCheckoutTime.hour.toString().padLeft(2, '0')}:${_gpsCheckoutTime.minute.toString().padLeft(2, '0')}'
+                                  : SkoLanguageController.tr("未設定"),
+                            },
+                          ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _editingLocked || isClockOut
@@ -530,10 +734,13 @@ class _AttendanceVerificationPageState
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed:
-                              _editingLocked ? null : _setSelectedSiteLocation,
+                          onPressed: _editingLocked
+                              ? null
+                              : _setSelectedSiteLocation,
                           icon: const Icon(Icons.my_location),
-                          label: const Text('この現場の基準位置を現在地で登録'),
+                          label: Text(
+                            SkoLanguageController.tr("この現場の基準位置を現在地で登録"),
+                          ),
                         ),
                       ),
                   ],
@@ -558,27 +765,44 @@ class _AttendanceVerificationPageState
                     controller: _noteController,
                     enabled: !_editingLocked,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'メモ',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("メモ"),
                       prefixIcon: Icon(Icons.notes_outlined),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  InputStepHeading(number: '③', title: _savedCaptureVerification != null
-                    ? '登録状況を確認して日報へ' : _pendingCaptureDraft != null
-                    ? '同じ写真・記録の保存状況を再確認' : _mode == 'location_photo'
-                    ? '写真を撮影し、位置情報と一緒に登録' : '内容を確認して登録',
-                    status: _mode != 'location_photo' ? null : _pendingCaptureDraft != null
-                      ? '保存未確認' : _savedCaptureVerification == null ? null
-                      : savedCapturePhotoRegistered(_savedCaptureVerification) ? '写真登録済み' : '写真未登録',
-                    complete: _mode == 'location_photo' && _pendingCaptureDraft == null &&
-                      savedCapturePhotoRegistered(_savedCaptureVerification)),
+                  InputStepHeading(
+                    number: '③',
+                    title: _savedCaptureVerification != null
+                        ? '登録状況を確認して日報へ'
+                        : _pendingCaptureDraft != null
+                        ? '同じ写真・記録の保存状況を再確認'
+                        : _mode == 'location_photo'
+                        ? '写真を撮影し、位置情報と一緒に登録'
+                        : '内容を確認して登録',
+                    status: _mode != 'location_photo'
+                        ? null
+                        : _pendingCaptureDraft != null
+                        ? '保存未確認'
+                        : _savedCaptureVerification == null
+                        ? null
+                        : savedCapturePhotoRegistered(_savedCaptureVerification)
+                        ? '写真登録済み'
+                        : '写真未登録',
+                    complete:
+                        _mode == 'location_photo' &&
+                        _pendingCaptureDraft == null &&
+                        savedCapturePhotoRegistered(_savedCaptureVerification),
+                  ),
                   FilledButton.icon(
-                    onPressed: _saving || (_pendingCaptureDraft == null && _savedCaptureVerification == null && (
-                            _workerId == null ||
-                            (_siteId == null && _routeId == null) ||
-                            (isClockOut && _shift == null)))
+                    onPressed:
+                        _saving ||
+                            (_pendingCaptureDraft == null &&
+                                _savedCaptureVerification == null &&
+                                (_workerId == null ||
+                                    (_siteId == null && _routeId == null) ||
+                                    (isClockOut && _shift == null)))
                         ? null
                         : _confirm,
                     icon: _saving
@@ -589,14 +813,14 @@ class _AttendanceVerificationPageState
                         : Icon(isClockOut ? Icons.logout : Icons.login),
                     label: Text(
                       _saving
-                          ? '確認中…'
+                          ? SkoLanguageController.tr("確認中…")
                           : _savedCaptureVerification != null
-                              ? SkoLanguageController.tr('日報を再開')
-                              : _pendingCaptureDraft != null
-                              ? SkoLanguageController.tr('同じ撮影記録で再確認')
-                              : isClockOut
-                              ? '退勤を確定'
-                              : '出勤を確定',
+                          ? SkoLanguageController.tr('日報を再開')
+                          : _pendingCaptureDraft != null
+                          ? SkoLanguageController.tr('同じ撮影記録で再確認')
+                          : isClockOut
+                          ? SkoLanguageController.tr("退勤を確定")
+                          : SkoLanguageController.tr("出勤を確定"),
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
@@ -605,9 +829,13 @@ class _AttendanceVerificationPageState
                   if (!isClockOut && _canManageAttendance) ...[
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: _editingLocked ? null : _openPastBulkAttendance,
-                      icon: const Icon(Icons.playlist_add_check_circle_outlined),
-                      label: const Text('過去の出勤をまとめて登録する'),
+                      onPressed: _editingLocked
+                          ? null
+                          : _openPastBulkAttendance,
+                      icon: const Icon(
+                        Icons.playlist_add_check_circle_outlined,
+                      ),
+                      label: Text(SkoLanguageController.tr("過去の出勤をまとめて登録する")),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
@@ -615,18 +843,17 @@ class _AttendanceVerificationPageState
                   ],
                   const SizedBox(height: 20),
                   Text(
-                    '最近の確認',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    SkoLanguageController.tr("最近の確認"),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (_recent.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('確認履歴はまだありません。'),
+                        child: Text(SkoLanguageController.tr("確認履歴はまだありません。")),
                       ),
                     )
                   else
@@ -642,9 +869,14 @@ class _AttendanceVerificationPageState
                             '${_workerName(item)} / ${_siteName(item)}',
                           ),
                           subtitle: Text(
-                            '${_eventLabel(item['event_type'])} ・ '
-                            '${_modeLabel(item['verification_mode'])}\n'
-                            '${_statusLabel(item)}',
+                            SkoLanguageController.trParams(
+                              "{value0} ・ {value1}\n{value2}",
+                              {
+                                "value0": _eventLabel(item['event_type']),
+                                "value1": _modeLabel(item['verification_mode']),
+                                "value2": _statusLabel(item),
+                              },
+                            ),
                           ),
                           isThreeLine: true,
                         ),
@@ -678,15 +910,11 @@ class _AttendanceVerificationPageState
       throw StateError('位置情報の許可が必要です。');
     }
     if (permission == LocationPermission.deniedForever) {
-      throw StateError(
-        '位置情報が拒否されています。iPhone設定からSKOの位置情報を許可してください。',
-      );
+      throw StateError('位置情報が拒否されています。iPhone設定からSKOの位置情報を許可してください。');
     }
 
     return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-      ),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     );
   }
 
@@ -706,12 +934,18 @@ class _AttendanceVerificationPageState
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('現場の基準位置を登録しました')),
+        SnackBar(content: Text(SkoLanguageController.tr("現場の基準位置を登録しました"))),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('現場位置を登録できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("現場位置を登録できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -722,23 +956,32 @@ class _AttendanceVerificationPageState
     final repository = _repository;
     final workerId = _workerId;
     final siteId = _siteId;
-    if (_saving || repository == null ||
-        (_pendingCaptureDraft == null && _savedCaptureVerification == null &&
-          ((_eventType == 'clock_out' && _shift == null) ||
-           workerId == null || (siteId == null && _routeId == null)))) {
+    if (_saving ||
+        repository == null ||
+        (_pendingCaptureDraft == null &&
+            _savedCaptureVerification == null &&
+            ((_eventType == 'clock_out' && _shift == null) ||
+                workerId == null ||
+                (siteId == null && _routeId == null)))) {
       return;
     }
     if (widget.initialSourceClockInId != null &&
-        (_eventType != 'clock_out' || _shift?.id != widget.initialSourceClockInId ||
-         repository.userId != _pinnedCheckoutActor)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('通知と退勤する勤務が一致しません。退勤確認へ戻ってください。')));
+        (_eventType != 'clock_out' ||
+            _shift?.id != widget.initialSourceClockInId ||
+            repository.userId != _pinnedCheckoutActor)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr("通知と退勤する勤務が一致しません。退勤確認へ戻ってください。"),
+          ),
+        ),
+      );
       return;
     }
 
     if (_mode == 'none') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('出勤方法を選択してください')),
+        SnackBar(content: Text(SkoLanguageController.tr("出勤方法を選択してください"))),
       );
       return;
     }
@@ -746,18 +989,24 @@ class _AttendanceVerificationPageState
     final operationActor = repository.userId;
     if (operationActor == null) return;
     void requireActor() {
-      if (repository.userId != operationActor) throw StateError('操作したアカウントを再確認してください');
+      if (repository.userId != operationActor) {
+        throw StateError('操作したアカウントを再確認してください');
+      }
     }
+
     setState(() => _saving = true);
     try {
-      if (_savedVerificationActor != null && repository.userId != _savedVerificationActor) {
+      if (_savedVerificationActor != null &&
+          repository.userId != _savedVerificationActor) {
         throw StateError('操作したアカウントを再確認してください');
       }
       final uncertain = _unconfirmedCheckout;
       if (uncertain != null) {
         final recovered = await repository.recoverClockOut(uncertain);
         requireActor();
-        if (recovered == null) throw StateError('退勤の保存結果を確認できませんでした。再読み込みしてください');
+        if (recovered == null) {
+          throw StateError('退勤の保存結果を確認できませんでした。再読み込みしてください');
+        }
         _savedCaptureVerification = recovered;
         _unconfirmedCheckout = null;
       }
@@ -770,18 +1019,23 @@ class _AttendanceVerificationPageState
       if (pending != null) {
         final saved = await repository.submitCaptureDraft(pending);
         requireActor();
-        if (mounted) { setState(() {
-          _pendingCaptureDraft = null;
-          _savedCaptureVerification = saved;
-          _savedVerificationActor = operationActor;
-        }); }
+        if (mounted) {
+          setState(() {
+            _pendingCaptureDraft = null;
+            _savedCaptureVerification = saved;
+            _savedVerificationActor = operationActor;
+          });
+        }
         await _finishSavedVerification(saved);
         return;
       }
-      if (workerId == null) { throw StateError('社員情報を確認してください'); }
+      if (workerId == null) {
+        throw StateError('社員情報を確認してください');
+      }
       // Recover already-saved/uncertain requests above before checking a new end.
       // Fail before requesting a new photograph, location or signature.
-      if (_eventType == 'clock_out' && _shift != null &&
+      if (_eventType == 'clock_out' &&
+          _shift != null &&
           isSameAttendanceMinute(_shift!.clockIn, DateTime.now())) {
         throw StateError(sameMinuteCheckoutMessage);
       }
@@ -795,19 +1049,23 @@ class _AttendanceVerificationPageState
           if (!mounted) return;
           final selection = _gpsSelection;
           if (selection == null) throw StateError('出退勤時刻の保存機能を確認できません。');
-          if (!await selection.save(context, siteId: siteId, routeId: _routeId)) return;
+          if (!await selection.save(context, siteId: siteId, routeId: _routeId)) {
+            return;
+          }
           requireActor();
         } else {
           await repository.saveAttendanceSelection(
-        mode: _mode,
-        siteId: siteId,
-        weekdays: _mode == 'gps_auto' ? _gpsWeekdays : null,
-        localTime: _mode == 'gps_auto'
-            ? '${_gpsTime.hour.toString().padLeft(2, '0')}:${_gpsTime.minute.toString().padLeft(2, '0')}:00'
-            : null,
-      );
+            mode: _mode,
+            siteId: siteId,
+            weekdays: _mode == 'gps_auto' ? _gpsWeekdays : null,
+            localTime: _mode == 'gps_auto'
+                ? '${_gpsTime.hour.toString().padLeft(2, '0')}:${_gpsTime.minute.toString().padLeft(2, '0')}:00'
+                : null,
+          );
         }
-        if (_mode != 'gps_auto') await GpsAutoAttendanceService.instance.refresh();
+        if (_mode != 'gps_auto') {
+          await GpsAutoAttendanceService.instance.refresh();
+        }
         await repository.validateNewClockInOptions();
       }
 
@@ -829,15 +1087,13 @@ class _AttendanceVerificationPageState
         final message = switch (status) {
           'clocked_in' => 'GPS自動出勤で出勤を記録しました',
           'outside_site' => '現場にいないようなのでGPS自動出勤は出勤を登録しませんでした',
-          'site_location_missing' =>
-            '現場の基準位置が未登録のためGPS自動出勤を登録しませんでした',
-          'route_location_missing' =>
-            'ルート内の駐車場・経由地にGPS基準位置がないため自動出勤を登録しませんでした',
+          'site_location_missing' => '現場の基準位置が未登録のためGPS自動出勤を登録しませんでした',
+          'route_location_missing' => 'ルート内の駐車場・経由地にGPS基準位置がないため自動出勤を登録しませんでした',
           'already_recorded' => '本日の出勤はすでに登録されています',
           _ => 'GPS自動出勤の曜日・取得時間を保存しました',
         };
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
+          SnackBar(content: Text(SkoLanguageController.tr(message))),
         );
         Navigator.of(context).pop(true);
         return;
@@ -855,36 +1111,59 @@ class _AttendanceVerificationPageState
       if (_mode == 'location_photo' && await repository.captureEnabled()) {
         final captureContext = CaptureShiftContext(
           companyId: await repository.captureCompanyId(),
-          workDate: (_shift?.workDate ?? DateTime.now()).toIso8601String().substring(0, 10),
-          requestedMethod: _mode, sourceClockInId: _shift?.id,
-          siteId: siteId, routeId: _shift?.routeId ?? _routeId,
-          vehicleId: _shift?.vehicleId ?? _vehicleId);
+          workDate: (_shift?.workDate ?? DateTime.now())
+              .toIso8601String()
+              .substring(0, 10),
+          requestedMethod: _mode,
+          sourceClockInId: _shift?.id,
+          siteId: siteId,
+          routeId: _shift?.routeId ?? _routeId,
+          vehicleId: _shift?.vehicleId ?? _vehicleId,
+        );
         capture = await GpsPhotoCaptureController(
           camera: () async {
-            final image = await _picker.pickImage(source: ImageSource.camera,
-              imageQuality: 85, maxWidth: 2200);
-            if (image == null) { return null; }
+            final image = await _picker.pickImage(
+              source: ImageSource.camera,
+              imageQuality: 85,
+              maxWidth: 2200,
+            );
+            if (image == null) {
+              return null;
+            }
             final observedAt = DateTime.now();
-            return CapturedPhoto(bytes: await image.readAsBytes(), observedAt: observedAt,
-              capturedAt: await _captureMetadata.readPhotoCapturedAt(image.path));
+            return CapturedPhoto(
+              bytes: await image.readAsBytes(),
+              observedAt: observedAt,
+              capturedAt: await _captureMetadata.readPhotoCapturedAt(
+                image.path,
+              ),
+            );
           },
           sampleGps: () async {
             final position = await _currentPosition();
-            return CapturedGpsSample(latitude: position.latitude,
-              longitude: position.longitude, sampledAt: position.timestamp,
+            return CapturedGpsSample(
+              latitude: position.latitude,
+              longitude: position.longitude,
+              sampledAt: position.timestamp,
               accuracyM: position.accuracy,
               address: await _captureMetadata.reverseGeocodeCapturedLocation(
-                latitude: position.latitude, longitude: position.longitude));
+                latitude: position.latitude,
+                longitude: position.longitude,
+              ),
+            );
           },
-          upload: (photo, context) => repository.uploadCapturedPhoto(photo, context, workerId),
-          prompt: _promptCaptureFailure, now: DateTime.now,
+          upload: (photo, context) =>
+              repository.uploadCapturedPhoto(photo, context, workerId),
+          prompt: _promptCaptureFailure,
+          now: DateTime.now,
         ).capture(captureContext);
         latitude = capture.gps?.latitude;
         longitude = capture.gps?.longitude;
         accuracy = capture.gps?.accuracyM;
       }
 
-      if (capture == null && (_mode == 'location_photo' || _mode == 'gps_auto')) {
+      if (capture == null &&
+          (_mode == 'location_photo' || _mode == 'gps_auto')) {
         final position = await _currentPosition();
         latitude = position.latitude;
         longitude = position.longitude;
@@ -904,8 +1183,7 @@ class _AttendanceVerificationPageState
             siteLatitude,
             siteLongitude,
           );
-          proximityStatus =
-              distance <= 300 ? 'near_site' : 'outside_radius';
+          proximityStatus = distance <= 300 ? 'near_site' : 'outside_radius';
         }
       }
 
@@ -913,7 +1191,12 @@ class _AttendanceVerificationPageState
         final siteLatitude = _asDouble(_selectedSite?['latitude']);
         final siteLongitude = _asDouble(_selectedSite?['longitude']);
         if (siteId != null && siteLatitude != null && siteLongitude != null) {
-          distance = Geolocator.distanceBetween(latitude, longitude, siteLatitude, siteLongitude);
+          distance = Geolocator.distanceBetween(
+            latitude,
+            longitude,
+            siteLatitude,
+            siteLongitude,
+          );
           proximityStatus = distance <= 300 ? 'near_site' : 'outside_radius';
         } else if (siteId != null) {
           proximityStatus = 'site_location_missing';
@@ -929,8 +1212,10 @@ class _AttendanceVerificationPageState
         if (photo == null) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('写真撮影をキャンセルしたため、確認は登録していません。'),
+            SnackBar(
+              content: Text(
+                SkoLanguageController.tr("写真撮影をキャンセルしたため、確認は登録していません。"),
+              ),
             ),
           );
           return;
@@ -947,6 +1232,7 @@ class _AttendanceVerificationPageState
         workerId: workerId,
         siteId: siteId,
         eventType: _eventType,
+        workCategory: _employeeShiftKind58,
         verificationMode: _mode,
         latitude: latitude,
         longitude: longitude,
@@ -959,17 +1245,21 @@ class _AttendanceVerificationPageState
         shift: _shift,
         capture: capture,
         onCaptureDraftPrepared: (draft) {
-          if (mounted) { setState(() => _pendingCaptureDraft = draft); }
+          if (mounted) {
+            setState(() => _pendingCaptureDraft = draft);
+          }
         },
       );
 
       requireActor();
-      if (mounted) { setState(() {
-        _pendingCaptureDraft = null;
-        _savedCaptureVerification = saved;
-        _savedVerificationActor = operationActor;
-        _unconfirmedCheckout = null;
-      }); }
+      if (mounted) {
+        setState(() {
+          _pendingCaptureDraft = null;
+          _savedCaptureVerification = saved;
+          _savedVerificationActor = operationActor;
+          _unconfirmedCheckout = null;
+        });
+      }
       await _finishSavedVerification(saved);
     } catch (error) {
       if (!mounted) return;
@@ -1011,32 +1301,64 @@ class _AttendanceVerificationPageState
           } catch (recoveryError) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('確認を登録できませんでした: $recoveryError')),
+                SnackBar(
+                  content: Text(
+                    SkoLanguageController.trParams("確認を登録できませんでした: {value0}", {
+                      "value0": recoveryError,
+                    }),
+                  ),
+                ),
               );
             }
           }
         }
         return;
       }
-      if (error is PostgrestException && error.code == 'P0001' &&
+      if (error is PostgrestException &&
+          error.message == 'existing_night_record_requires_manager_review') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SkoLanguageController.isEnglish
+              ? 'A night shift is already recorded for this date. Ask your administrator to check it.'
+              : '同日に夜勤扱いの既存記録があります。管理者に確認してください。')),
+        );
+        return;
+      }
+      if (error is PostgrestException &&
+          error.code == 'P0001' &&
           error.message == 'finish current visit before clock-out') {
         _unconfirmedCheckout = null;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          SkoLanguageController.tr('作業中の現場があります。現場移動を記録してから退勤してください。'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr('作業中の現場があります。現場移動を記録してから退勤してください。'),
+            ),
+          ),
+        );
         return;
       }
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       if (isSameMinuteCheckoutError(error)) {
         _unconfirmedCheckout = null;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(sameMinuteCheckoutMessage)),
+          SnackBar(
+            content: Text(SkoLanguageController.tr(sameMinuteCheckoutMessage)),
+          ),
         );
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_savedCaptureVerification != null
-            ? '退勤は記録済みです。日報を開けませんでした: $error'
-            : '確認を登録できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            _savedCaptureVerification != null
+                ? SkoLanguageController.trParams(
+                    "退勤は記録済みです。日報を開けませんでした: {value0}",
+                    {"value0": error},
+                  )
+                : SkoLanguageController.trParams("確認を登録できませんでした: {value0}", {
+                    "value0": error,
+                  }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1044,117 +1366,170 @@ class _AttendanceVerificationPageState
   }
 
   Future<void> _finishSavedVerification(Map<String, dynamic> saved) async {
+    if (!mounted) return;
+    if (_savedVerificationActor == null ||
+        _repository?.userId != _savedVerificationActor) {
+      throw StateError('操作したアカウントを再確認してください');
+    }
+    if (widget.initialSourceClockInId != null &&
+        saved['source_clock_in_id'] != widget.initialSourceClockInId) {
+      throw StateError('通知と保存された退勤の勤務原本が一致しません。再確認してください。');
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _eventType == 'clock_in'
+              ? SkoLanguageController.tr("出勤を確認しました")
+              : SkoLanguageController.tr("退勤を確認しました"),
+        ),
+      ),
+    );
+
+    if (_eventType == 'clock_out') {
+      unawaited(CheckoutNativeReminderCoordinator.refreshCurrent());
+      final sourceId = saved['source_clock_in_id']?.toString() ?? _shift?.id;
+      final date =
+          DateTime.tryParse(saved['work_date']?.toString() ?? '') ??
+          _shift?.workDate;
+      final siteId = saved['site_id']?.toString() ?? _shift?.siteId ?? _siteId;
+      final routeId =
+          saved['route_assignment_id']?.toString() ??
+          _shift?.routeId ??
+          _routeId;
+      final reportWorkerId = _workerId;
+      if (sourceId == null) throw StateError('退勤した勤務原本を確認できません。');
+      final gateHandled = await CheckoutReportGateController.instance
+          .handleSavedCheckout(sourceId);
       if (!mounted) return;
-      if (_savedVerificationActor == null || _repository?.userId != _savedVerificationActor) {
+      if (_repository?.userId != _savedVerificationActor) {
         throw StateError('操作したアカウントを再確認してください');
       }
-      if (widget.initialSourceClockInId != null &&
-          saved['source_clock_in_id'] != widget.initialSourceClockInId) {
-        throw StateError('通知と保存された退勤の勤務原本が一致しません。再確認してください。');
+      if (gateHandled) {
+        // The outer gate owns authoritative registration and isolates this
+        // ordinary Navigator before it returns to its previous screen.
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+        return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _eventType == 'clock_in' ? '出勤を確認しました' : '退勤を確認しました',
+      if (sourceId.isNotEmpty &&
+          date != null &&
+          siteId != null &&
+          routeId == null) {
+        final groupOverride = widget.groupCheckoutForTesting;
+        if (groupOverride != null) {
+          await groupOverride(context, sourceId, date);
+        } else {
+          await showGroupCheckoutAfterPersonalSave(
+            context,
+            anchorId: sourceId,
+            workDate: date,
+          );
+        }
+        if (!mounted) return;
+        if (_repository?.userId != _savedVerificationActor) {
+          throw StateError('操作したアカウントを再確認してください');
+        }
+      }
+      final reportOverride = widget.openSavedReport;
+      if (reportOverride != null) {
+        await reportOverride(context, saved);
+        // The legacy override is test-only. Production always verifies the
+        // saved server state below, never the Navigator return value.
+        if (widget.reportResumeRepository != null &&
+            !await _confirmSavedReporter(saved)) {
+          return;
+        }
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DailyReportPage(
+            initialDate:
+                DateTime.tryParse(saved['work_date']?.toString() ?? '') ??
+                _shift?.workDate,
+            initialSiteId:
+                saved['site_id']?.toString() ?? _shift?.siteId ?? _siteId,
+            initialRouteAssignmentId:
+                saved['route_assignment_id']?.toString() ??
+                _shift?.routeId ??
+                _routeId,
+            vehicleClockInId:
+                saved['source_clock_in_id']?.toString() ?? _shift?.id,
+            groupClockInAnchorId:
+                saved['source_clock_in_id']?.toString() ?? _shift?.id,
           ),
         ),
       );
-
-      if (_eventType == 'clock_out') {
-        unawaited(CheckoutNativeReminderCoordinator.refreshCurrent());
-        final sourceId = saved['source_clock_in_id']?.toString() ?? _shift?.id;
-        final date = DateTime.tryParse(saved['work_date']?.toString() ?? '') ?? _shift?.workDate;
-        final siteId = saved['site_id']?.toString() ?? _shift?.siteId ?? _siteId;
-        final routeId = saved['route_assignment_id']?.toString() ?? _shift?.routeId ?? _routeId;
-        final reportWorkerId = _workerId;
-        if (sourceId == null) throw StateError('退勤した勤務原本を確認できません。');
-        final gateHandled = await CheckoutReportGateController.instance.handleSavedCheckout(sourceId);
-        if (!mounted) return;
-        if (_repository?.userId != _savedVerificationActor) {
-          throw StateError('操作したアカウントを再確認してください');
-        }
-        if (gateHandled) {
-          // The outer gate owns authoritative registration and isolates this
-          // ordinary Navigator before it returns to its previous screen.
-          if (mounted) { Navigator.of(context).pop(true); }
-          return;
-        }
-        if (sourceId.isNotEmpty && date != null && siteId != null && routeId == null) {
-          final groupOverride = widget.groupCheckoutForTesting;
-          if (groupOverride != null) {
-            await groupOverride(context, sourceId, date);
-          } else {
-            await showGroupCheckoutAfterPersonalSave(context, anchorId: sourceId, workDate: date);
-          }
-          if (!mounted) return;
-          if (_repository?.userId != _savedVerificationActor) {
-            throw StateError('操作したアカウントを再確認してください');
-          }
-        }
-        final reportOverride = widget.openSavedReport;
-        if (reportOverride != null) {
-          await reportOverride(context, saved);
-          // The legacy override is test-only. Production always verifies the
-          // saved server state below, never the Navigator return value.
-          if (widget.reportResumeRepository != null && !await _confirmSavedReporter(saved)) { return; }
-          if (mounted) Navigator.of(context).pop(true);
-          return;
-        }
-        await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => DailyReportPage(
-            initialDate: DateTime.tryParse(saved['work_date']?.toString() ?? '') ?? _shift?.workDate,
-            initialSiteId: saved['site_id']?.toString() ?? _shift?.siteId ?? _siteId,
-            initialRouteAssignmentId: saved['route_assignment_id']?.toString() ?? _shift?.routeId ?? _routeId,
-            vehicleClockInId: saved['source_clock_in_id']?.toString() ?? _shift?.id,
-            groupClockInAnchorId: saved['source_clock_in_id']?.toString() ?? _shift?.id,
-          )),
-        );
-        if (!mounted) return;
-        if (_repository?.userId != _savedVerificationActor) {
-          throw StateError('操作したアカウントを再確認してください');
-        }
-        if (!await _confirmSavedReporter(saved)) { return; }
-        if (!mounted) return;
-        final reportState = await (widget.reportResumeRepository ?? CheckoutReportResumeRepository.maybeCreate())!.inspectSavedCheckout(saved);
-        if (!mounted) return;
-        if (_repository?.userId != _savedVerificationActor) {
-          throw StateError('操作したアカウントを再確認してください');
-        }
-        if (!reportState.responsibleSignatureSaved) {
-          Navigator.of(context).pop(true);
-          return;
-        }
-        var signedCheckoutBilling = false;
-        if (routeId != null) {
-          try {
-            signedCheckoutBilling = await _repository!.usesSignedCheckoutBilling();
-          } catch (_) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(SkoLanguageController.isEnglish
-                    ? 'Could not confirm the updated billing flow. Showing the saved quantity screen; attendance was already saved.'
-                    : '請求の更新方式を確認できませんでした。保存済み数量の画面を表示します。退勤記録は保存済みです。'),
-              ));
-            }
-          }
-        }
-        if (!mounted) return;
-        if (_repository?.userId != _savedVerificationActor) {
-          throw StateError('操作したアカウントを再確認してください');
-        }
-        if (routeId != null && date != null && reportWorkerId != null &&
-            !signedCheckoutBilling) {
-          await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) =>
-            RouteCustomerDayQuantityPage(workerId: reportWorkerId, workDate: date)));
-        }
-        if (mounted) Navigator.of(context).pop(true);
-      } else {
-        Navigator.of(context).pop(true);
+      if (!mounted) return;
+      if (_repository?.userId != _savedVerificationActor) {
+        throw StateError('操作したアカウントを再確認してください');
       }
+      if (!await _confirmSavedReporter(saved)) {
+        return;
+      }
+      if (!mounted) return;
+      final reportState =
+          await (widget.reportResumeRepository ??
+                  CheckoutReportResumeRepository.maybeCreate())!
+              .inspectSavedCheckout(saved);
+      if (!mounted) return;
+      if (_repository?.userId != _savedVerificationActor) {
+        throw StateError('操作したアカウントを再確認してください');
+      }
+      if (!reportState.responsibleSignatureSaved) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      var signedCheckoutBilling = false;
+      if (routeId != null) {
+        try {
+          signedCheckoutBilling = await _repository!
+              .usesSignedCheckoutBilling();
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  SkoLanguageController.isEnglish
+                      ? 'Could not confirm the updated billing flow. Showing the saved quantity screen; attendance was already saved.'
+                      : SkoLanguageController.tr(
+                          "請求の更新方式を確認できませんでした。保存済み数量の画面を表示します。退勤記録は保存済みです。",
+                        ),
+                ),
+              ),
+            );
+          }
+        }
+      }
+      if (!mounted) return;
+      if (_repository?.userId != _savedVerificationActor) {
+        throw StateError('操作したアカウントを再確認してください');
+      }
+      if (routeId != null &&
+          date != null &&
+          reportWorkerId != null &&
+          !signedCheckoutBilling) {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => RouteCustomerDayQuantityPage(
+              workerId: reportWorkerId,
+              workDate: date,
+            ),
+          ),
+        );
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } else {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<bool> _confirmSavedReporter(Map<String, dynamic> saved) async {
-    final reader = widget.reportResumeRepository ?? CheckoutReportResumeRepository.maybeCreate();
+    final reader =
+        widget.reportResumeRepository ??
+        CheckoutReportResumeRepository.maybeCreate();
     if (reader == null) throw StateError('日報の保存状態を確認できません。');
     final state = await reader.inspectSavedCheckout(saved);
     if (!mounted) return false;
@@ -1164,42 +1539,66 @@ class _AttendanceVerificationPageState
     if (!state.reporterSignatureSaved) {
       final messenger = ScaffoldMessenger.of(context);
       messenger.removeCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(content: Text(
-        SkoLanguageController.tr('退勤は記録済みです。日報の登録と報告者サインを完了してください。出勤し直す必要はありません。'))));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr(
+              '退勤は記録済みです。日報の登録と報告者サインを完了してください。出勤し直す必要はありません。',
+            ),
+          ),
+        ),
+      );
       return false;
     }
     if (!state.responsibleSignatureSaved) {
       final messenger = ScaffoldMessenger.of(context);
       messenger.removeCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(content: Text(
-        SkoLanguageController.tr('現場責任者のサインがないため、給与に未反映です。'))));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(SkoLanguageController.tr('現場責任者のサインがないため、給与に未反映です。')),
+        ),
+      );
     }
     return true;
   }
 
   Future<CaptureDecision> _promptCaptureFailure(CaptureFailure failure) async {
-    if (!mounted) { return CaptureDecision.confirm; }
+    if (!mounted) {
+      return CaptureDecision.confirm;
+    }
     final message = switch (failure) {
       CaptureFailure.camera => '写真が未登録です。撮り直すか、未登録の状態を残して確認してください。',
       CaptureFailure.gps => '撮影時のGPSを取得できませんでした。撮り直すか、取得失敗を残して確認してください。',
       CaptureFailure.upload => '写真の送信に失敗しました。撮り直すか、送信失敗を残して確認してください。',
     };
-    return await showDialog<CaptureDecision>(context: context, barrierDismissible: false,
-      builder: (context) => AlertDialog(title: Text(SkoLanguageController.tr('撮影情報の確認')),
-        content: Text(SkoLanguageController.tr(message)), actions: [
-          TextButton(onPressed: () => Navigator.pop(context, CaptureDecision.retake),
-            child: Text(SkoLanguageController.tr('撮り直す'))),
-          FilledButton(onPressed: () => Navigator.pop(context, CaptureDecision.confirm),
-            child: Text(SkoLanguageController.tr('確認'))),
-        ])) ?? CaptureDecision.confirm;
+    return await showDialog<CaptureDecision>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: Text(SkoLanguageController.tr('撮影情報の確認')),
+            content: Text(SkoLanguageController.tr(message)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, CaptureDecision.retake),
+                child: Text(SkoLanguageController.tr('撮り直す')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(context, CaptureDecision.confirm),
+                child: Text(SkoLanguageController.tr('確認')),
+              ),
+            ],
+          ),
+        ) ??
+        CaptureDecision.confirm;
   }
 
   String _modeLabel(Object? mode) => switch (mode?.toString()) {
-        'none' => '未選択',
-        'gps_auto' || 'location' => 'GPS自動出勤',
-        'location_photo' => '位置情報＋写真',
-        _ => '手動',
-      };
+    'none' => '未選択',
+    'gps_auto' || 'location' => 'GPS自動出勤',
+    'location_photo' => '位置情報＋写真',
+    _ => '手動',
+  };
 
   String _eventLabel(Object? eventType) =>
       eventType == 'clock_out' ? '退勤' : '出勤';
@@ -1214,8 +1613,9 @@ class _AttendanceVerificationPageState
     final siteName = site is Map ? site['name']?.toString().trim() ?? '' : '';
     if (siteName.isNotEmpty) return siteName;
     final route = item['route_assignments'];
-    final routeName =
-        route is Map ? route['route_name']?.toString().trim() ?? '' : '';
+    final routeName = route is Map
+        ? route['route_name']?.toString().trim() ?? ''
+        : '';
     return routeName.isNotEmpty ? routeName : '勤務先未登録';
   }
 
@@ -1223,14 +1623,10 @@ class _AttendanceVerificationPageState
     switch (item['proximity_status']) {
       case 'near_site':
         final distance = _asDouble(item['distance_to_site_m']);
-        return distance == null
-            ? '現場付近で確認'
-            : '現場付近で確認（約${distance.round()}m）';
+        return distance == null ? '現場付近で確認' : '現場付近で確認（約${distance.round()}m）';
       case 'outside_radius':
         final distance = _asDouble(item['distance_to_site_m']);
-        return distance == null
-            ? '基準範囲外'
-            : '基準範囲外（約${distance.round()}m）';
+        return distance == null ? '基準範囲外' : '基準範囲外（約${distance.round()}m）';
       case 'site_location_missing':
         return '位置取得済み・現場基準位置未登録';
       default:
@@ -1264,10 +1660,11 @@ class _ReadOnlySelectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Card(
       child: ListTile(
         leading: Icon(icon),
-        title: Text(label),
+        title: Text(SkoLanguageController.tr(label)),
         subtitle: Text(
           value,
           style: const TextStyle(fontWeight: FontWeight.w900),
@@ -1276,5 +1673,3 @@ class _ReadOnlySelectionCard extends StatelessWidget {
     );
   }
 }
-
-

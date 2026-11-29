@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -59,9 +60,9 @@ class _SecurityPdfPreviewState extends State<SecurityPdfPreview> {
     } catch (_) {
       if (mounted) {
         setState(() {
-        _bytes = null;
-        _failed = true;
-        _busy = false;
+          _bytes = null;
+          _failed = true;
+          _busy = false;
         });
       }
     }
@@ -88,9 +89,9 @@ class _SecurityPdfPreviewState extends State<SecurityPdfPreview> {
     } catch (_) {
       if (mounted) {
         setState(() {
-        _bytes = null;
-        _failed = true;
-        _busy = false;
+          _bytes = null;
+          _failed = true;
+          _busy = false;
         });
       }
     }
@@ -98,38 +99,62 @@ class _SecurityPdfPreviewState extends State<SecurityPdfPreview> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.english ? 'Security PDF preview' : 'セキュリティPDFプレビュー')),
+    appBar: AppBar(
+      title: Text(widget.english ? 'Security PDF preview' : SkoLanguageController.tr("セキュリティPDFプレビュー")),
+    ),
     body: _failed
-        ? Center(child: Text(widget.english ? 'Export unavailable. Close and reopen this screen.' : '出力できません。画面を閉じて開き直してください。'))
+        ? Center(
+            child: Text(
+              widget.english
+                  ? 'Export unavailable. Close and reopen this screen.'
+                  : SkoLanguageController.tr("出力できません。画面を閉じて開き直してください。"),
+            ),
+          )
         : _bytes == null
-            ? const Center(child: CircularProgressIndicator())
-            : Column(children: [
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(widget.english ? 'Pinch with two fingers to zoom.' : '2本の指で広げると拡大できます。'),
+        ? const Center(child: CircularProgressIndicator())
+        : Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  widget.english
+                      ? 'Pinch with two fingers to zoom.'
+                      : SkoLanguageController.tr("2本の指で広げると拡大できます。"),
                 ),
-                Expanded(child: widget.previewBuilder?.call(_bytes!) ??
-                  PdfPreview.builder(
-                    build: _previewPdf,
-                    allowPrinting: false,
-                    allowSharing: false,
-                    canChangeOrientation: false,
-                    canChangePageFormat: false,
-                    canDebug: false,
-                    pagesBuilder: (context, pages) => PdfPinchPages(pages: pages),
-                  )),
-                SafeArea(top: false, child: Wrap(spacing: 8, children: [
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _handoff(widget.printPdf),
-                    icon: const Icon(Icons.print_outlined),
-                    label: Text(widget.english ? 'Print' : '印刷'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _handoff(widget.sharePdf),
-                    icon: const Icon(Icons.save_alt),
-                    label: Text(widget.english ? 'Save / share' : '保存・共有'),
-                  ),
-                ])),
-              ]),
+              ),
+              Expanded(
+                child:
+                    widget.previewBuilder?.call(_bytes!) ??
+                    PdfPreview.builder(
+                      build: _previewPdf,
+                      allowPrinting: false,
+                      allowSharing: false,
+                      canChangeOrientation: false,
+                      canChangePageFormat: false,
+                      canDebug: false,
+                      pagesBuilder: (context, pages) =>
+                          PdfPinchPages(pages: pages),
+                    ),
+              ),
+              SafeArea(
+                top: false,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _handoff(widget.printPdf),
+                      icon: const Icon(Icons.print_outlined),
+                      label: Text(widget.english ? 'Print' : SkoLanguageController.tr("印刷")),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _handoff(widget.sharePdf),
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(widget.english ? 'Save / share' : SkoLanguageController.tr("保存・共有")),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
   );
 }

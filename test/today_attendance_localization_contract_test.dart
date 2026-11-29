@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,13 +8,13 @@ void main() {
     final source =
         File('lib/features/attendance/today_attendance_page.dart').readAsStringSync();
 
-    expect(source, contains("SkoLanguageController.isEnglish ? \"Today's Attendance\""));
-    expect(source, contains("'My Company"));
-    expect(source, contains("'Subcontractors"));
-    expect(source, contains("'Past Month'"));
-    expect(source, contains("'No attendance records for today yet.'"));
-    expect(source, contains("'Working'"));
-    expect(source, contains("'Clocked Out'"));
-    expect(source, contains("'Retry'"));
+    expect(source, source_match.code("SkoLanguageController.isEnglish ? \"Today's Attendance\""));
+    expect(source, source_match.code("'My Company"));
+    expect(source, source_match.code("'Subcontractors"));
+    expect(source, source_match.literal('Past Month'));
+    expect(source, source_match.literal('No attendance records for today yet.'));
+    expect(source, source_match.literal('Working'));
+    expect(source, source_match.literal('Clocked Out'));
+    expect(source, source_match.literal('Retry'));
   });
 }

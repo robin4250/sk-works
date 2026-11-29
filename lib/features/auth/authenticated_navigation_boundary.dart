@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -182,6 +183,7 @@ class _AuthenticatedNavigationBoundaryState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     _observeEstablishedSessionBeforeBuild();
     return _logoutState != AppLogoutQuarantineState.clear
         ? Directionality(
@@ -194,13 +196,13 @@ class _AuthenticatedNavigationBoundaryState
                   children: [
                     Text(
                       _logoutState == AppLogoutQuarantineState.failed
-                          ? 'ログアウト状態を確認できません。'
-                          : 'ログアウト状態を確認しています。',
+                          ? SkoLanguageController.tr("ログアウト状態を確認できません。")
+                          : SkoLanguageController.tr("ログアウト状態を確認しています。"),
                     ),
                     if (_logoutState == AppLogoutQuarantineState.failed)
                       TextButton(
                         onPressed: _retryLogout,
-                        child: const Text('ログアウトを再試行'),
+                        child: Text(SkoLanguageController.tr("ログアウトを再試行")),
                       ),
                   ],
                 ),
@@ -214,7 +216,7 @@ class _AuthenticatedNavigationBoundaryState
               color: Colors.white,
               child: Center(
                 child: Text(
-                  _failed ? 'ログイン状態を確認できません。アプリを開き直してください。' : 'ログイン状態を確認しています。',
+                  _failed ? SkoLanguageController.tr("ログイン状態を確認できません。アプリを開き直してください。") : SkoLanguageController.tr("ログイン状態を確認しています。"),
                 ),
               ),
             ),

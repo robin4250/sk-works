@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/people/worker_document_change_repository.dart';
 import 'package:sk_works/features/people/worker_document_change_review_page.dart';
@@ -162,13 +163,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('差分を確認'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(TaskPage), findsOneWidget);
       actor = id(8);
       events.add(null);
       actor = id(7);
       events.add(null);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TaskPage), findsNothing);
       expect(find.textContaining('old'), findsNothing);
       expect(calls.where((a) => a == 'approve' || a == 'reject'), isEmpty);
       expect(tester.takeException(), isNull);

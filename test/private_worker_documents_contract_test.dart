@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -17,30 +18,30 @@ void main() {
         File('lib/features/qualifications/qualification_certificate_page.dart')
             .readAsStringSync();
 
-    expect(workerDocs, contains("value.role == 'manager'"));
-    expect(workerDocs, contains("rpc('ensure_current_user_worker')"));
+    expect(workerDocs, source_match.code("value.role == 'manager'"));
+    expect(workerDocs, source_match.code("rpc('ensure_current_user_worker')"));
     final loadStart = workerDocs.indexOf('>>>> loadAll(');
     final loadEnd = workerDocs.indexOf('>>>> loadOwnDocuments()', loadStart);
     expect(loadStart, greaterThanOrEqualTo(0));
     expect(loadEnd, greaterThan(loadStart));
     final documentRead = workerDocs.substring(loadStart, loadEnd);
-    expect(documentRead, contains("if (!canManage) statusesQuery = statusesQuery.eq('worker_id', ownWorkerId!)"));
-    expect(documentRead, contains("row['company_id'] != companyId || row['worker_id'] != ownWorkerId"));
-    expect(documentRead, contains(".eq('company_id', companyId).eq('status', 'active')"));
-    expect(documentRead, isNot(contains("rpc('ensure_current_user_worker')")));
+    expect(documentRead, source_match.code("if (!canManage) statusesQuery = statusesQuery.eq('worker_id', ownWorkerId!)"));
+    expect(documentRead, source_match.code("row['company_id'] != companyId || row['worker_id'] != ownWorkerId"));
+    expect(documentRead, source_match.code(".eq('company_id', companyId).eq('status', 'active')"));
+    expect(documentRead, isNot(source_match.code("rpc('ensure_current_user_worker')")));
 
-    expect(qualifications, contains("permissions['can_manage_people'] == true"));
-    expect(qualifications, isNot(contains("rpc('ensure_current_user_worker')")));
+    expect(qualifications, source_match.code("permissions['can_manage_people'] == true"));
+    expect(qualifications, isNot(source_match.code("rpc('ensure_current_user_worker')")));
     expect(
       qualifications,
-      contains("query.eq('worker_id', ownWorkerId!)"),
+      source_match.code("query.eq('worker_id', ownWorkerId!)"),
     );
-    expect(qualificationCloud, contains("value.role == 'manager'"));
+    expect(qualificationCloud, source_match.code("value.role == 'manager'"));
     expect(
       qualificationCloud,
-      contains("query.eq('worker_id', ownWorkerId!)"),
+      source_match.code("query.eq('worker_id', ownWorkerId!)"),
     );
-    expect(page, contains('if (_canManage)'));
-    expect(page, contains('資格証写真はまだ登録されていません。'));
+    expect(page, source_match.code('if (_canManage)'));
+    expect(page, source_match.code('資格証写真はまだ登録されていません。'));
   });
 }

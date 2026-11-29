@@ -34,8 +34,7 @@ class AdminInitialSetupState {
           row['qualification_settings_reviewed'] == true,
       employeeRegistrationReviewed:
           row['employee_registration_reviewed'] == true,
-      initialRegistrationReviewed:
-          row['initial_registration_reviewed'] == true,
+      initialRegistrationReviewed: row['initial_registration_reviewed'] == true,
     );
   }
 }
@@ -65,9 +64,7 @@ class AdminInitialSetupRepository {
         initialRegistrationReviewed: true,
       );
     }
-    return AdminInitialSetupState.fromMap(
-      Map<String, dynamic>.from(value),
-    );
+    return AdminInitialSetupState.fromMap(Map<String, dynamic>.from(value));
   }
 
   Future<void> markStep(String step) async {

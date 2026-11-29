@@ -432,7 +432,7 @@ void main() {
         ),
       );
       expect(find.textContaining('21.5℃').hitTestable(), findsOneWidget);
-      final description = find.text('Before: home / During: site');
+      final description = find.text('Weather near home before work / near the site after clock-in');
       expect(description.hitTestable(), findsOneWidget);
       final text = tester.widget<Text>(description);
       final painter = TextPainter(
@@ -443,10 +443,10 @@ void main() {
       )..layout(maxWidth: tester.getSize(description).width);
       expect(painter.didExceedMaxLines, isFalse);
       final previous = tester.widget<IconButton>(
-        find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Previous day weather'),
+        find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == "Previous day's weather"),
       );
       expect(previous.onPressed, isNull);
-      await tester.tap(find.byTooltip('Next day weather'));
+      await tester.tap(find.byTooltip("Next day's weather"));
       await tester.pump();
       expect(state.value.selectedDay, 1);
       expect(find.textContaining('21.5℃'), findsNothing);
@@ -472,14 +472,14 @@ void main() {
       await tester.tap(find.text('Forecast'));
       await tester.pumpAndSettle();
       expect(find.text('Tomorrow 10/13'), findsOneWidget);
-      await tester.tap(find.byTooltip('Next day weather').hitTestable());
+      await tester.tap(find.byTooltip("Next day's weather").hitTestable());
       await tester.pump();
       expect(state.value.selectedDay, 2);
       expect(find.text('Day after tomorrow 10/14'), findsOneWidget);
       expect(
         tester
             .widget<IconButton>(
-              find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Next day weather').hitTestable(),
+              find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == "Next day's weather").hitTestable(),
             )
             .onPressed,
         isNull,

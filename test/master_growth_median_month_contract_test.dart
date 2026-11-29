@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,13 +20,13 @@ void main() {
     ]) {
       expect(sql, contains(metric));
     }
-    expect(sql, contains('public.is_current_user_master_admin()'));
-    expect(sql, contains('from public, anon'));
-    expect(page, contains("'新規登録'"));
-    expect(page, contains("'1社あたり利用者'"));
-    expect(page, contains("'中央値'"));
-    expect(page, contains("'会社 今月'"));
-    expect(page, contains("'利用者 今月'"));
+    expect(sql, source_match.code('public.is_current_user_master_admin()'));
+    expect(sql, source_match.code('from public, anon'));
+    expect(page, source_match.literal('新規登録'));
+    expect(page, source_match.literal('1社あたり利用者'));
+    expect(page, source_match.literal('中央値'));
+    expect(page, source_match.literal('会社 今月'));
+    expect(page, source_match.literal('利用者 今月'));
   });
 
   test('Master growth extension remains aggregate only', () {
@@ -33,9 +34,9 @@ void main() {
       'supabase/migrations/20260930100000_extend_master_growth_snapshot.sql',
     ).readAsStringSync();
 
-    expect(sql, contains('No private content is returned'));
-    expect(sql, isNot(contains('chat_messages')));
-    expect(sql, isNot(contains('storage.objects')));
-    expect(sql, isNot(contains('workers.phone')));
+    expect(sql, source_match.code('No private content is returned'));
+    expect(sql, isNot(source_match.code('chat_messages')));
+    expect(sql, isNot(source_match.code('storage.objects')));
+    expect(sql, isNot(source_match.code('workers.phone')));
   });
 }

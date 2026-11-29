@@ -13,9 +13,13 @@ import 'package:sk_works/features/sites/site_order_outgoing_journal.dart';
 import 'package:sk_works/features/sites/site_order_workflow_repository.dart';
 
 String _id(int n) => '94000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
-final _evidence = jsonDecode(
-  File('tool/canonical_renderer/synthetic-evidence.json').readAsStringSync(),
-) as Map;
+final _evidence =
+    jsonDecode(
+          File(
+            'tool/canonical_renderer/synthetic-evidence.json',
+          ).readAsStringSync(),
+        )
+        as Map;
 SiteOrderReviewedInput _input(int n) {
   final pending = SiteOrderPendingPrepare(
     siteId: _id(1),
@@ -44,6 +48,7 @@ class _Api extends SiteOrderWorkflowApi {
       inspections = 0,
       retirements = 0;
   SiteOrderReviewedInput? prepared;
+  List<SiteOrderPendingPrepare> initialPrepares = [];
   SiteOrderConsentReference? saved;
   Completer<void>? confirmBarrier;
   @override
@@ -66,7 +71,7 @@ class _Api extends SiteOrderWorkflowApi {
 
   @override
   Future<List<SiteOrderPendingPrepare>> pendingOutgoing(String siteId) async =>
-      const [];
+      initialPrepares;
   @override
   Future<List<SiteOrderConsentReference>> pendingOutgoingConsents(
     String siteId,
@@ -191,6 +196,7 @@ Future<void> _pump(
   WidgetTester tester,
   _Api api, {
   List<SiteOrderReviewedInput?>? seen,
+  SiteOrderReviewedInput? initialPrepared,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpWidget(
@@ -199,6 +205,7 @@ Future<void> _pump(
         api: api,
         siteId: _id(1),
         issueDate: '2026-10-31',
+        initialPrepared: initialPrepared,
         previewBuilder: (_) => const Text('サーバーPDF'),
         inputBuilder: (old) {
           seen?.add(old);
@@ -245,6 +252,32 @@ Future<void> _agree(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'saved revision opens fresh preview without preparing or consenting again',
+    (tester) async {
+      final input = _input(60);
+      final api = _Api()
+        ..prepared = input
+        ..initialPrepares = [input.pending];
+      await _pump(tester, api, initialPrepared: input);
+      expect(api.prepares, 0);
+      expect(api.previews, 1);
+      expect(api.confirms, 0);
+      expect(find.text('サーバーPDF'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'saved revision without exact durable prepare cannot display or consent',
+    (tester) async {
+      final api = _Api()..prepared = _input(60);
+      await _pump(tester, api, initialPrepared: _input(60));
+      expect(api.prepares, 0);
+      expect(api.previews, 0);
+      expect(api.confirms, 0);
+      expect(find.text('サーバーPDF'), findsNothing);
+    },
+  );
   testWidgets(
     'no consent before explicit review checkbox; confirmed job is not sent success',
     (tester) async {

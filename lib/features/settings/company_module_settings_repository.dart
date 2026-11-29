@@ -5,6 +5,7 @@ import 'product_modules.dart';
 
 class CompanyModuleSettingsRepository {
   CompanyModuleSettingsRepository._(this._client);
+  CompanyModuleSettingsRepository.forClient(this._client);
 
   final SupabaseClient _client;
 
@@ -32,18 +33,39 @@ class CompanyModuleSettingsRepository {
     );
   }
 
-  Future<Map<String, bool>> loadOptionalModuleStates() async {
+  /// One fresh snapshot for both home sections; no cross-session grant cache.
+  Future<({Map<String, bool> optional, Map<String, bool> subAdmin})>
+  loadHomeStates() async {
+    final session = _client.auth.currentSession;
     final membership = await _membership();
+    if (session == null ||
+        _client.auth.currentSession?.accessToken != session.accessToken) {
+      throw StateError('ログイン状態が変わりました。開き直してください。');
+    }
     final rows = await _client
         .from('company_module_settings')
         .select('module_key, is_enabled')
-        .eq('company_id', membership.companyId);
+        .eq('company_id', membership.companyId)
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (_client.auth.currentSession?.accessToken != session.accessToken) {
+      throw StateError('ログイン状態が変わりました。開き直してください。');
+    }
+    final values = List<Map<String, dynamic>>.from(rows);
+    return (
+      optional: _optionalStates(values),
+      subAdmin: _subAdminStates(values),
+    );
+  }
 
+  Future<Map<String, bool>> loadOptionalModuleStates() async =>
+      (await loadHomeStates()).optional;
+
+  static Map<String, bool> _optionalStates(List<Map<String, dynamic>> rows) {
     final states = <String, bool>{
       for (final module in ProductModules.optional) module.key: true,
     };
 
-    for (final row in List<Map<String, dynamic>>.from(rows)) {
+    for (final row in rows) {
       final key = row['module_key']?.toString();
       if (key != null && states.containsKey(key)) {
         states[key] = row['is_enabled'] == true;
@@ -65,18 +87,15 @@ class CompanyModuleSettingsRepository {
 
   static String _subAdminKey(String key) => 'subadmin_home:$key';
 
-  Future<Map<String, bool>> loadSubAdminHomeStates() async {
-    final membership = await _membership();
-    final rows = await _client
-        .from('company_module_settings')
-        .select('module_key, is_enabled')
-        .eq('company_id', membership.companyId);
+  Future<Map<String, bool>> loadSubAdminHomeStates() async =>
+      (await loadHomeStates()).subAdmin;
 
+  static Map<String, bool> _subAdminStates(List<Map<String, dynamic>> rows) {
     final states = <String, bool>{
       for (final key in subAdminHomeKeys) key: false,
     };
 
-    for (final row in List<Map<String, dynamic>>.from(rows)) {
+    for (final row in rows) {
       final rawKey = row['module_key']?.toString() ?? '';
       if (!rawKey.startsWith('subadmin_home:')) continue;
       final key = rawKey.substring('subadmin_home:'.length);
@@ -114,7 +133,11 @@ class CompanyModuleSettingsRepository {
 
   Future<void> setEnabled(String moduleKey, bool enabled) async {
     if (!ProductModules.optional.any((module) => module.key == moduleKey)) {
-      throw ArgumentError.value(moduleKey, 'moduleKey', 'Unknown optional module');
+      throw ArgumentError.value(
+        moduleKey,
+        'moduleKey',
+        'Unknown optional module',
+      );
     }
 
     final membership = await _membership();

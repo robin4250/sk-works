@@ -22,9 +22,14 @@ Future<Uint8List> composeTradeDocumentOutput({
   required Future<pw.Widget> Function() termsA4,
   Uint8List? canonicalBytes,
 }) async {
-  if (layout == TradeDocumentOutputLayout.a4TwoPages && canonicalBytes != null) {
+  if (layout == TradeDocumentOutputLayout.a4TwoPages &&
+      canonicalBytes != null) {
     if (canonicalBytes.isEmpty) {
-      throw ArgumentError.value(canonicalBytes, 'canonicalBytes', 'Empty document');
+      throw ArgumentError.value(
+        canonicalBytes,
+        'canonicalBytes',
+        'Empty document',
+      );
     }
     // Includes legacy one-page or signed originals. No added terms, factories,
     // parsing, mutation, recompression or re-signing of those bytes.
@@ -48,22 +53,26 @@ Future<Uint8List> composeTradeDocumentOutput({
     child: child,
   );
   if (layout == TradeDocumentOutputLayout.a3Landscape) {
-    document.addPage(pw.Page(
-      pageFormat: PdfPageFormat.a3.landscape,
-      margin: pw.EdgeInsets.zero,
-      build: (_) => pw.Row(
-        mainAxisSize: pw.MainAxisSize.min,
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [canvas(front), canvas(terms)],
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a3.landscape,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Row(
+          mainAxisSize: pw.MainAxisSize.min,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [canvas(front), canvas(terms)],
+        ),
       ),
-    ));
+    );
   } else {
     for (final child in [front, terms]) {
-      document.addPage(pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: pw.EdgeInsets.zero,
-        build: (_) => canvas(child),
-      ));
+      document.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: pw.EdgeInsets.zero,
+          build: (_) => canvas(child),
+        ),
+      );
     }
   }
   return document.save();

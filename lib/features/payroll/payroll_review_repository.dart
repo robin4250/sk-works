@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
 import 'payroll_statement_repository.dart';
+import 'payroll_confirmation_repository.dart';
 
 class PayrollReviewWorkerVisibility {
   const PayrollReviewWorkerVisibility({
@@ -79,37 +80,138 @@ class PayrollReviewWorkspace {
 }
 
 class PayrollReviewRepository {
-  PayrollReviewRepository._(this._client);
+  PayrollReviewRepository._(this._client, this.companyId);
 
-  PayrollReviewRepository.forTesting(this._client);
+  PayrollReviewRepository.forTesting(this._client, {this.companyId});
+
+  PayrollReviewRepository.forClient(this._client, {required this.companyId});
 
   final SupabaseClient _client;
+  final String? companyId;
+  String? _loadedToken;
+  PayrollConfirmationRepository scopedConfirmationRepository() =>
+      PayrollConfirmationRepository.forClient(_client, companyId: companyId);
 
-  static PayrollReviewRepository? maybeCreate() {
+  Future<dynamic> _response(Future<dynamic> request) async {
+    try {
+      return await request;
+    } on PostgrestException catch (error) {
+      if (companyId == null) rethrow;
+      _loadedToken = null;
+      throw StateError(
+        error.code == '42501'
+            ? '給料一覧の権限が変更されました。ホームから開き直してください。'
+            : '処理結果を確認できません。再読み込みして確認してください。',
+      );
+    }
+  }
+
+  static PayrollReviewRepository? maybeCreate({String? companyId}) {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;
     if (client.auth.currentUser == null) return null;
-    return PayrollReviewRepository._(client);
+    return PayrollReviewRepository._(client, companyId);
   }
 
-  /// Reads only the target period through the existing statement SELECT RLS.
-  /// No wage fields, service credentials or alternate access paths are used.
-  Future<DateTime> notificationMonth(String statementId) =>
-      resolvePayrollNotificationMonth(statementId, (id) async {
-        return await _client
+  /// Resolves only a visible statement within the selected company.
+  Future<DateTime> notificationMonth(String statementId) async {
+    if (companyId == null) {
+      return resolvePayrollNotificationMonth(
+        statementId,
+        (id) async => await _client
             .from('payroll_statements')
             .select('period_start')
             .eq('id', id)
-            .maybeSingle();
-      });
+            .maybeSingle(),
+      );
+    }
+    final token = _client.auth.currentSession?.accessToken;
+    final actor = _client.auth.currentUser?.id;
+    if (token == null || actor == null) {
+      throw StateError('SKOへのログインが必要です。');
+    }
+    return resolvePayrollNotificationMonth(statementId, (id) async {
+      final raw = await _response(
+        _client
+            .rpc(
+              'payroll_review_card_notification_period',
+              params: {'p_company_id': companyId, 'p_statement_id': id},
+            )
+            .setHeader('Authorization', 'Bearer $token'),
+      );
+      if (_client.auth.currentSession?.accessToken != token ||
+          raw is! Map ||
+          raw['contract_version'] != 2 ||
+          raw['company_id'] != companyId ||
+          raw['actor_id'] != actor ||
+          raw['statement_id'] != id ||
+          !const ['read', 'edit'].contains(raw['access'])) {
+        throw StateError('給料一覧の会社・権限を確認できません。');
+      }
+      return Map<String, dynamic>.from(raw);
+    });
+  }
 
   Future<PayrollReviewWorkspace> loadWorkspace(DateTime month) async {
     final periodStart =
         '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01';
-    final raw = await _client.rpc(
-      'payroll_review_workspace',
-      params: {'p_period_start': periodStart},
+    final token = _client.auth.currentSession?.accessToken;
+    if (companyId != null && token == null) {
+      throw StateError('SKOへのログインが必要です。');
+    }
+    var request = _client.rpc(
+      companyId == null
+          ? 'payroll_review_workspace'
+          : 'payroll_review_card_workspace',
+      params: {
+        'p_period_start': periodStart,
+        if (companyId != null) 'p_company_id': companyId,
+      },
     );
+    if (token != null) {
+      request = request.setHeader('Authorization', 'Bearer $token');
+    }
+    if (companyId != null) _loadedToken = null;
+    final raw = await _response(request);
+    if (_client.auth.currentSession?.accessToken != token) {
+      _loadedToken = null;
+      throw StateError('ログイン状態が変わりました。画面を開き直してください。');
+    }
+    final validScopedRows =
+        raw is Map &&
+        raw['statements'] is List &&
+        raw['workers'] is List &&
+        (raw['statements'] as List).every(
+          (row) =>
+              row is Map &&
+              _payrollWorkerId(row['id']).isNotEmpty &&
+              _payrollWorkerId(row['worker_id']).isNotEmpty &&
+              row['gross_pay'] is int &&
+              row['deductions'] is int &&
+              row['net_pay'] is int,
+        ) &&
+        (raw['workers'] as List).every(
+          (row) => row is Map && _payrollWorkerId(row['id']).isNotEmpty,
+        );
+    if (companyId != null &&
+        (raw is! Map ||
+            raw['contract_version'] != 2 ||
+            raw['company_id'] != companyId ||
+            raw['actor_id'] != _client.auth.currentUser?.id ||
+            !['owner', 'admin', 'manager', 'viewer'].contains(raw['role']) ||
+            !['read', 'edit'].contains(raw['access']) ||
+            raw['can_edit'] != (raw['access'] == 'edit') ||
+            raw['is_admin'] != ['owner', 'admin'].contains(raw['role']) ||
+            raw['can_confirm'] is! bool ||
+            (raw['access'] == 'read' && raw['can_confirm'] == true) ||
+            raw['period_start'] != periodStart ||
+            raw['statements'] is! List ||
+            raw['workers'] is! List ||
+            !validScopedRows)) {
+      _loadedToken = null;
+      throw StateError('給料一覧の会社・権限を確認できません。');
+    }
+    _loadedToken = token;
     final value = raw is Map
         ? Map<String, dynamic>.from(raw)
         : const <String, dynamic>{};
@@ -251,23 +353,60 @@ class PayrollReviewRepository {
     required int revision,
     required bool checked,
   }) async {
-    await _client.rpc(
-      'set_payroll_review_check',
+    final token = _client.auth.currentSession?.accessToken;
+    if (companyId != null && (token == null || token != _loadedToken)) {
+      throw StateError('給料一覧を再読み込みしてください。');
+    }
+    var request = _client.rpc(
+      companyId == null
+          ? 'set_payroll_review_check'
+          : 'set_payroll_review_card_check',
       params: {
+        if (companyId != null) 'p_company_id': companyId,
         'p_statement_id': statementId,
         'p_revision': revision,
         'p_checked': checked,
       },
     );
+    if (token != null) {
+      request = request.setHeader('Authorization', 'Bearer $token');
+    }
+    if (companyId != null) _loadedToken = null;
+    await _response(request);
+    if (_client.auth.currentSession?.accessToken != token) {
+      throw StateError('ログイン状態が変わりました。画面を開き直してください。');
+    }
+    _loadedToken = token;
   }
 
   Future<int> confirmMonth(DateTime month) async {
     final periodStart =
         '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01';
-    final raw = await _client.rpc(
-      'confirm_payroll_review_month',
-      params: {'p_period_start': periodStart},
+    final token = _client.auth.currentSession?.accessToken;
+    if (companyId != null && (token == null || token != _loadedToken)) {
+      throw StateError('給料一覧を再読み込みしてください。');
+    }
+    var request = _client.rpc(
+      companyId == null
+          ? 'confirm_payroll_review_month'
+          : 'confirm_payroll_review_card_month',
+      params: {
+        'p_period_start': periodStart,
+        if (companyId != null) 'p_company_id': companyId,
+      },
     );
+    if (token != null) {
+      request = request.setHeader('Authorization', 'Bearer $token');
+    }
+    if (companyId != null) _loadedToken = null;
+    final raw = await _response(request);
+    if (_client.auth.currentSession?.accessToken != token) {
+      throw StateError('ログイン状態が変わりました。画面を開き直してください。');
+    }
+    if (companyId != null && (raw is! int || raw < 0)) {
+      throw StateError('確認結果を読み取れません。再読み込みしてください。');
+    }
+    _loadedToken = token;
     return raw is num ? raw.toInt() : int.tryParse(raw?.toString() ?? '') ?? 0;
   }
 

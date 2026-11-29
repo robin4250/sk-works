@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import '../shared/invoice_payment_card_session.dart';
+import '../shared/invoice_payment_card_boundary.dart';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,10 +15,21 @@ import 'invoice_cloud_repository.dart';
 import 'invoice_list_card.dart';
 
 /// Notification previews never initialize approval data via a legacy lookup.
-InvoicePreviewPage invoiceNotificationPreview(InvoiceCalculationResult invoice, {String? notificationId}) =>
-    InvoicePreviewPage(invoice: invoice, allowLegacyApprovalInitialization: false,
-      approvalFromNotification: notificationId != null && RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$').hasMatch(notificationId),
-      approvalNotificationId: notificationId);
+InvoicePreviewPage invoiceNotificationPreview(
+  InvoiceCalculationResult invoice, {
+  String? notificationId,
+  InvoicePaymentCardSession? cardSession,
+}) => InvoicePreviewPage(
+  invoice: invoice,
+  cardSession: cardSession,
+  allowLegacyApprovalInitialization: false,
+  approvalFromNotification:
+      notificationId != null &&
+      RegExp(
+        r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+      ).hasMatch(notificationId),
+  approvalNotificationId: notificationId,
+);
 
 abstract interface class InvoiceNoticeSource {
   String? get actor;
@@ -47,10 +60,16 @@ class SupabaseInvoiceNoticeSource implements InvoiceNoticeSource {
     try {
       final parts = token.split('.');
       if (parts.length != 3) return null;
-      final claims = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final claims = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
       final sid = claims is Map ? claims['session_id'] : null;
-      if (claims is! Map || claims['sub'] != userId || sid is! String ||
-          !RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$').hasMatch(sid)) {
+      if (claims is! Map ||
+          claims['sub'] != userId ||
+          sid is! String ||
+          !RegExp(
+            r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+          ).hasMatch(sid)) {
         return null;
       }
       return '$userId/$sid';
@@ -58,6 +77,7 @@ class SupabaseInvoiceNoticeSource implements InvoiceNoticeSource {
       return null;
     }
   }
+
   @override
   Future<List<InvoiceCalculationResult>> load() => repository.loadAll();
 }
@@ -67,11 +87,13 @@ class InvoiceNotificationPage extends StatefulWidget {
     super.key,
     required this.invoiceId,
     this.notificationId,
+    this.companyId,
     this.source,
     this.previewBuilder,
   });
   final String invoiceId;
   final String? notificationId;
+  final String? companyId;
   final InvoiceNoticeSource? source;
   @visibleForTesting
   final Widget Function(InvoiceCalculationResult)? previewBuilder;
@@ -83,6 +105,15 @@ class InvoiceNotificationPage extends StatefulWidget {
 class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
     with WidgetsBindingObserver {
   InvoiceNoticeSource? _source;
+  InvoiceCloudRepository? _ownedRepository;
+  InvoicePaymentCardSession? get _cardSession =>
+      _source is SupabaseInvoiceNoticeSource
+      ? (_source as SupabaseInvoiceNoticeSource).repository.cardSession
+      : null;
+  void _cardChanged() {
+    if (_cardSession?.isRetired == true) _invalidate();
+  }
+
   StreamSubscription<String?>? _subscription;
   String? _actor;
   InvoiceCalculationResult? _target;
@@ -100,7 +131,13 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
     _active = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _source = widget.source;
     if (_source == null && SupabaseBackend.isInitialized) {
-      final repository = InvoiceCloudRepository.maybeCreate();
+      final repository = widget.companyId == null
+          ? InvoiceCloudRepository.maybeCreate()
+          : InvoiceCloudRepository.forCard(
+              SupabaseBackend.client,
+              widget.companyId!,
+            );
+      _ownedRepository = repository;
       if (repository != null) {
         _source = SupabaseInvoiceNoticeSource(
           SupabaseBackend.client,
@@ -108,6 +145,7 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
         );
       }
     }
+    _cardSession?.addListener(_cardChanged);
     _actor = _source?.actor;
     _subscription = _source?.actorChanges.listen((actor) {
       if (actor != _actor) _invalidate();
@@ -118,7 +156,8 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
   @override
   void didUpdateWidget(covariant InvoiceNotificationPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.source != widget.source ||
+    if (oldWidget.companyId != widget.companyId ||
+        oldWidget.source != widget.source ||
         oldWidget.invoiceId != widget.invoiceId ||
         oldWidget.notificationId != widget.notificationId) {
       _invalidate();
@@ -158,7 +197,8 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
       !_changed &&
       generation == _generation &&
       _actor != null &&
-      _source?.actor == _actor;
+      _source?.actor == _actor &&
+      _cardSession?.isRetired != true;
 
   Future<void> _load() async {
     final generation = ++_generation;
@@ -173,8 +213,9 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
       final source = _source;
       if (source == null ||
           _actor == null ||
-          !RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')
-              .hasMatch(widget.invoiceId)) {
+          !RegExp(
+            r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+          ).hasMatch(widget.invoiceId)) {
         throw const FormatException('Unavailable target');
       }
       final rows = await source.load();
@@ -218,6 +259,8 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
     _generation++;
     WidgetsBinding.instance.removeObserver(this);
     _subscription?.cancel();
+    _cardSession?.removeListener(_cardChanged);
+    _ownedRepository?.dispose();
     super.dispose();
   }
 
@@ -228,12 +271,20 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
     final visible = _current(_generation);
     // Keep the preview and its routes in one subtree for actor/lifecycle cleanup.
     if (visible && target != null && _preview && _canPreview(target)) {
-      return NotificationPreviewHost(
-        builder: (_) => widget.previewBuilder?.call(target) ??
-            invoiceNotificationPreview(target, notificationId: widget.notificationId),
-        onClose: () {
-          if (mounted) setState(() => _preview = false);
-        },
+      return InvoicePaymentCardBoundary(
+        scope: _cardSession,
+        child: NotificationPreviewHost(
+          builder: (_) =>
+              widget.previewBuilder?.call(target) ??
+              invoiceNotificationPreview(
+                target,
+                notificationId: widget.notificationId,
+                cardSession: _cardSession,
+              ),
+          onClose: () {
+            if (mounted) setState(() => _preview = false);
+          },
+        ),
       );
     }
     return Scaffold(
@@ -270,7 +321,7 @@ class _InvoiceNotificationPageState extends State<InvoiceNotificationPage>
                   Text(
                     _text(
                       '請求金額は未確定です。数量・退勤日報等の確認完了をお待ちください。',
-                      'The invoice amount is pending. Wait for quantity and report checks.',
+                      "The invoice amount is not finalized. Wait until quantities, clock-out reports and other required items have been checked.",
                     ),
                   )
                 else if (!_canPreview(target))

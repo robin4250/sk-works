@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/source_contract_matchers.dart' as source_match;
 
 void main() {
   test('Master activity snapshot exposes aggregate retention and velocity only', () {
@@ -22,18 +23,18 @@ void main() {
       'usage_growth_7_percent',
       'registration_growth_7_percent',
     ]) {
-      expect(sql, contains(metric));
+      expect(sql, source_match.code(metric));
     }
 
-    expect(sql, contains('public.is_current_user_master_admin()'));
-    expect(sql, contains('from public, anon'));
-    expect(repository, contains("'get_master_activity_snapshot'"));
-    expect(repository, contains("'activity'"));
-    expect(page, contains("'利用継続・成長'"));
-    expect(page, contains("'アクティブ会社 7日'"));
-    expect(page, contains("'30日継続率 %'"));
-    expect(page, contains("'利用成長 7日 %'"));
-    expect(page, contains("'登録成長 7日 %'"));
+    expect(sql, source_match.code('public.is_current_user_master_admin()'));
+    expect(sql, source_match.code('from public, anon'));
+    expect(repository, source_match.code("'get_master_activity_snapshot'"));
+    expect(repository, source_match.code("'activity'"));
+    expect(page, source_match.code("'利用継続・成長'"));
+    expect(page, source_match.code("'アクティブ会社 7日'"));
+    expect(page, source_match.code("'30日継続率 %'"));
+    expect(page, source_match.code("'利用成長 7日 %'"));
+    expect(page, source_match.code("'登録成長 7日 %'"));
 
     for (final forbidden in <String>[
       'chat_messages',
@@ -43,8 +44,8 @@ void main() {
       'longitude',
       'file_path',
     ]) {
-      expect(sql, isNot(contains(forbidden)));
-      expect(page, isNot(contains(forbidden)));
+      expect(sql, isNot(source_match.code(forbidden)));
+      expect(page, isNot(source_match.code(forbidden)));
     }
   });
 }

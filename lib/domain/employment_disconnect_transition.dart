@@ -8,10 +8,9 @@ class EmploymentDisconnectTransition {
 
   static EmploymentDisconnectDestination destination({
     required int remainingActiveCompanyMemberships,
-  }) =>
-      remainingActiveCompanyMemberships > 0
-          ? EmploymentDisconnectDestination.anotherCompanyWorkspace
-          : EmploymentDisconnectDestination.personalWorkspace;
+  }) => remainingActiveCompanyMemberships > 0
+      ? EmploymentDisconnectDestination.anotherCompanyWorkspace
+      : EmploymentDisconnectDestination.personalWorkspace;
 
   static const personalModeTitle = '会社との連携が終了しました';
   static const personalModeMessage =

@@ -149,6 +149,39 @@ void main() {
       await tester.pump();
     },
   );
+  testWidgets('home footer fits above the Android system buttons', (tester) async {
+    const bottomInset = 48.0;
+    const screenSize = Size(360, 640);
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = screenSize;
+    tester.view.padding = const FakeViewPadding(bottom: bottomInset);
+    tester.view.viewPadding = const FakeViewPadding(bottom: bottomInset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const SkWorksApp(allowLocalFallback: true));
+    await tester.pumpAndSettle();
+
+    final footer = find.byType(NavigationBar);
+    final bounds = tester.getRect(footer);
+    expect(bounds.height, 88 + bottomInset);
+    final tabBottom = bounds.bottom - bottomInset;
+    for (final label in ['ホーム', '出勤表', '現場', 'チャット', 'メニュー']) {
+      final tab = find.descendant(of: footer, matching: find.text(label));
+      expect(tester.getRect(tab).bottom, lessThanOrEqualTo(tabBottom));
+    }
+    final icons = find.descendant(of: footer, matching: find.byType(Icon));
+    expect(icons, findsNWidgets(5));
+    for (final icon in icons.evaluate()) {
+      final iconBounds = tester.getRect(find.byElementPredicate((e) => e == icon));
+      expect(iconBounds.top, greaterThanOrEqualTo(bounds.top));
+      expect(iconBounds.bottom, lessThanOrEqualTo(tabBottom));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('TOP scroll extent stays fixed when chrome visibility changes', (
     tester,
   ) async {

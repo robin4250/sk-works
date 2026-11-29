@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -29,17 +31,17 @@ class AttendanceEntry {
   final String notes;
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'date': date,
-        'workerName': workerName,
-        'siteName': siteName,
-        'manDays': manDays,
-        'overtimeHours': overtimeHours,
-        'earlyHours': earlyHours,
-        'nightHours': nightHours,
-        'allowanceYen': allowanceYen,
-        'notes': notes,
-      };
+    'id': id,
+    'date': date,
+    'workerName': workerName,
+    'siteName': siteName,
+    'manDays': manDays,
+    'overtimeHours': overtimeHours,
+    'earlyHours': earlyHours,
+    'nightHours': nightHours,
+    'allowanceYen': allowanceYen,
+    'notes': notes,
+  };
 
   factory AttendanceEntry.fromJson(Map<String, dynamic> json) {
     double number(String key) => (json[key] as num?)?.toDouble() ?? 0;
@@ -103,7 +105,9 @@ class _AttendancePageState extends State<AttendancePage> {
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as List<dynamic>;
         loaded = decoded
-            .map((item) => AttendanceEntry.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) => AttendanceEntry.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       }
     } catch (_) {
@@ -133,24 +137,33 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final needle = _query.trim().toLowerCase();
     final filtered = _entries.where((entry) {
       if (needle.isEmpty) return true;
-      return [entry.date, entry.workerName, entry.siteName, entry.notes]
-          .join(' ')
-          .toLowerCase()
-          .contains(needle);
+      return [
+        entry.date,
+        entry.workerName,
+        entry.siteName,
+        entry.notes,
+      ].join(' ').toLowerCase().contains(needle);
     }).toList();
 
-    final totalManDays = filtered.fold<double>(0, (sum, entry) => sum + entry.manDays);
-    final totalOvertime = filtered.fold<double>(0, (sum, entry) => sum + entry.overtimeHours);
+    final totalManDays = filtered.fold<double>(
+      0,
+      (sum, entry) => sum + entry.manDays,
+    );
+    final totalOvertime = filtered.fold<double>(
+      0,
+      (sum, entry) => sum + entry.overtimeHours,
+    );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('勤怠・人工')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("勤怠・人工"))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading ? null : _add,
         icon: const Icon(Icons.add),
-        label: const Text('出面入力'),
+        label: Text(SkoLanguageController.tr("出面入力")),
       ),
       body: SafeArea(
         child: Column(
@@ -158,9 +171,9 @@ class _AttendancePageState extends State<AttendancePage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '日付・作業員・現場で検索',
+                  hintText: SkoLanguageController.tr("日付・作業員・現場で検索"),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -170,11 +183,17 @@ class _AttendancePageState extends State<AttendancePage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _SummaryCard(label: '人工合計', value: _formatNumber(totalManDays)),
+                    child: _SummaryCard(
+                      label: '人工合計',
+                      value: _formatNumber(totalManDays),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: _SummaryCard(label: '残業合計', value: '${_formatNumber(totalOvertime)}h'),
+                    child: _SummaryCard(
+                      label: '残業合計',
+                      value: '${_formatNumber(totalOvertime)}h',
+                    ),
                   ),
                 ],
               ),
@@ -184,33 +203,44 @@ class _AttendancePageState extends State<AttendancePage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
-                      ? const Center(child: Text('該当する勤怠データはありません'))
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final entry = filtered[index];
-                            final extras = <String>[
-                              '${_formatNumber(entry.manDays)}人工',
-                              if (entry.overtimeHours > 0) '残業${_formatNumber(entry.overtimeHours)}h',
-                              if (entry.earlyHours > 0) '早出${_formatNumber(entry.earlyHours)}h',
-                              if (entry.nightHours > 0) '夜間${_formatNumber(entry.nightHours)}h',
-                            ];
-                            return Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(child: Icon(Icons.schedule_outlined)),
-                                title: Text(
-                                  '${entry.date}  ${entry.workerName}',
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: Text('${entry.siteName} / ${extras.join(' / ')}'),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _showDetails(entry),
+                  ? Center(
+                      child: Text(SkoLanguageController.tr("該当する勤怠データはありません")),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final entry = filtered[index];
+                        final extras = <String>[
+                          '${_formatNumber(entry.manDays)}人工',
+                          if (entry.overtimeHours > 0)
+                            '残業${_formatNumber(entry.overtimeHours)}h',
+                          if (entry.earlyHours > 0)
+                            '早出${_formatNumber(entry.earlyHours)}h',
+                          if (entry.nightHours > 0)
+                            '夜間${_formatNumber(entry.nightHours)}h',
+                        ];
+                        return Card(
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              child: Icon(Icons.schedule_outlined),
+                            ),
+                            title: Text(
+                              '${entry.date}  ${entry.workerName}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                            subtitle: Text(
+                              '${entry.siteName} / ${extras.join(' / ')}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _showDetails(entry),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -220,7 +250,10 @@ class _AttendancePageState extends State<AttendancePage> {
 
   String _formatNumber(double value) => value == value.roundToDouble()
       ? value.toInt().toString()
-      : value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+      : value
+            .toStringAsFixed(2)
+            .replaceFirst(RegExp(r'0+$'), '')
+            .replaceFirst(RegExp(r'\.$'), '');
 
   Future<void> _add() async {
     final entry = await Navigator.of(context).push<AttendanceEntry>(
@@ -232,7 +265,8 @@ class _AttendancePageState extends State<AttendancePage> {
   }
 
   void _showDetails(AttendanceEntry entry) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Work details" : "勤務詳細",
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -242,16 +276,53 @@ class _AttendancePageState extends State<AttendancePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(entry.workerName, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                entry.workerName,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
-              Text('日付: ${entry.date}'),
-              Text('現場: ${entry.siteName}'),
-              Text('人工: ${_formatNumber(entry.manDays)}'),
-              Text('残業: ${_formatNumber(entry.overtimeHours)}h'),
-              Text('早出: ${_formatNumber(entry.earlyHours)}h'),
-              Text('夜間: ${_formatNumber(entry.nightHours)}h'),
-              if (entry.allowanceYen != 0) Text('手当: ¥${entry.allowanceYen}'),
-              if (entry.notes.isNotEmpty) Text('備考: ${entry.notes}'),
+              Text(
+                SkoLanguageController.trParams("日付: {value0}", {
+                  "value0": entry.date,
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("現場: {value0}", {
+                  "value0": entry.siteName,
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("人工: {value0}", {
+                  "value0": _formatNumber(entry.manDays),
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("残業: {value0}h", {
+                  "value0": _formatNumber(entry.overtimeHours),
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("早出: {value0}h", {
+                  "value0": _formatNumber(entry.earlyHours),
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("夜間: {value0}h", {
+                  "value0": _formatNumber(entry.nightHours),
+                }),
+              ),
+              if (entry.allowanceYen != 0)
+                Text(
+                  SkoLanguageController.trParams("手当: ¥{value0}", {
+                    "value0": entry.allowanceYen,
+                  }),
+                ),
+              if (entry.notes.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("備考: {value0}", {
+                    "value0": entry.notes,
+                  }),
+                ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -260,7 +331,7 @@ class _AttendancePageState extends State<AttendancePage> {
                   await _save();
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('削除'),
+                label: Text(SkoLanguageController.tr("削除")),
               ),
             ],
           ),
@@ -278,14 +349,20 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-            Text(label),
+            Text(
+              value,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            Text(SkoLanguageController.tr(label)),
           ],
         ),
       ),
@@ -332,8 +409,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('勤怠・人工 - 入力')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("勤怠・人工 - 入力"))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -357,19 +435,23 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
               TextField(
                 controller: _allowance,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: '手当（円）'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("手当（円）"),
+                ),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _notes,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: '備考'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("備考"),
+                ),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('登録する'),
+                label: Text(SkoLanguageController.tr("登録する")),
               ),
             ],
           ),
@@ -381,8 +463,12 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
   TextFormField _requiredField(TextEditingController controller, String label) {
     return TextFormField(
       controller: controller,
-      decoration: InputDecoration(labelText: label),
-      validator: (value) => value == null || value.trim().isEmpty ? '$labelを入力してください' : null,
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
+      validator: (value) => value == null || value.trim().isEmpty
+          ? SkoLanguageController.trParams("{value0}を入力してください", {
+              "value0": label,
+            })
+          : null,
     );
   }
 
@@ -390,10 +476,11 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
     return TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
       validator: (value) {
         final number = double.tryParse(value ?? '');
-        if (number == null || number < 0) return '0以上の数値を入力してください';
+        if (number == null || number < 0)
+          return SkoLanguageController.tr("0以上の数値を入力してください");
         return null;
       },
     );

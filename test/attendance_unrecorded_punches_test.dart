@@ -18,6 +18,8 @@ class Fixture {
   final calls = <http.Request>[];
   bool managementProof = false;
   bool recorded = false;
+  String workCategory = 'day';
+  bool multipleEntries = false;
   bool leave = false;
   bool allowed = true;
   List<Map<String, dynamic>> punches = [
@@ -99,7 +101,8 @@ class Fixture {
           case '/rest/v1/attendance_entries':
             body = recorded
                 ? [
-                    {'id': 'entry', 'site_id': site, 'base_man_days': 1},
+                    {'id': 'entry', 'work_category':workCategory, 'site_id': site, 'base_man_days': 1},
+                    if(multipleEntries){'id':'night-entry','work_category':'night','site_id':site,'base_man_days':1},
                   ]
                 : [];
           case '/rest/v1/paid_leave_requests':
@@ -221,6 +224,14 @@ void main() {
       );
     },
   );
+  test('day editor refuses a night occurrence or multiple shifts without writes',()async {
+    final f=Fixture();await f.start();addTearDown(f.client.dispose);
+    f.recorded=true;f.workCategory='night';
+    await expectLater(f.repository.loadCell(workerId:worker,date:DateTime(2026,10,13)),throwsStateError);
+    f.workCategory='day';f.multipleEntries=true;
+    await expectLater(f.repository.loadCell(workerId:worker,date:DateTime(2026,10,13)),throwsStateError);
+    expect(f.calls.where((r)=>r.method!='GET'&&r.url.path!='/rest/v1/rpc/current_feature_permissions'),isEmpty);
+  });
   test(
     'approved leave, truly empty day, mixed sites and unauthorized reads are kept separate',
     () async {

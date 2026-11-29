@@ -1,4 +1,10 @@
-String friendlyAuthErrorMessage(String raw, {bool emailLogin = false}) {
+import '../../international/language_controller.dart';
+
+String friendlyAuthErrorMessage(String raw, {bool emailLogin = false}) =>
+    SkoLanguageController.tr(friendlyAuthErrorSource(raw, emailLogin: emailLogin));
+
+/// Keep a stable source message so an open form can change languages.
+String friendlyAuthErrorSource(String raw, {bool emailLogin = false}) {
   final message = raw.trim();
   final lower = message.toLowerCase();
 
@@ -12,15 +18,15 @@ String friendlyAuthErrorMessage(String raw, {bool emailLogin = false}) {
 
   if ((lower.contains('otp') || lower.contains('token')) &&
       (lower.contains('invalid') ||
-       lower.contains('expired') ||
-       lower.contains('not found'))) {
+          lower.contains('expired') ||
+          lower.contains('not found'))) {
     return '承認コードが無効または期限切れです。SMSを再送して新しいコードを入力してください。';
   }
 
   if (lower.contains('sms') &&
       (lower.contains('provider') ||
-       lower.contains('not configured') ||
-       lower.contains('configuration'))) {
+          lower.contains('not configured') ||
+          lower.contains('configuration'))) {
     return 'SMS送信設定を確認できません。管理者にSMSプロバイダ設定の確認を依頼してください。';
   }
 

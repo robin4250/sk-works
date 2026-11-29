@@ -2,10 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 class AppStoreVersionInfo {
-  const AppStoreVersionInfo({
-    required this.version,
-    required this.storeUrl,
-  });
+  const AppStoreVersionInfo({required this.version, required this.storeUrl});
 
   final String version;
   final Uri storeUrl;
@@ -20,19 +17,12 @@ class AppStoreVersionRepository {
   final HttpClient _httpClient;
   final Duration timeout;
 
-  static Uri lookupUri({
-    required String bundleId,
-    String country = 'jp',
-  }) {
-    return Uri.https(
-      'itunes.apple.com',
-      '/lookup',
-      {
-        'bundleId': bundleId,
-        'country': country,
-        'entity': 'software',
-      },
-    );
+  static Uri lookupUri({required String bundleId, String country = 'jp'}) {
+    return Uri.https('itunes.apple.com', '/lookup', {
+      'bundleId': bundleId,
+      'country': country,
+      'entity': 'software',
+    });
   }
 
   Future<AppStoreVersionInfo?> lookup({
@@ -52,10 +42,7 @@ class AppStoreVersionRepository {
       if (response.statusCode != HttpStatus.ok) return null;
 
       final body = await utf8.decoder.bind(response).join().timeout(timeout);
-      return parseResponse(
-        body,
-        expectedBundleId: trimmedBundleId,
-      );
+      return parseResponse(body, expectedBundleId: trimmedBundleId);
     } catch (_) {
       return null;
     }
@@ -88,10 +75,7 @@ class AppStoreVersionRepository {
           continue;
         }
 
-        return AppStoreVersionInfo(
-          version: version,
-          storeUrl: storeUrl,
-        );
+        return AppStoreVersionInfo(version: version, storeUrl: storeUrl);
       }
     } catch (_) {
       return null;

@@ -1,3 +1,5 @@
+import '../../branding/company_logo_text113.dart';
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -25,8 +27,8 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
     this.portraitLoader,
     this.portraitRegistrationBuilder,
     this.privacySession,
-    bool privacyResolved=false,
-  }) : _privacyResolved=privacyResolved;
+    bool privacyResolved = false,
+  }) : _privacyResolved = privacyResolved;
 
   final PersonRecord record;
   final List<PersonRecord> allEmployees;
@@ -35,7 +37,8 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
   final bool canViewFamily;
   final Future<Uint8List?> Function()? portraitLoader;
   @visibleForTesting
-  final Widget Function(PersonnelPrivacySession, String, String)? portraitRegistrationBuilder;
+  final Widget Function(PersonnelPrivacySession, String, String)?
+  portraitRegistrationBuilder;
   final PersonnelPrivacySession? privacySession;
   final bool _privacyResolved;
 
@@ -48,14 +51,23 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.groups_2_outlined),
-              title: const Text('社員一覧'),
-              subtitle: Text('社員一覧を$action'),
+              title: CompanyLogoText113(SkoLanguageController.tr("社員一覧")),
+              subtitle: CompanyLogoText113(
+                SkoLanguageController.trParams("社員一覧を{value0}", {
+                  "value0": action,
+                }),
+              ),
               onTap: () => Navigator.pop(sheetContext, true),
             ),
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: const Text('個別'),
-              subtitle: Text('${record.name}さんだけを$action'),
+              title: CompanyLogoText113(SkoLanguageController.tr("個別")),
+              subtitle: CompanyLogoText113(
+                SkoLanguageController.trParams("{value0}さんだけを{value1}", {
+                  "value0": record.name,
+                  "value1": action,
+                }),
+              ),
               onTap: () => Navigator.pop(sheetContext, false),
             ),
           ],
@@ -67,11 +79,14 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
   Future<void> _send(BuildContext context) async {
     final all = await _chooseScope(context, '送信');
     if (all == null || !context.mounted) return;
-    final session=privacySession;
-    final displayCompany=companyName;
-    final targets = session==null ? (all ? allEmployees : [record])
-      : (all ? allEmployees : [record]).map((row)=>PersonRecord(id:row.id,kind:row.kind,name:'')).toList(growable:false);
-    final workerIds=targets.map((row)=>row.id).toSet();
+    final session = privacySession;
+    final displayCompany = companyName;
+    final targets = session == null
+        ? (all ? allEmployees : [record])
+        : (all ? allEmployees : [record])
+              .map((row) => PersonRecord(id: row.id, kind: row.kind, name: ''))
+              .toList(growable: false);
+    final workerIds = targets.map((row) => row.id).toSet();
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => EmployeePersonnelPrintPage(
@@ -97,10 +112,13 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
   Future<void> _print(BuildContext context) async {
     final all = await _chooseScope(context, '印刷');
     if (all == null || !context.mounted) return;
-    final session=privacySession;
-    final displayCompany=companyName;
-    final targets = session==null ? (all ? allEmployees : [record])
-      : (all ? allEmployees : [record]).map((row)=>PersonRecord(id:row.id,kind:row.kind,name:'')).toList(growable:false);
+    final session = privacySession;
+    final displayCompany = companyName;
+    final targets = session == null
+        ? (all ? allEmployees : [record])
+        : (all ? allEmployees : [record])
+              .map((row) => PersonRecord(id: row.id, kind: row.kind, name: ''))
+              .toList(growable: false);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => EmployeePersonnelPrintPage(
@@ -113,14 +131,38 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
   }
 
   void _edit(BuildContext context) {
-    final session=privacySession;
-    if(session==null){Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>EmployeePersonnelEditPage(record:record)));return;}
-    final id=record.id;
-    Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>PersonnelPrivacyView(session:session,builder:(context,rows){
-      final current=rows.where((row)=>row['id']?.toString()==id).toList(growable:false);
-      if(session.snapshot?.canManage!=true||current.length!=1||current.single['personnelBasicOnly']==true)return const Center(child:Text('編集権限を確認できません。'));
-      return EmployeePersonnelEditPage(record:PersonRecord.fromJson(current.single),privacySession:session);
-    })));
+    final session = privacySession;
+    if (session == null) {
+      Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => EmployeePersonnelEditPage(record: record),
+        ),
+      );
+      return;
+    }
+    final id = record.id;
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PersonnelPrivacyView(
+          session: session,
+          builder: (context, rows) {
+            final current = rows
+                .where((row) => row['id']?.toString() == id)
+                .toList(growable: false);
+            if (session.snapshot?.canManage != true ||
+                current.length != 1 ||
+                current.single['personnelBasicOnly'] == true)
+              return Center(
+                child: CompanyLogoText113(SkoLanguageController.tr("編集権限を確認できません。")),
+              );
+            return EmployeePersonnelEditPage(
+              record: PersonRecord.fromJson(current.single),
+              privacySession: session,
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _retire(BuildContext context) async {
@@ -130,40 +172,66 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
       await session.read(workerIds: {record.id});
       session.verify(session.epoch);
       if (session.snapshot?.canManage != true || !context.mounted) return;
-      final retired = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => PersonnelPrivacyView(session: session, builder: (context, rows) {
-          final current = rows.where((row) => row['id'] == record.id).toList();
-          if (session.snapshot?.canManage != true || current.length != 1 ||
-              current.single['active'] != true) {
-            return const Center(child: Text('対象または管理権限を確認できません。'));
-          }
-          return SecondaryProtectedPage(title: '退職手続き',
-            child: EmployeeRetirementPage(companyId: session.company,
-              workerId: record.id, workerName: record.name, privacySession: session));
-        }),
-      ));
+      final retired = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => PersonnelPrivacyView(
+            session: session,
+            builder: (context, rows) {
+              final current = rows
+                  .where((row) => row['id'] == record.id)
+                  .toList();
+              if (session.snapshot?.canManage != true ||
+                  current.length != 1 ||
+                  current.single['active'] != true) {
+                return Center(
+                  child: CompanyLogoText113(SkoLanguageController.tr("対象または管理権限を確認できません。")),
+                );
+              }
+              return SecondaryProtectedPage(
+                title: '退職手続き',
+                child: EmployeeRetirementPage(
+                  companyId: session.company,
+                  workerId: record.id,
+                  workerName: record.name,
+                  privacySession: session,
+                ),
+              );
+            },
+          ),
+        ),
+      );
       await session.refresh();
       if (retired == true && context.mounted) Navigator.of(context).pop();
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('対象と管理権限を再確認してください。')));
+          SnackBar(
+            content: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+          ),
+        );
       }
     }
   }
 
   Future<void> _callPhone(BuildContext context, String phone) async {
-    final session=privacySession;
-    if(session!=null){try{await session.read(workerIds:{record.id});session.verify(session.epoch);}catch(_){return;}}
-    if(!context.mounted)return;
+    final session = privacySession;
+    if (session != null) {
+      try {
+        await session.read(workerIds: {record.id});
+        session.verify(session.epoch);
+      } catch (_) {
+        return;
+      }
+    }
+    if (!context.mounted) return;
     final domestic = domesticPhoneDisplay(phone);
     final dial = domestic.replaceAll(RegExp(r'[^0-9+]'), '');
     if (dial.isEmpty) return;
     final uri = Uri(scheme: 'tel', path: dial);
     if (!await launchUrl(uri) && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('電話を開始できませんでした')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("電話を開始できませんでした"))),
+      );
     }
   }
 
@@ -176,9 +244,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
     });
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Googleマップを開けませんでした')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("Googleマップを開けませんでした"))),
+      );
     }
   }
 
@@ -192,9 +260,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: Icon(icon),
-        title: Text(label),
-        subtitle: Text(
-          value.trim().isEmpty ? '未登録' : value,
+        title: CompanyLogoText113(label),
+        subtitle: CompanyLogoText113(
+          value.trim().isEmpty ? SkoLanguageController.tr("未登録") : value,
           style: TextStyle(
             fontWeight: FontWeight.w800,
             color: onTap == null ? null : Theme.of(context).colorScheme.primary,
@@ -209,16 +277,36 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session=privacySession;
-    if(session!=null&&!_privacyResolved) {
-      return PersonnelPrivacyView(session:session,builder:(context,raw){
-        final current=raw.where((row)=>row['id']?.toString()==record.id).toList(growable:false);
-        if(current.length!=1)return const Center(child:Text('対象の社員情報を表示できません。'));
-        return EmployeePersonnelDetailPage(record:PersonRecord.fromJson(current.single),
-          allEmployees:raw.map(PersonRecord.fromJson).toList(growable:false),
-          companyName:companyName,canManage:session.snapshot!.canManage&&current.single['personnelBasicOnly']!=true,canViewFamily:current.single['personnelBasicOnly']!=true,
-          portraitLoader:portraitLoader,portraitRegistrationBuilder:portraitRegistrationBuilder,privacySession:session,privacyResolved:true);
-      });
+    SkoLanguageController.watch(context);
+    final session = privacySession;
+    if (session != null && !_privacyResolved) {
+      return PersonnelPrivacyView(
+        session: session,
+        builder: (context, raw) {
+          final current = raw
+              .where((row) => row['id']?.toString() == record.id)
+              .toList(growable: false);
+          if (current.length != 1)
+            return Center(
+              child: CompanyLogoText113(SkoLanguageController.tr("対象の社員情報を表示できません。")),
+            );
+          return EmployeePersonnelDetailPage(
+            record: PersonRecord.fromJson(current.single),
+            allEmployees: raw
+                .map(PersonRecord.fromJson)
+                .toList(growable: false),
+            companyName: companyName,
+            canManage:
+                session.snapshot!.canManage &&
+                current.single['personnelBasicOnly'] != true,
+            canViewFamily: current.single['personnelBasicOnly'] != true,
+            portraitLoader: portraitLoader,
+            portraitRegistrationBuilder: portraitRegistrationBuilder,
+            privacySession: session,
+            privacyResolved: true,
+          );
+        },
+      );
     }
     final rows = <(String, String)>[
       ('社員番号', record.employeeNumber),
@@ -233,8 +321,8 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '社員情報',
+        title: CompanyLogoText113(
+          SkoLanguageController.tr("社員情報"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -243,22 +331,46 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
             if (canManage && record.active && privacySession != null)
-              OutlinedButton.icon(onPressed: () => _retire(context),
-                icon: const Icon(Icons.person_remove_outlined), label: const Text('退職手続き')),
-            if (!record.active) const Text('退職者'),
+              OutlinedButton.icon(
+                onPressed: () => _retire(context),
+                icon: const Icon(Icons.person_remove_outlined),
+                label: CompanyLogoText113(SkoLanguageController.tr("退職手続き")),
+              ),
+            if (!record.active) CompanyLogoText113(SkoLanguageController.tr("退職者")),
             if (canManage && privacySession != null)
               _EmployeePortraitEntry(
-                key: ValueKey('employee-portrait-entry:${privacySession!.company}:${record.id}'),
-                session: privacySession!, workerId: record.id, loader: portraitLoader,
-                registrationBuilder: () => portraitRegistrationBuilder?.call(privacySession!, record.id, companyName)
-                  ?? EmployeePortraitRegistrationPage(privacySession: privacySession!,
-                    workerId: record.id, companyName: companyName))
+                key: ValueKey(
+                  'employee-portrait-entry:${privacySession!.company}:${record.id}',
+                ),
+                session: privacySession!,
+                workerId: record.id,
+                loader: portraitLoader,
+                registrationBuilder: () =>
+                    portraitRegistrationBuilder?.call(
+                      privacySession!,
+                      record.id,
+                      companyName,
+                    ) ??
+                    EmployeePortraitRegistrationPage(
+                      privacySession: privacySession!,
+                      workerId: record.id,
+                      companyName: companyName,
+                    ),
+              )
             else
-              _PersonnelPortrait(key: ValueKey(record.id), loader: portraitLoader),
+              _PersonnelPortrait(
+                key: ValueKey(record.id),
+                loader: portraitLoader,
+              ),
             if (privacySession != null)
               EmployeeBankAccountSection(
-                key: ValueKey('employee-bank:${privacySession!.company}:${record.id}'),
-                companyId: privacySession!.company, workerId: record.id, employeeName: record.name),
+                key: ValueKey(
+                  'employee-bank:${privacySession!.company}:${record.id}',
+                ),
+                companyId: privacySession!.company,
+                workerId: record.id,
+                employeeName: record.name,
+              ),
             const SizedBox(height: 12),
             Card(
               clipBehavior: Clip.antiAlias,
@@ -275,12 +387,12 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: Text(row.$1),
+                          child: CompanyLogoText113(row.$1),
                         ),
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: Text(
-                            row.$2.trim().isEmpty ? '未登録' : row.$2,
+                          child: CompanyLogoText113(
+                            row.$2.trim().isEmpty ? SkoLanguageController.tr("未登録") : row.$2,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -309,10 +421,10 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
             ),
             Card(
               child: ListTile(
-                title: const Text('緊急連絡先氏名'),
-                subtitle: Text(
+                title: CompanyLogoText113(SkoLanguageController.tr("緊急連絡先氏名")),
+                subtitle: CompanyLogoText113(
                   record.emergencyName.trim().isEmpty
-                      ? '未登録'
+                      ? SkoLanguageController.tr("未登録")
                       : record.emergencyName,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
@@ -320,10 +432,10 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
             ),
             Card(
               child: ListTile(
-                title: const Text('続柄'),
-                subtitle: Text(
+                title: CompanyLogoText113(SkoLanguageController.tr("続柄")),
+                subtitle: CompanyLogoText113(
                   record.emergencyRelation.trim().isEmpty
-                      ? '未登録'
+                      ? SkoLanguageController.tr("未登録")
                       : record.emergencyRelation,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
@@ -349,18 +461,22 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (canViewFamily) ...[
-              const Text(
-                '家族・扶養情報',
+              CompanyLogoText113(
+                SkoLanguageController.tr("家族・扶養情報"),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
-              const Text('社会保険手続き用・プロフィールの登録内容を表示'),
+              CompanyLogoText113(SkoLanguageController.tr("社会保険手続き用・プロフィールの登録内容を表示")),
               const SizedBox(height: 8),
-              Text(
-                '家族構成：${record.familyComposition.trim().isEmpty ? '未登録' : record.familyComposition}',
+              CompanyLogoText113(
+                SkoLanguageController.trParams("家族構成：{value0}", {
+                  "value0": record.familyComposition.trim().isEmpty
+                      ? SkoLanguageController.tr("未登録")
+                      : record.familyComposition,
+                }),
               ),
               const SizedBox(height: 8),
               if (record.familyMembers.isEmpty)
-                const Text('家族・扶養家族の登録はありません')
+                CompanyLogoText113(SkoLanguageController.tr("家族・扶養家族の登録はありません"))
               else
                 Table(
                   border: TableBorder.all(
@@ -383,7 +499,7 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                         for (final label in ['氏名', '生年月日', '続柄', '扶養'])
                           Padding(
                             padding: const EdgeInsets.all(8),
-                            child: Text(
+                            child: CompanyLogoText113(
                               label,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
@@ -405,7 +521,7 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                           ])
                             Padding(
                               padding: const EdgeInsets.all(8),
-                              child: Text(value.isEmpty ? '未登録' : value),
+                              child: CompanyLogoText113(value.isEmpty ? SkoLanguageController.tr("未登録") : value),
                             ),
                         ],
                       ),
@@ -417,7 +533,7 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => _edit(context),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('編集'),
+                label: CompanyLogoText113(SkoLanguageController.tr("編集")),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
@@ -429,7 +545,7 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                     child: FilledButton.icon(
                       onPressed: () => _send(context),
                       icon: const Icon(Icons.send_outlined),
-                      label: const Text('送信'),
+                      label: CompanyLogoText113(SkoLanguageController.tr("送信")),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
@@ -440,7 +556,7 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _print(context),
                       icon: const Icon(Icons.print_outlined),
-                      label: const Text('印刷'),
+                      label: CompanyLogoText113(SkoLanguageController.tr("印刷")),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
@@ -473,6 +589,7 @@ class _PersonnelPortraitState extends State<_PersonnelPortrait> {
     _loadedImage?.evict();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) => Center(
     child: SizedBox(
@@ -488,7 +605,7 @@ class _PersonnelPortraitState extends State<_PersonnelPortrait> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.person_outline, size: 64),
-              Text(text, textAlign: TextAlign.center),
+              CompanyLogoText113(text, textAlign: TextAlign.center),
             ],
           );
           if (snapshot.hasError) return placeholder('顔写真を取得できません');
@@ -507,24 +624,35 @@ class _PersonnelPortraitState extends State<_PersonnelPortrait> {
   );
 }
 
-
 class _EmployeePortraitEntry extends StatefulWidget {
-  const _EmployeePortraitEntry({super.key, required this.session,
-    required this.workerId, required this.loader, required this.registrationBuilder});
+  const _EmployeePortraitEntry({
+    super.key,
+    required this.session,
+    required this.workerId,
+    required this.loader,
+    required this.registrationBuilder,
+  });
   final PersonnelPrivacySession session;
   final String workerId;
   final Future<Uint8List?> Function()? loader;
   final Widget Function() registrationBuilder;
-  @override State<_EmployeePortraitEntry> createState() => _EmployeePortraitEntryState();
+  @override
+  State<_EmployeePortraitEntry> createState() => _EmployeePortraitEntryState();
 }
+
 class _EmployeePortraitEntryState extends State<_EmployeePortraitEntry> {
   int _revision = 0;
   bool _busy = false;
   bool _allowed(PersonnelPrivacySession session, String worker) =>
-    mounted && session.active && !session.revoked &&
-    identical(widget.session, session) && widget.workerId == worker &&
-    session.snapshot?.canManage == true && session.snapshot!.records.any((row) =>
-      row['id'] == worker && row['personnelBasicOnly'] != true);
+      mounted &&
+      session.active &&
+      !session.revoked &&
+      identical(widget.session, session) &&
+      widget.workerId == worker &&
+      session.snapshot?.canManage == true &&
+      session.snapshot!.records.any(
+        (row) => row['id'] == worker && row['personnelBasicOnly'] != true,
+      );
   Future<void> _open() async {
     if (_busy) return;
     final session = widget.session, worker = widget.workerId;
@@ -534,14 +662,21 @@ class _EmployeePortraitEntryState extends State<_EmployeePortraitEntry> {
       await session.read(workerIds: {worker});
       session.verify(lease);
       if (!mounted || !_allowed(session, worker)) return;
-      final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => PersonnelPrivacyView(session: session, builder: (context, _) {
-          if (!_allowed(session, worker)) {
-            return const Center(child: Text('対象と管理権限を再確認してください。'));
-          }
-          return widget.registrationBuilder();
-        }),
-      ));
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => PersonnelPrivacyView(
+            session: session,
+            builder: (context, _) {
+              if (!_allowed(session, worker)) {
+                return Center(
+                  child: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+                );
+              }
+              return widget.registrationBuilder();
+            },
+          ),
+        ),
+      );
       if (saved != true) return;
       await session.read(workerIds: {worker});
       session.verify(lease);
@@ -550,16 +685,29 @@ class _EmployeePortraitEntryState extends State<_EmployeePortraitEntry> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('対象と管理権限を再確認してください。')));
+          SnackBar(
+            content: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
-  @override Widget build(BuildContext context) => Column(children: [
-    _PersonnelPortrait(key: ValueKey('employee-portrait:${widget.workerId}:$_revision'), loader: widget.loader),
-    OutlinedButton.icon(key: const Key('employee-portrait-register'),
-      onPressed: _busy ? null : _open, icon: const Icon(Icons.add_a_photo_outlined),
-      label: const Text('顔写真を登録・変更')),
-  ]);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      _PersonnelPortrait(
+        key: ValueKey('employee-portrait:${widget.workerId}:$_revision'),
+        loader: widget.loader,
+      ),
+      OutlinedButton.icon(
+        key: const Key('employee-portrait-register'),
+        onPressed: _busy ? null : _open,
+        icon: const Icon(Icons.add_a_photo_outlined),
+        label: CompanyLogoText113(SkoLanguageController.tr("顔写真を登録・変更")),
+      ),
+    ],
+  );
 }

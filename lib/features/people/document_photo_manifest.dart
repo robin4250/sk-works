@@ -1,17 +1,11 @@
 /// Validated ordered metadata for one document's photos.
 class DocumentPhotoEntry {
-  const DocumentPhotoEntry({
-    required this.path,
-    required this.contentType,
-  });
+  const DocumentPhotoEntry({required this.path, required this.contentType});
 
   final String path;
   final String contentType;
 
-  Map<String, String> toJson() => {
-    'path': path,
-    'content_type': contentType,
-  };
+  Map<String, String> toJson() => {'path': path, 'content_type': contentType};
 
   factory DocumentPhotoEntry.fromJson(Map<String, dynamic> value) {
     if (value['path'] is! String || value['content_type'] is! String) {
@@ -68,8 +62,12 @@ class DocumentPhotoManifest {
           path.trim() != path ||
           path.split('/').last.trim().isEmpty ||
           !seen.add(path) ||
-          !const ['image/jpeg', 'image/png', 'image/heic', 'image/heif']
-              .contains(entry.contentType)) {
+          !const [
+            'image/jpeg',
+            'image/png',
+            'image/heic',
+            'image/heif',
+          ].contains(entry.contentType)) {
         throw StateError('Invalid or duplicate document photo.');
       }
       result.add(entry);

@@ -213,7 +213,7 @@ void main() {
       await tapVisible(tester, find.text(person['display_name']));
       if (!group) {
         expect(selected, isNull);
-        await tapVisible(tester, find.text('チャットを始める'));
+        await tapVisible(tester, find.text('Start chatting'));
       }
       expect(selected, person);
       expect(repo.sent, isEmpty);

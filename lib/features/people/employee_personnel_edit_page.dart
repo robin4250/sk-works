@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,11 @@ import 'people_page.dart';
 import 'personnel_family_member.dart';
 
 class EmployeePersonnelEditPage extends StatefulWidget {
-  const EmployeePersonnelEditPage({super.key, required this.record,this.privacySession});
+  const EmployeePersonnelEditPage({
+    super.key,
+    required this.record,
+    this.privacySession,
+  });
 
   final PersonRecord record;
   final PersonnelPrivacySession? privacySession;
@@ -79,19 +84,30 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
       return;
     }
     try {
-      final member = await repository.membership(companyId:widget.privacySession?.company);
+      final member = await repository.membership(
+        companyId: widget.privacySession?.company,
+      );
       if (widget.record.kind == PersonKind.employee) {
         try {
-          final rows = await repository.loadEmployeeCategories(member.companyId);
+          final rows = await repository.loadEmployeeCategories(
+            member.companyId,
+          );
           if (!mounted) return;
           _categoryCompany = member.companyId;
-          _categories = [for (final row in rows)
-            EmployeeCategoryOption(id: row['id'].toString(), name: row['name'].toString(), active: row['active'] == true)];
+          _categories = [
+            for (final row in rows)
+              EmployeeCategoryOption(
+                id: row['id'].toString(),
+                name: row['name'].toString(),
+                active: row['active'] == true,
+              ),
+          ];
           _categoryReady = true;
         } catch (error) {
           if (!mounted) return;
           _categoryError = employeeCategoryLoadMessage(
-            error, hasSavedCategory: _categoryId != null,
+            error,
+            hasSavedCategory: _categoryId != null,
           );
         }
       }
@@ -130,8 +146,9 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
     final repository = _repository;
     if (repository == null || _saving) return;
     if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('名前を入力してください')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(SkoLanguageController.tr("名前を入力してください"))),
+      );
       return;
     }
 
@@ -150,20 +167,30 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_directAdminSave ? '社員個人情報を保存しますか？' : '社員個人情報を変更しますか？'),
+        title: Text(
+          _directAdminSave
+              ? SkoLanguageController.tr("社員個人情報を保存しますか？")
+              : SkoLanguageController.tr("社員個人情報を変更しますか？"),
+        ),
         content: Text(
           _directAdminSave
-              ? '管理者は承認者設定なしで社員個人情報を直接登録・保存できます。'
-              : '登録済みの社員個人情報は直接変更せず、登録済みの承認者へ変更申請を送ります。',
+              ? SkoLanguageController.tr("管理者は承認者設定なしで社員個人情報を直接登録・保存できます。")
+              : SkoLanguageController.tr(
+                  "登録済みの社員個人情報は直接変更せず、登録済みの承認者へ変更申請を送ります。",
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(_directAdminSave ? '保存する' : '変更申請を送る'),
+            child: Text(
+              _directAdminSave
+                  ? SkoLanguageController.tr("保存する")
+                  : SkoLanguageController.tr("変更申請を送る"),
+            ),
           ),
         ],
       ),
@@ -172,11 +199,15 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
 
     setState(() => _saving = true);
     try {
-      final session=widget.privacySession;
-      if(session!=null){
-        final current=await session.read(forExport:true,workerIds:{widget.record.id});
-        if(current.single['personnelBasicOnly']==true)throw StateError('個人情報を完全に再取得できないため保存を中止しました。');
-        if(!mounted)return;
+      final session = widget.privacySession;
+      if (session != null) {
+        final current = await session.read(
+          forExport: true,
+          workerIds: {widget.record.id},
+        );
+        if (current.single['personnelBasicOnly'] == true)
+          throw StateError('個人情報を完全に再取得できないため保存を中止しました。');
+        if (!mounted) return;
         session.verify(session.epoch);
       }
       final result = await repository.savePersonnelProfile({
@@ -210,7 +241,12 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            pending ? '変更申請を送信しました。$required名の承認後に反映されます。' : '社員個人情報を保存しました',
+            pending
+                ? SkoLanguageController.trParams(
+                    "変更申請を送信しました。{value0}名の承認後に反映されます。",
+                    {"value0": required},
+                  )
+                : SkoLanguageController.tr("社員個人情報を保存しました"),
           ),
         ),
       );
@@ -220,7 +256,9 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '保存できませんでした: ${PeopleCloudRepository.personnelSaveError(error)}',
+            SkoLanguageController.trParams("保存できませんでした: {value0}", {
+              "value0": PeopleCloudRepository.personnelSaveError(error),
+            }),
           ),
         ),
       );
@@ -234,31 +272,64 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
     final company = _categoryCompany;
     if (repository == null || company == null || _saving) return;
     final controller = TextEditingController();
-    final name = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('従業員区分を追加'),
-      content: TextField(controller: controller, maxLength: 40,
-        decoration: const InputDecoration(labelText: '区分名')),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('戻る')),
-        FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('追加'))],
-    ));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(SkoLanguageController.tr("従業員区分を追加")),
+        content: TextField(
+          controller: controller,
+          maxLength: 40,
+          decoration: InputDecoration(
+            labelText: SkoLanguageController.tr("区分名"),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(SkoLanguageController.tr("戻る")),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(SkoLanguageController.tr("追加")),
+          ),
+        ],
+      ),
+    );
     controller.dispose();
     if (!mounted || name == null || name.isEmpty) return;
     try {
       await repository.addEmployeeCategory(company, name);
       final rows = await repository.loadEmployeeCategories(company);
       if (!mounted) return;
-      setState(() => _categories = [for (final row in rows)
-        EmployeeCategoryOption(id: row['id'].toString(), name: row['name'].toString(), active: row['active'] == true)]);
+      setState(
+        () => _categories = [
+          for (final row in rows)
+            EmployeeCategoryOption(
+              id: row['id'].toString(),
+              name: row['name'].toString(),
+              active: row['active'] == true,
+            ),
+        ],
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('追加できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("追加できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('社員個人情報を編集')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("社員個人情報を編集"))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -267,8 +338,12 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
               padding: const EdgeInsets.all(14),
               child: Text(
                 _directAdminSave
-                    ? '管理者は社員個人情報を直接登録・保存できます。承認者の設定は不要です。'
-                    : '未登録なら直接保存されます。登録済み情報の変更は、1〜3名で登録した承認者の承認後に反映されます。',
+                    ? SkoLanguageController.tr(
+                        "管理者は社員個人情報を直接登録・保存できます。承認者の設定は不要です。",
+                      )
+                    : SkoLanguageController.tr(
+                        "未登録なら直接保存されます。登録済み情報の変更は、1〜3名で登録した承認者の承認後に反映されます。",
+                      ),
               ),
             ),
           ),
@@ -279,49 +354,81 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             controller: _employeeNumber,
             enabled: !_saving,
             maxLength: 40,
-            decoration: const InputDecoration(
-              labelText: '社員番号',
-              helperText: '未入力なら自動採番します。同じ会社内で重複する番号は使えません。',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("社員番号"),
+              helperText: SkoLanguageController.tr(
+                "未入力なら自動採番します。同じ会社内で重複する番号は使えません。",
+              ),
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 10),
           if (widget.record.kind == PersonKind.employee) ...[
             if (_categoryReady)
-              EmployeeCategorySelector(options: _categories, selectedId: _categoryId,
-                onChanged: (value) => setState(() { _categoryId = value; _categoryDirty = true; }),
-                onAdd: _saving ? null : _addCategory)
-            else if (_categoryError != null) Text(_categoryError!),
+              EmployeeCategorySelector(
+                options: _categories,
+                selectedId: _categoryId,
+                onChanged: (value) => setState(() {
+                  _categoryId = value;
+                  _categoryDirty = true;
+                }),
+                onAdd: _saving ? null : _addCategory,
+              )
+            else if (_categoryError != null)
+              Text(_categoryError!),
             const SizedBox(height: 10),
           ],
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('生年月日'),
-            subtitle: Text(widget.record.birthDateContractVersion != 1
-                ? '生年月日の登録は準備中です'
-                : _birthDate?.toIso8601String().substring(0, 10).replaceAll('-', '/') ?? '未登録'),
-            trailing: _birthDate == null ? null : IconButton(
-              tooltip: '生年月日を未登録に戻す',
-              onPressed: _saving || widget.record.birthDateContractVersion != 1 ? null
-                  : () => setState(() { _birthDate = null; _birthDateDirty = true; }),
-              icon: const Icon(Icons.clear)),
-            onTap: _saving || widget.record.birthDateContractVersion != 1 ? null : () async {
-              final now = DateTime.now();
-              final selected = await showDatePicker(context: context,
-                initialDate: _birthDate ?? DateTime(now.year - 30),
-                firstDate: DateTime(1900), lastDate: DateTime(now.year, now.month, now.day));
-              if (selected != null && mounted) setState(() { _birthDate = selected; _birthDateDirty = true; });
-            },
+            title: Text(SkoLanguageController.tr("生年月日")),
+            subtitle: Text(
+              widget.record.birthDateContractVersion != 1
+                  ? SkoLanguageController.tr("生年月日の登録は準備中です")
+                  : _birthDate
+                            ?.toIso8601String()
+                            .substring(0, 10)
+                            .replaceAll('-', '/') ??
+                        SkoLanguageController.tr("未登録"),
+            ),
+            trailing: _birthDate == null
+                ? null
+                : IconButton(
+                    tooltip: SkoLanguageController.tr("生年月日を未登録に戻す"),
+                    onPressed:
+                        _saving || widget.record.birthDateContractVersion != 1
+                        ? null
+                        : () => setState(() {
+                            _birthDate = null;
+                            _birthDateDirty = true;
+                          }),
+                    icon: const Icon(Icons.clear),
+                  ),
+            onTap: _saving || widget.record.birthDateContractVersion != 1
+                ? null
+                : () async {
+                    final now = DateTime.now();
+                    final selected = await showDatePicker(
+                      context: context,
+                      initialDate: _birthDate ?? DateTime(now.year - 30),
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(now.year, now.month, now.day),
+                    );
+                    if (selected != null && mounted)
+                      setState(() {
+                        _birthDate = selected;
+                        _birthDateDirty = true;
+                      });
+                  },
           ),
           const SizedBox(height: 10),
           _field(_department, '所属'),
           const SizedBox(height: 10),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('入社日'),
+            title: Text(SkoLanguageController.tr("入社日")),
             subtitle: Text(
               _hireDate == null
-                  ? '未登録'
+                  ? SkoLanguageController.tr("未登録")
                   : _hireDate!
                         .toIso8601String()
                         .substring(0, 10)
@@ -331,7 +438,7 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             trailing: _hireDate == null
                 ? const Icon(Icons.chevron_right)
                 : IconButton(
-                    tooltip: '入社日を未登録に戻す',
+                    tooltip: SkoLanguageController.tr("入社日を未登録に戻す"),
                     onPressed: _saving
                         ? null
                         : () => setState(() => _hireDate = null),
@@ -354,16 +461,31 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _bloodType.isEmpty ? null : _bloodType,
-            decoration: const InputDecoration(
-              labelText: '血液型',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("血液型"),
               border: OutlineInputBorder(),
             ),
-            items: const [
-              DropdownMenuItem(value: 'A', child: Text('A型')),
-              DropdownMenuItem(value: 'B', child: Text('B型')),
-              DropdownMenuItem(value: 'O', child: Text('O型')),
-              DropdownMenuItem(value: 'AB', child: Text('AB型')),
-              DropdownMenuItem(value: '不明', child: Text('不明')),
+            items: [
+              DropdownMenuItem(
+                value: 'A',
+                child: Text(SkoLanguageController.tr("A型")),
+              ),
+              DropdownMenuItem(
+                value: 'B',
+                child: Text(SkoLanguageController.tr("B型")),
+              ),
+              DropdownMenuItem(
+                value: 'O',
+                child: Text(SkoLanguageController.tr("O型")),
+              ),
+              DropdownMenuItem(
+                value: 'AB',
+                child: Text(SkoLanguageController.tr("AB型")),
+              ),
+              DropdownMenuItem(
+                value: '不明',
+                child: Text(SkoLanguageController.tr("不明")),
+              ),
             ],
             onChanged: _saving
                 ? null
@@ -376,7 +498,10 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
           const SizedBox(height: 10),
           _field(_address, '住所'),
           const SizedBox(height: 18),
-          const Text('緊急連絡先', style: TextStyle(fontWeight: FontWeight.w900)),
+          Text(
+            SkoLanguageController.tr("緊急連絡先"),
+            style: TextStyle(fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 10),
           _field(_emergencyName, '氏名'),
           const SizedBox(height: 10),
@@ -386,12 +511,12 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
           const SizedBox(height: 10),
           _field(_emergencyAddress, '住所'),
           const SizedBox(height: 20),
-          const Text(
-            '家族・扶養情報',
+          Text(
+            SkoLanguageController.tr("家族・扶養情報"),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
-          const Text('社員一覧には表示しません。社会保険等の手続き用の個別情報です。'),
+          Text(SkoLanguageController.tr("社員一覧には表示しません。社会保険等の手続き用の個別情報です。")),
           const SizedBox(height: 10),
           _field(_familyComposition, '家族構成'),
           const SizedBox(height: 10),
@@ -403,7 +528,7 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
                     () => _familyMembers.add(EditableFamilyMember()),
                   ),
             icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: const Text('配偶者・子供・扶養家族を追加'),
+            label: Text(SkoLanguageController.tr("配偶者・子供・扶養家族を追加")),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -413,8 +538,12 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             ),
             label: Text(
               _saving
-                  ? (_directAdminSave ? '保存中…' : '送信中…')
-                  : (_directAdminSave ? '保存する' : '変更申請を送る'),
+                  ? (_directAdminSave
+                        ? SkoLanguageController.tr("保存中…")
+                        : SkoLanguageController.tr("送信中…"))
+                  : (_directAdminSave
+                        ? SkoLanguageController.tr("保存する")
+                        : SkoLanguageController.tr("変更申請を送る")),
             ),
           ),
         ],
@@ -438,8 +567,8 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
                   child: TextFormField(
                     initialValue: member.name,
                     enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: '氏名',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("氏名"),
                       border: OutlineInputBorder(),
                     ),
                     onChanged: (value) => member.name = value,
@@ -447,7 +576,7 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: '家族情報を削除',
+                  tooltip: SkoLanguageController.tr("家族情報を削除"),
                   onPressed: _saving
                       ? null
                       : () => setState(() => _familyMembers.removeAt(index)),
@@ -459,8 +588,8 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             TextFormField(
               initialValue: member.relation,
               enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: '続柄（夫・妻・子・扶養家族など）',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("続柄（夫・妻・子・扶養家族など）"),
                 border: OutlineInputBorder(),
               ),
               onChanged: (value) => member.relation = value,
@@ -469,16 +598,21 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.cake_outlined),
-              title: const Text('誕生日'),
+              title: Text(SkoLanguageController.tr("誕生日")),
               subtitle: Text(
                 birth == null
-                    ? '未登録'
+                    ? SkoLanguageController.tr("未登録")
                     : birth.year.toString() +
                           '/' +
                           birth.month.toString().padLeft(2, '0') +
                           '/' +
                           birth.day.toString().padLeft(2, '0') +
-                          (age == null ? '' : '　現在 ' + age.toString() + '歳'),
+                          (age == null
+                              ? ''
+                              : SkoLanguageController.trParams(
+                                  "　現在 {value0}歳",
+                                  {"value0": age.toString()},
+                                )),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _saving
@@ -497,8 +631,8 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('扶養家族として登録'),
-              subtitle: const Text('社会保険等で扶養対象として扱う場合にON'),
+              title: Text(SkoLanguageController.tr("扶養家族として登録")),
+              subtitle: Text(SkoLanguageController.tr("社会保険等で扶養対象として扱う場合にON")),
               value: member.isDependent,
               onChanged: _saving
                   ? null
@@ -519,9 +653,8 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
     enabled: !_saving,
     keyboardType: keyboardType,
     decoration: InputDecoration(
-      labelText: label,
+      labelText: SkoLanguageController.tr(label),
       border: const OutlineInputBorder(),
     ),
   );
 }
-

@@ -15,12 +15,14 @@ void main() {
   final mode = enabled ? 'ON synthetic handoff' : 'OFF no handoff';
   tearDown(() { debugDefaultTargetPlatformOverride = null; });
 
-  test('Mac gate $mode leaves iOS supported and other platforms closed', () {
+  test('Mac gate $mode does not change the Android gate or other platforms', () {
     expect(ExistingGoogleLogin.macEnabled, enabled);
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
       expect(ExistingGoogleLogin.supportedPlatform,
-          platform == TargetPlatform.iOS || (platform == TargetPlatform.macOS && enabled));
+          platform == TargetPlatform.iOS ||
+          (platform == TargetPlatform.android && ExistingGoogleLogin.androidEnabled) ||
+          (platform == TargetPlatform.macOS && enabled));
     }
   });
 

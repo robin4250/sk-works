@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../people/company_transfer_send_page.dart';
 
 class QualificationSendPage extends StatelessWidget {
-  const QualificationSendPage({
-    super.key,
-    required this.workerIds,
-  });
+  const QualificationSendPage({super.key, required this.workerIds});
 
   final Set<String> workerIds;
 

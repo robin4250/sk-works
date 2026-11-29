@@ -1,3 +1,4 @@
+import '../../data/document_thumbnail109.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
 import 'dart:async';
@@ -46,6 +47,7 @@ class QualificationCertificateRepository {
         throw StateError('ログイン状態が変わりました。');
       }
     }
+
     try {
       check();
       final result = await action(check);
@@ -80,45 +82,71 @@ class QualificationCertificateRepository {
     final canManage = await scope.peoplePermission();
     final own = canManage ? null : await scope.ownWorker();
     final ownWorkerId = own?['id'] as String?;
-    final masters = List<Map<String, dynamic>>.from(await scope.read(() => _client
-        .from('qualification_master').select('id, company_id, name, issuer')
-        .eq('company_id', companyId).order('name')
-        .setHeader('Authorization', 'Bearer ${scope.token}')));
-    if (masters.any((row) => !QualificationDocumentReadScope.uuid(row['id']) ||
-        row['company_id'] != companyId) ||
+    final masters = List<Map<String, dynamic>>.from(
+      await scope.read(
+        () => _client
+            .from('qualification_master')
+            .select('id, company_id, name, issuer')
+            .eq('company_id', companyId)
+            .order('name')
+            .setHeader('Authorization', 'Bearer ${scope.token}'),
+      ),
+    );
+    if (masters.any(
+          (row) =>
+              !QualificationDocumentReadScope.uuid(row['id']) ||
+              row['company_id'] != companyId,
+        ) ||
         masters.map((row) => row['id']).toSet().length != masters.length) {
       throw StateError('所属会社の資格項目を確認できません。');
     }
     final List<Map<String, dynamic>> workers;
     if (canManage) {
-      workers = List<Map<String, dynamic>>.from(await scope.read(() => _client
-          .from('workers').select('id, company_id, name, affiliation, status')
-          .eq('company_id', companyId).order('name')
-          .setHeader('Authorization', 'Bearer ${scope.token}')));
+      workers = List<Map<String, dynamic>>.from(
+        await scope.read(
+          () => _client
+              .from('workers')
+              .select('id, company_id, name, affiliation, status')
+              .eq('company_id', companyId)
+              .order('name')
+              .setHeader('Authorization', 'Bearer ${scope.token}'),
+        ),
+      );
       scope.validateWorkers(workers);
     } else {
       workers = [Map<String, dynamic>.from(own!)..remove('user_id')];
     }
-    Future<List<Map<String, dynamic>>> readQualifications({required bool extras}) async {
+    Future<List<Map<String, dynamic>>> readQualifications({
+      required bool extras,
+    }) async {
       final rows = await scope.read(() {
-        var query = _client.from('worker_qualifications').select(
-            'id, company_id, worker_id, qualification_master_id, certificate_number, expires_at, '
-            'attachment_path, attachment_back_path, '
-            '${extras ? 'attachment_extra_paths, ' : ''}notes')
+        var query = _client
+            .from('worker_qualifications')
+            .select(
+              'id, company_id, worker_id, qualification_master_id, certificate_number, expires_at, '
+              'attachment_path, attachment_back_path, '
+              '${extras ? 'attachment_extra_paths, ' : ''}notes',
+            )
             .eq('company_id', companyId);
         if (!canManage) query = query.eq('worker_id', ownWorkerId!);
-        return query.order('created_at', ascending: false)
+        return query
+            .order('created_at', ascending: false)
             .setHeader('Authorization', 'Bearer ${scope.token}');
       });
       return List<Map<String, dynamic>>.from(rows);
     }
+
     var supportsExtraPhotos = true;
     List<Map<String, dynamic>> qualifications;
     try {
       qualifications = await readQualifications(extras: true);
     } on PostgrestException catch (error) {
       scope.check();
-      if (!QualificationDocumentReadScope.missingPhotoColumn(error, 'attachment_extra_paths')) rethrow;
+      if (!QualificationDocumentReadScope.missingPhotoColumn(
+        error,
+        'attachment_extra_paths',
+      ))
+        rethrow;
       supportsExtraPhotos = false;
       qualifications = await readQualifications(extras: false);
     }
@@ -128,9 +156,15 @@ class QualificationCertificateRepository {
       throw StateError('資格書類の対象社員を確認できません。');
     }
     await scope.verify(worker: own, peoplePermission: canManage);
-    for (final row in [...masters, ...workers, ...qualifications]) { row.remove('company_id'); }
-    return {'masters': masters, 'workers': workers, 'qualifications': qualifications,
-      'supports_extra_photos': supportsExtraPhotos};
+    for (final row in [...masters, ...workers, ...qualifications]) {
+      row.remove('company_id');
+    }
+    return {
+      'masters': masters,
+      'workers': workers,
+      'qualifications': qualifications,
+      'supports_extra_photos': supportsExtraPhotos,
+    };
   }
 
   Future<Map<String, dynamic>> uploadCertificate({
@@ -183,7 +217,7 @@ class QualificationCertificateRepository {
           )
           .select()
           .single();
-    check();
+      check();
 
       // Old objects can be referenced by company exchange snapshots.
       // Retain them until a server-side global reference check proves unused.
@@ -246,7 +280,7 @@ class QualificationCertificateRepository {
           )
           .select()
           .single();
-    check();
+      check();
 
       // Old objects can be referenced by company exchange snapshots.
       // Retain them until a server-side global reference check proves unused.
@@ -277,36 +311,75 @@ class QualificationCertificateRepository {
     return Map<String, dynamic>.from(updated);
   });
 
-  Future<String> createSignedUrl(String storagePath) =>
-      _readAttachment(storagePath, (scope, row) => scope.signPhoto(storagePath, row));
+  Future<String> createSignedUrl(String storagePath) => _readAttachment(
+    storagePath,
+    (scope, row) => scope.signPhoto(storagePath, row),
+  );
 
-  Future<Uint8List> downloadAttachment(String storagePath) =>
-      _readAttachment(storagePath, (scope, row) => scope.downloadPhoto(storagePath, row));
+  Future<Uint8List> downloadThumbnail(String storagePath) => _readAttachment(
+    storagePath,
+    (_, __) => downloadDocumentThumbnail109(
+      _client,
+      bucket: _bucket,
+      path: storagePath,
+    ),
+    thumbnail: true,
+  );
+
+  Future<Uint8List> downloadAttachment(String storagePath) => _readAttachment(
+    storagePath,
+    (scope, row) => scope.downloadPhoto(storagePath, row),
+  );
 
   Future<void> validateAttachmentAccess(String storagePath) =>
       _readAttachment<void>(storagePath, (_, __) async {});
 
   Future<T> _readAttachment<T>(
     String storagePath,
-    Future<T> Function(QualificationDocumentReadScope, Map<String, dynamic>) load,
-  ) async {
+    Future<T> Function(QualificationDocumentReadScope, Map<String, dynamic>)
+    load, {
+    bool thumbnail = false,
+  }) async {
     final scope = await QualificationDocumentReadScope.capture(_client);
     final canManage = await scope.peoplePermission();
     final own = canManage ? null : await scope.ownWorker();
-    final rows = await scope.photoRows(workerId: own?['id'] as String?);
-    final matches = rows.where((row) => QualificationDocumentReadScope.photoPaths(row)
-        .contains(storagePath)).toList();
+    final parts = storagePath.split('/');
+    final rows = await scope.photoRows(
+      workerId: thumbnail && canManage && parts.length >= 3
+          ? parts[1]
+          : own?['id'] as String?,
+      qualificationId: thumbnail && parts.length >= 4 ? parts[2] : null,
+    );
+    final matches = rows
+        .where(
+          (row) => QualificationDocumentReadScope.photoPaths(
+            row,
+          ).contains(storagePath),
+        )
+        .toList();
     if (matches.length != 1) throw StateError('保存済み資格証写真を一意に確認できません。');
     final row = matches.single;
-    final target = canManage ? await scope.visibleWorker(row['worker_id'] as String) : own!;
+    final target = canManage
+        ? await scope.visibleWorker(row['worker_id'] as String)
+        : own!;
     scope.validatePhotoPath(storagePath, row);
+    if (thumbnail) {
+      // The edge performs live original-object Storage RLS on every cache hit.
+      // Keep record/worker binding here, without repeating the same workspace
+      // and membership queries before and after a tiny display-only JPEG.
+      return scope.read(() => load(scope, row));
+    }
     await scope.verify(worker: own, peoplePermission: canManage);
     final result = await load(scope, row);
-    final fresh = await scope.photoRows(workerId: row['worker_id'] as String,
-        qualificationId: row['id'] as String);
+    final fresh = await scope.photoRows(
+      workerId: row['worker_id'] as String,
+      qualificationId: row['id'] as String,
+    );
     if (fresh.length != 1) throw StateError('資格証写真が変更されました。');
     scope.validatePhotoPath(storagePath, fresh.single);
-    if (canManage && (await scope.visibleWorker(row['worker_id'] as String))['status'] != target['status']) {
+    if (canManage &&
+        (await scope.visibleWorker(row['worker_id'] as String))['status'] !=
+            target['status']) {
       throw StateError('対象社員の在籍状態が変更されました。');
     }
     await scope.verify(worker: own, peoplePermission: canManage);
@@ -436,4 +509,3 @@ class QualificationCertificateRepository {
     return sanitized.isEmpty ? '.jpg' : sanitized;
   }
 }
-

@@ -8,21 +8,25 @@ const initialOfficialRateKinds = <String>{
   'employment_insurance',
 };
 
-enum InitialOfficialRateResult { preserved, initialized, fallback }
+enum InitialOfficialRateResult {
+  preserved,
+  initialized,
+  fallback,
+  requiresCompanyReview,
+  requiresRateReview,
+}
 
-/// Reuses the official fetcher; approved fallback is atomic and explicitly labelled.
+/// Fetches rates only for explicit company conditions; missing official data waits for review.
 class InitialOfficialCompanyRates {
   InitialOfficialCompanyRates({
     required this.repository,
     required this.fetcher,
-    required this.loadAddress,
     required this.commit,
     required this.isCurrent,
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
   final CompanyPayrollRatesRepository repository;
   final OfficialCompanyPayrollRateFetcher fetcher;
-  final Future<String> Function() loadAddress;
   final Future<bool> Function(
     int scopeVersion,
     Map<String, String> candidates,
@@ -46,43 +50,17 @@ class InitialOfficialCompanyRates {
           ? InitialOfficialRateResult.fallback
           : InitialOfficialRateResult.preserved;
     }
-    if (data.companyScope == null) {
-      final address = (await loadAddress()).trim();
-      _check();
-      final prefectures = companyPayrollScopePrefectures
-          .where(address.startsWith)
-          .toList();
-
-      // Explicitly requested defaults; never replace an existing company scope.
-      await repository.saveScope(
-        companyId: companyId,
-        expectedVersion: 0,
-        value: {
-          'insurer': 'kyokai',
-          'prefecture': prefectures.length == 1 ? prefectures.single : null,
-          'employment_business': 'construction',
-        },
-      );
-      _check();
-      data = await repository.read(companyId);
-      _check();
+    // New companies must choose their actual insurer, prefecture and business.
+    // Never infer these from an address or write construction/kenpo defaults.
+    if (initialRatesRequireCompanyReview(data)) {
+      return InitialOfficialRateResult.requiresCompanyReview;
     }
-    if (!data.canEdit) return InitialOfficialRateResult.preserved;
-    if (data.items.isNotEmpty) {
-      return hasInitialReference(data)
-          ? InitialOfficialRateResult.fallback
-          : InitialOfficialRateResult.preserved;
-    }
-    final scope = data.companyScope;
-    if (scope == null || scope.value['insurer'] != 'kyokai') {
-      throw StateError('Company conditions require review');
-    }
+    final scope = data.companyScope!;
     final months = {
       for (final entry in payrollRateStartingMonths(now()).entries)
         entry.key: '${entry.value}-01',
     };
     final oldIds = data.candidates.map((candidate) => candidate.id).toSet();
-    var fallback = false;
     final selected = <String, String>{};
     try {
       await fetcher.fetchOfficial(companyId, months);
@@ -119,16 +97,13 @@ class InitialOfficialCompanyRates {
       _check();
     } catch (_) {
       _check();
-      fallback = true;
-      selected.clear();
+      return InitialOfficialRateResult.requiresRateReview;
     }
     _check();
-    final initialized = await commit(scope.version, selected, fallback);
+    final initialized = await commit(scope.version, selected, false);
     _check();
     return initialized
-        ? (fallback
-              ? InitialOfficialRateResult.fallback
-              : InitialOfficialRateResult.initialized)
+        ? InitialOfficialRateResult.initialized
         : InitialOfficialRateResult.preserved;
   }
 }
@@ -140,3 +115,17 @@ bool hasInitialReference(CompanyPayrollRatesData data) => data.items.any(
         'initial_reference',
       ),
 );
+
+/// A complete stored scope is required before any automatic fetch or commit.
+/// Non-kyokai insurers use the existing settings/notice workflow instead.
+bool initialRatesRequireCompanyReview(CompanyPayrollRatesData data) {
+  final scope = data.companyScope?.value;
+  return scope == null ||
+      scope['insurer'] != 'kyokai' ||
+      !companyPayrollScopePrefectures.contains(scope['prefecture']) ||
+      !const {
+        'general',
+        'agriculture_forestry_fisheries_sake',
+        'construction',
+      }.contains(scope['employment_business']);
+}

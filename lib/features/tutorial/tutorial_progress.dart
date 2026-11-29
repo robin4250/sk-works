@@ -5,9 +5,22 @@ enum TutorialRequirement { required, recommended, optional }
 
 enum TutorialApplicability { applicable, notApplicable, unknown }
 
-enum TutorialEvidenceState { saved, missing, unknown, externalWaiting, notApplicable }
+enum TutorialEvidenceState {
+  saved,
+  missing,
+  unknown,
+  externalWaiting,
+  notApplicable,
+}
 
-enum TutorialProgressState { unknown, empty, pending, inProgress, externalWaiting, completed }
+enum TutorialProgressState {
+  unknown,
+  empty,
+  pending,
+  inProgress,
+  externalWaiting,
+  completed,
+}
 
 enum TutorialPriority { urgent, high, normal, low }
 
@@ -19,24 +32,32 @@ TutorialRole tutorialRoleFromMembership(String role) => switch (role) {
 };
 
 class TutorialEvidence {
-  const TutorialEvidence._(this.state, this.persistedEvidenceId, this.waitingReason);
+  const TutorialEvidence._(
+    this.state,
+    this.persistedEvidenceId,
+    this.waitingReason,
+  );
 
   /// The caller supplies an ID only after successfully reading saved evidence.
   factory TutorialEvidence.saved(String persistedEvidenceId) {
     if (persistedEvidenceId.trim().isEmpty) {
       throw ArgumentError.value(persistedEvidenceId, 'persistedEvidenceId');
     }
-    return TutorialEvidence._(TutorialEvidenceState.saved, persistedEvidenceId, null);
+    return TutorialEvidence._(
+      TutorialEvidenceState.saved,
+      persistedEvidenceId,
+      null,
+    );
   }
 
   const TutorialEvidence.missing()
-      : this._(TutorialEvidenceState.missing, null, null);
+    : this._(TutorialEvidenceState.missing, null, null);
   const TutorialEvidence.unknown()
-      : this._(TutorialEvidenceState.unknown, null, null);
+    : this._(TutorialEvidenceState.unknown, null, null);
   const TutorialEvidence.notApplicable()
-      : this._(TutorialEvidenceState.notApplicable, null, null);
+    : this._(TutorialEvidenceState.notApplicable, null, null);
   const TutorialEvidence.externalWaiting(String reason)
-      : this._(TutorialEvidenceState.externalWaiting, null, reason);
+    : this._(TutorialEvidenceState.externalWaiting, null, reason);
 
   final TutorialEvidenceState state;
   final String? persistedEvidenceId;
@@ -55,7 +76,8 @@ class TutorialTask {
     this.priority = TutorialPriority.normal,
   }) : roles = Set<TutorialRole>.unmodifiable(roles),
        checkpointIds = List<String>.unmodifiable(checkpointIds.toSet()) {
-    if (id.trim().isEmpty || this.checkpointIds.any((id) => id.trim().isEmpty)) {
+    if (id.trim().isEmpty ||
+        this.checkpointIds.any((id) => id.trim().isEmpty)) {
       throw ArgumentError('Task and checkpoint IDs must be nonempty.');
     }
     if (this.checkpointIds.isEmpty) {
@@ -72,10 +94,14 @@ class TutorialTask {
   final DateTime? dueAt;
   final TutorialPriority priority;
 
-  bool _sameDefinition(TutorialTask other) => title == other.title &&
-      requirement == other.requirement && applicability == other.applicability &&
-      dueAt == other.dueAt && priority == other.priority &&
-      roles.length == other.roles.length && roles.containsAll(other.roles) &&
+  bool _sameDefinition(TutorialTask other) =>
+      title == other.title &&
+      requirement == other.requirement &&
+      applicability == other.applicability &&
+      dueAt == other.dueAt &&
+      priority == other.priority &&
+      roles.length == other.roles.length &&
+      roles.containsAll(other.roles) &&
       checkpointIds.length == other.checkpointIds.length &&
       checkpointIds.toSet().containsAll(other.checkpointIds);
 }
@@ -103,7 +129,8 @@ class TutorialCounts {
   bool get isKnown => unknown == 0 && unknownApplicabilityTasks == 0;
   int get knownRemaining => missing + externalWaiting;
   int? get remaining => isKnown ? total - completed : null;
-  double? get percentage => !isKnown || total == 0 ? null : completed * 100 / total;
+  double? get percentage =>
+      !isKnown || total == 0 ? null : completed * 100 / total;
   bool get isComplete => isKnown && total > 0 && completed == total;
 
   TutorialProgressState get state {
@@ -119,7 +146,9 @@ class TutorialCounts {
     if (missing == 0 && externalWaiting > 0) {
       return TutorialProgressState.externalWaiting;
     }
-    return completed > 0 ? TutorialProgressState.inProgress : TutorialProgressState.pending;
+    return completed > 0
+        ? TutorialProgressState.inProgress
+        : TutorialProgressState.pending;
   }
 }
 
@@ -129,8 +158,8 @@ class TutorialTaskProgress {
   final TutorialCounts counts;
 
   /// Deadlines affect ordering, never the percentage or saved records.
-  bool isOverdue(DateTime now) => !counts.isComplete &&
-      task.dueAt != null && task.dueAt!.isBefore(now);
+  bool isOverdue(DateTime now) =>
+      !counts.isComplete && task.dueAt != null && task.dueAt!.isBefore(now);
 }
 
 class TutorialProgress {
@@ -172,16 +201,32 @@ class TutorialProgress {
     var notApplicable = 0;
     var otherRole = 0;
     for (final task in unique.values) {
-      if (!task.roles.contains(role)) { otherRole++; continue; }
-      if (task.requirement == TutorialRequirement.optional) { optional++; continue; }
+      if (!task.roles.contains(role)) {
+        otherRole++;
+        continue;
+      }
+      if (task.requirement == TutorialRequirement.optional) {
+        optional++;
+        continue;
+      }
       if (task.applicability == TutorialApplicability.notApplicable) {
-        notApplicable++; continue;
+        notApplicable++;
+        continue;
       }
       if (task.applicability == TutorialApplicability.unknown) {
-        results.add(TutorialTaskProgress(task, const TutorialCounts(
-          total: 0, completed: 0, missing: 0, unknown: 0, externalWaiting: 0,
-          unknownApplicabilityTasks: 1,
-        )));
+        results.add(
+          TutorialTaskProgress(
+            task,
+            const TutorialCounts(
+              total: 0,
+              completed: 0,
+              missing: 0,
+              unknown: 0,
+              externalWaiting: 0,
+              unknownApplicabilityTasks: 1,
+            ),
+          ),
+        );
         continue;
       }
       var completed = 0;
@@ -192,29 +237,49 @@ class TutorialProgress {
       for (final checkpointId in task.checkpointIds) {
         final owner = owners[checkpointId];
         if (owner != null && owner != task.id) {
-          throw ArgumentError('Checkpoint $checkpointId belongs to multiple tasks.');
+          throw ArgumentError(
+            'Checkpoint $checkpointId belongs to multiple tasks.',
+          );
         }
         owners[checkpointId] = task.id;
-        switch (evidence[checkpointId]?.state ?? TutorialEvidenceState.unknown) {
-          case TutorialEvidenceState.saved: completed++;
-          case TutorialEvidenceState.missing: missing++;
-          case TutorialEvidenceState.unknown: unknown++;
-          case TutorialEvidenceState.externalWaiting: waiting++;
-          case TutorialEvidenceState.notApplicable: excludedCheckpoints++;
+        switch (evidence[checkpointId]?.state ??
+            TutorialEvidenceState.unknown) {
+          case TutorialEvidenceState.saved:
+            completed++;
+          case TutorialEvidenceState.missing:
+            missing++;
+          case TutorialEvidenceState.unknown:
+            unknown++;
+          case TutorialEvidenceState.externalWaiting:
+            waiting++;
+          case TutorialEvidenceState.notApplicable:
+            excludedCheckpoints++;
         }
       }
-      results.add(TutorialTaskProgress(task, TutorialCounts(
-        total: task.checkpointIds.length - excludedCheckpoints, completed: completed, missing: missing,
-        unknown: unknown, externalWaiting: waiting,
-        excludedNotApplicableCheckpoints: excludedCheckpoints,
-      )));
+      results.add(
+        TutorialTaskProgress(
+          task,
+          TutorialCounts(
+            total: task.checkpointIds.length - excludedCheckpoints,
+            completed: completed,
+            missing: missing,
+            unknown: unknown,
+            externalWaiting: waiting,
+            excludedNotApplicableCheckpoints: excludedCheckpoints,
+          ),
+        ),
+      );
     }
     results.sort((a, b) {
-      final completion = (a.counts.isComplete ? 1 : 0).compareTo(b.counts.isComplete ? 1 : 0);
+      final completion = (a.counts.isComplete ? 1 : 0).compareTo(
+        b.counts.isComplete ? 1 : 0,
+      );
       if (completion != 0) {
         return completion;
       }
-      final overdue = (b.isOverdue(now) ? 1 : 0).compareTo(a.isOverdue(now) ? 1 : 0);
+      final overdue = (b.isOverdue(now) ? 1 : 0).compareTo(
+        a.isOverdue(now) ? 1 : 0,
+      );
       if (overdue != 0) {
         return overdue;
       }
@@ -235,23 +300,49 @@ class TutorialProgress {
       return a.task.id.compareTo(b.task.id);
     });
     TutorialCounts sum(Iterable<TutorialTaskProgress> selected) {
-      var total = 0, completed = 0, missing = 0, unknown = 0, waiting = 0, unknownTasks = 0, excludedCheckpoints = 0;
+      var total = 0,
+          completed = 0,
+          missing = 0,
+          unknown = 0,
+          waiting = 0,
+          unknownTasks = 0,
+          excludedCheckpoints = 0;
       for (final task in selected) {
-        total += task.counts.total; completed += task.counts.completed;
-        missing += task.counts.missing; unknown += task.counts.unknown;
+        total += task.counts.total;
+        completed += task.counts.completed;
+        missing += task.counts.missing;
+        unknown += task.counts.unknown;
         waiting += task.counts.externalWaiting;
         unknownTasks += task.counts.unknownApplicabilityTasks;
         excludedCheckpoints += task.counts.excludedNotApplicableCheckpoints;
       }
-      return TutorialCounts(total: total, completed: completed, missing: missing,
-        unknown: unknown, externalWaiting: waiting, unknownApplicabilityTasks: unknownTasks,
-        excludedNotApplicableCheckpoints: excludedCheckpoints);
+      return TutorialCounts(
+        total: total,
+        completed: completed,
+        missing: missing,
+        unknown: unknown,
+        externalWaiting: waiting,
+        unknownApplicabilityTasks: unknownTasks,
+        excludedNotApplicableCheckpoints: excludedCheckpoints,
+      );
     }
+
     return TutorialProgress._(
-      required: sum(results.where((t) => t.task.requirement == TutorialRequirement.required)),
-      recommended: sum(results.where((t) => t.task.requirement == TutorialRequirement.recommended)),
-      overall: sum(results), tasks: results, excludedOptionalTasks: optional,
-      excludedNotApplicableTasks: notApplicable, excludedOtherRoleTasks: otherRole,
+      required: sum(
+        results.where(
+          (t) => t.task.requirement == TutorialRequirement.required,
+        ),
+      ),
+      recommended: sum(
+        results.where(
+          (t) => t.task.requirement == TutorialRequirement.recommended,
+        ),
+      ),
+      overall: sum(results),
+      tasks: results,
+      excludedOptionalTasks: optional,
+      excludedNotApplicableTasks: notApplicable,
+      excludedOtherRoleTasks: otherRole,
     );
   }
 }
@@ -259,8 +350,9 @@ class TutorialProgress {
 /// Guide navigation is separate from stored evidence and business data.
 class TutorialGuideSession {
   TutorialGuideSession({required Iterable<String> taskIds, this.position = 0})
-      : taskIds = List<String>.unmodifiable(taskIds.toSet()) {
-    if (position < 0 || (this.taskIds.isNotEmpty && position >= this.taskIds.length) ||
+    : taskIds = List<String>.unmodifiable(taskIds.toSet()) {
+    if (position < 0 ||
+        (this.taskIds.isNotEmpty && position >= this.taskIds.length) ||
         (this.taskIds.isEmpty && position != 0)) {
       throw RangeError.value(position, 'position');
     }

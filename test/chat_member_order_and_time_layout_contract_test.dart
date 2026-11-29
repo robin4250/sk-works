@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,11 +10,11 @@ void main() {
     final repository = read('lib/features/chat/chat_cloud_repository.dart');
     final page = read('lib/features/chat/chat_cloud_page.dart');
 
-    expect(repository, contains("'last_message_at': lastMessageByUser[userId]"));
-    expect(repository, contains('final byRecent = bDate.compareTo(aDate)'));
-    expect(repository, contains("'company_name': companyName"));
-    expect(page, contains("member['company_name']"));
-    expect(page, contains('onTap: _showSelectedGroupMembers'));
+    expect(repository, source_match.code("'last_message_at': lastMessageByUser[userId]"));
+    expect(repository, source_match.code('final byRecent = bDate.compareTo(aDate)'));
+    expect(repository, source_match.code("'company_name': companyName"));
+    expect(page, source_match.code("member['company_name']"));
+    expect(page, source_match.code('onTap: _showSelectedGroupMembers'));
   });
 
   test('chat opens on the all-conversations list without auto-selecting', () {
@@ -21,24 +22,24 @@ void main() {
 
     expect(
       page,
-      contains("final next = groups.any((g) => g['id']?.toString() == previous)"),
+      source_match.code("final next = groups.any((g) => g['id']?.toString() == previous)"),
     );
-    expect(page, contains(': null;'));
-    expect(page, contains('List<Map<String, dynamic>> get _allGroups'));
-    expect(page, contains("_ChatTab.all => _selectedGroupId == null"));
-    expect(page, isNot(contains("groups.first['id']?.toString()")));
+    expect(page, source_match.code(': null;'));
+    expect(page, source_match.code('List<Map<String, dynamic>> get _allGroups'));
+    expect(page, source_match.code("_ChatTab.all => _selectedGroupId == null"));
+    expect(page, isNot(source_match.code("groups.first['id']?.toString()")));
   });
 
   test('message time is outside the bubble like LINE', () {
     final page = read('lib/features/chat/chat_cloud_page.dart');
 
-    expect(page, contains('final timeWidget = Padding('));
-    expect(page, contains('children: own'));
-    expect(page, contains('timeWidget,'));
-    expect(page, contains('bubble,'));
+    expect(page, source_match.code('final timeWidget = Padding('));
+    expect(page, source_match.code('children: own'));
+    expect(page, source_match.code('timeWidget,'));
+    expect(page, source_match.code('bubble,'));
     expect(
       page,
-      isNot(contains("alignment: Alignment.bottomRight")),
+      isNot(source_match.code("alignment: Alignment.bottomRight")),
     );
   });
 }

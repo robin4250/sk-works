@@ -1,7 +1,4 @@
-enum WorkspaceKind {
-  personal,
-  company,
-}
+enum WorkspaceKind { personal, company }
 
 class SkoWorkspace {
   const SkoWorkspace({

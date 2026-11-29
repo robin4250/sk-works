@@ -4,12 +4,10 @@ import 'manual_content.dart';
 import 'manual_pdf_service.dart';
 import 'manual_version.dart';
 import '../../international/language_controller.dart';
+import '../../international/language_switcher.dart';
 
 class ManualLibraryPage extends StatelessWidget {
-  const ManualLibraryPage({
-    super.key,
-    required this.role,
-  });
+  const ManualLibraryPage({super.key, required this.role});
 
   final ManualRole role;
 
@@ -21,6 +19,7 @@ class ManualLibraryPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        bottom: skoLanguageAppBarBottom(context),
         title: Text(
           SkoLanguageController.tr('使い方・説明書'),
           style: const TextStyle(fontWeight: FontWeight.w900),
@@ -38,22 +37,30 @@ class ManualLibraryPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      SkoLanguageController.trParams('{role}用説明書', {'role': roleLabel}),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                      SkoLanguageController.trParams('{role}用説明書', {
+                        'role': roleLabel,
+                      }),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
-                    Text(SkoLanguageController.trParams(
-                      'SKO v{version} / ベータ版 / {date}',
-                      {'version': ManualVersion.appVersion, 'date': ManualVersion.revisionDate},
-                    )),
+                    Text(
+                      SkoLanguageController.trParams(
+                        'SKO v{version} / ベータ版 / {date}',
+                        {
+                          'version': ManualVersion.appVersion,
+                          'date': ManualVersion.revisionDate,
+                        },
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(SkoLanguageController.trParams(
-                      '{count}章を機能別に読めます。PDFのページ数は内容に合わせて増えます。',
-                      {'count': sections.length},
-                    )),
-                    Text(SkoLanguageController.tr('PDFは日本語版です。')),
+                    Text(
+                      SkoLanguageController.trParams(
+                        '{count}章を機能別に読めます。PDFのページ数は内容に合わせて増えます。',
+                        {'count': sections.length},
+                      ),
+                    ),
+                    Text(SkoLanguageController.tr('PDFは選択中の言語で作成されます。')),
                     const SizedBox(height: 14),
                     FilledButton.icon(
                       onPressed: () => Navigator.of(context).push(
@@ -62,14 +69,17 @@ class ManualLibraryPage extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.picture_as_pdf_outlined),
-                      label: Text(SkoLanguageController.trParams('{role}用説明書 PDFを開く', {'role': roleLabel})),
+                      label: Text(
+                        SkoLanguageController.trParams('{role}用説明書 PDFを開く', {
+                          'role': roleLabel,
+                        }),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) =>
-                              const ManualPdfPreviewPage.pamphlet(),
+                          builder: (_) => const ManualPdfPreviewPage.pamphlet(),
                         ),
                       ),
                       icon: const Icon(Icons.menu_book_outlined),
@@ -80,27 +90,38 @@ class ManualLibraryPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Card(child: ExpansionTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: Text(SkoLanguageController.tr('パンフレットの機能別目次')),
-              children: [
-                for (var i = 0; i < ManualContent.pamphlet.length; i++)
-                  ListTile(
-                    leading: Text('${i + 1}'),
-                    title: Text(SkoLanguageController.tr(ManualContent.pamphlet[i].title)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => ManualChapterPage(section: ManualContent.pamphlet[i], number: i + 1),
-                    )),
-                  ),
-              ],
-            )),
+            Card(
+              child: ExpansionTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: Text(SkoLanguageController.tr('パンフレットの機能別目次')),
+                children: [
+                  for (var i = 0; i < ManualContent.pamphlet.length; i++)
+                    ListTile(
+                      leading: Text('${i + 1}'),
+                      title: Text(
+                        SkoLanguageController.tr(
+                          ManualContent.pamphlet[i].title,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ManualChapterPage(
+                            section: ManualContent.pamphlet[i],
+                            number: i + 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               SkoLanguageController.tr('機能別目次'),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 8),
             for (var i = 0; i < sections.length; i++)
@@ -108,18 +129,18 @@ class ManualLibraryPage extends StatelessWidget {
                 leading: Text('${i + 1}'),
                 title: Text(SkoLanguageController.tr(sections[i].title)),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ManualChapterPage(section: sections[i], number: i + 1),
-                )),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        ManualChapterPage(section: sections[i], number: i + 1),
+                  ),
+                ),
               ),
             const SizedBox(height: 16),
             Text(SkoLanguageController.tr('画面で読む')),
             const SizedBox(height: 8),
             for (var i = 0; i < sections.length; i++) ...[
-              _ManualSectionCard(
-                number: i + 1,
-                section: sections[i],
-              ),
+              _ManualSectionCard(number: i + 1, section: sections[i]),
               const SizedBox(height: 10),
             ],
           ],
@@ -171,7 +192,9 @@ class _ManualSectionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    SkoLanguageController.trParams('⭕ ここを押す：{button}', {'button': SkoLanguageController.tr(section.buttonLabel)}),
+                    SkoLanguageController.trParams('⭕ ここを押す：{button}', {
+                      'button': SkoLanguageController.tr(section.buttonLabel),
+                    }),
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -182,16 +205,15 @@ class _ManualSectionCard extends StatelessWidget {
           for (var i = 0; i < section.steps.length; i++)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                radius: 15,
-                child: Text('${i + 1}'),
-              ),
+              leading: CircleAvatar(radius: 15, child: Text('${i + 1}')),
               title: Text(SkoLanguageController.tr(section.steps[i])),
             ),
           OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => ManualPdfPreviewPage.chapter(section: section),
-            )),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ManualPdfPreviewPage.chapter(section: section),
+              ),
+            ),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: Text(SkoLanguageController.tr('この機能のPDFを開く')),
           ),
@@ -211,9 +233,12 @@ class _ManualSectionCard extends StatelessWidget {
   }
 }
 
-
 class ManualChapterPage extends StatelessWidget {
-  const ManualChapterPage({super.key, required this.section, required this.number});
+  const ManualChapterPage({
+    super.key,
+    required this.section,
+    required this.number,
+  });
   final ManualSection section;
   final int number;
 
@@ -221,14 +246,29 @@ class ManualChapterPage extends StatelessWidget {
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: Text(SkoLanguageController.tr(section.title))),
-      body: SafeArea(child: ListView(padding: const EdgeInsets.all(16),
-        children: [
-          Text(SkoLanguageController.trParams('SKO v{version} / ベータ版 / {date}',
-            {'version': ManualVersion.appVersion, 'date': ManualVersion.revisionDate})),
-          const SizedBox(height: 8),
-          _ManualSectionCard(number: number, section: section, initiallyExpanded: true),
-        ])),
+      appBar: AppBar(
+        title: Text(SkoLanguageController.tr(section.title)),
+        bottom: skoLanguageAppBarBottom(context),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              SkoLanguageController.trParams('SKO v{version} / ベータ版 / {date}', {
+                'version': ManualVersion.appVersion,
+                'date': ManualVersion.revisionDate,
+              }),
+            ),
+            const SizedBox(height: 8),
+            _ManualSectionCard(
+              number: number,
+              section: section,
+              initiallyExpanded: true,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

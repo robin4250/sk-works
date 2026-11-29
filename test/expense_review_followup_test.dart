@@ -1,3 +1,4 @@
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,7 +41,7 @@ Future<void> open(
           body: TextButton(
             onPressed: () async {
               receive(
-                await showDialog<ExpenseReviewDecision>(
+                await showTaskPage<ExpenseReviewDecision>(
                   context: context,
                   builder: (_) => ExpenseReviewFlowDialog(
                     claim: fixture,
@@ -138,8 +139,6 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-
-
   }
 
   testWidgets(
@@ -175,7 +174,10 @@ void main() {
     ExpenseReviewDecision? result;
     await open(tester, [], (value) => result = value);
     await tap(tester, '下請け会社');
-    expect(find.textContaining('選べる会社がありません。連携会社登録で会社と区分を確認してください'), findsOneWidget);
+    expect(
+      find.textContaining('選べる会社がありません。連携会社登録で会社と区分を確認してください'),
+      findsOneWidget,
+    );
     await tap(tester, '戻る');
     expect(
       tester
@@ -214,7 +216,12 @@ void main() {
         expect(find.text('給与精算'), findsOneWidget);
         expect(find.text('支払済み（対象外）'), findsOneWidget);
         expect(find.text('立替精算'), findsNothing);
-        expect(tester.widget<ListTile>(find.widgetWithText(ListTile, '支払済み（対象外）')).onTap, isNull);
+        expect(
+          tester
+              .widget<ListTile>(find.widgetWithText(ListTile, '支払済み（対象外）'))
+              .onTap,
+          isNull,
+        );
         expect(find.text('承認・振り分け機能の更新後に利用できます。'), findsOneWidget);
         expect(find.text('現金精算'), findsOneWidget);
         expect(

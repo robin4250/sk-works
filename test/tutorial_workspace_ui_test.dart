@@ -69,7 +69,7 @@ void main() {
     expect(await prefs.initialCompleted(userId: 'u', companyId: 'c'), isTrue);
   });
 
-  testWidgets('updated required evidence is rechecked after a previous completion', (tester) async {
+  testWidgets('previous completion skips the evidence request for the same scope', (tester) async {
     final prefs = TutorialPreferences();
     await prefs.markInitialCompleted(userId: 'u', companyId: 'c');
     var reads = 0;
@@ -79,8 +79,8 @@ void main() {
       loadSnapshot: (_) async { reads++; return snapshot(TutorialEvidenceState.missing); },
     ))));
     await tester.pumpAndSettle();
-    expect(find.text('SKOの初期準備'), findsOneWidget);
-    expect(reads, 1);
+    expect(find.text('SKOの初期準備'), findsNothing);
+    expect(reads, 0);
     expect(await prefs.initialCompleted(userId: 'u', companyId: 'c'), isTrue);
   });
 
@@ -99,11 +99,11 @@ void main() {
     expect(find.textContaining('準備 100% / 残り 0%'), findsOneWidget);
     expect(await prefs.initialCompleted(userId: 'u', companyId: 'c'), isTrue);
   });
-  testWidgets('refresh token rechecks requirements after in-memory completion', (tester) async {
+  testWidgets('refresh token skips a completed guide but changing company checks again', (tester) async {
     var saved = true;
     var reads = 0;
-    Widget view(int token) => MaterialApp(home: Scaffold(body: TutorialHomeCard(
-      userId: 'u', companyId: 'c', availableActionKeys: const {'profile'},
+    Widget view(int token, {String company = 'c'}) => MaterialApp(home: Scaffold(body: TutorialHomeCard(
+      userId: 'u', companyId: company, availableActionKeys: const {'profile'},
       refreshToken: token, onOpenAction: (_) async {},
       loadSnapshot: (_) async { reads++; return snapshot(saved
           ? TutorialEvidenceState.saved : TutorialEvidenceState.missing); },
@@ -114,23 +114,27 @@ void main() {
     saved = false;
     await tester.pumpWidget(view(1));
     await tester.pumpAndSettle();
+    expect(find.text('SKOの初期準備'), findsNothing);
+    expect(reads, 1);
+    await tester.pumpWidget(view(1, company: 'other'));
+    await tester.pumpAndSettle();
     expect(find.text('SKOの初期準備'), findsOneWidget);
     expect(reads, 2);
   });
 
-  testWidgets('failed refresh never hides unknown evidence behind previous completion', (tester) async {
+  testWidgets('failed refresh keeps an incomplete guide visible', (tester) async {
     var fail = false;
     Widget view(int token) => MaterialApp(home: Scaffold(body: TutorialHomeCard(
       userId: 'u', companyId: 'c', availableActionKeys: const {'profile'},
       refreshToken: token, onOpenAction: (_) async {},
       loadSnapshot: (_) async {
         if (fail) { throw StateError('fixture unavailable'); }
-        return snapshot(TutorialEvidenceState.saved);
+        return snapshot(TutorialEvidenceState.missing);
       },
     )));
     await tester.pumpWidget(view(0));
     await tester.pumpAndSettle();
-    expect(find.text('SKOの初期準備'), findsNothing);
+    expect(find.text('SKOの初期準備'), findsOneWidget);
     fail = true;
     await tester.pumpWidget(view(1));
     await tester.pumpAndSettle();

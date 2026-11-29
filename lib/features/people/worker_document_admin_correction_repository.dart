@@ -74,8 +74,9 @@ class WorkerDocumentAdminCorrectionRepository {
     )) {
       final target = key.substring(prefix.length);
       final raw = jsonDecode(preferences.getString(key) ?? 'null');
-      if (!RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')
-              .hasMatch(target) ||
+      if (!RegExp(
+            r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+          ).hasMatch(target) ||
           raw is! Map ||
           raw.length != 5 ||
           raw['version'] != 1 ||
@@ -232,8 +233,9 @@ class WorkerDocumentAdminCorrectionRepository {
     if (pendingRequest() != null) {
       throw StateError('前の変更結果を先に確認してください。');
     }
-    if (!RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')
-            .hasMatch(requestId) ||
+    if (!RegExp(
+          r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+        ).hasMatch(requestId) ||
         expectedSnapshot['id'] != targetId ||
         expectedSnapshot['company_id'] != companyId ||
         !expectedSnapshot.containsKey('updated_by') ||
@@ -244,19 +246,21 @@ class WorkerDocumentAdminCorrectionRepository {
       throw const FormatException('変更対象と理由を確認してください。');
     }
     // Freeze in memory before any await; never serialize this into preferences.
-    final command = jsonDecode(
-      jsonEncode({
-        ..._target,
-        'request_id': requestId,
-        'expected_snapshot': expectedSnapshot,
-        'fields': {
-          'attachment_paths': paths,
-          'expires_at': expiresAt,
-          'notes': notes,
-        },
-        'reason': reason,
-      }),
-    ) as Map<String, dynamic>;
+    final command =
+        jsonDecode(
+              jsonEncode({
+                ..._target,
+                'request_id': requestId,
+                'expected_snapshot': expectedSnapshot,
+                'fields': {
+                  'attachment_paths': paths,
+                  'expires_at': expiresAt,
+                  'notes': notes,
+                },
+                'reason': reason,
+              }),
+            )
+            as Map<String, dynamic>;
     final identity = jsonEncode(_identity(requestId));
     if (!await preferences.setString(_key, identity) ||
         preferences.getString(_key) != identity) {

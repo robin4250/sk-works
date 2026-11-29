@@ -1,0 +1,572 @@
+{
+  "sequence": 8,
+  "title": "未成年就業同意書",
+  "asset": "assets/employee-forms/original-08-v2.pdf",
+  "source_sha256": "0d0b09b8e508021ba30c1cd482adbb40ca874f5fd0480813792220f6c2436041",
+  "pdf_sha256": "4d650737f1a2461c4ec0fa4106d55e84f462efa87d75c9e7bbb247c8b19528f2",
+  "fields": [
+    {
+      "id": "original08-company-name-0",
+      "page": 0,
+      "kind": "text",
+      "x": 40,
+      "y": 91,
+      "width": 515,
+      "height": 19.200000000000003,
+      "font_size": 12,
+      "rotation": 0,
+      "text": "",
+      "field": "company.name"
+    },
+    {
+      "id": "original08-company-representative_name-1",
+      "page": 0,
+      "kind": "text",
+      "x": 110,
+      "y": 124,
+      "width": 180,
+      "height": 16.0,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "company.representative_name"
+    },
+    {
+      "id": "original08-worker_kana",
+      "page": 0,
+      "kind": "text",
+      "x": 43,
+      "y": 220,
+      "width": 314,
+      "height": 11,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.kana"
+    },
+    {
+      "id": "original08-worker_name",
+      "page": 0,
+      "kind": "text",
+      "x": 43,
+      "y": 245,
+      "width": 314,
+      "height": 17,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.name"
+    },
+    {
+      "id": "original08-birth_date",
+      "page": 0,
+      "kind": "text",
+      "x": 363,
+      "y": 220,
+      "width": 189,
+      "height": 42,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.birth_date"
+    },
+    {
+      "id": "original08-company-name-5",
+      "page": 0,
+      "kind": "text",
+      "x": 145,
+      "y": 274,
+      "width": 410,
+      "height": 16.0,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "company.name"
+    },
+    {
+      "id": "original08-company-postal_code-6",
+      "page": 0,
+      "kind": "text",
+      "x": 158,
+      "y": 301,
+      "width": 120,
+      "height": 14.4,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "company.postal_code"
+    },
+    {
+      "id": "original08-company-address-7",
+      "page": 0,
+      "kind": "text",
+      "x": 145,
+      "y": 323,
+      "width": 410,
+      "height": 16.0,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "company.address"
+    },
+    {
+      "id": "original08-employment_start_month",
+      "page": 0,
+      "kind": "text",
+      "x": 144,
+      "y": 484,
+      "width": 191,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.hire_date"
+    },
+    {
+      "id": "original08-employment_end_month",
+      "page": 0,
+      "kind": "text",
+      "x": 348,
+      "y": 484,
+      "width": 198,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.hire_date"
+    },
+    {
+      "id": "original08-agreed_date",
+      "page": 0,
+      "kind": "text",
+      "x": 43,
+      "y": 725,
+      "width": 194,
+      "height": 19,
+      "font_size": 10,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.hire_date"
+    },
+    {
+      "id": "original08-parent_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 389,
+      "y": 719,
+      "width": 141,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.signature"
+    },
+    {
+      "id": "original08-parent_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 535,
+      "y": 718,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.seal"
+    },
+    {
+      "id": "original08-parent_relationship",
+      "page": 0,
+      "kind": "text",
+      "x": 328,
+      "y": 755,
+      "width": 224,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.relationship"
+    },
+    {
+      "id": "original08-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 374,
+      "y": 793,
+      "width": 156,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original08-system-age-consent-18-19",
+      "page": 0,
+      "kind": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 2,
+      "font_size": 1,
+      "rotation": 0,
+      "text": "",
+      "field": "system.age_consent_18_19"
+    }
+  ],
+  "input_slots": [
+    {
+      "key": "worker_kana",
+      "label": "フリガナ",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 40,
+      "y": 208,
+      "width": 320,
+      "height": 25,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "worker_name",
+      "label": "年少者の氏名",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 40,
+      "y": 233,
+      "width": 320,
+      "height": 31,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "birth_date",
+      "label": "生年月日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 360,
+      "y": 208,
+      "width": 195,
+      "height": 56,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "employment_start_month",
+      "label": "雇用期間開始 年月1日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 141,
+      "y": 472,
+      "width": 197,
+      "height": 29,
+      "page": 0,
+      "owner": "company",
+      "display_frame": "none"
+    },
+    {
+      "key": "employment_end_month",
+      "label": "雇用期間終了 年月末日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 345,
+      "y": 472,
+      "width": 204,
+      "height": 29,
+      "page": 0,
+      "owner": "company",
+      "display_frame": "none"
+    },
+    {
+      "key": "agreed_date",
+      "label": "令和 年月日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 40,
+      "y": 722,
+      "width": 200,
+      "height": 25,
+      "page": 0,
+      "owner": "employee",
+      "display_frame": "none"
+    },
+    {
+      "key": "parent_signature",
+      "label": "親権者または後見人の氏名 自署",
+      "kind": "signature",
+      "initial_value": null,
+      "signer_role": "parent_or_guardian",
+      "source_blank_or_explicit_variable": true,
+      "x": 386,
+      "y": 716,
+      "width": 147,
+      "height": 21,
+      "page": 0
+    },
+    {
+      "key": "parent_seal",
+      "label": "親権者または後見人 印",
+      "kind": "seal",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 532,
+      "y": 715,
+      "width": 23,
+      "height": 25,
+      "page": 0
+    },
+    {
+      "key": "parent_relationship",
+      "label": "本人との関係",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 325,
+      "y": 752,
+      "width": 230,
+      "height": 25,
+      "page": 0,
+      "owner": "guardian",
+      "display_frame": "input"
+    },
+    {
+      "key": "worker_signature",
+      "label": "本人氏名 自署",
+      "kind": "signature",
+      "initial_value": null,
+      "signer_role": "employee",
+      "source_blank_or_explicit_variable": true,
+      "x": 371,
+      "y": 790,
+      "width": 162,
+      "height": 21,
+      "page": 0
+    },
+    {
+      "key": "parent_identity_attachment",
+      "label": "親権者等の身分証添付身元保証書コピー",
+      "kind": "attachment",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "page": 0
+    },
+    {
+      "key": "worker_resident_record_attachment",
+      "label": "本人住民票(マイナンバー記載の物)",
+      "kind": "attachment",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "page": 0
+    }
+  ],
+  "signer_roles": [
+    "employee",
+    "guardian"
+  ],
+  "guarantor_id_required": false,
+  "reviewed": false,
+  "company_values_source": "registered_company_only",
+  "input_frame_rule": "manual_only",
+  "warnings": [
+    "会社指定の対象は18〜19歳です。17歳以下の限定例外は会社が別途確認してください。原本の7時間勤務等の条項は3.5時間契約へ自動変更していません。"
+  ],
+  "signing_blocked": false,
+  "requires_formal_work_rules": false,
+  "source_constants_not_autofilled": {},
+  "page_geometry": [
+    {
+      "page": 0,
+      "width": 595.2755905511812,
+      "height": 841.8897637795277
+    }
+  ],
+  "reserved_role_fields": [
+    {
+      "id": "original08-parent_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 389,
+      "y": 719,
+      "width": 141,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.signature"
+    },
+    {
+      "id": "original08-parent_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 535,
+      "y": 718,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.seal"
+    },
+    {
+      "id": "original08-parent_relationship",
+      "page": 0,
+      "kind": "text",
+      "x": 328,
+      "y": 755,
+      "width": 224,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "guardian.relationship"
+    },
+    {
+      "id": "original08-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 374,
+      "y": 793,
+      "width": 156,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original08-system-age-consent-18-19",
+      "page": 0,
+      "kind": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 2,
+      "font_size": 1,
+      "rotation": 0,
+      "text": "",
+      "field": "system.age_consent_18_19"
+    }
+  ],
+  "applicability_policy": {
+    "kind": "company_age_18_19",
+    "age_basis": "registration_day_jst",
+    "unknown_requires_review": true
+  },
+  "source_constants": {},
+  "policy_draft": {
+    "reviewed": false,
+    "fields": [
+      {
+        "key": "original08-company-name-0",
+        "label": "会社名",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.name"
+      },
+      {
+        "key": "original08-company-representative_name-1",
+        "label": "代表者名",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.representative_name"
+      },
+      {
+        "key": "original08-worker_kana",
+        "label": "フリガナ",
+        "owner": "employee",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.kana"
+      },
+      {
+        "key": "original08-worker_name",
+        "label": "年少者の氏名",
+        "owner": "employee",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.name"
+      },
+      {
+        "key": "original08-birth_date",
+        "label": "生年月日",
+        "owner": "employee",
+        "kind": "date",
+        "required": false,
+        "autofill_source": "worker.birth_date"
+      },
+      {
+        "key": "original08-company-name-5",
+        "label": "会社名",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.name"
+      },
+      {
+        "key": "original08-company-postal_code-6",
+        "label": "郵便番号",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.postal_code"
+      },
+      {
+        "key": "original08-company-address-7",
+        "label": "会社住所",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "company.address"
+      },
+      {
+        "key": "original08-employment_start_month",
+        "label": "雇用期間開始 年月1日",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.hire_date"
+      },
+      {
+        "key": "original08-employment_end_month",
+        "label": "雇用期間終了 年月末日",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.hire_date"
+      },
+      {
+        "key": "original08-agreed_date",
+        "label": "令和 年月日",
+        "owner": "employee",
+        "kind": "date",
+        "required": false,
+        "autofill_source": "worker.hire_date"
+      }
+    ],
+    "signer_roles": [
+      "employee",
+      "guardian"
+    ],
+    "guarantor_id_required": false,
+    "guardian_id_required": true
+  }
+}

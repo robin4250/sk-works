@@ -15,8 +15,9 @@ class LanguagePack {
   /// Company names, amounts and server error details are never translated.
   String format(String source, Map<String, Object?> parameters) {
     final template = translate(source);
-    return template.replaceAllMapped(RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}'),
-        (match) {
+    return template.replaceAllMapped(RegExp(r'\{([A-Za-z][A-Za-z0-9_]*)\}'), (
+      match,
+    ) {
       final key = match.group(1)!;
       return parameters.containsKey(key)
           ? (parameters[key]?.toString() ?? '')

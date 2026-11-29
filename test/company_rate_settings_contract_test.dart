@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +17,11 @@ void main() {
       'supabase/migrations/20260922020000_add_company_rate_settings_management.sql',
     ).readAsStringSync();
 
-    expect(sql, contains('company_rate_settings_state'));
-    expect(sql, contains('save_company_rate_settings'));
-    expect(sql, contains("role::text in ('owner','admin')"));
-    expect(sql, contains('revoke execute'));
-    expect(sql, contains('grant execute'));
+    expect(sql, source_match.code('company_rate_settings_state'));
+    expect(sql, source_match.code('save_company_rate_settings'));
+    expect(sql, source_match.code("role::text in ('owner','admin')"));
+    expect(sql, source_match.code('revoke execute'));
+    expect(sql, source_match.code('grant execute'));
   });
 
   test('settings page exposes editable company rates for admins', () {
@@ -30,18 +31,18 @@ void main() {
       'lib/features/settings/company_rate_settings_page.dart',
     ).readAsStringSync();
 
-    expect(settings, contains('消費税・福利厚生費・旧単価'));
-    expect(settings, contains('関連設定'));
-    expect(settings, contains('builder: (_) => CompanyRateSettingsPage(companyId: _companyId)'));
-    expect(settings, contains('if (_canManageCompany)'));
-    expect(page, contains('福利厚生費率'));
-    expect(page, contains('残業単価'));
-    expect(page, contains('早出単価'));
-    expect(page, contains('夜勤単価'));
-    expect(page, contains('休日出勤単価'));
-    expect(page, contains('共通手当は給料一覧の「社内共通手当」'));
-    expect(page, contains('repository.saveDefaults('));
-    expect(page, isNot(contains('_allowance1Unit')));
-    expect(page, isNot(contains('repository.save(')));
+    expect(settings, source_match.code('消費税・福利厚生費・旧単価'));
+    expect(settings, source_match.code('関連設定'));
+    expect(settings, source_match.code('builder: (_) => CompanyRateSettingsPage(companyId: _companyId)'));
+    expect(settings, source_match.code('if (_canManageCompany)'));
+    expect(page, source_match.code('福利厚生費率'));
+    expect(page, source_match.code('残業単価'));
+    expect(page, source_match.code('早出単価'));
+    expect(page, source_match.code('夜勤単価'));
+    expect(page, source_match.code('休日出勤単価'));
+    expect(page, source_match.code('共通手当は給料一覧の「社内共通手当」'));
+    expect(page, source_match.code('repository.saveDefaults('));
+    expect(page, isNot(source_match.code('_allowance1Unit')));
+    expect(page, isNot(source_match.code('repository.save(')));
   });
 }

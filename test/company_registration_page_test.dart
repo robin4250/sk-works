@@ -8,7 +8,9 @@ import 'package:sk_works/features/settings/company_registration_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
-  testWidgets('company submits Work Pass under its selected company', (tester) async {
+  testWidgets('company submits Work Pass under its selected company', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(900, 1300));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     Map<String, dynamic>? submitted;
@@ -23,7 +25,9 @@ void main() {
         }
         return http.Response(
           jsonEncode({
-            'companies': [{'id': 'company-a', 'name': 'Fixture Company'}],
+            'companies': [
+              {'id': 'company-a', 'name': 'Fixture Company'},
+            ],
             'requests': [],
           }),
           200,
@@ -33,7 +37,9 @@ void main() {
       }),
     );
     addTearDown(client.auth.dispose);
-    await tester.pumpWidget(MaterialApp(home: CompanyRegistrationPage(client: client)));
+    await tester.pumpWidget(
+      MaterialApp(home: CompanyRegistrationPage(client: client)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('申請の読み込みに失敗しました。'), findsNothing);
@@ -62,48 +68,123 @@ void main() {
     expect(find.text('承認'), findsNothing);
   });
 
-  testWidgets('master reviews a Work Pass request and sees a dedicated link after confirming', (tester) async {
-    Map<String, dynamic>? reviewed;
-    final code = 'b' * 48;
-    final client = SupabaseClient(
-      'https://master-fixture.invalid',
-      'public-fixture',
-      authOptions: const AuthClientOptions(autoRefreshToken: false),
-      httpClient: MockClient((request) async {
-        if (request.url.path.endsWith('/review_company_registration')) {
-          reviewed = jsonDecode(request.body) as Map<String, dynamic>;
-          return http.Response(jsonEncode(code), 200, headers: {'content-type': 'application/json'}, request: request);
-        }
-        return http.Response(jsonEncode({
-          'companies': [],
-          'requests': [{
-            'id': 'request-a',
-            'company_name': 'Fixture Company',
-            'person_name': '登録対象者',
-            'phone': '+819000000001',
-            'purpose': 'work_pass',
-            'decision': 'pending',
-            'registered': false,
-          }],
-        }), 200, headers: {'content-type': 'application/json'}, request: request);
-      }),
-    );
-    addTearDown(client.auth.dispose);
-    await tester.pumpWidget(MaterialApp(home: CompanyRegistrationPage(client: client, review: true)));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'master reviews a Work Pass request and sees a dedicated link after confirming',
+    (tester) async {
+      Map<String, dynamic>? reviewed;
+      final code = 'b' * 48;
+      final client = SupabaseClient(
+        'https://master-fixture.invalid',
+        'public-fixture',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/review_company_registration')) {
+            reviewed = jsonDecode(request.body) as Map<String, dynamic>;
+            return http.Response(
+              jsonEncode(code),
+              200,
+              headers: {'content-type': 'application/json'},
+              request: request,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'companies': [],
+              'requests': [
+                {
+                  'id': 'request-a',
+                  'company_name': 'Fixture Company',
+                  'person_name': '登録対象者',
+                  'phone': '+819000000001',
+                  'purpose': 'work_pass',
+                  'decision': 'pending',
+                  'registered': false,
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }),
+      );
+      addTearDown(client.auth.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CompanyRegistrationPage(client: client, review: true),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('Fixture Company　ワークパス'), findsOneWidget);
-    await tester.tap(find.text('承認'));
-    await tester.pumpAndSettle();
-    expect(reviewed, isNull);
-    expect(find.textContaining('本人と電話番号を個別に確認'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, '承認').last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(reviewed, {'p_request_id': 'request-a', 'p_action': 'approve'});
-    expect(find.text('ワークパス登録リンク'), findsOneWidget);
-    expect(find.text('招待リンクをコピー'), findsOneWidget);
-    await tester.tap(find.text('閉じる'));
-    await tester.pumpAndSettle();
-  });
+      expect(find.textContaining('Fixture Company　ワークパス'), findsOneWidget);
+      await tester.tap(find.text('承認'));
+      await tester.pumpAndSettle();
+      expect(reviewed, isNull);
+      expect(find.textContaining('本人と電話番号を個別に確認'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, '承認').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(reviewed, {'p_request_id': 'request-a', 'p_action': 'approve'});
+      expect(find.text('ワークパス登録リンク'), findsOneWidget);
+      expect(find.text('招待リンクをコピー'), findsOneWidget);
+      await tester.tap(find.text('閉じる'));
+      await tester.pumpAndSettle();
+    },
+  );
+  testWidgets(
+    'prepared invitation entry filters existing review by normalized phone',
+    (tester) async {
+      var writes = 0;
+      final client = SupabaseClient(
+        'https://invite-fixture.invalid',
+        'public-fixture',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        httpClient: MockClient((request) async {
+          if (!request.url.path.endsWith('/company_registration_inbox'))
+            writes++;
+          return http.Response(
+            jsonEncode({
+              'companies': [],
+              'requests': [
+                {
+                  'id': 'one',
+                  'company_name': '対象会社',
+                  'person_name': '対象者',
+                  'phone': '+819000000001',
+                  'decision': 'approved',
+                  'registered': false,
+                },
+                {
+                  'id': 'two',
+                  'company_name': '別の会社',
+                  'person_name': '別の人',
+                  'phone': '+819000000002',
+                  'decision': 'approved',
+                  'registered': false,
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }),
+      );
+      addTearDown(client.auth.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CompanyRegistrationPage(
+            client: client,
+            review: true,
+            requestPhone: '090-0000-0001',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('対象会社'), findsOneWidget);
+      expect(find.textContaining('別の会社'), findsNothing);
+      expect(find.text('コード再発行'), findsOneWidget);
+      expect(writes, 0);
+    },
+  );
 }

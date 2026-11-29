@@ -1,5 +1,6 @@
 import 'fixtures/qualification_ui_session_fixture.dart';
 import 'package:flutter/material.dart';
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/qualifications/qualification_cloud_page.dart';
 import 'package:sk_works/features/qualifications/qualification_cloud_repository.dart';
@@ -57,7 +58,7 @@ void main() {
   ]) {
     for (final master in [false, true]) {
       testWidgets(
-        'qualification dialog master=$master width=${size.width} remains usable with keyboard',
+        'qualification page master=$master width=${size.width} remains usable with keyboard',
         (tester) async {
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = size;
@@ -88,7 +89,7 @@ void main() {
             master ? find.byTooltip('資格マスター追加') : find.text('資格を登録'),
           );
           await tester.pumpAndSettle();
-          final dialog = find.byType(AlertDialog);
+          final dialog = find.byType(TaskPage);
           expect(dialog, findsOneWidget);
           final field = find
               .descendant(of: dialog, matching: find.byType(TextField))
@@ -101,7 +102,7 @@ void main() {
           final outerWidth = size.width - 32;
           expect(
             tester.getSize(field).width,
-            lessThanOrEqualTo(outerWidth < 560 ? outerWidth : 560),
+            lessThanOrEqualTo(outerWidth < 1040 ? outerWidth : 1040),
           );
           keyboard.value = 260;
           await tester.pumpAndSettle();

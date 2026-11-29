@@ -1,3 +1,6 @@
+import '../../widgets/task_page.dart';
+import 'admin_site_entry_access60.dart';
+import '../../international/language_controller.dart';
 import '../shared/related_action_footer.dart';
 import '../payroll/site_payment_agreement_page.dart';
 import 'package:flutter/material.dart';
@@ -8,18 +11,25 @@ import 'admin_site_financial_repository.dart';
 import 'site_order_site_actions.dart';
 
 class AdminSiteFinancialPage extends StatefulWidget {
-  const AdminSiteFinancialPage({super.key, this.onOpenMap, this.repository});
+  const AdminSiteFinancialPage({
+    super.key,
+    this.onOpenMap,
+    this.repository,
+    this.entryAccess,
+  });
+  final AdminSiteEntryAccess? entryAccess;
   @visibleForTesting
   final AdminSiteFinancialRepository? repository;
   final Future<void> Function()? onOpenMap;
 
   @override
-  State<AdminSiteFinancialPage> createState() =>
-      _AdminSiteFinancialPageState();
+  State<AdminSiteFinancialPage> createState() => _AdminSiteFinancialPageState();
 }
 
 class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
-  late final _repository = widget.repository ?? AdminSiteFinancialRepository.maybeCreate();
+  late final _repository =
+      widget.repository ??
+      AdminSiteFinancialRepository.maybeCreate(entryAccess: widget.entryAccess);
 
   List<AdminSiteFinancialRecord> _items = const [];
   bool _loading = true;
@@ -72,6 +82,7 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final visible = _items.where((item) {
       final completed = item.status == 'completed';
       return _showCompleted ? completed : !completed;
@@ -86,11 +97,32 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
               onPressed: widget.onOpenMap!,
             ),
       appBar: AppBar(
-        title: const Text(
-          '現場管理',
+        title: Text(
+          SkoLanguageController.tr("現場管理"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
-        actions: [if (_canManage) IconButton(tooltip: '親会社との金額調整', onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SitePaymentAgreementPage())), icon: const Icon(Icons.handshake_outlined)), const SkoNotificationBell()],
+        actions: [
+          if (_canManage)
+            IconButton(
+              tooltip: SkoLanguageController.tr("親会社との金額調整"),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SitePaymentAgreementPage(),
+                ),
+              ),
+              icon: const Icon(Icons.handshake_outlined),
+            ),
+          SkoNotificationBell(
+            companyId: widget.entryAccess?.isOpen == true
+                ? widget.entryAccess!.companyId
+                : null,
+            currentCompany: widget.entryAccess == null
+                ? null
+                : () => widget.entryAccess?.isOpen == true
+                      ? widget.entryAccess!.companyId
+                      : null,
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -98,15 +130,15 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: false,
-                    label: Text('登録中'),
+                    label: Text(SkoLanguageController.tr("登録中")),
                     icon: Icon(Icons.work_outline),
                   ),
                   ButtonSegment(
                     value: true,
-                    label: Text('完了'),
+                    label: Text(SkoLanguageController.tr("完了")),
                     icon: Icon(Icons.task_alt),
                   ),
                 ],
@@ -119,47 +151,55 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? _ErrorState(message: _error!, onRetry: _load)
-                      : visible.isEmpty
-                          ? const Center(child: Text('該当する現場はありません'))
-                          : RefreshIndicator(
-                              onRefresh: _load,
-                              child: ListView.separated(
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 6, 12, 24),
-                                itemCount: visible.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 8),
-                                itemBuilder: (context, index) {
-                                  final item = visible[index];
-                                  return Card(
-                                    child: ListTile(
-                                      leading: const CircleAvatar(
-                                        child: Icon(
-                                          Icons.admin_panel_settings_outlined,
-                                        ),
-                                      ),
-                                      title: Text(
-                                        item.siteName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        '請求方式 ${item.billingMethodLabel}',
-                                      ),
-                                      trailing: IconButton(
-                                        tooltip: '金額設定',
-                                        icon: Icon(_canManage ? Icons.edit_outlined : Icons.lock_outline),
-                                        onPressed: _canManage ? () => _edit(item) : null,
-                                      ),
-                                      onTap:
-                                          _canManage ? () => _openSite(item) : null,
-                                    ),
-                                  );
-                                },
+                  ? _ErrorState(message: _error!, onRetry: _load)
+                  : visible.isEmpty
+                  ? Center(
+                      child: Text(SkoLanguageController.tr("該当する現場はありません")),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final item = visible[index];
+                          return Card(
+                            child: ListTile(
+                              leading: const CircleAvatar(
+                                child: Icon(
+                                  Icons.admin_panel_settings_outlined,
+                                ),
                               ),
+                              title: Text(
+                                item.siteName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              subtitle: Text(
+                                SkoLanguageController.trParams(
+                                  "請求方式 {value0}",
+                                  {"value0": item.billingMethodLabel},
+                                ),
+                              ),
+                              trailing: IconButton(
+                                tooltip: SkoLanguageController.tr("金額設定"),
+                                icon: Icon(
+                                  _canManage
+                                      ? Icons.edit_outlined
+                                      : Icons.lock_outline,
+                                ),
+                                onPressed: _canManage
+                                    ? () => _edit(item)
+                                    : null,
+                              ),
+                              onTap: _canManage ? () => _openSite(item) : null,
                             ),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -168,18 +208,24 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
   }
 
   Future<void> _openSite(AdminSiteFinancialRecord record) async {
-    await Navigator.push<void>(context, MaterialPageRoute(
-      builder: (_) => SiteOrderSiteActionsPage(siteId: record.siteId, siteName: record.siteName),
-    ));
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SiteOrderSiteActionsPage(
+          siteId: record.siteId,
+          siteName: record.siteName,
+        ),
+      ),
+    );
   }
 
   Future<void> _edit(AdminSiteFinancialRecord record) async {
     final billing = TextEditingController(
-      text: (record.billingFormulas.hourlyBase &&
-              record.billingHourlyBaseYen > 0
-          ? record.billingHourlyBaseYen
-          : record.billingUnitPriceYen)
-          .toString(),
+      text:
+          (record.billingFormulas.hourlyBase && record.billingHourlyBaseYen > 0
+                  ? record.billingHourlyBaseYen
+                  : record.billingUnitPriceYen)
+              .toString(),
     );
     final billingOverrides = _overrideControllers(
       record.billingRateOverrides,
@@ -201,9 +247,7 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
     final contractAmount = TextEditingController(
       text: record.billingContractAmountYen.toString(),
     );
-    final welfare = TextEditingController(
-      text: record.welfareRate.toString(),
-    );
+    final welfare = TextEditingController(text: record.welfareRate.toString());
     final allowance1Name = TextEditingController(
       text: record.billingAllowance1Name,
     );
@@ -223,9 +267,9 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
       text: record.billingAllowance3AmountYen.toString(),
     );
 
-    final saved = await showDialog<AdminSiteFinancialRecord>(
+    final saved = await showTaskPage<AdminSiteFinancialRecord>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => TaskPage(
         title: Text(record.siteName),
         content: SizedBox(
           width: 480,
@@ -233,10 +277,10 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '請求書用',
+                    SkoLanguageController.tr("請求書用"),
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -252,74 +296,80 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
                 const SizedBox(height: 10),
                 _MoneyField(controller: monthly, label: '月単価'),
                 const SizedBox(height: 10),
-                _MoneyField(
-                  controller: squareMeterUnitPrice,
-                  label: '平米単価',
-                ),
+                _MoneyField(controller: squareMeterUnitPrice, label: '平米単価'),
                 const SizedBox(height: 10),
                 TextField(
                   controller: squareMeterQuantity,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: '平米数',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("平米数"),
                   ),
                 ),
                 const SizedBox(height: 10),
-                _MoneyField(
-                  controller: contractAmount,
-                  label: '請負金額',
-                ),
+                _MoneyField(controller: contractAmount, label: '請負金額'),
                 const SizedBox(height: 8),
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '1日単価・月単価・平米・請負のどれか1方式を設定します。日給/時給は残業・早出・夜勤・休日系を自動計算し、式の数字も変更保存できます。平米は単価×平米数、請負は入力金額で計算します。平米・請負では残業などの割増は計算せず、追加項目は下の手当枠に入力できます。',
+                    SkoLanguageController.tr(
+                      "1日単価・月単価・平米・請負のどれか1方式を設定します。日給/時給は残業・早出・夜勤・休日系を自動計算し、式の数字も変更保存できます。平米は単価×平米数、請負は入力金額で計算します。平米・請負では残業などの割増は計算せず、追加項目は下の手当枠に入力できます。",
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: welfare,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: '法定福利費率（%）',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("法定福利費率（%）"),
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '請求書用 手当',
+                    SkoLanguageController.tr("請求書用 手当"),
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: allowance1Name,
-                  decoration: const InputDecoration(labelText: '手当1 名称'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("手当1 名称"),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _MoneyField(controller: allowance1Amount, label: '手当1 単価'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: allowance2Name,
-                  decoration: const InputDecoration(labelText: '手当2 名称'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("手当2 名称"),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _MoneyField(controller: allowance2Amount, label: '手当2 単価'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: allowance3Name,
-                  decoration: const InputDecoration(labelText: '手当3 名称'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("手当3 名称"),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _MoneyField(controller: allowance3Amount, label: '手当3 単価'),
                 const SizedBox(height: 6),
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '出勤データに同じ手当名が登録されている回数×この単価を請求書へ追加します。',
+                    SkoLanguageController.tr(
+                      "出勤データに同じ手当名が登録されている回数×この単価を請求書へ追加します。",
+                    ),
                   ),
                 ),
               ],
@@ -329,15 +379,15 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('キャンセル'),
+            child: Text(SkoLanguageController.tr("キャンセル")),
           ),
           FilledButton(
             onPressed: () {
-              final billingFormulaValue =
-                  _formulaFromControllers(billingFormula);
+              final billingFormulaValue = _formulaFromControllers(
+                billingFormula,
+              );
               final billingBaseInput = int.tryParse(billing.text) ?? 0;
-              final manDay =
-                  billingFormulaValue.dailyBase(billingBaseInput);
+              final manDay = billingFormulaValue.dailyBase(billingBaseInput);
               final monthlyRate = int.tryParse(monthly.text) ?? 0;
               final squarePrice = int.tryParse(squareMeterUnitPrice.text) ?? 0;
               final squareQty = double.tryParse(squareMeterQuantity.text) ?? 0;
@@ -348,8 +398,10 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
                   (squarePrice <= 0 && squareQty > 0);
               if (squareHalfEntered) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('平米単価と平米数は両方入力してください'),
+                  SnackBar(
+                    content: Text(
+                      SkoLanguageController.tr("平米単価と平米数は両方入力してください"),
+                    ),
                   ),
                 );
                 return;
@@ -362,8 +414,12 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
                   (contract > 0 ? 1 : 0);
               if (methodCount > 1) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('請求方式は1日単価・月単価・平米・請負のどれか1つにしてください'),
+                  SnackBar(
+                    content: Text(
+                      SkoLanguageController.tr(
+                        "請求方式は1日単価・月単価・平米・請負のどれか1つにしてください",
+                      ),
+                    ),
                   ),
                 );
                 return;
@@ -401,15 +457,17 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
                   workerFormulas: record.workerFormulas,
                   billingFormulas: billingFormulaValue,
                   workerHourlyBaseYen: record.workerHourlyBaseYen,
-                  billingHourlyBaseYen:
-                      billingFormulaValue.hourlyBase ? billingBaseInput : 0,
+                  billingHourlyBaseYen: billingFormulaValue.hourlyBase
+                      ? billingBaseInput
+                      : 0,
                   workerRateOverrides: record.workerRateOverrides,
-                  billingRateOverrides:
-                      _overridesFromControllers(billingOverrides),
+                  billingRateOverrides: _overridesFromControllers(
+                    billingOverrides,
+                  ),
                 ),
               );
             },
-            child: const Text('保存'),
+            child: Text(SkoLanguageController.tr("保存")),
           ),
         ],
       ),
@@ -441,12 +499,18 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('管理者用現場データを保存しました')),
+        SnackBar(content: Text(SkoLanguageController.tr("管理者用現場データを保存しました"))),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("保存できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     }
   }
@@ -454,85 +518,74 @@ class _AdminSiteFinancialPageState extends State<AdminSiteFinancialPage> {
   static Map<String, TextEditingController> _overrideControllers(
     Map<String, int> values, {
     required Map<String, int> fallback,
-  }) =>
-      {
-        for (final key in const [
-          'overtime',
-          'early',
-          'night',
-          'night_overtime',
-          'holiday',
-          'holiday_overtime',
-          'holiday_night',
-          'holiday_night_overtime',
-        ])
-          key: TextEditingController(
-            text: (values[key] ?? fallback[key] ?? 0).toString(),
-          ),
-      };
+  }) => {
+    for (final key in const [
+      'overtime',
+      'early',
+      'night',
+      'night_overtime',
+      'holiday',
+      'holiday_overtime',
+      'holiday_night',
+      'holiday_night_overtime',
+    ])
+      key: TextEditingController(
+        text: (values[key] ?? fallback[key] ?? 0).toString(),
+      ),
+  };
 
   static Map<String, TextEditingController> _formulaControllers(
     RateFormulaSettings value,
-  ) =>
-      {
-        'hourly_base': TextEditingController(text: value.hourlyBase ? '1' : '0'),
-        'hours': TextEditingController(text: _numberText(value.hoursPerDay)),
-        'overtime': TextEditingController(
-          text: _numberText(value.overtimeMultiplier),
-        ),
-        'early': TextEditingController(
-          text: _numberText(value.earlyMultiplier),
-        ),
-        'night': TextEditingController(
-          text: _numberText(value.nightMultiplier),
-        ),
-        'night_overtime': TextEditingController(
-          text: _numberText(value.nightOvertimeMultiplier),
-        ),
-        'holiday': TextEditingController(
-          text: _numberText(value.holidayMultiplier),
-        ),
-        'holiday_overtime': TextEditingController(
-          text: _numberText(value.holidayOvertimeMultiplier),
-        ),
-        'holiday_night': TextEditingController(
-          text: _numberText(value.holidayNightMultiplier),
-        ),
-        'holiday_night_overtime': TextEditingController(
-          text: _numberText(value.holidayNightOvertimeMultiplier),
-        ),
-      };
+  ) => {
+    'hourly_base': TextEditingController(text: value.hourlyBase ? '1' : '0'),
+    'hours': TextEditingController(text: _numberText(value.hoursPerDay)),
+    'overtime': TextEditingController(
+      text: _numberText(value.overtimeMultiplier),
+    ),
+    'early': TextEditingController(text: _numberText(value.earlyMultiplier)),
+    'night': TextEditingController(text: _numberText(value.nightMultiplier)),
+    'night_overtime': TextEditingController(
+      text: _numberText(value.nightOvertimeMultiplier),
+    ),
+    'holiday': TextEditingController(
+      text: _numberText(value.holidayMultiplier),
+    ),
+    'holiday_overtime': TextEditingController(
+      text: _numberText(value.holidayOvertimeMultiplier),
+    ),
+    'holiday_night': TextEditingController(
+      text: _numberText(value.holidayNightMultiplier),
+    ),
+    'holiday_night_overtime': TextEditingController(
+      text: _numberText(value.holidayNightOvertimeMultiplier),
+    ),
+  };
 
   static RateFormulaSettings _formulaFromControllers(
     Map<String, TextEditingController> values,
-  ) =>
-      RateFormulaSettings(
-        hourlyBase: values['hourly_base']?.text == '1',
-        hoursPerDay: double.tryParse(values['hours']!.text) ?? 8,
-        overtimeMultiplier:
-            double.tryParse(values['overtime']!.text) ?? 1.25,
-        earlyMultiplier: double.tryParse(values['early']!.text) ?? 1.25,
-        nightMultiplier: double.tryParse(values['night']!.text) ?? 1.5,
-        nightOvertimeMultiplier:
-            double.tryParse(values['night_overtime']!.text) ?? 1.25,
-        holidayMultiplier:
-            double.tryParse(values['holiday']!.text) ?? 1.35,
-        holidayOvertimeMultiplier:
-            double.tryParse(values['holiday_overtime']!.text) ?? 1.25,
-        holidayNightMultiplier:
-            double.tryParse(values['holiday_night']!.text) ?? 1.6,
-        holidayNightOvertimeMultiplier:
-            double.tryParse(values['holiday_night_overtime']!.text) ?? 1.25,
-      );
+  ) => RateFormulaSettings(
+    hourlyBase: values['hourly_base']?.text == '1',
+    hoursPerDay: double.tryParse(values['hours']!.text) ?? 8,
+    overtimeMultiplier: double.tryParse(values['overtime']!.text) ?? 1.25,
+    earlyMultiplier: double.tryParse(values['early']!.text) ?? 1.25,
+    nightMultiplier: double.tryParse(values['night']!.text) ?? 1.5,
+    nightOvertimeMultiplier:
+        double.tryParse(values['night_overtime']!.text) ?? 1.25,
+    holidayMultiplier: double.tryParse(values['holiday']!.text) ?? 1.35,
+    holidayOvertimeMultiplier:
+        double.tryParse(values['holiday_overtime']!.text) ?? 1.25,
+    holidayNightMultiplier:
+        double.tryParse(values['holiday_night']!.text) ?? 1.6,
+    holidayNightOvertimeMultiplier:
+        double.tryParse(values['holiday_night_overtime']!.text) ?? 1.25,
+  );
 
   static Map<String, int> _overridesFromControllers(
     Map<String, TextEditingController> values,
-  ) =>
-      {
-        for (final entry in values.entries)
-          entry.key: int.tryParse(entry.value.text.trim()) ?? 0,
-      };
-
+  ) => {
+    for (final entry in values.entries)
+      entry.key: int.tryParse(entry.value.text.trim()) ?? 0,
+  };
 
   static String _numberText(double value) {
     if (value == value.roundToDouble()) return value.toInt().toString();
@@ -598,6 +651,7 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final formula = _formula;
     final items = <(String, String, int, String)>[
       (
@@ -646,10 +700,7 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
         'holiday_night_overtime',
         '休日夜勤残業',
         formula.holidayNightOvertime(_base, hourlyBase: _hourlyBase),
-        formula.holidayNightOvertimeFormula(
-          _base,
-          hourlyBase: _hourlyBase,
-        ),
+        formula.holidayNightOvertimeFormula(_base, hourlyBase: _hourlyBase),
       ),
     ];
 
@@ -665,15 +716,22 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('日給')),
-                ButtonSegment(value: true, label: Text('時給')),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(SkoLanguageController.tr("日給")),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(SkoLanguageController.tr("時給")),
+                ),
               ],
               selected: {_hourlyBase},
               onSelectionChanged: (value) {
                 final hourly = value.first;
-                widget.formulaControllers['hourly_base']!.text =
-                    hourly ? '1' : '0';
+                widget.formulaControllers['hourly_base']!.text = hourly
+                    ? '1'
+                    : '0';
                 setState(() => _hourlyBase = hourly);
               },
             ),
@@ -686,19 +744,13 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
                 _factor(widget.formulaControllers['overtime']!, '残業倍率'),
                 _factor(widget.formulaControllers['early']!, '早出倍率'),
                 _factor(widget.formulaControllers['night']!, '夜勤倍率'),
-                _factor(
-                  widget.formulaControllers['night_overtime']!,
-                  '夜勤残業倍率',
-                ),
+                _factor(widget.formulaControllers['night_overtime']!, '夜勤残業倍率'),
                 _factor(widget.formulaControllers['holiday']!, '休日倍率'),
                 _factor(
                   widget.formulaControllers['holiday_overtime']!,
                   '休日残業倍率',
                 ),
-                _factor(
-                  widget.formulaControllers['holiday_night']!,
-                  '休日夜勤倍率',
-                ),
+                _factor(widget.formulaControllers['holiday_night']!, '休日夜勤倍率'),
                 _factor(
                   widget.formulaControllers['holiday_night_overtime']!,
                   '休日夜勤残業倍率',
@@ -719,20 +771,18 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
     );
   }
 
-  Widget _factor(TextEditingController controller, String label) =>
-      SizedBox(
-        width: 135,
-        child: TextField(
-          controller: controller,
-          keyboardType:
-              const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: label,
-            isDense: true,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-      );
+  Widget _factor(TextEditingController controller, String label) => SizedBox(
+    width: 135,
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: SkoLanguageController.tr(label),
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 
   Widget _rateRow({
     required String keyName,
@@ -750,15 +800,19 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
             controller: controller,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: '$label 直接入力',
-              suffixText: '円',
+              labelText: SkoLanguageController.trParams("{value0} 直接入力", {
+                "value0": label,
+              }),
+              suffixText: SkoLanguageController.tr("円"),
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 3),
           Text(
-            '自動 ¥$calculated　式: $formula　'
-            '（0なら自動 / 1円以上なら直接入力優先）',
+            SkoLanguageController.trParams(
+              "自動 ¥{value0}　式: {value1}　（0なら自動 / 1円以上なら直接入力優先）",
+              {"value0": calculated, "value1": formula},
+            ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -768,47 +822,46 @@ class _RateFormulaEditorState extends State<_RateFormulaEditor> {
 }
 
 class _MoneyField extends StatelessWidget {
-  const _MoneyField({
-    required this.controller,
-    required this.label,
-  });
+  const _MoneyField({required this.controller, required this.label});
 
   final TextEditingController controller;
   final String label;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return TextField(
       controller: controller,
       keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
     );
   }
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorState({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('再読み込み'),
+              label: Text(SkoLanguageController.tr("再読み込み")),
             ),
           ],
         ),

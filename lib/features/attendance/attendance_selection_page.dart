@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import '../settings/master_feature_availability.dart';
 import 'package:flutter/material.dart';
 
@@ -29,11 +30,14 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
   GpsWorkScheduleSelection? _gpsSchedule;
   String? _loadedActorId;
   void _requireLoadedActor() {
-    if (_loadedActorId == null || _vehicleRouteRepository?.selectionActorId != _loadedActorId) {
+    if (_loadedActorId == null ||
+        _vehicleRouteRepository?.selectionActorId != _loadedActorId) {
       throw StateError('ログイン情報が変更されました。再読み込みしてください。');
     }
   }
-  MasterFeatureAvailability _availability = MasterFeatureAvailability.unavailable;
+
+  MasterFeatureAvailability _availability =
+      MasterFeatureAvailability.unavailable;
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -75,18 +79,25 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
 
       final scheduleDays = schedule['weekdays'] is List
           ? (schedule['weekdays'] as List)
-              .whereType<num>()
-              .map((value) => value.toInt())
-              .toList(growable: false)
+                .whereType<num>()
+                .map((value) => value.toInt())
+                .toList(growable: false)
           : const <int>[1, 2, 3, 4, 5];
 
-      var mode = selection['mode']?.toString() ??
+      var mode =
+          selection['mode']?.toString() ??
           (schedule['enabled'] == true ? 'gps_auto' : 'none');
       if (mode == 'location') mode = 'gps_auto';
-      final gpsSchedule = mode == 'gps_auto' ? await GpsWorkScheduleSelection.load(
-        siteId:selection['site_id']?.toString(),routeId:selection['route_assignment_id']?.toString() ?? vehicleSelection['route_assignment_id']?.toString(),
-        fallbackWeekdays:scheduleDays,fallbackClockIn:gpsTimeFromDatabase(schedule['local_time'])) : null;
-
+      final gpsSchedule = mode == 'gps_auto'
+          ? await GpsWorkScheduleSelection.load(
+              siteId: selection['site_id']?.toString(),
+              routeId:
+                  selection['route_assignment_id']?.toString() ??
+                  vehicleSelection['route_assignment_id']?.toString(),
+              fallbackWeekdays: scheduleDays,
+              fallbackClockIn: gpsTimeFromDatabase(schedule['local_time']),
+            )
+          : null;
 
       if (!mounted) return;
       if (actor == null || vehicleRouteRepository.selectionActorId != actor) {
@@ -98,14 +109,18 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
         _vehicles = vehicles;
         _mode = mode;
         _siteId = selection['site_id']?.toString();
-        _routeId = selection['route_assignment_id']?.toString() ??
+        _routeId =
+            selection['route_assignment_id']?.toString() ??
             vehicleSelection['route_assignment_id']?.toString();
         _vehicleId = vehicleSelection['vehicle_id']?.toString();
-        _gpsWeekdays =
-            scheduleDays.isEmpty ? const [1, 2, 3, 4, 5] : scheduleDays;
+        _gpsWeekdays = scheduleDays.isEmpty
+            ? const [1, 2, 3, 4, 5]
+            : scheduleDays;
         _gpsSchedule = gpsSchedule;
         _gpsWeekdays = gpsSchedule?.draft.weekdays ?? _gpsWeekdays;
-        _gpsTime = gpsSchedule?.draft.clockIn ?? gpsTimeFromDatabase(schedule['local_time']);
+        _gpsTime =
+            gpsSchedule?.draft.clockIn ??
+            gpsTimeFromDatabase(schedule['local_time']);
         _loading = false;
         _error = null;
       });
@@ -125,24 +140,44 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
       return;
     }
 
-    await _editGpsSchedule(selectMode:true);
+    await _editGpsSchedule(selectMode: true);
   }
 
-  Future<void> _editGpsSchedule({bool selectMode=false}) async {
+  Future<void> _editGpsSchedule({bool selectMode = false}) async {
     try {
       _requireLoadedActor();
-      final seed = _gpsSchedule ?? await GpsWorkScheduleSelection.load(siteId:_siteId,routeId:_routeId,
-        fallbackWeekdays:_gpsWeekdays,fallbackClockIn:_gpsTime);
+      final seed =
+          _gpsSchedule ??
+          await GpsWorkScheduleSelection.load(
+            siteId: _siteId,
+            routeId: _routeId,
+            fallbackWeekdays: _gpsWeekdays,
+            fallbackClockIn: _gpsTime,
+          );
       if (!mounted) return;
       final edited = await seed.choose(context);
       if (edited == null || !mounted) return;
       _requireLoadedActor();
       setState(() {
-        if (selectMode) { _mode='gps_auto'; }
-        _gpsSchedule=edited;_gpsWeekdays=edited.draft.weekdays;_gpsTime=edited.draft.clockIn;
+        if (selectMode) {
+          _mode = 'gps_auto';
+        }
+        _gpsSchedule = edited;
+        _gpsWeekdays = edited.draft.weekdays;
+        _gpsTime = edited.draft.clockIn;
       });
     } catch (error) {
-      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('出退勤時刻を確認できません: $error'))); }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.trParams("出退勤時刻を確認できません: {value0}", {
+                "value0": error,
+              }),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -157,15 +192,17 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
 
     if (_mode == 'none') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('出勤方法を選択してください')),
+        SnackBar(content: Text(SkoLanguageController.tr("出勤方法を選択してください"))),
       );
       return;
     }
 
     if (_mode == 'gps_auto' && _siteId == null && _routeId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('GPS自動出勤は、固定現場またはルートを先に選択してください'),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr("GPS自動出勤は、固定現場またはルートを先に選択してください"),
+          ),
         ),
       );
       return;
@@ -177,28 +214,44 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
       _requireLoadedActor();
       if (_mode == 'gps_auto') {
         final schedule = _gpsSchedule;
-        if (schedule == null) { throw StateError('出勤・退勤確認時刻を設定してください。'); }
-        if (!await schedule.save(context,siteId:_siteId,routeId:_siteId == null ? _routeId : null)) { return; }
+        if (schedule == null) {
+          throw StateError('出勤・退勤確認時刻を設定してください。');
+        }
+        if (!await schedule.save(
+          context,
+          siteId: _siteId,
+          routeId: _siteId == null ? _routeId : null,
+        )) {
+          return;
+        }
       } else {
-      await attendanceRepository.saveAttendanceSelection(
-        mode: _mode,
-        siteId: _siteId,
-        weekdays: _mode == 'gps_auto' ? _gpsWeekdays : null,
-        localTime: _mode == 'gps_auto'
-            ? '${_gpsTime.hour.toString().padLeft(2, '0')}:${_gpsTime.minute.toString().padLeft(2, '0')}:00'
-            : null,
-      );
+        await attendanceRepository.saveAttendanceSelection(
+          mode: _mode,
+          siteId: _siteId,
+          weekdays: _mode == 'gps_auto' ? _gpsWeekdays : null,
+          localTime: _mode == 'gps_auto'
+              ? '${_gpsTime.hour.toString().padLeft(2, '0')}:${_gpsTime.minute.toString().padLeft(2, '0')}:00'
+              : null,
+        );
       }
       _requireLoadedActor();
       await vehicleRouteRepository.saveTodayVehicleSelection(_vehicleId);
-      if (_mode != 'gps_auto') { await GpsWorkScheduleRuntime.instance.refresh(); }
+      if (_mode != 'gps_auto') {
+        await GpsWorkScheduleRuntime.instance.refresh();
+      }
       if (!mounted) return;
       _requireLoadedActor();
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("保存できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -213,11 +266,12 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: kToolbarHeight,
-        title: const Text(
-          '出勤方法と車両を選択',
+        title: Text(
+          SkoLanguageController.tr("出勤方法と車両を選択"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -225,103 +279,129 @@ class _AttendanceSelectionPageState extends State<AttendanceSelectionPage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(child: Text(_error!, textAlign: TextAlign.center))
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                    children: [
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.place_outlined),
-                          title: const Text(
-                            '勤務先',
-                            style: TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                          subtitle: Text(_destinationLabel),
-                        ),
+            ? Center(
+                child: Text(
+                  SkoLanguageController.tr(_error!),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.place_outlined),
+                      title: Text(
+                        SkoLanguageController.tr("勤務先"),
+                        style: TextStyle(fontWeight: FontWeight.w900),
                       ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _mode,
-                        decoration: const InputDecoration(
-                          labelText: '出勤方法',
-                          prefixIcon: Icon(Icons.tune_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'none',
-                            child: Text('未選択'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'manual',
-                            child: Text('手動'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'gps_auto',
-                            child: Text('GPS自動出勤'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'location_photo',
-                            child: Text('位置情報＋写真（確定時のみ）'),
-                          ),
-                        ],
-                        onChanged: _saving ? null : _chooseMode,
+                      subtitle: Text(
+                        SkoLanguageController.tr(_destinationLabel),
                       ),
-                      if (_mode == 'gps_auto') ...[
-                        const SizedBox(height: 10),
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.schedule_outlined),
-                            title: const Text('曜日・出勤・退勤確認時刻'),
-                            subtitle: Text(
-                              (_gpsSchedule?.draft ?? GpsWorkScheduleDraft(weekdays:_gpsWeekdays,
-                                clockIn:_gpsTime,checkoutReminder:const TimeOfDay(hour:17,minute:0))).label,
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: _saving ? null : () => _editGpsSchedule(),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      if (!_availability.vehicleManagement)
-                        const Text('新しい車両の利用は一時停止中です。車両を使わない現場・ルート出勤は利用できます。出勤中の勤務記録は継続できます。'),
-                      DropdownButtonFormField<String?>(
-                        initialValue: _vehicleId,
-                        decoration: const InputDecoration(
-                          labelText: '車両（任意）',
-                          prefixIcon: Icon(Icons.directions_car_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('車両を使わない'),
-                          ),
-                          for (final vehicle in _vehicles)
-                            DropdownMenuItem<String?>(
-                              value: vehicle['id']?.toString(),
-                              enabled: _availability.vehicleManagement,
-                              child: Text(
-                                vehicle['display_name']?.toString() ?? '車両',
-                              ),
-                            ),
-                        ],
-                        onChanged: _saving
-                            ? null
-                            : (value) => setState(() => _vehicleId = value),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _mode,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("出勤方法"),
+                      prefixIcon: Icon(Icons.tune_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'none',
+                        child: Text(SkoLanguageController.tr("未選択")),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '車両は勤務先とは別の任意登録です。固定現場でもルートでも、使う場合だけ選択してください。',
+                      DropdownMenuItem(
+                        value: 'manual',
+                        child: Text(SkoLanguageController.tr("手動")),
                       ),
-                      const SizedBox(height: 18),
-                      FilledButton.icon(
-                        onPressed: _saving ? null : _save,
-                        icon: const Icon(Icons.check),
-                        label: Text(_saving ? '保存中…' : '確定して保存'),
+                      DropdownMenuItem(
+                        value: 'gps_auto',
+                        child: Text(SkoLanguageController.tr("GPS自動出勤")),
+                      ),
+                      DropdownMenuItem(
+                        value: 'location_photo',
+                        child: Text(SkoLanguageController.tr("位置情報＋写真（確定時のみ）")),
                       ),
                     ],
+                    onChanged: _saving ? null : _chooseMode,
                   ),
+                  if (_mode == 'gps_auto') ...[
+                    const SizedBox(height: 10),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.schedule_outlined),
+                        title: Text(SkoLanguageController.tr("曜日・出勤・退勤確認時刻")),
+                        subtitle: Text(
+                          (_gpsSchedule?.draft ??
+                                  GpsWorkScheduleDraft(
+                                    weekdays: _gpsWeekdays,
+                                    clockIn: _gpsTime,
+                                    checkoutReminder: const TimeOfDay(
+                                      hour: 17,
+                                      minute: 0,
+                                    ),
+                                  ))
+                              .label,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _saving ? null : () => _editGpsSchedule(),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  if (!_availability.vehicleManagement)
+                    Text(
+                      SkoLanguageController.tr(
+                        "新しい車両の利用は一時停止中です。車両を使わない現場・ルート出勤は利用できます。出勤中の勤務記録は継続できます。",
+                      ),
+                    ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _vehicleId,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("車両（任意）"),
+                      prefixIcon: Icon(Icons.directions_car_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(SkoLanguageController.tr("車両を使わない")),
+                      ),
+                      for (final vehicle in _vehicles)
+                        DropdownMenuItem<String?>(
+                          value: vehicle['id']?.toString(),
+                          enabled: _availability.vehicleManagement,
+                          child: Text(
+                            vehicle['display_name']?.toString() ??
+                                SkoLanguageController.tr("車両"),
+                          ),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() => _vehicleId = value),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    SkoLanguageController.tr(
+                      "車両は勤務先とは別の任意登録です。固定現場でもルートでも、使う場合だけ選択してください。",
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: const Icon(Icons.check),
+                    label: Text(
+                      _saving
+                          ? SkoLanguageController.tr("保存中…")
+                          : SkoLanguageController.tr("確定して保存"),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

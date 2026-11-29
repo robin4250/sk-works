@@ -1,3 +1,4 @@
+import 'package:sk_works/widgets/task_page.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,64 +69,118 @@ class _Changes implements ExpensePersonalChangeAccess {
   ExpensePersonalChange? pendingCommand;
   bool fail = false;
   @override
-  Future<ExpensePersonalChange?> pending(String company, String worker) async => pendingCommand;
+  Future<ExpensePersonalChange?> pending(String company, String worker) async =>
+      pendingCommand;
   @override
   Future<void> send(ExpensePersonalChange command) async {
-    commands.add(command);pendingCommand=command;
+    commands.add(command);
+    pendingCommand = command;
     if (fail) throw StateError('lost response');
-    final old=(await access.history('company','worker',DateTime(2026,9))).single;
-    access.revised=[ExpenseClaim(id:old.id,companyId:old.companyId,applicantId:old.applicantId,
-      applicantName:old.applicantName,incurredOn:command.withdrawing ? old.incurredOn : DateTime.parse(command.parameters['p_date']),
-      submittedAt:old.submittedAt,description:command.withdrawing ? old.description : command.parameters['p_description'],
-      amountYen:command.withdrawing ? old.amountYen : command.parameters['p_amount'],
-      approval:command.withdrawing ? ExpenseApproval.rejected : ExpenseApproval.pending,
-      allocation:ExpenseAllocation(ExpenseCategory.unallocated),revision:old.revision+1,withdrawn:command.withdrawing)];
-    pendingCommand=null;
+    final old = (await access.history(
+      'company',
+      'worker',
+      DateTime(2026, 9),
+    )).single;
+    access.revised = [
+      ExpenseClaim(
+        id: old.id,
+        companyId: old.companyId,
+        applicantId: old.applicantId,
+        applicantName: old.applicantName,
+        incurredOn: command.withdrawing
+            ? old.incurredOn
+            : DateTime.parse(command.parameters['p_date']),
+        submittedAt: old.submittedAt,
+        description: command.withdrawing
+            ? old.description
+            : command.parameters['p_description'],
+        amountYen: command.withdrawing
+            ? old.amountYen
+            : command.parameters['p_amount'],
+        approval: command.withdrawing
+            ? ExpenseApproval.rejected
+            : ExpenseApproval.pending,
+        allocation: ExpenseAllocation(ExpenseCategory.unallocated),
+        revision: old.revision + 1,
+        withdrawn: command.withdrawing,
+      ),
+    ];
+    pendingCommand = null;
   }
 }
 
-Future<void> _open(WidgetTester tester, _Access access, {ExpensePersonalChangeAccess? changes}) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Access access, {
+  ExpensePersonalChangeAccess? changes,
+}) async {
   await tester.binding.setSurfaceSize(const Size(650, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    MaterialApp(home: ExpensePersonalPage(access: access, changes: changes)),
+    MaterialApp(
+      home: ExpensePersonalPage(access: access, changes: changes),
+    ),
   );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('personal menu edits to pending and withdrawal remains visible without edit controls', (tester) async {
-    final access=_Access();final changes=_Changes(access);
-    await _open(tester,access,changes:changes);
-    await tester.tap(find.text('編集'));await tester.pumpAndSettle();
-    final fields=find.descendant(of:find.byType(AlertDialog),matching:find.byType(TextField));
-    await tester.enterText(fields.at(0),'○○現場用の養生テープ3巻');
-    await tester.enterText(fields.at(1),'1234');
-    await tester.tap(find.text('変更して再申請'));await tester.pumpAndSettle();
-    expect(changes.commands.single.parameters['p_revision'],1);
-    expect(find.text('○○現場用の養生テープ3巻'),findsOneWidget);
-    expect(access.revised!.single.approval,ExpenseApproval.pending);
-    await tester.tap(find.text('削除'));await tester.pumpAndSettle();
-    expect(changes.commands.length,1);
-    await tester.tap(find.text('削除する'));await tester.pumpAndSettle();
-    expect(changes.commands.last.parameters['p_revision'],2);
-    expect(find.textContaining('取り下げ（削除済み）'),findsOneWidget);
-    expect(find.text('編集'),findsNothing);
-    expect(find.text('削除'),findsNothing);
-    expect(tester.takeException(),isNull);
-  });
-  testWidgets('uncertain edit blocks new submission and retries fixed command', (tester) async {
-    final access=_Access();final changes=_Changes(access)..fail=true;
-    await _open(tester,access,changes:changes);
-    await tester.tap(find.text('編集'));await tester.pumpAndSettle();
-    await tester.tap(find.text('変更して再申請'));await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton,'申請する')).onPressed,isNull);
-    final first=changes.commands.single.encoded;changes.fail=false;
-    await tester.tap(find.text('確認中の変更を再確認'));await tester.pumpAndSettle();
-    expect(changes.commands.last.encoded,first);
-    expect(find.text('確認中の変更を再確認'),findsNothing);
-    expect(access.writes,0);
-  });
+  testWidgets(
+    'personal menu edits to pending and withdrawal remains visible without edit controls',
+    (tester) async {
+      final access = _Access();
+      final changes = _Changes(access);
+      await _open(tester, access, changes: changes);
+      await tester.tap(find.text('編集'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(TaskPage),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), '○○現場用の養生テープ3巻');
+      await tester.enterText(fields.at(1), '1234');
+      await tester.tap(find.text('変更して再申請'));
+      await tester.pumpAndSettle();
+      expect(changes.commands.single.parameters['p_revision'], 1);
+      expect(find.text('○○現場用の養生テープ3巻'), findsOneWidget);
+      expect(access.revised!.single.approval, ExpenseApproval.pending);
+      await tester.tap(find.text('削除'));
+      await tester.pumpAndSettle();
+      expect(changes.commands.length, 1);
+      await tester.tap(find.text('削除する'));
+      await tester.pumpAndSettle();
+      expect(changes.commands.last.parameters['p_revision'], 2);
+      expect(find.textContaining('取り下げ（削除済み）'), findsOneWidget);
+      expect(find.text('編集'), findsNothing);
+      expect(find.text('削除'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'uncertain edit blocks new submission and retries fixed command',
+    (tester) async {
+      final access = _Access();
+      final changes = _Changes(access)..fail = true;
+      await _open(tester, access, changes: changes);
+      await tester.tap(find.text('編集'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('変更して再申請'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, '申請する'))
+            .onPressed,
+        isNull,
+      );
+      final first = changes.commands.single.encoded;
+      changes.fail = false;
+      await tester.tap(find.text('確認中の変更を再確認'));
+      await tester.pumpAndSettle();
+      expect(changes.commands.last.encoded, first);
+      expect(find.text('確認中の変更を再確認'), findsNothing);
+      expect(access.writes, 0);
+    },
+  );
 
   testWidgets('actor change during send hides previous personal data', (
     tester,
@@ -218,36 +273,49 @@ void main() {
       expect(claims.forMonth(DateTime(2026, 10)).entries, isEmpty);
     },
   );
-  testWidgets('personal history exposes edit and delete with settlement and cancellation makes no writes', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(320, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final access = _Access();
-    final changes = _Changes(access);
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
-      home: ExpensePersonalPage(access: access, changes: changes),
-    ));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('削除'));
-    await tester.pumpAndSettle();
-    expect(find.text('編集'), findsOneWidget);
-    expect(find.textContaining('精算方法：未設定'), findsOneWidget);
-    await tester.tap(find.text('削除')); await tester.pumpAndSettle();
-    expect(find.text('経費申請を削除'), findsOneWidget);
-    expect(changes.commands, isEmpty);
-    await tester.tap(find.text('キャンセル')); await tester.pumpAndSettle();
-    expect(changes.commands, isEmpty);
-    await tester.ensureVisible(find.text('却下された交通費'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('却下された交通費')); await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('削除'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('削除')); await tester.pumpAndSettle();
-    await tester.tap(find.text('キャンセル')); await tester.pumpAndSettle();
-    expect(find.text('経費の承認・振り分け'), findsOneWidget);
-    expect(changes.commands, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
-
+  testWidgets(
+    'personal history exposes edit and delete with settlement and cancellation makes no writes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final access = _Access();
+      final changes = _Changes(access);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: ExpensePersonalPage(access: access, changes: changes),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('削除'));
+      await tester.pumpAndSettle();
+      expect(find.text('編集'), findsOneWidget);
+      expect(find.textContaining('精算方法：未設定'), findsOneWidget);
+      await tester.tap(find.text('削除'));
+      await tester.pumpAndSettle();
+      expect(find.text('経費申請を削除'), findsOneWidget);
+      expect(changes.commands, isEmpty);
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+      expect(changes.commands, isEmpty);
+      await tester.ensureVisible(find.text('却下された交通費'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('却下された交通費'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('削除'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('削除'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+      expect(find.text('経費の承認・振り分け'), findsOneWidget);
+      expect(changes.commands, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1,3 +1,6 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,9 +12,9 @@ enum PersonKind { employee, partnerCompany, partnerWorker }
 
 extension PersonKindLabel on PersonKind {
   String get label => switch (this) {
-    PersonKind.employee => '社員',
-    PersonKind.partnerCompany => '協力会社',
-    PersonKind.partnerWorker => '協力会社従業員',
+    PersonKind.employee => SkoLanguageController.tr('社員'),
+    PersonKind.partnerCompany => SkoLanguageController.tr('協力会社'),
+    PersonKind.partnerWorker => SkoLanguageController.tr('協力会社従業員'),
   };
 }
 
@@ -120,7 +123,12 @@ class PersonRecord {
       department: json['department']?.toString() ?? '',
       hireDate: (json['hireDate'] ?? json['hire_date'])?.toString() ?? '',
       birthDate: (json['birthDate'] ?? json['birth_date'])?.toString() ?? '',
-      birthDateContractVersion: (json['birthDateContractVersion'] ?? json['birth_date_contract_version']) == 1 ? 1 : 0,
+      birthDateContractVersion:
+          (json['birthDateContractVersion'] ??
+                  json['birth_date_contract_version']) ==
+              1
+          ? 1
+          : 0,
       notes: json['notes']?.toString() ?? '',
       active: json['active'] is bool ? json['active'] as bool : true,
       createdAt: json['createdAt']?.toString() ?? '',
@@ -220,6 +228,7 @@ class _PeoplePageState extends State<PeoplePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final needle = _query.trim().toLowerCase();
     final filtered = _records.where((record) {
       final matchesKind = _filter == null || record.kind == _filter;
@@ -235,11 +244,11 @@ class _PeoplePageState extends State<PeoplePage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('社員・協力会社')),
+      appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("社員・協力会社"))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading ? null : _add,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('新規登録'),
+        label: CompanyLogoText113(SkoLanguageController.tr("新規登録")),
       ),
       body: SafeArea(
         child: Column(
@@ -247,9 +256,9 @@ class _PeoplePageState extends State<PeoplePage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '氏名・会社名・電話番号などで検索',
+                  hintText: SkoLanguageController.tr("氏名・会社名・電話番号などで検索"),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -260,14 +269,14 @@ class _PeoplePageState extends State<PeoplePage> {
               child: Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('すべて'),
+                    label: CompanyLogoText113(SkoLanguageController.tr("すべて")),
                     selected: _filter == null,
                     onSelected: (_) => setState(() => _filter = null),
                   ),
                   const SizedBox(width: 8),
                   for (final kind in PersonKind.values) ...[
                     ChoiceChip(
-                      label: Text(kind.label),
+                      label: CompanyLogoText113(kind.label),
                       selected: _filter == kind,
                       onSelected: (_) => setState(() => _filter = kind),
                     ),
@@ -281,7 +290,9 @@ class _PeoplePageState extends State<PeoplePage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
-                  ? const Center(child: Text('該当する登録はありません'))
+                  ? Center(
+                      child: CompanyLogoText113(SkoLanguageController.tr("該当する登録はありません")),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                       itemCount: filtered.length,
@@ -303,13 +314,13 @@ class _PeoplePageState extends State<PeoplePage> {
                                     : Icons.person_outline,
                               ),
                             ),
-                            title: Text(
+                            title: CompanyLogoText113(
                               record.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            subtitle: Text(subtitleParts.join(' / ')),
+                            subtitle: CompanyLogoText113(subtitleParts.join(' / ')),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => _showDetails(record),
                           ),
@@ -333,7 +344,8 @@ class _PeoplePageState extends State<PeoplePage> {
   }
 
   void _showDetails(PersonRecord record) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Person details" : "人員の詳細",
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -343,15 +355,43 @@ class _PeoplePageState extends State<PeoplePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(record.name, style: Theme.of(context).textTheme.titleLarge),
+              CompanyLogoText113(record.name, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              Text('区分: ${record.kind.label}'),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("区分: {value0}", {
+                  "value0": record.kind.label,
+                }),
+              ),
               if (record.companyName.isNotEmpty)
-                Text('会社: ${record.companyName}'),
-              if (record.role.isNotEmpty) Text('役割・職種: ${record.role}'),
-              if (record.phone.isNotEmpty) Text('電話: ${record.phone}'),
-              if (record.email.isNotEmpty) Text('メール: ${record.email}'),
-              if (record.notes.isNotEmpty) Text('備考: ${record.notes}'),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("会社: {value0}", {
+                    "value0": record.companyName,
+                  }),
+                ),
+              if (record.role.isNotEmpty)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("役割・職種: {value0}", {
+                    "value0": record.role,
+                  }),
+                ),
+              if (record.phone.isNotEmpty)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("電話: {value0}", {
+                    "value0": record.phone,
+                  }),
+                ),
+              if (record.email.isNotEmpty)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("メール: {value0}", {
+                    "value0": record.email,
+                  }),
+                ),
+              if (record.notes.isNotEmpty)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("備考: {value0}", {
+                    "value0": record.notes,
+                  }),
+                ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -360,7 +400,7 @@ class _PeoplePageState extends State<PeoplePage> {
                   await _save();
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('削除'),
+                label: CompanyLogoText113(SkoLanguageController.tr("削除")),
               ),
             ],
           ),
@@ -415,8 +455,9 @@ class _PersonFormPageState extends State<PersonFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('社員・協力会社 - 新規登録')),
+      appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("社員・協力会社 - 新規登録"))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -424,13 +465,20 @@ class _PersonFormPageState extends State<PersonFormPage> {
             padding: const EdgeInsets.all(16),
             children: [
               DropdownButtonFormField<PersonKind>(
+                isExpanded: true,
                 initialValue: _kind,
-                decoration: const InputDecoration(labelText: '区分'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("区分"),
+                ),
                 items: PersonKind.values
                     .map(
                       (kind) => DropdownMenuItem(
                         value: kind,
-                        child: Text(kind.label),
+                        child: CompanyLogoText113(
+                          kind.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     )
                     .toList(),
@@ -440,47 +488,74 @@ class _PersonFormPageState extends State<PersonFormPage> {
               TextFormField(
                 controller: _name,
                 decoration: InputDecoration(
-                  labelText: _kind == PersonKind.partnerCompany ? '会社名' : '氏名',
+                  labelText: _kind == PersonKind.partnerCompany
+                      ? SkoLanguageController.tr("会社名")
+                      : SkoLanguageController.tr("氏名"),
                 ),
                 validator: (value) => value == null || value.trim().isEmpty
-                    ? '名称を入力してください'
+                    ? SkoLanguageController.tr('名称を入力してください')
                     : null,
               ),
               const SizedBox(height: 14),
               if (_kind == PersonKind.partnerWorker) ...[
                 TextField(
                   controller: _company,
-                  decoration: const InputDecoration(labelText: '所属会社'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("所属会社"),
+                  ),
                 ),
                 const SizedBox(height: 14),
               ],
               TextField(
                 controller: _role,
-                decoration: const InputDecoration(labelText: '役割・職種'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("役割・職種"),
+                ),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: '電話番号'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("電話番号"),
+                ),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'メールアドレス'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("メールアドレス"),
+                ),
               ),
               const SizedBox(height: 14),
               if (_kind != PersonKind.partnerCompany) ...[
                 DropdownButtonFormField<String>(
                   initialValue: _bloodType.isEmpty ? null : _bloodType,
-                  decoration: const InputDecoration(labelText: '血液型'),
-                  items: const [
-                    DropdownMenuItem(value: 'A', child: Text('A型')),
-                    DropdownMenuItem(value: 'B', child: Text('B型')),
-                    DropdownMenuItem(value: 'O', child: Text('O型')),
-                    DropdownMenuItem(value: 'AB', child: Text('AB型')),
-                    DropdownMenuItem(value: '不明', child: Text('不明')),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("血液型"),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'A',
+                      child: CompanyLogoText113(SkoLanguageController.tr("A型")),
+                    ),
+                    DropdownMenuItem(
+                      value: 'B',
+                      child: CompanyLogoText113(SkoLanguageController.tr("B型")),
+                    ),
+                    DropdownMenuItem(
+                      value: 'O',
+                      child: CompanyLogoText113(SkoLanguageController.tr("O型")),
+                    ),
+                    DropdownMenuItem(
+                      value: 'AB',
+                      child: CompanyLogoText113(SkoLanguageController.tr("AB型")),
+                    ),
+                    DropdownMenuItem(
+                      value: '不明',
+                      child: CompanyLogoText113(SkoLanguageController.tr("不明")),
+                    ),
                   ],
                   onChanged: (value) =>
                       setState(() => _bloodType = value ?? ''),
@@ -488,46 +563,58 @@ class _PersonFormPageState extends State<PersonFormPage> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _address,
-                  decoration: const InputDecoration(labelText: '住所'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("住所"),
+                  ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  '緊急連絡先',
+                CompanyLogoText113(
+                  SkoLanguageController.tr("緊急連絡先"),
                   style: TextStyle(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _emergencyName,
-                  decoration: const InputDecoration(labelText: '氏名'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("氏名"),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _emergencyRelation,
-                  decoration: const InputDecoration(labelText: '続柄'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("続柄"),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _emergencyPhone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: '電話番号'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("電話番号"),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _emergencyAddress,
-                  decoration: const InputDecoration(labelText: '住所'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("住所"),
+                  ),
                 ),
                 const SizedBox(height: 14),
               ],
               TextField(
                 controller: _notes,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: '備考'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("備考"),
+                ),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('登録する'),
+                label: CompanyLogoText113(SkoLanguageController.tr("登録する")),
               ),
             ],
           ),
@@ -558,4 +645,3 @@ class _PersonFormPageState extends State<PersonFormPage> {
     );
   }
 }
-

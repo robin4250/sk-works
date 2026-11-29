@@ -4,10 +4,7 @@ import 'country_pack_registry.dart';
 import 'language_pack_registry.dart';
 
 class MarketSelection {
-  const MarketSelection({
-    required this.country,
-    required this.language,
-  });
+  const MarketSelection({required this.country, required this.language});
 
   final CountryPack country;
   final LanguagePack language;

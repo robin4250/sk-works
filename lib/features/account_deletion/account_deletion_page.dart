@@ -15,17 +15,37 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
   bool _loading = true;
   bool _failed = false;
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _failed = false; _status = null; });
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _status = null;
+    });
     try {
-      final loader = widget.loadStatus ?? AccountDeletionRepository.maybeCreate()?.load;
-      if (loader == null) { throw StateError('status_unavailable'); }
+      final loader =
+          widget.loadStatus ?? AccountDeletionRepository.maybeCreate()?.load;
+      if (loader == null) {
+        throw StateError('status_unavailable');
+      }
       final status = await loader();
-      if (mounted) { setState(() { _status = status; _loading = false; }); }
+      if (mounted) {
+        setState(() {
+          _status = status;
+          _loading = false;
+        });
+      }
     } catch (_) {
-      if (mounted) { setState(() { _failed = true; _loading = false; }); }
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -42,22 +62,35 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: SkoLanguageController.pack,
     builder: (context, _) => Scaffold(
-    appBar: AppBar(title: Text(SkoLanguageController.tr('アカウント削除'))),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      Text(SkoLanguageController.tr('アカウント削除の受付は現在停止しています。')),
-      const SizedBox(height: 12),
-      Text(SkoLanguageController.tr('給与・請求・署名済み日報など会社に必要な記録の保護を確認中です。ここでは削除を実行できません。')),
-      const SizedBox(height: 24),
-      if (_loading) const Center(child: CircularProgressIndicator())
-      else if (_failed) Text(SkoLanguageController.tr('削除申請の状態を確認できません'))
-      else if (_status != null) Text(SkoLanguageController.tr(_label(_status!.state))),
-      if (_status?.dueAt != null) ...[
-        const SizedBox(height: 8),
-        Text(SkoLanguageController.tr('処理予定日は完了を保証するものではありません。')),
-      ],
-      const SizedBox(height: 16),
-      OutlinedButton(onPressed: _loading ? null : _load,
-        child: Text(SkoLanguageController.tr('再読み込み'))),
-    ]),
-  ));
+      appBar: AppBar(title: Text(SkoLanguageController.tr('アカウント削除'))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(SkoLanguageController.tr('アカウント削除の受付は現在停止しています。')),
+          const SizedBox(height: 12),
+          Text(
+            SkoLanguageController.tr(
+              '給与・請求・署名済み日報など会社に必要な記録の保護を確認中です。ここでは削除を実行できません。',
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else if (_failed)
+            Text(SkoLanguageController.tr('削除申請の状態を確認できません'))
+          else if (_status != null)
+            Text(SkoLanguageController.tr(_label(_status!.state))),
+          if (_status?.dueAt != null) ...[
+            const SizedBox(height: 8),
+            Text(SkoLanguageController.tr('処理予定日は完了を保証するものではありません。')),
+          ],
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: _loading ? null : _load,
+            child: Text(SkoLanguageController.tr('再読み込み')),
+          ),
+        ],
+      ),
+    ),
+  );
 }

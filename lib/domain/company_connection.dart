@@ -1,9 +1,4 @@
-enum CompanyConnectionStatus {
-  pending,
-  accepted,
-  rejected,
-  disabled,
-}
+enum CompanyConnectionStatus { pending, accepted, rejected, disabled }
 
 class CompanyConnection {
   const CompanyConnection({

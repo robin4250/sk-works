@@ -1,3 +1,5 @@
+import '../../international/language_controller.dart';
+import '../profile/friend_profile_fields_section.dart';
 import 'package:flutter/material.dart';
 
 /// Only fields returned by the approved-friend workspace are displayed.
@@ -9,17 +11,18 @@ class ChatFriendProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final name = friend['display_name']?.toString().trim();
     final skoId = friend['sko_id']?.toString() ?? '';
     return Scaffold(
-      appBar: AppBar(title: const Text('友達の情報')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("友達の情報"))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Center(child: ChatFriendAvatar(friend: friend, radius: 36)),
           const SizedBox(height: 20),
           Text(
-            name == null || name.isEmpty ? 'SKOユーザー' : name,
+            name == null || name.isEmpty ? SkoLanguageController.tr("SKOユーザー") : name,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
@@ -29,11 +32,12 @@ class ChatFriendProfilePage extends StatelessWidget {
             subtitle: SelectableText(skoId),
           ),
           ListTile(
-            title: const Text('所属会社'),
+            title: Text(SkoLanguageController.tr("所属会社")),
             subtitle: Text(friendCompanyLabel(friend)),
           ),
+          FriendProfileFieldsSection(userId: friend['user_id']?.toString() ?? ''),
           if (friend['public_profile_loaded'] != true)
-            const Text('写真・所属会社の公開情報は現在取得できません。'),
+            Text(SkoLanguageController.tr("写真・所属会社の公開情報は現在取得できません。")),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -44,7 +48,7 @@ class ChatFriendProfilePage extends StatelessWidget {
                 ? null
                 : () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('チャットを始める'),
+            label: Text(SkoLanguageController.tr("チャットを始める")),
           ),
         ),
       ),
@@ -64,6 +68,7 @@ class ChatFriendAvatar extends StatelessWidget {
   final double radius;
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final url = friend['public_profile_loaded'] == true
         ? friend['avatar_url']?.toString() ?? ''
         : '';

@@ -35,7 +35,7 @@ void main() {
         );
         expect(
           home.showWeatherForecast,
-          !kIsWeb && platform == TargetPlatform.android,
+          isFalse,
         );
       } finally {
         debugDefaultTargetPlatformOverride = originalPlatform;
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpWidget(const SkWorksApp(allowLocalFallback: true));
     await settleStartup(tester);
     final content = find.byType(FriendlyHomeContent);
-    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 2);
+    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 3);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('sko_home_grid_columns', 4);
     await prefs.setStringList('sko_home_hidden_actions', ['weather_forecast']);
@@ -99,7 +99,7 @@ void main() {
     await settleStartup(tester);
     SkoScrollChromeController.visible.value = false;
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationBar).hitTestable(), findsNothing);
     // Recreating the app Navigator/Home also models identity-boundary teardown.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -110,10 +110,10 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('ホーム'), findsOneWidget);
     expect(SkoScrollChromeController.visible.value, true);
-    // Restoration is only for entry: later scroll hides and restores normally.
+    // Restoration is only for entry: later scroll hides interaction while preserving layout.
     SkoScrollChromeController.visible.value = false;
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationBar).hitTestable(), findsNothing);
     SkoScrollChromeController.visible.value = true;
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(NavigationBar), findsOneWidget);

@@ -26,7 +26,7 @@ class Fixture {
   Map<String,dynamic> get metadata=>{'worker_id':worker,'company_id':company,'updated_at':registered?'2026-10-29T00:00:00Z':null};
   Future<void> login(String sid)=>client.auth.setInitialSession(jsonEncode(session(sid)));
   int get writes=>calls.where((r)=>r.url.path.endsWith('register_employee_bank_initial')||r.url.path.endsWith('worker_private_bank_accounts')&&r.method=='POST').length;
-  static Future<Fixture> create() async {
+  static Future<Fixture> create({bool restoreSession = false}) async {
     final f=Fixture();f.client=SupabaseClient('https://employee-bank-fixture.invalid','public_fixture',
       authOptions:const AuthClientOptions(autoRefreshToken:false),httpClient:MockClient((r) async {
         f.calls.add(r);dynamic value;var status=200;
@@ -49,6 +49,10 @@ class Fixture {
         return http.Response(jsonEncode(value),status,headers:{'content-type':'application/json'},request:r);
       }));
     await f.login('20000000-0000-0000-0000-000000000001');
+    if (restoreSession) {
+      final stored = jsonEncode(f.client.auth.currentSession!.toJson());
+      await f.client.auth.recoverSession(stored);
+    }
     f.repository=EmployeeBankAccountRepository.forClient(f.client,companyId:company,workerId:worker);return f;
   }
   Future<void> close() async {await repository.close();await client.dispose();}
@@ -60,6 +64,15 @@ class LogoutFence implements AppLogoutPersistenceFence {
   @override Future<void> releaseFence(bool Function() confirmed) async=>throw StateError('Unexpected');
 }
 void main(){
+  test('bank capability loads after cold restoration of the same session', () async {
+    final f = await Fixture.create(restoreSession: true);
+    addTearDown(f.close);
+    final state = await f.repository.load();
+    expect(state.available, isTrue);
+    expect(state.registered, isFalse);
+    expect(f.writes, 0);
+  });
+
   test('UTF8 canonical digest matches independent Node and actual PostgreSQL vector',(){
     expect(employeeBankInitialDigest(company,worker,input()),'8db7a7fc9af6815f800a1d6a4eb3b95af2e59c245795ba988f0ab51e1793df3e');
   });

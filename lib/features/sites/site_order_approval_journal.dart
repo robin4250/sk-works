@@ -11,23 +11,34 @@ class SiteOrderApprovalJournal {
   SiteOrderApprovalJournal()
     : _preferences = SharedPreferences.getInstance,
       _refusal = false,
-      _recovery = false;
+      _recovery = false,
+      _generation = false;
   SiteOrderApprovalJournal._forRefusal()
     : _preferences = SharedPreferences.getInstance,
       _refusal = true,
-      _recovery = false;
+      _recovery = false,
+      _generation = false;
   @visibleForTesting
   SiteOrderApprovalJournal.withPreferences(this._preferences)
     : _refusal = false,
-      _recovery = false;
+      _recovery = false,
+      _generation = false;
   SiteOrderApprovalJournal.forReplyRecovery()
     : _preferences = SharedPreferences.getInstance,
       _refusal = false,
-      _recovery = true;
+      _recovery = true,
+      _generation = false;
   @visibleForTesting
   SiteOrderApprovalJournal.replyRecoveryWithPreferences(this._preferences)
     : _refusal = false,
-      _recovery = true;
+      _recovery = true,
+      _generation = false;
+  SiteOrderApprovalJournal.forQueuedGeneration()
+    : _preferences = SharedPreferences.getInstance,
+      _refusal = false,
+      _recovery = false,
+      _generation = true;
+  final bool _generation;
   final bool _recovery;
   final bool _refusal;
   final Future<SharedPreferences> Function() _preferences;
@@ -38,7 +49,9 @@ class SiteOrderApprovalJournal {
     for (final id in [actor, company, package]) {
       if (!_uuid.hasMatch(id)) throw StateError('保存状態の識別情報を確認できません。');
     }
-    return 'sko.site_order.${_recovery
+    return 'sko.site_order.${_generation
+        ? 'queued_generation'
+        : _recovery
         ? 'reply_recovery'
         : _refusal
         ? 'refusal'

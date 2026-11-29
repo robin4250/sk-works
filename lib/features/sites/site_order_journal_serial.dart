@@ -37,8 +37,9 @@ String siteOrderDeliveryMarkerKey(
   String site,
   String request,
 ) {
-  if (!RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')
-      .hasMatch(request)) {
+  if (!RegExp(
+    r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+  ).hasMatch(request)) {
     throw StateError('注文の保存情報を確認できません。');
   }
   return '${siteOrderDeliveryMarkerPrefix(actor, company, site)}$request';

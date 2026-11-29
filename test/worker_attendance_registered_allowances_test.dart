@@ -76,6 +76,13 @@ void main() {
       seen.add(request.url);
       final path = request.url.path;
       Object result;
+      // Mock-only opaque session; not a signed JWT or authorization proof.
+      if (path.endsWith('/auth/v1/token')) {
+        return http.Response(jsonEncode({'access_token':'mock-http-session','refresh_token':'mock-refresh','expires_in':3600,'expires_at':DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,'token_type':'bearer','user':{'id':'86000000-0000-0000-0000-000000000099','aud':'authenticated','app_metadata':{},'user_metadata':{},'created_at':'2026-11-01T00:00:00Z'}}),200,headers:{'content-type':'application/json'},request:request);
+      }
+      if (path.endsWith('/attendance_card_read_context')) {
+        return http.Response(jsonEncode({'code':'PGRST202','message':'legacy endpoint missing'}),404,headers:{'content-type':'application/json'},request:request);
+      }
       if (path.endsWith('/attendance_entries')) {
         expect(request.url.queryParameters['worker_id'], 'eq.$worker');
         expect(request.url.queryParametersAll['work_date'],
@@ -129,6 +136,7 @@ void main() {
       return http.Response(jsonEncode(result), 200, headers: {'content-type': 'application/json'}, request: request);
     }));
     try {
+      await client.auth.signInWithPassword(email:'mock@example.test',password:'mock-only');
       final month = await WorkerAttendanceSheetRepository.forClient(client)
           .loadMonth(DateTime(2026, 10), workerId: worker);
       final first = month.days[DateTime(2026, 10, 26)]!;

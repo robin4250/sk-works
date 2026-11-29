@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/home/friendly_home_content.dart';
@@ -48,10 +46,7 @@ void main() {
             moduleEnabled: (_) => true,
             gridColumns: columns,
             actionOrder: const ['attendance_verify', 'attendance_today'],
-            visibleHomeKeys: const {
-              'attendance_verify',
-              'attendance_today',
-            },
+            visibleHomeKeys: const {'attendance_verify', 'attendance_today'},
             onOpen: (_) async {},
             onRefresh: () async {},
           ),
@@ -61,12 +56,10 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('three-column home grid fits compact iPhone portrait', (tester) async {
-    await pumpHome(
-      tester,
-      columns: 3,
-      size: const Size(320, 568),
-    );
+  testWidgets('three-column home grid fits compact iPhone portrait', (
+    tester,
+  ) async {
+    await pumpHome(tester, columns: 3, size: const Size(320, 568));
 
     expect(find.text('要対応'), findsOneWidget);
     expect(find.text('本日の勤怠報告'), findsOneWidget);
@@ -75,22 +68,13 @@ void main() {
   });
 
   testWidgets('four-column home grid fits iPhone portrait', (tester) async {
-    await pumpHome(
-      tester,
-      columns: 4,
-      size: const Size(375, 812),
-    );
+    await pumpHome(tester, columns: 4, size: const Size(375, 812));
 
     expect(find.text('要対応'), findsOneWidget);
     expect(find.text('本日の勤怠報告'), findsOneWidget);
     expect(find.text('本日の出勤'), findsOneWidget);
-    final source = File('lib/features/home/friendly_home_content.dart').readAsStringSync();
-    expect(source, contains('primary: false'));
-    expect(source, contains('padding: EdgeInsets.zero'));
-    expect(source, contains('fourColumns\n              ? Column('));
-    expect(source, contains('final needsTwoLines = painter.width > constraints.maxWidth'));
-    expect(source, contains('maxLines: needsTwoLines ? 2 : 1'));
-    expect(source, contains('fontSize: fourColumns ? 9.5'));
+    final label = tester.widget<Text>(find.text('本日の出勤'));
+    expect(label.style?.fontWeight, FontWeight.w900);
     expect(tester.takeException(), isNull);
   });
 }

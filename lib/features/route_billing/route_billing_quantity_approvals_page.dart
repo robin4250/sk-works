@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
@@ -94,8 +95,9 @@ class _RouteBillingQuantityApprovalsPageState
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       if (mounted) {
@@ -107,10 +109,10 @@ class _RouteBillingQuantityApprovalsPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('ルート請求数量の承認'),
+      title: Text(SkoLanguageController.tr("ルート請求数量の承認")),
       actions: [
         IconButton(
-          tooltip: '再読み込み',
+          tooltip: SkoLanguageController.tr("再読み込み"),
           onPressed: _loading || _busy ? null : _refresh,
           icon: const Icon(Icons.refresh),
         ),
@@ -124,8 +126,11 @@ class _RouteBillingQuantityApprovalsPageState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_error!),
-                TextButton(onPressed: _refresh, child: const Text('再読み込み')),
+                Text(SkoLanguageController.tr(_error!.replaceFirst('Bad state: ', ''))),
+                TextButton(
+                  onPressed: _refresh,
+                  child: Text(SkoLanguageController.tr("再読み込み")),
+                ),
               ],
             ),
           )
@@ -135,20 +140,33 @@ class _RouteBillingQuantityApprovalsPageState
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 if (_items.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(32),
-                    child: Center(child: Text('承認待ちはありません')),
+                    child: Center(
+                      child: Text(SkoLanguageController.tr("承認待ちはありません")),
+                    ),
                   ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('取引会社ごとに請求数量を承認します。同じ会社の複数訪問はまとめて確認できます。'),
+                  child: Text(
+                    SkoLanguageController.tr(
+                      "取引会社ごとに請求数量を承認します。同じ会社の複数訪問はまとめて確認できます。",
+                    ),
+                  ),
                 ),
                 for (final item in _items)
                   Card(
                     child: ListTile(
                       title: Text(item.customerName),
                       subtitle: Text(
-                        '${item.workDate}  ${item.workerName}\n請求数量 ${item.quantity ?? "未設定"}',
+                        SkoLanguageController.trParams(
+                          "{value0}  {value1}\n請求数量 {value2}",
+                          {
+                            "value0": item.workDate,
+                            "value1": item.workerName,
+                            "value2": item.quantity ?? SkoLanguageController.tr("未設定"),
+                          },
+                        ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _busy ? null : () => _open(item),
@@ -211,19 +229,18 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(approve ? '請求数量を承認' : '請求数量を却下'),
+          title: Text(approve ? SkoLanguageController.tr("請求数量を承認") : SkoLanguageController.tr("請求数量を却下")),
           content: Text(
-            '${widget.request.customerName}\n${widget.request.workDate}  ${widget.request.workerName}\n請求数量：${_quantity!}人工'
-            '${approve ? '\n請求現場：${selectedSite?["site_name"] ?? _siteId}\n1人工の単価：${_price.text.trim()}円\n請求額：${(_quantity! * (selectedPrice ?? 0)).round()}円' : ''}',
+            SkoLanguageController.trParams("{value0}\n{value1}  {value2}\n請求数量：{value3}人工{value4}", {"value0": widget.request.customerName, "value1": widget.request.workDate, "value2": widget.request.workerName, "value3": _quantity!, "value4": approve ? SkoLanguageController.trParams("\n請求現場：{value0}\n1人工の単価：{value1}円\n請求額：{value2}円", {"value0": selectedSite?["site_name"] ?? _siteId, "value1": _price.text.trim(), "value2": (_quantity! * (selectedPrice ?? 0)).round()}) : ''}),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('戻る'),
+              child: Text(SkoLanguageController.tr("戻る")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(approve ? '承認する' : '却下する'),
+              child: Text(approve ? SkoLanguageController.tr("承認する") : SkoLanguageController.tr("却下する")),
             ),
           ],
         ),
@@ -244,8 +261,9 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       if (mounted) {
@@ -256,6 +274,7 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final request = widget.request;
     final sites = <String, Map<String, dynamic>>{};
     for (final evidence
@@ -286,11 +305,17 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
               title: Text(evidence['site_name']?.toString() ?? ''),
             ),
           const SizedBox(height: 12),
-          const Text('請求数量'),
+          Text(SkoLanguageController.tr("請求数量")),
           SegmentedButton<double>(
-            segments: const [
-              ButtonSegment(value: 1, label: Text('1人工')),
-              ButtonSegment(value: 0.5, label: Text('0.5人工')),
+            segments: [
+              ButtonSegment(
+                value: 1,
+                label: Text(SkoLanguageController.tr("1人工")),
+              ),
+              ButtonSegment(
+                value: 0.5,
+                label: Text(SkoLanguageController.tr("0.5人工")),
+              ),
             ],
             selected: _quantity == null ? <double>{} : {_quantity!},
             emptySelectionAllowed: true,
@@ -299,11 +324,17 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
                 : null,
           ),
           const SizedBox(height: 20),
-          const Text('請求に使用する現場と単価を選択してください。現場ごとに単価が異なる場合も、自動で決めません。'),
+          Text(
+            SkoLanguageController.tr(
+              "請求に使用する現場と単価を選択してください。現場ごとに単価が異なる場合も、自動で決めません。",
+            ),
+          ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _siteId,
-            decoration: const InputDecoration(labelText: '請求に使用する現場'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("請求に使用する現場"),
+            ),
             items: [
               for (final entry in sites.entries)
                 DropdownMenuItem(
@@ -328,17 +359,26 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
             controller: _price,
             enabled: editable,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '承認する1人工の単価（円）'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("承認する1人工の単価（円）"),
+            ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _note,
             enabled: editable,
-            decoration: const InputDecoration(labelText: '確認メモ'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("確認メモ"),
+            ),
           ),
           const SizedBox(height: 24),
-          if (request.status != 'pending') Text('処理済み：${request.status}'),
+          if (request.status != 'pending')
+            Text(
+              SkoLanguageController.trParams("処理済み：{value0}", {
+                "value0": request.status,
+              }),
+            ),
           Row(
             children: [
               Expanded(
@@ -346,7 +386,7 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
                   onPressed: editable && _quantity != null
                       ? () => _decide(false)
                       : null,
-                  child: const Text('却下'),
+                  child: Text(SkoLanguageController.tr("却下")),
                 ),
               ),
               const SizedBox(width: 12),
@@ -360,7 +400,7 @@ class _QuantityDecisionPageState extends State<_QuantityDecisionPage> {
                           price > 0
                       ? () => _decide(true)
                       : null,
-                  child: Text(_busy ? '処理中' : '承認'),
+                  child: Text(_busy ? SkoLanguageController.tr("処理中") : SkoLanguageController.tr("承認")),
                 ),
               ),
             ],

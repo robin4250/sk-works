@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -19,8 +20,9 @@ Future<void> recoverPendingWorkerDocumentAdminCorrections({
     throw StateError('ログイン・会社の状態が変わりました。');
   }
   if (targets.isEmpty) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('結果確認が必要な書類訂正はありません。')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(SkoLanguageController.tr("結果確認が必要な書類訂正はありません。"))),
+    );
     return;
   }
   final target = targets.length == 1
@@ -28,12 +30,16 @@ Future<void> recoverPendingWorkerDocumentAdminCorrections({
       : await showDialog<String>(
           context: context,
           builder: (context) => SimpleDialog(
-            title: const Text('未確認の書類訂正'),
+            title: Text(SkoLanguageController.tr("未確認の書類訂正")),
             children: [
               for (var i = 0; i < targets.length; i++)
                 SimpleDialogOption(
                   onPressed: () => Navigator.pop(context, targets[i]),
-                  child: Text('書類訂正 ${i + 1}'),
+                  child: Text(
+                    SkoLanguageController.trParams("書類訂正 {value0}", {
+                      "value0": i + 1,
+                    }),
+                  ),
                 ),
             ],
           ),

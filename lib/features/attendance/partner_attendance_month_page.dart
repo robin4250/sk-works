@@ -4,6 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../international/language_controller.dart';
 import 'worker_attendance_sheet_repository.dart';
+import 'worker_attendance_sheet_page.dart'
+    show
+        AttendanceWeekTabs,
+        AttendanceWeekPager,
+        AttendanceWeekList,
+        attendanceWeeksForMonth,
+        attendanceWeekIndexContaining;
 
 /// Receiver-owned partner attendance, read-only. No import or receipt action.
 class PartnerAttendanceMonthPage extends StatefulWidget {
@@ -28,6 +35,7 @@ class _PartnerAttendanceMonthPageState
       widget.repositoryOverride ??
       WorkerAttendanceSheetRepository.maybeCreate();
   late DateTime _month;
+  int _selectedWeek = 0;
   List<Map<String, dynamic>> _rows = const [];
   String? _siteId;
   bool _error = false;
@@ -41,6 +49,7 @@ class _PartnerAttendanceMonthPageState
   void initState() {
     super.initState();
     _month = DateTime(widget.initialMonth.year, widget.initialMonth.month);
+    _selectedWeek = attendanceWeekIndexContaining(_month, widget.initialMonth);
     if (_repository == null ||
         !_repository.partnerWorkerIsCurrent(widget.worker)) {
       _scopeInvalidated = true;
@@ -105,6 +114,7 @@ class _PartnerAttendanceMonthPageState
   void _move(int delta) {
     setState(() {
       _month = DateTime(_month.year, _month.month + delta);
+      _selectedWeek = attendanceWeekIndexContaining(_month, DateTime.now());
     });
     _load();
   }
@@ -124,7 +134,9 @@ class _PartnerAttendanceMonthPageState
         _repository == null ||
         !_repository.partnerWorkerIsCurrent(widget.worker)) {
       return Scaffold(
-        appBar: AppBar(title: Text(_tr('協力会社の出勤表', 'Partner attendance'))),
+        appBar: AppBar(
+          title: Text(_tr('協力会社の出勤表', "Subcontractor attendance sheet")),
+        ),
         body: Center(
           child: Text(
             _tr(
@@ -142,19 +154,44 @@ class _PartnerAttendanceMonthPageState
     final rows = _rows
         .where((row) => _siteId == null || _destinationKey(row) == _siteId)
         .toList();
+    final weeks = attendanceWeeksForMonth(_month);
+    // Preserve original row IDs and approved receiver data; only the display
+    // destination fallback is supplied for route-only records.
+    final data = WorkerAttendanceSheetRepository.projectMonth(
+      _month,
+      attendanceRows: rows.map(
+        (row) => {
+          ...row,
+          if (row['site_id'] is! String)
+            'sites': {'name': _destinationLabel(row)},
+        },
+      ),
+      registered: const {},
+      verificationRows: const [],
+      allApprovedLeaveRows: const [],
+      grantedDays: 0,
+      rawUnits: const {},
+    );
     final total = rows.fold<double>(
       0,
       (sum, row) => sum + (row['base_man_days'] as num).toDouble(),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(_tr('協力会社の出勤表', 'Partner attendance'))),
+      appBar: AppBar(
+        title: Text(_tr('協力会社の出勤表', "Subcontractor attendance sheet")),
+      ),
       body: Column(
         children: [
           ListTile(
-            title: Text(widget.worker.name),
+            title: Text(
+              widget.worker.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             subtitle: Text(
-              '${_tr('協力会社', 'Partner company')}: ${widget.worker.partnerName}',
-              softWrap: true,
+              '${_tr('協力会社', "subcontractor")}: ${widget.worker.partnerName}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           Row(
@@ -211,14 +248,10 @@ class _PartnerAttendanceMonthPageState
                 '${rows.length} records / Total person-days: $total',
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                _tr(
-                  '協力会社の登録済み出勤を、月・現場ごとに確認できます。',
-                  'Review registered partner attendance by month and site.',
-                ),
-              ),
+            AttendanceWeekTabs(
+              count: weeks.length,
+              selected: _selectedWeek,
+              onChanged: (index) => setState(() => _selectedWeek = index),
             ),
           ],
           Expanded(
@@ -251,23 +284,18 @@ class _PartnerAttendanceMonthPageState
                       ),
                     ),
                   )
-                : ListView.builder(
-                    itemCount: rows.length,
-                    itemBuilder: (context, index) {
-                      final row = rows[index];
-                      return ListTile(
-                        key: ValueKey<String>(row['id'] as String),
-                        title: Text(
-                          '${row['work_date']} / ${_destinationLabel(row)}',
+                : AttendanceWeekPager(
+                    key: ValueKey('${_month.year}-${_month.month}-$_siteId'),
+                    selected: _selectedWeek,
+                    onChanged: (index) => setState(() => _selectedWeek = index),
+                    children: [
+                      for (final week in weeks)
+                        AttendanceWeekList(
+                          month: _month,
+                          week: week,
+                          data: data,
                         ),
-                        subtitle: Text(
-                          _tr(
-                            '人工 ${row['base_man_days']} / 残業 ${row['overtime_hours']}h / 早出 ${row['early_hours']}h / 夜間 ${row['night_hours']}h',
-                            'Person-days ${row['base_man_days']} / Overtime ${row['overtime_hours']}h / Early ${row['early_hours']}h / Night ${row['night_hours']}h',
-                          ),
-                        ),
-                      );
-                    },
+                    ],
                   ),
           ),
         ],

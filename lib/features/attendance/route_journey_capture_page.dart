@@ -520,10 +520,13 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
           barrierDismissible: false,
           builder: (dialogContext) => AlertDialog(
             title: Text(SkoLanguageController.tr('この現場の日報')),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
-              const InputStepHeading(number: '④', title: '日報を作成する／しないを選択'),
-              Text(SkoLanguageController.tr('この現場の日報を作成しますか？')),
-            ]),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const InputStepHeading(number: '④', title: '日報を作成する／しないを選択'),
+                Text(SkoLanguageController.tr('この現場の日報を作成しますか？')),
+              ],
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, 'skip'),
@@ -628,8 +631,8 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
     FloatingHelpController.setContext(featureKey: 'attendance');
     final workspace = _workspace;
     final savedForStop = _saved != null && _saved!['route_stop_id'] == _stopId;
-    final photoSaved = _pending == null && savedForStop &&
-        savedCapturePhotoRegistered(_saved);
+    final photoSaved =
+        _pending == null && savedForStop && savedCapturePhotoRegistered(_saved);
     final photoMode = workspace?['verification_mode'] == 'location_photo';
     final stops = workspace?['stops'] is List
         ? (workspace!['stops'] as List).whereType<Map>().toList()
@@ -671,7 +674,7 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(_error!),
+                      child: Text(SkoLanguageController.tr(_error!)),
                     ),
                   if (_loadFailed)
                     OutlinedButton.icon(
@@ -759,10 +762,20 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
                   if (_visitsEnabled &&
                       _pending == null &&
                       workspace?['archived'] != true) ...[
-                    InputStepHeading(number: '②', title: '到着・写真を記録',
-                      status: photoMode && photoSaved && _saved!['visit_kind'] == 'start'
-                          ? '写真登録済み' : null,
-                      complete: photoMode && photoSaved && _saved!['visit_kind'] == 'start'),
+                    InputStepHeading(
+                      number: '②',
+                      title: '到着・写真を記録',
+                      status:
+                          photoMode &&
+                              photoSaved &&
+                              _saved!['visit_kind'] == 'start'
+                          ? '写真登録済み'
+                          : null,
+                      complete:
+                          photoMode &&
+                          photoSaved &&
+                          _saved!['visit_kind'] == 'start',
+                    ),
                     // A shift starts with arrival enabled. After arrival,
                     // only the move/leave action is enabled for this visit.
                     FilledButton.icon(
@@ -783,8 +796,12 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
                       label: Text(SkoLanguageController.tr('現場到着')),
                     ),
                     const SizedBox(height: 8),
-                    InputStepHeading(number: '③', title: _progress?.isFinalVisit == true
-                      ? '最後の現場：ホームから退勤' : '作業終了後、次の現場へ移動'),
+                    InputStepHeading(
+                      number: '③',
+                      title: _progress?.isFinalVisit == true
+                          ? '最後の現場：ホームから退勤'
+                          : '作業終了後、次の現場へ移動',
+                    ),
                     FilledButton.icon(
                       onPressed:
                           !_busy &&
@@ -809,12 +826,22 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
                       icon: const Icon(Icons.directions_walk_outlined),
                       label: Text(SkoLanguageController.tr('現場移動')),
                     ),
-                  ] else if (workspace?['archived'] != true || _pending != null) ...[
-                    InputStepHeading(number: '②', title: _pending != null
-                      ? '同じ現場記録の保存状況を再確認' : '途中現場の写真・位置情報を記録',
-                      status: !photoMode ? null : _pending != null ? '保存未確認'
-                          : photoSaved ? '写真登録済み' : null,
-                      complete: photoMode && photoSaved),
+                  ] else if (workspace?['archived'] != true ||
+                      _pending != null) ...[
+                    InputStepHeading(
+                      number: '②',
+                      title: _pending != null
+                          ? '同じ現場記録の保存状況を再確認'
+                          : '途中現場の写真・位置情報を記録',
+                      status: !photoMode
+                          ? null
+                          : _pending != null
+                          ? '保存未確認'
+                          : photoSaved
+                          ? '写真登録済み'
+                          : null,
+                      complete: photoMode && photoSaved,
+                    ),
                     FilledButton.icon(
                       onPressed:
                           _busy ||
@@ -872,4 +899,3 @@ class _RouteJourneyCapturePageState extends State<RouteJourneyCapturePage> {
     );
   }
 }
-

@@ -79,8 +79,9 @@ class _PayrollConfirmationSettingsPageState
       );
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(SkoLanguageController.tr('会社共通の給与設定を保存しました'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SkoLanguageController.tr('会社共通の給与設定を保存しました'))),
+        );
       }
     } catch (error) {
       if (mounted) {
@@ -128,11 +129,22 @@ class _PayrollConfirmationSettingsPageState
                   ),
                   DropdownButtonFormField<int>(
                     initialValue: _offset,
-                    decoration: InputDecoration(labelText: SkoLanguageController.tr('支払月')),
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr('支払月'),
+                    ),
                     items: [
-                      DropdownMenuItem(value: 0, child: Text(SkoLanguageController.tr('当月'))),
-                      DropdownMenuItem(value: 1, child: Text(SkoLanguageController.tr('翌月'))),
-                      DropdownMenuItem(value: 2, child: Text(SkoLanguageController.tr('翌々月'))),
+                      DropdownMenuItem(
+                        value: 0,
+                        child: Text(SkoLanguageController.tr('当月')),
+                      ),
+                      DropdownMenuItem(
+                        value: 1,
+                        child: Text(SkoLanguageController.tr('翌月')),
+                      ),
+                      DropdownMenuItem(
+                        value: 2,
+                        child: Text(SkoLanguageController.tr('翌々月')),
+                      ),
                     ],
                     onChanged: editable
                         ? (value) => setState(() => _offset = value!)
@@ -141,12 +153,20 @@ class _PayrollConfirmationSettingsPageState
                   SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: _day,
-                    decoration: InputDecoration(labelText: SkoLanguageController.tr('給料日')),
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr('給料日'),
+                    ),
                     items: [
                       for (var day = 1; day <= 31; day++)
                         DropdownMenuItem(
                           value: day,
-                          child: Text(day == 31 ? SkoLanguageController.tr('末日') : SkoLanguageController.trParams('{day}日', {'day': day})),
+                          child: Text(
+                            day == 31
+                                ? SkoLanguageController.tr('末日')
+                                : SkoLanguageController.trParams('{day}日', {
+                                    'day': day,
+                                  }),
+                          ),
                         ),
                     ],
                     onChanged: editable
@@ -179,12 +199,20 @@ class _PayrollConfirmationSettingsPageState
                           : null,
                     ),
                   SizedBox(height: 12),
-                  Text(SkoLanguageController.tr('月末に確認開始を通知します。未確認者には給料日の7日前から当日まで毎日通知します。')),
+                  Text(
+                    SkoLanguageController.tr(
+                      '月末に確認開始を通知します。未確認者には給料日の7日前から当日まで毎日通知します。',
+                    ),
+                  ),
                   SizedBox(height: 20),
                   if (settings.canManageSettings)
                     FilledButton(
                       onPressed: editable ? _save : null,
-                      child: Text(_busy ? SkoLanguageController.tr('保存中…') : SkoLanguageController.tr('保存')),
+                      child: Text(
+                        _busy
+                            ? SkoLanguageController.tr('保存中…')
+                            : SkoLanguageController.tr('保存'),
+                      ),
                     ),
                 ],
               ],

@@ -42,7 +42,9 @@ class RequiredDocumentEvidenceSnapshot {
     Never invalid(String field) =>
         throw FormatException('Invalid evidence receipt: $field');
     String string(Object? value, String field) {
-      if (value is! String || value.trim().isEmpty) { invalid(field); }
+      if (value is! String || value.trim().isEmpty) {
+        invalid(field);
+      }
       return value;
     }
 
@@ -51,19 +53,25 @@ class RequiredDocumentEvidenceSnapshot {
     );
     String identity(String field) {
       final value = string(json[field], field);
-      if (!uuid.hasMatch(value)) { invalid(field); }
+      if (!uuid.hasMatch(value)) {
+        invalid(field);
+      }
       return value;
     }
 
     int count(String field) {
       final value = json[field];
-      if (value is! int || value < 0) { invalid(field); }
+      if (value is! int || value < 0) {
+        invalid(field);
+      }
       return value;
     }
 
     List<String> names(String field) {
       final value = json[field];
-      if (value is! List) { invalid(field); }
+      if (value is! List) {
+        invalid(field);
+      }
       return List<String>.unmodifiable(value.map((v) => string(v, field)));
     }
 
@@ -78,11 +86,15 @@ class RequiredDocumentEvidenceSnapshot {
     final actorId = identity('actor_id');
     final sessionId = identity('session_id');
     final rawItems = json['items'];
-    if (rawItems is! List) { invalid('items'); }
+    if (rawItems is! List) {
+      invalid('items');
+    }
     final ids = <String>{};
     final items = <RequiredDocumentEvidenceItem>[];
     for (final raw in rawItems) {
-      if (raw is! Map) { invalid('item'); }
+      if (raw is! Map) {
+        invalid('item');
+      }
       final id = string(raw['requirement_id'], 'requirement_id');
       if (!uuid.hasMatch(id) || !ids.add(id.toLowerCase())) {
         invalid('requirement_id');
@@ -96,12 +108,18 @@ class RequiredDocumentEvidenceSnapshot {
       final states = RequiredDocumentEvidenceState.values.where(
         (v) => v.name == stateName,
       );
-      if (states.length != 1) { invalid('state'); }
+      if (states.length != 1) {
+        invalid('state');
+      }
       final state = states.single;
       final statusLabel = raw['status_label'];
-      if (statusLabel is! String) { invalid('status_label'); }
+      if (statusLabel is! String) {
+        invalid('status_label');
+      }
       final key = raw['evidence_key'];
-      if (key != null && key is! String) { invalid('evidence_key'); }
+      if (key != null && key is! String) {
+        invalid('evidence_key');
+      }
       if (state == RequiredDocumentEvidenceState.saved &&
           (key == null || (key as String).trim().isEmpty)) {
         invalid('evidence_key');
@@ -178,11 +196,14 @@ class RequiredDocumentEvidenceSnapshot {
   final List<String> missingNames;
   final List<String> unknownNames;
   String labelFor(RequiredDocumentEvidenceItem item) {
-    if (items.where((entry) => entry.name == item.name).length < 2) { return item.name; }
+    if (items.where((entry) => entry.name == item.name).length < 2) {
+      return item.name;
+    }
     final purpose = switch (item.scope) {
-      'internal' => '社内', 'upstream' => '取引会社', _ => '社内・取引会社',
+      'internal' => '社内',
+      'upstream' => '取引会社',
+      _ => '社内・取引会社',
     };
     return '$purpose：${item.name}';
   }
-
 }

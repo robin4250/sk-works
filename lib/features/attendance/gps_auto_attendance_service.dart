@@ -9,8 +9,7 @@ import 'checkout_native_reminder_coordinator.dart';
 class GpsAutoAttendanceService {
   GpsAutoAttendanceService._();
 
-  static final GpsAutoAttendanceService instance =
-      GpsAutoAttendanceService._();
+  static final GpsAutoAttendanceService instance = GpsAutoAttendanceService._();
 
   StreamSubscription<Position>? _subscription;
   DateTime? _lastAttemptAt;
@@ -55,10 +54,7 @@ class GpsAutoAttendanceService {
 
       _subscription = Geolocator.getPositionStream(
         locationSettings: settings,
-      ).listen(
-        _onPosition,
-        onError: (_) {},
-      );
+      ).listen(_onPosition, onError: (_) {});
     } finally {
       _starting = false;
     }

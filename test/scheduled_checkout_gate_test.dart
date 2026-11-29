@@ -58,4 +58,38 @@ void main(){
    postpone:(_)async=>state(),checkoutBuilder:(_,t)=>const Text('real checkout'),child:const Scaffold(body:Text('ordinary')))));
   await tester.pumpAndSettle();expect(find.text('ordinary'),findsOneWidget);await tester.pumpWidget(const SizedBox());
  });
+ testWidgets('failure status outside Scaffold uses material text and retry stays fail closed',(tester)async{
+  tester.view.physicalSize=const Size(320,568);
+  tester.view.devicePixelRatio=1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  var loads=0;
+  await tester.pumpWidget(MaterialApp(
+   builder:(context,child)=>MediaQuery(
+    data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.6)),
+    child:child!),
+   home:ScheduledCheckoutGate(actorId:actor,
+    load:()async{loads++;if(loads==1)throw StateError('offline');return state(off:true);},
+    postpone:(_)async=>state(),checkoutBuilder:(_,t)=>const Text('real checkout'),
+    child:const Scaffold(body:Text('ordinary')))));
+  await tester.pumpAndSettle();
+  final error=find.text('退勤予定を確認できません。接続とログイン状態を確認してください。');
+  expect(error,findsOneWidget);
+  expect(find.ancestor(of:error,matching:find.byType(Material)),findsWidgets);
+  final context=tester.element(error);
+  final style=DefaultTextStyle.of(context).style;
+  expect(style.fontSize,Theme.of(context).textTheme.bodyMedium!.fontSize);
+  expect(style.decoration,anyOf(isNull,TextDecoration.none));
+  expect(find.text('ordinary'),findsNothing);
+  expect(await ScheduledCheckoutGateController.instance.handleSystemBack(),isTrue);
+  expect(tester.takeException(),isNull);
+  await tester.tap(find.text('もう一度確認'));
+  await tester.pumpAndSettle();
+  expect(loads,2);
+  expect(find.text('ordinary'),findsOneWidget);
+  expect(await ScheduledCheckoutGateController.instance.handleSystemBack(),isFalse);
+  expect(tester.takeException(),isNull);
+  await tester.pumpWidget(const SizedBox());
+ });
+
 }

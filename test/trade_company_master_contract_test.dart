@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('trade and subcontractor pages share one company master', () {
-    final page =
-        File('lib/features/companies/trade_company_page.dart').readAsStringSync();
+    final page = File(
+      'lib/features/companies/trade_company_page.dart',
+    ).readAsStringSync();
     final repo = File(
       'lib/features/companies/trade_company_repository.dart',
     ).readAsStringSync();
@@ -22,24 +23,33 @@ void main() {
     expect(app, contains("SkoLanguageController.tr('連携会社登録')"));
     expect(app, contains("case 'company_deliveries':"));
     expect(page, contains('onOpenDeliveries'));
-    expect(app, contains("SkoLanguageController.tr('管理者・サブ管理者')"));
-    expect(app, contains("if (_identity.isManagement)"));
+    // The shared company master follows the explicit card, including viewers.
+    expect(
+      app,
+      contains("if (_identity.can('can_view_card_trade_companies'))"),
+    );
+    final route = app.substring(
+      app.indexOf("case 'trade_companies':"),
+      app.indexOf("case 'trade_documents':"),
+    );
+    expect(route, contains("!_identity.can('can_view_card_trade_companies')"));
+    expect(route, contains('_identity.companyId == null'));
+    expect(
+      route,
+      contains('companyId: legacyOwnerCard ? null : _identity.companyId'),
+    );
+    expect(route, isNot(contains('if (_identity.isManagement)')));
   });
 
   test('company contract supports all requested calculation methods', () {
-    final page =
-        File('lib/features/companies/trade_company_page.dart').readAsStringSync();
+    final page = File(
+      'lib/features/companies/trade_company_page.dart',
+    ).readAsStringSync();
     final repo = File(
       'lib/features/companies/trade_company_repository.dart',
     ).readAsStringSync();
 
-    for (final value in [
-      '1日単価',
-      '月単価',
-      '平米単価',
-      '平米数',
-      '請負',
-    ]) {
+    for (final value in ['1日単価', '月単価', '平米単価', '平米数', '請負']) {
       expect(page, contains(value));
     }
     expect(repo, contains('dailyRateYen'));
@@ -49,26 +59,32 @@ void main() {
     expect(repo, contains('contractAmountYen'));
   });
 
-  test('company linking uses reciprocal approval and calculation source requires confirmation', () {
-    final page =
-        File('lib/features/companies/trade_company_page.dart').readAsStringSync();
-    final repo = File(
-      'lib/features/companies/trade_company_repository.dart',
-    ).readAsStringSync();
+  test(
+    'company linking uses reciprocal approval and calculation source requires confirmation',
+    () {
+      final page = File(
+        'lib/features/companies/trade_company_page.dart',
+      ).readAsStringSync();
+      final repo = File(
+        'lib/features/companies/trade_company_repository.dart',
+      ).readAsStringSync();
 
-    final links = File('lib/features/companies/company_link_page.dart').readAsStringSync();
-    expect(page, contains('CompanyLinkPage'));
-    expect(page, isNot(contains('確認して統合')));
-    expect(links, contains('連携申請を送信しますか？'));
-    expect(links, contains('連携を承認しますか？'));
-    expect(page, contains('barrierDismissible: false'));
-    expect(page, contains('管理現場の設定を使う'));
-    expect(page, contains('取引会社の契約を使う'));
-    expect(page, contains('協力会社の契約を使う'));
-    expect(repo, contains("'request_trade_company_link'"));
-    expect(repo, contains("'respond_trade_company_link'"));
-    expect(repo, contains("'select_site_calculation_source'"));
-  });
+      final links = File(
+        'lib/features/companies/company_link_page.dart',
+      ).readAsStringSync();
+      expect(page, contains('CompanyLinkPage'));
+      expect(page, isNot(contains('確認して統合')));
+      expect(links, contains('連携申請を送信しますか？'));
+      expect(links, contains('連携を承認しますか？'));
+      expect(page, contains('barrierDismissible: false'));
+      expect(page, contains('管理現場の設定を使う'));
+      expect(page, contains('取引会社の契約を使う'));
+      expect(page, contains('協力会社の契約を使う'));
+      expect(repo, contains("'request_trade_company_link'"));
+      expect(repo, contains("'respond_trade_company_link'"));
+      expect(repo, contains("'select_site_calculation_source'"));
+    },
+  );
 
   test('production trade company migrations are mirrored in repository', () {
     for (final path in [

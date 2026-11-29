@@ -1,4 +1,9 @@
+import '../../widgets/task_page.dart';
+import 'app_invitation_support76.dart';
+import 'app_referral_receipt_section76.dart';
+import '../../international/language_controller.dart';
 import 'app_referral_actor_scope.dart';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -136,8 +141,8 @@ class _AppReferralPageState extends State<AppReferralPage> {
           _channel = 'testflight';
           final channels = data['distribution_channels'] as List;
           if (!channels.any(
-                (c) => c is Map && c['key'] == _channel && c['ready'] == true,
-              )) {
+            (c) => c is Map && c['key'] == _channel && c['ready'] == true,
+          )) {
             final ready = channels.whereType<Map>().where(
               (c) => c['ready'] == true,
             );
@@ -193,9 +198,9 @@ class _AppReferralPageState extends State<AppReferralPage> {
         _ => null,
       };
       if (message != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SkoLanguageController.tr(message))),
+        );
       }
     } finally {
       // Preparation may have saved a history row even if the local composer failed.
@@ -221,7 +226,11 @@ class _AppReferralPageState extends State<AppReferralPage> {
     } catch (_) {
       if (mounted && _actorScope.check()) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('配布先URLを保存できませんでした。URL・利用権限を確認してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr("配布先URLを保存できませんでした。URL・利用権限を確認してください。"),
+            ),
+          ),
         );
       }
     } finally {
@@ -254,8 +263,12 @@ class _AppReferralPageState extends State<AppReferralPage> {
     } catch (_) {
       if (mounted && _actorScope.check()) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('設定を保存できませんでした。既存の配布URL・利用権限を確認し、再読み込みしてください。'),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr(
+                "設定を保存できませんでした。既存の配布URL・利用権限を確認し、再読み込みしてください。",
+              ),
+            ),
           ),
         );
       }
@@ -266,14 +279,13 @@ class _AppReferralPageState extends State<AppReferralPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final data = _snapshot;
     final rows = data?['invitations'] as List? ?? const [];
     final rankings = data?['rankings'] as List? ?? const [];
     final channels = (data?['distribution_channels'] as List? ?? const [])
         .whereType<Map>()
-        .where(
-          (c) => c['key'] != 'public' || c['ready'] == true,
-        )
+        .where((c) => c['key'] != 'public' || c['ready'] == true)
         .toList();
     final channelReady = _usesDistribution
         ? channels.any((c) => c['key'] == _channel && c['ready'] == true)
@@ -282,25 +294,27 @@ class _AppReferralPageState extends State<AppReferralPage> {
       appBar: AppBar(
         title: Text(
           widget.master
-              ? 'SKO ID管理・紹介記録'
+              ? SkoLanguageController.tr("SKO ID管理・紹介記録")
               : widget.friendInvite
-              ? '友達追加からSKOへ招待'
-              : 'SKOアプリ招待',
+              ? SkoLanguageController.tr("友達追加からSKOへ招待")
+              : SkoLanguageController.tr("SKOアプリ招待"),
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskPage<void>(
               context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('SKOアプリ招待の使い方'),
-                content: const Text(
-                  '配布先の種類を選び、後からWEB版URLだけ追加送信できます。友達招待も利用可能なTestFlight・WEB版・公開版から選べます。URL追加送信ではログイン情報を再発行しません。ホーム・メニューの「SKO招待」から名前・電話番号を入力できます。取引会社登録・協力会社登録の一覧上部の「招待」では登録会社を選ぶか電話番号を直接入力します。代表者の電話番号を引き継ぎ、送信前に変更できます。招待の送信だけで社員所属・友達承認・会社連携が成立することはありません。本人の招待と紹介履歴は「設定」→「SKOアプリ招待・自分の紹介履歴」から開きます。会社owner/adminは招待機能ON、一般利用者は一般公開もONの場合に利用できます。OFFや権限不足は入口に表示し、開く直前にも利用状態を再確認します。配布URL未登録でも自分の履歴は確認できますが、SMS作成はできません。Masterは「設定」→「Master 機能設定」→「SKOアプリ招待・紹介管理」から設定・全体履歴を確認できます。機能と一般公開は初期OFFです。正式な配布URLを登録し、機能ONでMasterの招待入口が表示されます。名前・電話番号を入力して送信を押すとSMS作成画面が開きます。送信・配達は確認できません。社員の初回登録とは別の紹介機能です。紹介元確定とポイント付与はまだ接続されていません。SMS起動失敗は同じ入力で再試行でき、起動後の記録失敗は「履歴を更新」で記録だけを再試行します。画面を閉じると再試行状態は引き継ぎません。ポイント数・使い道は未定です。履歴はこの画面で確認できます。ログイン状態が変わった場合は履歴と入力を消し、SMS準備や設定保存を停止します。画面を開き直してください。',
+              builder: (context) => TaskPage(
+                title: Text(SkoLanguageController.tr("SKOアプリ招待の使い方")),
+                content: Text(
+                  SkoLanguageController.tr(
+                    "配布先の種類を選び、後からWEB版URLだけ追加送信できます。友達招待も利用可能なTestFlight・WEB版・公開版から選べます。URL追加送信ではログイン情報を再発行しません。ホーム・メニューの「SKO招待」から名前・電話番号を入力できます。取引会社登録・協力会社登録の一覧上部の「招待」では登録会社を選ぶか電話番号を直接入力します。代表者の電話番号を引き継ぎ、送信前に変更できます。招待の送信だけで社員所属・友達承認・会社連携が成立することはありません。本人の招待と紹介履歴は「設定」→「SKOアプリ招待・自分の紹介履歴」から開きます。会社owner/adminは招待機能ON、一般利用者は一般公開もONの場合に利用できます。OFFや権限不足は入口に表示し、開く直前にも利用状態を再確認します。配布URL未登録でも自分の履歴は確認できますが、SMS作成はできません。Masterは「設定」→「Master 機能設定」→「SKOアプリ招待・紹介管理」から設定・全体履歴を確認できます。機能と一般公開は初期OFFです。正式な配布URLを登録し、機能ONでMasterの招待入口が表示されます。名前・電話番号を入力して送信を押すとSMS作成画面が開きます。送信・配達は確認できません。社員の初回登録とは別の紹介機能です。紹介元確定とポイント付与はまだ接続されていません。SMS起動失敗は同じ入力で再試行でき、起動後の記録失敗は「履歴を更新」で記録だけを再試行します。画面を閉じると再試行状態は引き継ぎません。ポイント数・使い道は未定です。履歴はこの画面で確認できます。ログイン状態が変わった場合は履歴と入力を消し、SMS準備や設定保存を停止します。画面を開き直してください。",
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('閉じる'),
+                    child: Text(SkoLanguageController.tr("戻る")),
                   ),
                 ],
               ),
@@ -317,19 +331,24 @@ class _AppReferralPageState extends State<AppReferralPage> {
               FilledButton.icon(
                 onPressed: _actorScope.check() ? widget.onInviteCompany : null,
                 icon: const Icon(Icons.business_outlined),
-                label: const Text('会社の代表者を招待する'),
+                label: Text(SkoLanguageController.tr("会社の代表者を招待する")),
               ),
             if (_error != null) ...[
-              Text(_error!),
-              TextButton(onPressed: _load, child: const Text('再読み込み')),
+              Text(SkoLanguageController.trError(_error!)),
+              TextButton(
+                onPressed: _load,
+                child: Text(SkoLanguageController.tr("再読み込み")),
+              ),
             ],
             if (data == null && _error == null)
               const Center(child: CircularProgressIndicator()),
             if (data != null) ...[
               if (widget.master) ...[
                 if (data['attribution_connected'] != true)
-                  const Text(
-                    '新規登録者の本人確認・紹介元確定・ポイント付与・登録完了通知は未接続です。登録済みとは表示しません。',
+                  Text(
+                    SkoLanguageController.tr(
+                      "新規登録者の本人確認・紹介元確定・ポイント付与・登録完了通知は未接続です。登録済みとは表示しません。",
+                    ),
                   ),
                 for (final entry in {
                   'enabled': '招待機能',
@@ -346,13 +365,15 @@ class _AppReferralPageState extends State<AppReferralPage> {
                 if (!_usesDistribution)
                   TextField(
                     controller: _url,
-                    decoration: const InputDecoration(
-                      labelText: '配布URL（TestFlight／公開後のストア）',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr(
+                        "配布URL（TestFlight／公開後のストア）",
+                      ),
                     ),
                   ),
                 FilledButton(
                   onPressed: _busy ? null : _save,
-                  child: const Text('設定を保存'),
+                  child: Text(SkoLanguageController.tr("設定を保存")),
                 ),
                 if (_usesDistribution) ...[
                   TextField(
@@ -365,28 +386,34 @@ class _AppReferralPageState extends State<AppReferralPage> {
                   TextField(
                     controller: _web,
                     enabled: !_busy,
-                    decoration: const InputDecoration(labelText: 'WEB版 URL'),
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("WEB版 URL"),
+                    ),
                   ),
                   TextField(
                     controller: _guide,
                     enabled: !_busy,
-                    decoration: const InputDecoration(
-                      labelText: '公開版の案内ページ URL',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("公開版の案内ページ URL"),
                     ),
                   ),
-                  const Text(
-                    '公開案内はApp Store・Google Play・WEB版の公開済み経路をまとめたページです。',
+                  Text(
+                    SkoLanguageController.tr(
+                      "公開案内はApp Store・Google Play・WEB版の公開済み経路をまとめたページです。",
+                    ),
                   ),
                   OutlinedButton(
                     onPressed: _busy ? null : _saveLinks,
-                    child: const Text('配布先URLを保存'),
+                    child: Text(SkoLanguageController.tr("配布先URLを保存")),
                   ),
                 ],
               ] else if (data['can_invite'] == true) ...[
                 if (_usesDistribution)
                   DropdownButtonFormField<String>(
                     initialValue: _channel,
-                    decoration: const InputDecoration(labelText: '送信する案内'),
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("送信する案内"),
+                    ),
                     items: [
                       for (final channel in channels)
                         DropdownMenuItem<String>(
@@ -395,9 +422,7 @@ class _AppReferralPageState extends State<AppReferralPage> {
                           child: Text(channel['label'].toString()),
                         ),
                     ],
-                    onChanged:
-                        _busy ||
-                            _composer.needsRecordRetry
+                    onChanged: _busy || _composer.needsRecordRetry
                         ? null
                         : (value) {
                             if (value != null) setState(() => _channel = value);
@@ -406,51 +431,112 @@ class _AppReferralPageState extends State<AppReferralPage> {
                 TextField(
                   controller: _name,
                   enabled: !_busy && !_composer.needsRecordRetry,
-                  decoration: const InputDecoration(labelText: '名前'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("名前"),
+                  ),
                 ),
                 TextField(
                   controller: _phone,
                   enabled: !_busy && !_composer.needsRecordRetry,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: '電話番号'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("電話番号"),
+                  ),
                 ),
                 if (widget.friendInvite && !_usesDistribution)
-                  const Text('配布先の案内を確認できないため、友達招待は送信できません。配布設定の更新をお待ちください。'),
+                  Text(
+                    SkoLanguageController.tr(
+                      "配布先の案内を確認できないため、友達招待は送信できません。配布設定の更新をお待ちください。",
+                    ),
+                  ),
                 if (!channelReady)
-                  const Text('配布URLが未登録、または公開前です。管理者へURL・公開設定の確認を依頼してください。'),
+                  Text(
+                    SkoLanguageController.tr(
+                      "配布URLが未登録、または公開前です。管理者へURL・公開設定の確認を依頼してください。",
+                    ),
+                  ),
                 FilledButton(
                   onPressed:
                       _busy || (!channelReady && !_composer.needsRecordRetry)
                       ? null
                       : _send,
-                  child: Text(_composer.needsRecordRetry ? '履歴を更新' : '送信'),
+                  child: Text(
+                    _composer.needsRecordRetry
+                        ? SkoLanguageController.tr("履歴を更新")
+                        : SkoLanguageController.tr("送信"),
+                  ),
                 ),
-                const Text('SMS作成画面を開きます。送信・配達を保証する表示ではありません。'),
+                Text(
+                  SkoLanguageController.tr("SMS作成画面を開きます。送信・配達を保証する表示ではありません。"),
+                ),
               ] else
-                const Text('現在、招待機能は利用できません。'),
+                Text(SkoLanguageController.tr("現在、招待機能は利用できません。")),
               const Divider(),
-              const Text('招待履歴'),
-              for (final row in rows)
-                ListTile(
-                  title: Text(
-                    '${row['recipient_name']}　${row['recipient_phone']}',
-                  ),
-                  subtitle: Text(
-                    '${referralJapanTime(row['created_at'].toString())}\n${row['source_label']}／${row['state_label']}${row['distribution_label'] == null ? '' : '／${row['distribution_label']}'}'
-                    '${widget.master ? '\n招待者: ${row['inviter_name']}／${row['company_name']}' : ''}',
-                  ),
+              if (!widget.master) ...[
+                AppReferralReceiptSection76(client: widget.repository.client),
+                const Divider(),
+                AppInvitationSupportSection76(
+                  client: widget.repository.client,
+                  refreshGeneration: _loadGeneration,
                 ),
-              if (rows.isEmpty) const Text('招待履歴はありません。'),
+                const Divider(),
+              ],
+              if (widget.master) ...[
+                Text(SkoLanguageController.tr("招待履歴")),
+                for (final row in rows)
+                  ListTile(
+                    title: Text(
+                      '${row['recipient_name']}　${row['recipient_phone']}',
+                    ),
+                    subtitle: Text(
+                      '${referralJapanTime(row['created_at'].toString())}\n${row['source_label']}／${row['state_label']}${row['distribution_label'] == null ? '' : '／${row['distribution_label']}'}'
+                      '${widget.master ? SkoLanguageController.trParams("\n招待者: {value0}／{value1}", {"value0": row['inviter_name'], "value1": row['company_name']}) : ''}',
+                    ),
+                  ),
+                if (rows.isEmpty) Text(SkoLanguageController.tr("招待履歴はありません。")),
+              ] else
+                ExpansionTile(
+                  title: Text(SkoLanguageController.tr("招待履歴")),
+                  children: [
+                    for (final row in rows)
+                      ListTile(
+                        title: Text(
+                          '${row['recipient_name']}　${row['recipient_phone']}',
+                        ),
+                        subtitle: Text(
+                          '${referralJapanTime(row['created_at'].toString())}\n${row['source_label']}／${row['state_label']}${row['distribution_label'] == null ? '' : '／${row['distribution_label']}'}'
+                          '${widget.master ? SkoLanguageController.trParams("\n招待者: {value0}／{value1}", {"value0": row['inviter_name'], "value1": row['company_name']}) : ''}',
+                        ),
+                      ),
+                    if (rows.isEmpty)
+                      Text(SkoLanguageController.tr("招待履歴はありません。")),
+                  ],
+                ),
               if (widget.master) ...[
                 const Divider(),
-                const Text('紹介ランキング（ポイント利用方法・付与数は未設定）'),
+                Text(SkoLanguageController.tr("紹介ランキング（ポイント利用方法・付与数は未設定）")),
                 for (var i = 0; i < rankings.length; i++)
                   ListTile(
                     title: Text(
-                      '${i + 1}位　${rankings[i]['name']}　${rankings[i]['company_name']}',
+                      SkoLanguageController.trParams(
+                        "{value0}位　{value1}　{value2}",
+                        {
+                          "value0": i + 1,
+                          "value1": rankings[i]['name'],
+                          "value2": rankings[i]['company_name'],
+                        },
+                      ),
                     ),
                     subtitle: Text(
-                      '登録 ${rankings[i]['registration_count']}人／ポイント ${rankings[i]['points'] ?? '未設定'}',
+                      SkoLanguageController.trParams(
+                        "登録 {value0}人／ポイント {value1}",
+                        {
+                          "value0": rankings[i]['registration_count'],
+                          "value1":
+                              rankings[i]['points'] ??
+                              SkoLanguageController.tr("未設定"),
+                        },
+                      ),
                     ),
                   ),
               ],

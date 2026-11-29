@@ -1,8 +1,4 @@
-enum TransferPayloadKind {
-  personnelBundle,
-  qualificationsOnly,
-  documentsOnly,
-}
+enum TransferPayloadKind { personnelBundle, qualificationsOnly, documentsOnly }
 
 class CompanyDataTransfer {
   const CompanyDataTransfer({
@@ -27,8 +23,7 @@ class CompanyDataTransfer {
   final String? originCompanyId;
   final String? forwardedFromTransferId;
 
-  bool get includesPersonnel =>
-      kind == TransferPayloadKind.personnelBundle;
+  bool get includesPersonnel => kind == TransferPayloadKind.personnelBundle;
 
   bool get includesQualifications =>
       kind == TransferPayloadKind.personnelBundle ||

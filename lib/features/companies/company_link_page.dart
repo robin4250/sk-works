@@ -1,3 +1,6 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'trade_company_repository.dart';
@@ -9,10 +12,13 @@ class CompanyLinkPage extends StatefulWidget {
     required this.repository,
     required this.mode,
     this.initialRequestId,
+    this.initialTargetCompanyId,
+    this.initialTargetCompanyName,
   });
   final TradeCompanyRepository repository;
   final TradeCompanyPageMode mode;
   final String? initialRequestId;
+  final String? initialTargetCompanyId, initialTargetCompanyName;
 
   @override
   State<CompanyLinkPage> createState() => _CompanyLinkPageState();
@@ -28,7 +34,20 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
   @override
   void initState() {
     super.initState();
-    _run(_reload);
+    _query.text = widget.initialTargetCompanyName ?? '';
+    _run(() async {
+      await _reload();
+      if (widget.initialTargetCompanyId != null &&
+          _workspace?['enabled'] == true) {
+        final rows = await widget.repository.searchLinkCompanies(_query.text);
+        if (mounted)
+          setState(
+            () => _results = rows
+                .where((x) => x['company_id'] == widget.initialTargetCompanyId)
+                .toList(),
+          );
+      }
+    });
   }
 
   @override
@@ -72,18 +91,26 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('連携申請を送信しますか？'),
-        content: Text(
-          '${company['company_name']}\n$role\n${selected.year}年${selected.month}月から\n\n相手の承認後に双方の一覧へ追加します。給与・個人情報は自動共有しません。',
+        title: CompanyLogoText113(SkoLanguageController.tr("連携申請を送信しますか？")),
+        content: CompanyLogoText113(
+          SkoLanguageController.trParams(
+            "{value0}\n{value1}\n{value2}年{value3}月から\n\n相手の承認後に双方の一覧へ追加します。給与・個人情報は自動共有しません。",
+            {
+              "value0": company['company_name'],
+              "value1": role,
+              "value2": selected.year,
+              "value3": selected.month,
+            },
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('申請'),
+            child: CompanyLogoText113(SkoLanguageController.tr("申請")),
           ),
         ],
       ),
@@ -97,8 +124,9 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
       );
       await _reload();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('連携申請を送信しました')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("連携申請を送信しました"))),
+        );
       }
     });
   }
@@ -107,24 +135,33 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
+        title: CompanyLogoText113(
           action == 'accept'
-              ? '連携を承認しますか？'
+              ? SkoLanguageController.tr("連携を承認しますか？")
               : action == 'cancel'
-              ? '申請を取り消しますか？'
-              : '申請を却下しますか？',
+              ? SkoLanguageController.tr("申請を取り消しますか？")
+              : SkoLanguageController.tr("申請を却下しますか？"),
         ),
-        content: Text(
-          '${request['company_name']}\n開始月：${request['start_month']}\n自社側：${request['local_role'] == 'customer' ? '取引会社' : '協力会社'}',
+        content: CompanyLogoText113(
+          SkoLanguageController.trParams(
+            "{value0}\n開始月：{value1}\n自社側：{value2}",
+            {
+              "value0": request['company_name'],
+              "value1": request['start_month'],
+              "value2": request['local_role'] == 'customer'
+                  ? SkoLanguageController.tr("取引会社")
+                  : SkoLanguageController.tr("協力会社"),
+            },
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('確認'),
+            child: CompanyLogoText113(SkoLanguageController.tr("確認")),
           ),
         ],
       ),
@@ -138,6 +175,7 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final enabled = _workspace?['enabled'] == true;
     final allRequests = (_workspace?['requests'] as List?) ?? const [];
     final requests = widget.initialRequestId == null
@@ -149,22 +187,24 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
               .toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('会社を検索・連携'),
+        title: CompanyLogoText113(SkoLanguageController.tr("会社を検索・連携")),
         actions: [
           IconButton(
-            tooltip: '使い方',
+            tooltip: SkoLanguageController.tr("使い方"),
             icon: const Icon(Icons.help_outline),
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskPage<void>(
               context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('会社検索・連携の使い方'),
-                content: const Text(
-                  '会社管理者は「設定」→「会社検索・連携設定」から利用を切り替えます。初期状態はOFFです。検索・申請・承認には自社と相手の両方をONにしてください。OFFでも履歴は削除しません。\n\n会社名・法人番号で検索し、開始月を選んで申請します。取引会社から申請すると自社は相手の協力会社、協力会社から申請すると自社は相手の取引会社になります。相手の管理者が承認した時だけ双方の一覧へ追加します。\n\n送信済み申請は承認前なら取り消せます。受信した申請は開始月・会社情報を確認して承認または却下してください。社員情報・給与・契約単価は自動共有しません。',
+              builder: (context) => TaskPage(
+                title: CompanyLogoText113(SkoLanguageController.tr("会社検索・連携の使い方")),
+                content: CompanyLogoText113(
+                  SkoLanguageController.tr(
+                    "会社管理者は「設定」→「会社検索・連携設定」から利用を切り替えます。初期状態はOFFです。検索・申請・承認には自社と相手の両方をONにしてください。OFFでも履歴は削除しません。\n\n会社名・法人番号で検索し、開始月を選んで申請します。取引会社から申請すると自社は相手の協力会社、協力会社から申請すると自社は相手の取引会社になります。相手の管理者が承認した時だけ双方の一覧へ追加します。\n\n送信済み申請は承認前なら取り消せます。受信した申請は開始月・会社情報を確認して承認または却下してください。社員情報・給与・契約単価は自動共有しません。",
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('閉じる'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
                   ),
                 ],
               ),
@@ -175,11 +215,11 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('会社名・法人番号で検索 → 申請 → 相手が承認 → 双方の一覧へ反映'),
-          const Text('連携は会社間の関係登録です。社員情報や給与の公開にはなりません。'),
+          CompanyLogoText113(SkoLanguageController.tr("会社名・法人番号で検索 → 申請 → 相手が承認 → 双方の一覧へ反映")),
+          CompanyLogoText113(SkoLanguageController.tr("連携は会社間の関係登録です。社員情報や給与の公開にはなりません。")),
           if (_workspace != null)
             SwitchListTile(
-              title: const Text('会社検索・連携申請を利用する'),
+              title: CompanyLogoText113(SkoLanguageController.tr("会社検索・連携申請を利用する")),
               value: enabled,
               onChanged: _busy
                   ? null
@@ -190,39 +230,51 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
             ),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null)
-            Text(
-              _error!,
+            CompanyLogoText113(
+              SkoLanguageController.trError(_error!),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           if (widget.initialRequestId != null &&
               _workspace != null &&
               requests.isEmpty)
-            const Text('対象の連携申請が見つかりません。所属会社や閲覧権限が変更された可能性があります。'),
+            CompanyLogoText113(
+              SkoLanguageController.tr(
+                "対象の連携申請が見つかりません。所属会社や閲覧権限が変更された可能性があります。",
+              ),
+            ),
           TextField(
             controller: _query,
-            decoration: const InputDecoration(labelText: '会社名・法人番号（2文字以上）'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("会社名・法人番号（2文字以上）"),
+            ),
             onSubmitted: enabled && !_busy ? (_) => _search() : null,
           ),
           FilledButton.icon(
             onPressed: enabled && !_busy ? _search : null,
             icon: const Icon(Icons.search),
-            label: const Text('検索'),
+            label: CompanyLogoText113(SkoLanguageController.tr("検索")),
           ),
           for (final company in _results)
             Card(
               child: ListTile(
-                title: Text(company['company_name'].toString()),
-                subtitle: Text(
-                  '${company['address'] ?? ''}\n法人番号：${company['corporate_number'] ?? ''}',
+                title: CompanyLogoText113(company['company_name'].toString()),
+                subtitle: CompanyLogoText113(
+                  SkoLanguageController.trParams("{value0}\n法人番号：{value1}", {
+                    "value0": company['address'] ?? '',
+                    "value1": company['corporate_number'] ?? '',
+                  }),
                 ),
                 trailing: OutlinedButton(
                   onPressed: _busy || !enabled ? null : () => _request(company),
-                  child: const Text('連携申請'),
+                  child: CompanyLogoText113(SkoLanguageController.tr("連携申請")),
                 ),
               ),
             ),
           const Divider(),
-          const Text('受信・送信履歴', style: TextStyle(fontWeight: FontWeight.bold)),
+          CompanyLogoText113(
+            SkoLanguageController.tr("受信・送信履歴"),
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           for (final raw in requests)
             if (raw is Map)
               Builder(
@@ -231,10 +283,10 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
                   final incoming = request['incoming'] == true;
                   final pending = request['status'] == 'pending';
                   final status = switch (request['status']) {
-                    'accepted' => '承認済み',
-                    'rejected' => '却下',
-                    'cancelled' => '取消',
-                    _ => '承認待ち',
+                    'accepted' => SkoLanguageController.tr('承認済み'),
+                    'rejected' => SkoLanguageController.tr('却下'),
+                    'cancelled' => SkoLanguageController.tr('取消'),
+                    _ => SkoLanguageController.tr('承認待ち'),
                   };
                   return Card(
                     child: Padding(
@@ -242,11 +294,20 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${incoming ? '受信' : '送信'}：${request['company_name']} / $status',
+                          CompanyLogoText113(
+                            '${incoming ? SkoLanguageController.tr("受信") : SkoLanguageController.tr("送信")}：${request['company_name']} / $status',
                           ),
-                          Text(
-                            '開始月：${request['start_month']}\n自社側：${request['local_role'] == 'customer' ? '取引会社' : '協力会社'}\n${request['created_at']}',
+                          CompanyLogoText113(
+                            SkoLanguageController.trParams(
+                              "開始月：{value0}\n自社側：{value1}\n{value2}",
+                              {
+                                "value0": request['start_month'],
+                                "value1": request['local_role'] == 'customer'
+                                    ? SkoLanguageController.tr("取引会社")
+                                    : SkoLanguageController.tr("協力会社"),
+                                "value2": request['created_at'],
+                              },
+                            ),
                           ),
                           if (pending && incoming && enabled)
                             Wrap(
@@ -256,13 +317,13 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
                                   onPressed: _busy
                                       ? null
                                       : () => _respond(request, 'accept'),
-                                  child: const Text('承認'),
+                                  child: CompanyLogoText113(SkoLanguageController.tr("承認")),
                                 ),
                                 OutlinedButton(
                                   onPressed: _busy
                                       ? null
                                       : () => _respond(request, 'reject'),
-                                  child: const Text('却下'),
+                                  child: CompanyLogoText113(SkoLanguageController.tr("却下")),
                                 ),
                               ],
                             ),
@@ -271,7 +332,7 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
                               onPressed: _busy
                                   ? null
                                   : () => _respond(request, 'cancel'),
-                              child: const Text('申請取消'),
+                              child: CompanyLogoText113(SkoLanguageController.tr("申請取消")),
                             ),
                         ],
                       ),
@@ -287,10 +348,19 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
   Future<void> _search() => _run(() async {
     final results = await widget.repository.searchLinkCompanies(_query.text);
     if (mounted) {
-      setState(() => _results = results);
+      setState(
+        () => _results = widget.initialTargetCompanyId == null
+            ? results
+            : results
+                  .where(
+                    (x) => x['company_id'] == widget.initialTargetCompanyId,
+                  )
+                  .toList(),
+      );
       if (results.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('該当する会社はありません')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("該当する会社はありません"))),
+        );
       }
     }
   });

@@ -22,12 +22,16 @@ void main() {
     testWidgets('portrait $size shows directions and cannot add ink', (t) async {
       await open(t, size);
       expect(find.text('横向きにしてサインしてください'), findsOneWidget);
+      final turn = find.byKey(const ValueKey('signature-orientation-turn-guide'));
+      expect(t.widget<RotatedBox>(turn).quarterTurns, 1);
+      expect(find.descendant(of: turn, matching: find.text('横向きにしてサインしてください')), findsOneWidget);
       for (final mark in ['↑ 上', '下 ↓', '← 左', '右 →']) {
         expect(find.text(mark), findsOneWidget);
       }
       expect(surface, findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('サインを確定'), findsNothing);
+      expect(find.text('サインを確定'), findsOneWidget);
+      expect(t.widget<FilledButton>(find.byKey(const ValueKey('signature-orientation-register'))).onPressed, isNull);
       expect(t.takeException(), isNull);
     });
   }

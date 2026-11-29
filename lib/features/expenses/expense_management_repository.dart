@@ -18,7 +18,11 @@ class ExpenseReviewCommand {
     this.destination, {
     this.settlement,
     this.costRecoveryOptIn = false,
-    this.confirmReview = false, this.memo, this.editedDate, this.editedDescription, this.editedAmount,
+    this.confirmReview = false,
+    this.memo,
+    this.editedDate,
+    this.editedDescription,
+    this.editedAmount,
   });
   factory ExpenseReviewCommand.create(
     String actor,
@@ -29,7 +33,9 @@ class ExpenseReviewCommand {
     ExpenseAllocation? destination, {
     ExpenseSettlementChoice? settlement,
     bool costRecoveryOptIn = false,
-    bool confirmReview = false, String? memo, ExpenseSubmission? edit,
+    bool confirmReview = false,
+    String? memo,
+    ExpenseSubmission? edit,
   }) {
     final random = Random.secure();
     final bytes = List.generate(16, (_) => random.nextInt(256));
@@ -46,8 +52,11 @@ class ExpenseReviewCommand {
       destination,
       settlement: settlement,
       costRecoveryOptIn: costRecoveryOptIn,
-      confirmReview: confirmReview, memo: memo,
-      editedDate: edit?.date, editedDescription: edit?.description, editedAmount: edit?.amount,
+      confirmReview: confirmReview,
+      memo: memo,
+      editedDate: edit?.date,
+      editedDescription: edit?.description,
+      editedAmount: edit?.amount,
     );
   }
   final String id, actor, company, claim, action;
@@ -71,8 +80,14 @@ class ExpenseReviewCommand {
     if (action == 'edit') 'p_description': editedDescription,
     if (action == 'edit') 'p_amount': editedAmount,
   };
-  String get encoded =>
-      jsonEncode({'actor': actor, 'company': company, ...params, if (costRecoveryOptIn) 'cost_recovery_opt_in': true, if (confirmReview) 'confirm_review': true, if (confirmReview) 'p_memo': memo});
+  String get encoded => jsonEncode({
+    'actor': actor,
+    'company': company,
+    ...params,
+    if (costRecoveryOptIn) 'cost_recovery_opt_in': true,
+    if (confirmReview) 'confirm_review': true,
+    if (confirmReview) 'p_memo': memo,
+  });
   factory ExpenseReviewCommand.decode(String text) {
     final v = jsonDecode(text) as Map<String, dynamic>;
     for (final k in ['actor', 'company', 'p_command_id', 'p_claim']) {
@@ -91,27 +106,52 @@ class ExpenseReviewCommand {
             ExpenseCategory.values.byName(v['p_allocation']),
             counterpartyId: v['p_counterparty'],
           );
-    if (v.containsKey('confirm_review') && v['confirm_review'] != true) throw StateError('確認内容を確認できません。');
+    if (v.containsKey('confirm_review') && v['confirm_review'] != true)
+      throw StateError('確認内容を確認できません。');
     final confirm = v['confirm_review'] == true;
-    if (confirm && (v['p_memo'] is! String || (v['p_memo'] as String).length > 1000 || !['approve','reject','edit'].contains(v['p_action']))) throw StateError('確認内容を確認できません。');
-    if (((v['p_action'] == 'allocate' || (confirm && v['p_action'] == 'approve')) != (d != null)) ||
+    if (confirm &&
+        (v['p_memo'] is! String ||
+            (v['p_memo'] as String).length > 1000 ||
+            !['approve', 'reject', 'edit'].contains(v['p_action'])))
+      throw StateError('確認内容を確認できません。');
+    if (((v['p_action'] == 'allocate' ||
+                (confirm && v['p_action'] == 'approve')) !=
+            (d != null)) ||
         d?.category == ExpenseCategory.unallocated ||
         (d == null && v['p_counterparty'] != null)) {
       throw StateError('保留操作を確認できません。');
     }
-    final choice = v.containsKey('p_method') || v.containsKey('p_settlement_month')
-        ? ExpenseSettlementChoice.decode(v['p_method'], v['p_settlement_month']) : null;
+    final choice =
+        v.containsKey('p_method') || v.containsKey('p_settlement_month')
+        ? ExpenseSettlementChoice.decode(v['p_method'], v['p_settlement_month'])
+        : null;
     if (v['p_action'] == 'edit') {
-      final date = v['p_date'] is String ? DateTime.tryParse(v['p_date']) : null;
-      if (!confirm || date == null || v['p_amount'] is! int || v['p_description'] is! String ||
+      final date = v['p_date'] is String
+          ? DateTime.tryParse(v['p_date'])
+          : null;
+      if (!confirm ||
+          date == null ||
+          v['p_amount'] is! int ||
+          v['p_description'] is! String ||
           !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v['p_date'])) {
         throw StateError('修正内容を確認できません。');
       }
-      final checked = ExpenseSubmission.create(v['actor'], v['company'], v['p_claim'], date, v['p_description'], '${v['p_amount']}');
-      if (checked.date != v['p_date'] || checked.description != v['p_description']) throw StateError('修正内容を確認できません。');
+      final checked = ExpenseSubmission.create(
+        v['actor'],
+        v['company'],
+        v['p_claim'],
+        date,
+        v['p_description'],
+        '${v['p_amount']}',
+      );
+      if (checked.date != v['p_date'] ||
+          checked.description != v['p_description'])
+        throw StateError('修正内容を確認できません。');
     }
-    if (confirm && (v['p_action'] == 'approve') != (choice != null)) throw StateError('精算方法を確認できません。');
-    if (choice != null && v['p_action'] != 'approve') throw StateError('精算方法は承認時に選択してください。');
+    if (confirm && (v['p_action'] == 'approve') != (choice != null))
+      throw StateError('精算方法を確認できません。');
+    if (choice != null && v['p_action'] != 'approve')
+      throw StateError('精算方法は承認時に選択してください。');
     if (v.containsKey('cost_recovery_opt_in') &&
         (v['cost_recovery_opt_in'] != true || v['p_action'] != 'allocate')) {
       throw StateError('保留操作を確認できません。');
@@ -126,8 +166,11 @@ class ExpenseReviewCommand {
       d,
       settlement: choice,
       costRecoveryOptIn: v['cost_recovery_opt_in'] == true,
-      confirmReview: confirm, memo: confirm ? v['p_memo'] : null,
-      editedDate: v['p_date'], editedDescription: v['p_description'], editedAmount: v['p_amount'],
+      confirmReview: confirm,
+      memo: confirm ? v['p_memo'] : null,
+      editedDate: v['p_date'],
+      editedDescription: v['p_description'],
+      editedAmount: v['p_amount'],
     );
   }
 }
@@ -170,15 +213,25 @@ class ExpenseReviewWorkspace {
           applicantName: r['applicant_name'],
           incurredOn: date,
           submittedAt: DateTime.parse(r['submitted_at']),
-          reviewedAt: r['reviewed_at'] == null ? null : DateTime.parse(r['reviewed_at']),
-          reviewedBy: r['reviewed_by'], reviewedByName: r['reviewed_by_name'], reviewMemo: r['review_memo'], receiptObjectPath: r['receipt_object_path'],
+          reviewedAt: r['reviewed_at'] == null
+              ? null
+              : DateTime.parse(r['reviewed_at']),
+          reviewedBy: r['reviewed_by'],
+          reviewedByName: r['reviewed_by_name'],
+          reviewMemo: r['review_memo'],
+          receiptObjectPath: r['receipt_object_path'],
           description: r['description'],
           amountYen: r['amount_yen'],
           approval: ExpenseApproval.values.byName(r['approval']),
-        revision: r['revision'] as int? ?? 1,
-        withdrawn: r['withdrawn'] == true,
-          settlement: r['settlement_method'] == null && r['settlement_month'] == null
-              ? null : ExpenseSettlementChoice.decode(r['settlement_method'], r['settlement_month']),
+          revision: r['revision'] as int? ?? 1,
+          withdrawn: r['withdrawn'] == true,
+          settlement:
+              r['settlement_method'] == null && r['settlement_month'] == null
+              ? null
+              : ExpenseSettlementChoice.decode(
+                  r['settlement_method'],
+                  r['settlement_month'],
+                ),
           allocation: ExpenseAllocation(
             ExpenseCategory.values.byName(r['allocation']),
             counterpartyId: r['counterparty_id'],
@@ -200,7 +253,10 @@ class ExpenseReviewWorkspace {
   }
   late final ExpenseClaims claims;
   late final bool canReview, canConfigure;
-  late final bool settlementChoiceEnabled, canSettle, costAllocationEnabled, reviewFlowEnabled;
+  late final bool settlementChoiceEnabled,
+      canSettle,
+      costAllocationEnabled,
+      reviewFlowEnabled;
   late final int settingsRevision;
   late final List<String> approvers;
   late final List<Map<String, dynamic>> candidates;
@@ -208,7 +264,9 @@ class ExpenseReviewWorkspace {
   final revisions = <String, int>{};
   final actors = <String, String>{};
   bool canDecide(ExpenseClaim claim, String actor) =>
-      canReview && !claim.withdrawn && (approvers.length == 1 || actors[claim.id] != actor);
+      canReview &&
+      !claim.withdrawn &&
+      (approvers.length == 1 || actors[claim.id] != actor);
 }
 
 abstract class ExpenseManagementAccess {
@@ -256,7 +314,8 @@ class ExpenseManagementRepository implements ExpenseManagementAccess {
   Future<ExpenseReviewWorkspace> load(String company, DateTime month) async {
     final params = {
       'p_company': company,
-      'p_month': '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01',
+      'p_month':
+          '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01',
     };
     dynamic data;
     try {
@@ -265,16 +324,25 @@ class ExpenseManagementRepository implements ExpenseManagementAccess {
       if (error.code != 'PGRST202') rethrow;
       data = await _read('expense_settlement_workspace', params);
     }
-    return ExpenseReviewWorkspace(Map<String, dynamic>.from(data), company, month);
+    return ExpenseReviewWorkspace(
+      Map<String, dynamic>.from(data),
+      company,
+      month,
+    );
   }
 
   Future<Map<String, dynamic>> reviewHistory(ExpenseClaim claim) async {
-    final data = Map<String, dynamic>.from(await _read('expense_review_flow_history', {'p_claim': claim.id}));
-    if (data['claim_id'] != claim.id || data['company_id'] != claim.companyId || data['events'] is! List) {
+    final data = Map<String, dynamic>.from(
+      await _read('expense_review_flow_history', {'p_claim': claim.id}),
+    );
+    if (data['claim_id'] != claim.id ||
+        data['company_id'] != claim.companyId ||
+        data['events'] is! List) {
       throw StateError('履歴の対象を確認できません。');
     }
     return data;
   }
+
   String _key(String actor, String company) =>
       'sko.expense.review.v1.$actor.$company';
   @override
@@ -332,12 +400,30 @@ class ExpenseManagementRepository implements ExpenseManagementAccess {
         params.remove('p_counterparty');
       }
       if (c.confirmReview && c.action == 'edit') {
-        for (final key in ['p_action','p_allocation','p_counterparty','p_method','p_memo']) { params.remove(key); }
+        for (final key in [
+          'p_action',
+          'p_allocation',
+          'p_counterparty',
+          'p_method',
+          'p_memo',
+        ]) {
+          params.remove(key);
+        }
       }
       if (c.costRecoveryOptIn) params.remove('p_action');
       final result = Map<String, dynamic>.from(
-        await _rpc(c.confirmReview ? (c.action == 'edit' ? 'expense_review_edit' : 'expense_confirm_review') : c.costRecoveryOptIn ? 'expense_allocate_with_cost' : c.settlement == null ? 'expense_review_command' : 'expense_approve_with_settlement',
-          params),
+        await _rpc(
+          c.confirmReview
+              ? (c.action == 'edit'
+                    ? 'expense_review_edit'
+                    : 'expense_confirm_review')
+              : c.costRecoveryOptIn
+              ? 'expense_allocate_with_cost'
+              : c.settlement == null
+              ? 'expense_review_command'
+              : 'expense_approve_with_settlement',
+          params,
+        ),
       );
       _check(c.actor);
       if (result['id'] != c.claim ||
@@ -346,23 +432,46 @@ class ExpenseManagementRepository implements ExpenseManagementAccess {
           result['revision'] < c.revision) {
         throw StateError('操作結果が一致しません。');
       }
-      if (c.settlement != null && (result['settlement_method'] != c.settlement!.method.name || result['settlement_month'] != c.settlement!.monthKey)) {
+      if (c.settlement != null &&
+          (result['settlement_method'] != c.settlement!.method.name ||
+              result['settlement_month'] != c.settlement!.monthKey)) {
         throw StateError('精算方法・対象月の保存結果が一致しません。');
       }
-      if (c.confirmReview && (result['review_action'] != c.action || (c.action != 'edit' && result['review_memo'] != c.memo) ||
-          (c.action == 'approve' && (result['allocation'] != c.destination!.category.name || result['counterparty_id'] != c.destination!.counterpartyId)))) {
+      if (c.confirmReview &&
+          (result['review_action'] != c.action ||
+              (c.action != 'edit' && result['review_memo'] != c.memo) ||
+              (c.action == 'approve' &&
+                  (result['allocation'] != c.destination!.category.name ||
+                      result['counterparty_id'] !=
+                          c.destination!.counterpartyId)))) {
         throw StateError('確定した内容が一致しません。');
       }
-      if (c.confirmReview && (result['reviewed_by'] != c.actor || result['reviewed_at'] is! String ||
-          DateTime.tryParse(result['reviewed_at']) == null ||
-          result['approval'] != (c.action == 'approve' ? 'approved' : c.action == 'reject' ? 'rejected' : 'pending') ||
-          (c.action == 'approve' && result['cost_allocation_current'] !=
-            [ExpenseCategory.customer, ExpenseCategory.subcontractor].contains(c.destination!.category)))) {
+      if (c.confirmReview &&
+          (result['reviewed_by'] != c.actor ||
+              result['reviewed_at'] is! String ||
+              DateTime.tryParse(result['reviewed_at']) == null ||
+              result['approval'] !=
+                  (c.action == 'approve'
+                      ? 'approved'
+                      : c.action == 'reject'
+                      ? 'rejected'
+                      : 'pending') ||
+              (c.action == 'approve' &&
+                  result['cost_allocation_current'] !=
+                      [
+                        ExpenseCategory.customer,
+                        ExpenseCategory.subcontractor,
+                      ].contains(c.destination!.category)))) {
         throw StateError('確定状態と保存内容が一致しません。');
       }
-      if (c.action == 'edit' && (result['incurred_on'] != c.editedDate || result['description'] != c.editedDescription || result['amount_yen'] != c.editedAmount)) throw StateError('修正の保存結果が一致しません。');
-      if (c.costRecoveryOptIn && result['cost_allocation_current'] !=
-          (c.destination?.category != ExpenseCategory.ownCompany)) {
+      if (c.action == 'edit' &&
+          (result['incurred_on'] != c.editedDate ||
+              result['description'] != c.editedDescription ||
+              result['amount_yen'] != c.editedAmount))
+        throw StateError('修正の保存結果が一致しません。');
+      if (c.costRecoveryOptIn &&
+          result['cost_allocation_current'] !=
+              (c.destination?.category != ExpenseCategory.ownCompany)) {
         throw StateError('振り分けの帳票反映結果が一致しません。');
       }
       if (!await prefs.remove(key)) throw StateError('操作結果を再確認してください。');

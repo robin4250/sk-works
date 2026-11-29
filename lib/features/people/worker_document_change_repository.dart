@@ -166,7 +166,13 @@ class WorkerDocumentChangeEntry {
     }
     final old = Map<String, dynamic>.from(raw['previous'] as Map);
     final next = raw['proposed'] as Map;
-    if (!['not_submitted','submitted','verified','missing','expired'].contains(old['status']) ||
+    if (![
+          'not_submitted',
+          'submitted',
+          'verified',
+          'missing',
+          'expired',
+        ].contains(old['status']) ||
         old['original_verified'] is! bool ||
         old['attachment_paths'] is! List ||
         (old['notes'] != null && old['notes'] is! String) ||
@@ -174,12 +180,17 @@ class WorkerDocumentChangeEntry {
       throw const FormatException('Invalid previous document');
     }
     final oldPaths = (old['attachment_paths'] as List);
-    if (oldPaths.length > 20 || oldPaths.any((p) => p is! String || p.trim().isEmpty) ||
+    if (oldPaths.length > 20 ||
+        oldPaths.any((p) => p is! String || p.trim().isEmpty) ||
         oldPaths.toSet().length != oldPaths.length ||
-        (old['attachment_path'] != null && (old['attachment_path'] is! String || (old['attachment_path'] as String).trim().isEmpty))) {
+        (old['attachment_path'] != null &&
+            (old['attachment_path'] is! String ||
+                (old['attachment_path'] as String).trim().isEmpty))) {
       throw const FormatException('Invalid previous photos');
     }
-    final retained = oldPaths.isNotEmpty ? oldPaths : [if (old['attachment_path'] != null) old['attachment_path']];
+    final retained = oldPaths.isNotEmpty
+        ? oldPaths
+        : [if (old['attachment_path'] != null) old['attachment_path']];
     final command = WorkerDocumentChangeCommand(
       requestId: raw['id'] as String,
       targetId: raw['target_id'] as String,
@@ -192,7 +203,8 @@ class WorkerDocumentChangeEntry {
       expiresAt: next['expires_at'] as String?,
       notes: next['notes'] as String?,
     );
-    if (command.paths.any((path) => !retained.contains(path))) throw const FormatException('New uploads unavailable');
+    if (command.paths.any((path) => !retained.contains(path)))
+      throw const FormatException('New uploads unavailable');
     return WorkerDocumentChangeEntry(
       command,
       WorkerDocumentChangeReceipt.parse(raw, command),

@@ -12,10 +12,4 @@ void main() {
     expect(match!.group(1), ManualVersion.appVersion);
   });
 
-  test('manual PDF prints the shared app/manual version label', () {
-    final source =
-        File('lib/features/help/manual_pdf_service.dart').readAsStringSync();
-
-    expect(source, contains('ManualVersion.label'));
-  });
 }

@@ -72,7 +72,7 @@ void main(){
    final transport=MockClient((r)async{
     if(r.url.path.endsWith('/auth/v1/token')){return http.Response(jsonEncode({'access_token':jwt,'refresh_token':'synthetic-refresh','expires_in':3600,'token_type':'bearer',
      'user':{'id':actor,'aud':'authenticated','role':'authenticated','created_at':'2026-01-01T00:00:00Z'}}),200,headers:{'content-type':'application/json'},request:r);}
-    calls.add(r.url.path);expect(r.url.path,endsWith('/rpc/standalone_trade_document_registration_context'));
+    calls.add(r.url.path);expect(r.url.path,endsWith('/rpc/standalone_trade_document_registration_context76'));
     expect(jsonDecode(r.body),{'p_trade_company_id':trade,'p_acceptance':false});
     expect(r.headers['Authorization']??r.headers['authorization'],'Bearer $jwt');
     if(failure!=null&&failure!='wrong_sid')return http.Response(jsonEncode({'code':failure,'message':'Synthetic denial'}),failure=='PGRST202'?404:403,headers:{'content-type':'application/json'},request:r);

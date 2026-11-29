@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'site_order_outgoing_compose_page.dart';
@@ -11,14 +12,19 @@ class SiteOrderNotificationDenied implements Exception {
 /// Checks a saved package, never a guessed local site. No generation gate or
 /// mutation is called; current server read authorization remains mandatory.
 Future<void> verifySiteOrderNotificationTarget(
-    SiteOrderWorkflowApi api, String packageId) async {
-  if (!RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$').hasMatch(packageId)) {
+  SiteOrderWorkflowApi api,
+  String packageId,
+) async {
+  if (!RegExp(
+    r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+  ).hasMatch(packageId)) {
     throw StateError('通知の対象を確認できません。');
   }
   void requireCurrent() {
     if (api.uiRetired || api.invalidated) throw StateError('通知を開き直してください。');
     api.requireCurrent();
   }
+
   // A fresh repository's captured gateway epoch is admitted by verify().
   // Do not call its synchronous requireCurrent before that admission.
   if (api.uiRetired || api.invalidated) throw StateError('通知を開き直してください。');
@@ -28,7 +34,8 @@ Future<void> verifySiteOrderNotificationTarget(
   requireCurrent();
   await api.verify();
   requireCurrent();
-  if (detail['package_id'] != packageId) throw const SiteOrderNotificationDenied();
+  if (detail['package_id'] != packageId)
+    throw const SiteOrderNotificationDenied();
   if (detail['is_sender'] is! bool || detail['is_recipient'] is! bool) {
     throw StateError('通知の保存対象を確認できません。');
   }
@@ -45,21 +52,25 @@ class SiteOrderSiteActionsPage extends StatefulWidget {
     required this.siteId,
     required this.siteName,
     this.api,
-  }) : packageId = null, onNotificationRead = null;
+  }) : packageId = null,
+       onNotificationRead = null;
   const SiteOrderSiteActionsPage.notification({
     super.key,
     required String this.packageId,
     this.api,
     this.onNotificationRead,
-  }) : siteId = '', siteName = '';
+  }) : siteId = '',
+       siteName = '';
   final String siteId, siteName;
   final String? packageId;
-  final Future<void> Function(VoidCallback requireOwnedScope)? onNotificationRead;
+  final Future<void> Function(VoidCallback requireOwnedScope)?
+  onNotificationRead;
   @visibleForTesting
   final SiteOrderWorkflowApi? api;
 
   @override
-  State<SiteOrderSiteActionsPage> createState() => _SiteOrderSiteActionsPageState();
+  State<SiteOrderSiteActionsPage> createState() =>
+      _SiteOrderSiteActionsPageState();
 }
 
 class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
@@ -130,7 +141,9 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
     final generation = ++_generation;
     final api = _api;
     try {
-      if (!RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$').hasMatch(_packageId ?? _siteId)) {
+      if (!RegExp(
+        r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+      ).hasMatch(_packageId ?? _siteId)) {
         _retire();
         return;
       }
@@ -148,12 +161,18 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
         final read = widget.onNotificationRead;
         if (read != null && !_readInvoked) {
           _readInvoked = true;
-          try { await read(_require); }
-          catch (_) { _readUnknown = true; }
+          try {
+            await read(_require);
+          } catch (_) {
+            _readUnknown = true;
+          }
           _require();
         }
         if (!mounted || generation != _generation) return;
-        _update(() { _notificationAdmitted = true; _error = null; });
+        _update(() {
+          _notificationAdmitted = true;
+          _error = null;
+        });
         return;
       }
       await api.verify();
@@ -161,10 +180,16 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
       final allowed = await api.canCreateOutgoing();
       _require();
       if (!mounted || generation != _generation) return;
-      _update(() { _canCreate = allowed; _error = null; });
+      _update(() {
+        _canCreate = allowed;
+        _error = null;
+      });
     } on SiteOrderNotificationDenied {
       if (mounted && !_retired && generation == _generation) {
-        _update(() { _notificationDenied = true; _error = 'この注文書を閲覧する権限がありません。'; });
+        _update(() {
+          _notificationDenied = true;
+          _error = 'この注文書を閲覧する権限がありません。';
+        });
       }
     } catch (_) {
       if (mounted && !_retired && generation == _generation) {
@@ -184,7 +209,12 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
       await api.verify();
       _require();
       if (!await api.canUseWorkflow()) {
-        if (mounted) _update(() { _available = false; _canCreate = false; _error = '現場の注文・請書機能は準備中です。'; });
+        if (mounted)
+          _update(() {
+            _available = false;
+            _canCreate = false;
+            _error = '現場の注文・請書機能は準備中です。';
+          });
         return;
       }
       _require();
@@ -196,11 +226,21 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
       _require();
       if (!mounted || !navigator.mounted) return;
       final page = action == 'create'
-          ? SiteOrderOutgoingComposePage(api: api, siteId: _siteId,
-              issueDate: DateTime.now().toIso8601String().substring(0, 10))
-          : SiteOrderWorkflowPage(api: api, siteId: _siteId, siteName: _siteName,
-              historyTitle: action == 'view' ? '保存された注文書を選択'
-                : action == 'warehouse' ? '$_siteNameの管理倉庫（注文書・請書）' : null);
+          ? SiteOrderOutgoingComposePage(
+              api: api,
+              siteId: _siteId,
+              issueDate: DateTime.now().toIso8601String().substring(0, 10),
+            )
+          : SiteOrderWorkflowPage(
+              api: api,
+              siteId: _siteId,
+              siteName: _siteName,
+              historyTitle: action == 'view'
+                  ? '保存された注文書を選択'
+                  : action == 'warehouse'
+                  ? '$_siteNameの管理倉庫（注文書・請書）'
+                  : null,
+            );
       // _busy protects admission only; the owned child manages its own writes.
       if (mounted) _update(() => _busy = false);
       await navigator.push<void>(MaterialPageRoute(builder: (_) => page));
@@ -216,18 +256,26 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
 
   void _closeHost() {
     final owner = _ownerNavigator, route = _ownerRoute;
-    if (_closing || owner == null || route == null || !owner.mounted ||
+    if (_closing ||
+        owner == null ||
+        route == null ||
+        !owner.mounted ||
         !identical(ModalRoute.of(context), route) ||
-        !identical(Navigator.of(context), owner) || !route.isCurrent || !owner.canPop()) {
+        !identical(Navigator.of(context), owner) ||
+        !route.isCurrent ||
+        !owner.canPop()) {
       return;
     }
     _update(() => _closing = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // A root dialog can appear between the button and this frame. Never pop
       // whichever unrelated route happens to be on top at that time.
-      if (!mounted || !owner.mounted ||
+      if (!mounted ||
+          !owner.mounted ||
           !identical(ModalRoute.of(context), route) ||
-          !identical(Navigator.of(context), owner) || !route.isCurrent || !owner.canPop()) {
+          !identical(Navigator.of(context), owner) ||
+          !route.isCurrent ||
+          !owner.canPop()) {
         if (mounted) _update(() => _closing = false);
         return;
       }
@@ -253,7 +301,8 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
   @override
   void didUpdateWidget(covariant SiteOrderSiteActionsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.api != widget.api || oldWidget.siteId != widget.siteId ||
+    if (oldWidget.api != widget.api ||
+        oldWidget.siteId != widget.siteId ||
         oldWidget.siteName != widget.siteName ||
         oldWidget.packageId != widget.packageId ||
         oldWidget.onNotificationRead != widget.onNotificationRead) {
@@ -277,25 +326,46 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
   }
 
   Widget _menu() => Scaffold(
-    appBar: AppBar(title: Text(_siteName), leading: IconButton(
-      tooltip: '閉じる', onPressed: _closing ? null : () => _closeHost(),
-      icon: const Icon(Icons.close))),
-    body: ListView(padding: const EdgeInsets.all(16), children: [
-      if (_busy) const LinearProgressIndicator(),
-      if (_error != null) Text(_error!),
-      OutlinedButton(onPressed: _busy || !_available ? null : () => _open('view'),
-        child: const Text('注文書を見る')),
-      const Text('工事名称と工期を確認して、保存済みの原本を選択します。'),
-      FilledButton(onPressed: _busy || !_canCreate ? null : () => _open('create'),
-        child: const Text('注文書を作る')),
-      if (!_busy && !_canCreate) const Text('現場の注文・請書機能は準備中です。'),
-      OutlinedButton.icon(onPressed: _busy || !_available ? null : () => _open('warehouse'),
-        icon: const Icon(Icons.inventory_2_outlined),
-        label: const Text('管理倉庫（注文書・請書）')),
-      const Text('この現場の注文書と、相手会社から返送された請書を取引ごとに確認・PDF保存・印刷できます。'),
-      OutlinedButton(onPressed: _busy || !_available ? null : () => _open('history'),
-        child: const Text('過去の注文書')),
-    ]),
+    appBar: AppBar(
+      title: Text(_siteName),
+      leading: IconButton(
+        tooltip: SkoLanguageController.tr("閉じる"),
+        onPressed: _closing ? null : () => _closeHost(),
+        icon: const Icon(Icons.close),
+      ),
+    ),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (_busy) const LinearProgressIndicator(),
+        if (_error != null) Text(SkoLanguageController.trError(_error!)),
+        OutlinedButton(
+          onPressed: _busy || !_available ? null : () => _open('view'),
+          child: Text(SkoLanguageController.tr("注文書を見る")),
+        ),
+        Text(SkoLanguageController.tr("工事名称と工期を確認して、保存済みの原本を選択します。")),
+        FilledButton(
+          onPressed: _busy || !_canCreate ? null : () => _open('create'),
+          child: Text(SkoLanguageController.tr("注文書を作る")),
+        ),
+        if (!_busy && !_canCreate)
+          Text(SkoLanguageController.tr("現場の注文・請書機能は準備中です。")),
+        OutlinedButton.icon(
+          onPressed: _busy || !_available ? null : () => _open('warehouse'),
+          icon: const Icon(Icons.inventory_2_outlined),
+          label: Text(SkoLanguageController.tr("管理倉庫（注文書・請書）")),
+        ),
+        Text(
+          SkoLanguageController.tr(
+            "この現場の注文書と、相手会社から返送された請書を取引ごとに確認・PDF保存・印刷できます。",
+          ),
+        ),
+        OutlinedButton(
+          onPressed: _busy || !_available ? null : () => _open('history'),
+          child: Text(SkoLanguageController.tr("過去の注文書")),
+        ),
+      ],
+    ),
   );
 
   @override
@@ -303,25 +373,62 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
     canPop: _closing,
     onPopInvokedWithResult: (didPop, _) => _back(didPop),
     child: _retired
-        ? Scaffold(appBar: AppBar(title: const Text('現場の注文書'),
-            leading: IconButton(tooltip: '閉じる', icon: const Icon(Icons.close),
-              onPressed: () => _closeHost())),
-            body: const Center(child: Text('ログイン・会社・現場の状態が変わりました。開き直してください。')))
+        ? Scaffold(
+            appBar: AppBar(
+              title: Text(SkoLanguageController.tr("現場の注文書")),
+              leading: IconButton(
+                tooltip: SkoLanguageController.tr("閉じる"),
+                icon: const Icon(Icons.close),
+                onPressed: () => _closeHost(),
+              ),
+            ),
+            body: Center(
+              child: Text(
+                SkoLanguageController.tr("ログイン・会社・現場の状態が変わりました。開き直してください。"),
+              ),
+            ),
+          )
         : _packageId != null && !_notificationAdmitted
-            ? Scaffold(appBar: AppBar(title: const Text('通知の注文書'),
-                leading: IconButton(tooltip: '閉じる', icon: const Icon(Icons.close),
-                  onPressed: () => _closeHost())),
-                body: Center(child: _busy ? const CircularProgressIndicator()
-                  : Text(_notificationDenied ? 'この注文書を閲覧する権限がありません。'
-                    : '注文書の保存状態を確認できません。通知一覧から確認してください。')))
-            : Column(children: [
-                if (_readUnknown) const Text('既読の記録を確認できません。'),
-                Expanded(child: Navigator(key: _navigator,
-                  onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) =>
-                    _packageId != null
-                      ? SiteOrderWorkflowPage(api: _api, initialPackageId: _packageId)
-                      : AnimatedBuilder(animation: _changes,
-                          builder: (_, __) => _menu())))),
-              ]),
+        ? Scaffold(
+            appBar: AppBar(
+              title: Text(SkoLanguageController.tr("通知の注文書")),
+              leading: IconButton(
+                tooltip: SkoLanguageController.tr("閉じる"),
+                icon: const Icon(Icons.close),
+                onPressed: () => _closeHost(),
+              ),
+            ),
+            body: Center(
+              child: _busy
+                  ? const CircularProgressIndicator()
+                  : Text(
+                      _notificationDenied
+                          ? SkoLanguageController.tr("この注文書を閲覧する権限がありません。")
+                          : SkoLanguageController.tr("注文書の保存状態を確認できません。通知一覧から確認してください。"),
+                    ),
+            ),
+          )
+        : Column(
+            children: [
+              if (_readUnknown)
+                Text(SkoLanguageController.tr("既読の記録を確認できません。")),
+              Expanded(
+                child: Navigator(
+                  key: _navigator,
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    builder: (_) => _packageId != null
+                        ? SiteOrderWorkflowPage(
+                            api: _api,
+                            initialPackageId: _packageId,
+                          )
+                        : AnimatedBuilder(
+                            animation: _changes,
+                            builder: (_, __) => _menu(),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
   );
 }

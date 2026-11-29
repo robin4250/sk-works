@@ -74,7 +74,9 @@ class AlbumsCloudRepository {
     final companyId = await _companyId();
     final rows = await _client
         .from('communication_album_items')
-        .select('id, group_id, album_id, storage_path, caption, original_filename, created_at')
+        .select(
+          'id, group_id, album_id, storage_path, caption, original_filename, created_at',
+        )
         .eq('company_id', companyId)
         .eq('album_id', albumId)
         .order('created_at', ascending: false);
@@ -95,10 +97,13 @@ class AlbumsCloudRepository {
     final companyId = await _companyId();
     final user = _client.auth.currentUser;
     final extension = _extensionOf(originalFilename);
-    final objectName = '${DateTime.now().microsecondsSinceEpoch}-$albumId$extension';
+    final objectName =
+        '${DateTime.now().microsecondsSinceEpoch}-$albumId$extension';
     final storagePath = '$companyId/$groupId/$albumId/$objectName';
 
-    await _client.storage.from(_bucket).uploadBinary(
+    await _client.storage
+        .from(_bucket)
+        .uploadBinary(
           storagePath,
           bytes,
           fileOptions: const FileOptions(upsert: false),

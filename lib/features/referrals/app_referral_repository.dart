@@ -7,15 +7,21 @@ class AppReferralRepository {
   final SupabaseClient client;
   String? get currentActorId => client.auth.currentUser?.id;
   Stream<String?> watchActorChanges() => client.auth.onAuthStateChange
-      .map((state) => state.session?.user.id).distinct();
+      .map((state) => state.session?.user.id)
+      .distinct();
 
   Future<Map<String, dynamic>> load({bool master = false}) async {
     dynamic raw;
     try {
-      raw = await client.rpc('app_distribution_snapshot', params: {'p_master': master});
+      raw = await client.rpc(
+        'app_distribution_snapshot',
+        params: {'p_master': master},
+      );
     } on PostgrestException catch (error) {
       if (error.code != 'PGRST202') rethrow;
-      raw = await client.rpc(master ? 'app_referral_master_snapshot' : 'app_referral_snapshot');
+      raw = await client.rpc(
+        master ? 'app_referral_master_snapshot' : 'app_referral_snapshot',
+      );
     }
     return Map<String, dynamic>.from(raw as Map);
   }
@@ -37,20 +43,35 @@ class AppReferralRepository {
   }
 
   Future<Map<String, dynamic>> prepareDistribution(
-    String name, String phone, String channel, String kind,
+    String name,
+    String phone,
+    String channel,
+    String kind,
   ) async {
-    final raw = await client.rpc('app_distribution_prepare', params: {
-      'p_name': name.trim(), 'p_phone': phone.trim(),
-      'p_channel': channel, 'p_kind': kind,
-    });
+    final raw = await client.rpc(
+      'app_distribution_prepare',
+      params: {
+        'p_name': name.trim(),
+        'p_phone': phone.trim(),
+        'p_channel': channel,
+        'p_kind': kind,
+      },
+    );
     return Map<String, dynamic>.from(raw as Map);
   }
 
-  Future<void> saveDistributionLinks(String testflight, String web, String guide) =>
-    client.rpc('app_distribution_save_links', params: {
-      'p_testflight_url': testflight.trim(), 'p_web_url': web.trim(),
+  Future<void> saveDistributionLinks(
+    String testflight,
+    String web,
+    String guide,
+  ) => client.rpc(
+    'app_distribution_save_links',
+    params: {
+      'p_testflight_url': testflight.trim(),
+      'p_web_url': web.trim(),
       'p_public_url': guide.trim(),
-    });
+    },
+  );
 
   /// Flags and channel links are separate server writes. The atomic RPC never
   /// sends or rewrites the legacy distribution URL. A partial backend rollout
@@ -59,11 +80,14 @@ class AppReferralRepository {
     required bool enabled,
     required bool publicEnabled,
     required bool notifyMaster,
-  }) => client.rpc('app_referral_save_flags', params: {
-    'p_enabled': enabled,
-    'p_public_enabled': publicEnabled,
-    'p_notify_master': notifyMaster,
-  });
+  }) => client.rpc(
+    'app_referral_save_flags',
+    params: {
+      'p_enabled': enabled,
+      'p_public_enabled': publicEnabled,
+      'p_notify_master': notifyMaster,
+    },
+  );
 
   Future<void> recordComposerOpened(String id) => client.rpc(
     'app_referral_composer_opened',
@@ -92,4 +116,3 @@ String referralJapanTime(String value) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${date.year}/${two(date.month)}/${two(date.day)} ${two(date.hour)}:${two(date.minute)} JST';
 }
-

@@ -90,9 +90,10 @@ class QualificationRecognitionMatcher {
   }
 
   String _normalize(String input) {
-    return input
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s　・･()（）【】\[\]「」『』:：/／\\._-]+'), '');
+    return input.toLowerCase().replaceAll(
+      RegExp(r'[\s　・･()（）【】\[\]「」『』:：/／\\._-]+'),
+      '',
+    );
   }
 
   double _tokenOverlap(String haystack, String needle) {
@@ -122,7 +123,9 @@ class QualificationRecognitionMatcher {
 
   DateTime? _extractExpiry(String rawText) {
     final patterns = [
-      RegExp(r'(?:有効期限|期限|満了)[^0-9]{0,12}(20\d{2})[年./-](\d{1,2})[月./-](\d{1,2})'),
+      RegExp(
+        r'(?:有効期限|期限|満了)[^0-9]{0,12}(20\d{2})[年./-](\d{1,2})[月./-](\d{1,2})',
+      ),
       RegExp(r'(20\d{2})[年./-](\d{1,2})[月./-](\d{1,2})[^\n]{0,12}(?:まで|有効|期限)'),
     ];
     for (final pattern in patterns) {

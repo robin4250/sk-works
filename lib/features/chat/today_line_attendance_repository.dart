@@ -32,18 +32,12 @@ class TodayLineAttendanceRepository {
   }) async {
     final companyId = await _companyId();
     final localNow = now ?? DateTime.now();
-    final localStart = DateTime(
-      localNow.year,
-      localNow.month,
-      localNow.day,
-    );
+    final localStart = DateTime(localNow.year, localNow.month, localNow.day);
     final localEnd = localStart.add(const Duration(days: 1));
 
     final rows = await _client
         .from('chat_messages')
-        .select(
-          'id, body, origin, sender_display_name, sent_at, created_at',
-        )
+        .select('id, body, origin, sender_display_name, sent_at, created_at')
         .eq('company_id', companyId)
         .eq('origin', 'line')
         .gte('sent_at', localStart.toUtc().toIso8601String())

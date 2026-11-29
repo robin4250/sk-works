@@ -3,14 +3,15 @@ import 'payroll_item_condition.dart';
 /// Per-item occurrence count, independent of hours, attendance days and pay type.
 /// Uses the shared exact decimal parser; does not aggregate reports or resolve prices.
 class PayrollCountCondition {
-  PayrollCountCondition({
-    required this.unitAmountYen,
-    required this.rounding,
-  }) {
+  PayrollCountCondition({required this.unitAmountYen, required this.rounding}) {
     if (unitAmountYen < 0 ||
         unitAmountYen > PayrollItemCondition.maxExactInteger) {
-      throw RangeError.range(unitAmountYen, 0,
-          PayrollItemCondition.maxExactInteger, 'unitAmountYen');
+      throw RangeError.range(
+        unitAmountYen,
+        0,
+        PayrollItemCondition.maxExactInteger,
+        'unitAmountYen',
+      );
     }
   }
 

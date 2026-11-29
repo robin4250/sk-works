@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 String payrollRateMonthText(DateTime month) =>
@@ -19,7 +20,7 @@ Future<String?> showPayrollRateMonthPicker(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('年月を選択'),
+        title: Text(SkoLanguageController.tr("年月を選択")),
         content: SizedBox(
           width: 280,
           child: SingleChildScrollView(
@@ -30,13 +31,19 @@ Future<String?> showPayrollRateMonthPicker(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      tooltip: '前年',
+                      tooltip: SkoLanguageController.tr("前年"),
                       onPressed: year > 1 ? () => setState(() => year--) : null,
                       icon: const Icon(Icons.chevron_left),
                     ),
-                    Flexible(child: Text('$year年')),
+                    Flexible(
+                      child: Text(
+                        SkoLanguageController.trParams("{value0}年", {
+                          "value0": year,
+                        }),
+                      ),
+                    ),
                     IconButton(
-                      tooltip: '翌年',
+                      tooltip: SkoLanguageController.tr("翌年"),
                       onPressed: year < 9999
                           ? () => setState(() => year++)
                           : null,
@@ -60,7 +67,11 @@ Future<String?> showPayrollRateMonthPicker(
                           context,
                           payrollRateMonthText(DateTime(year, month)),
                         ),
-                        child: Text('$month月'),
+                        child: Text(
+                          SkoLanguageController.trParams("{value0}月", {
+                            "value0": month,
+                          }),
+                        ),
                       ),
                   ],
                 ),
@@ -71,7 +82,7 @@ Future<String?> showPayrollRateMonthPicker(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('キャンセル'),
+            child: Text(SkoLanguageController.tr("キャンセル")),
           ),
         ],
       ),

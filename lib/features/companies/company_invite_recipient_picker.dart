@@ -1,3 +1,5 @@
+import '../../branding/company_logo_text113.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'trade_company_repository.dart';
 
@@ -21,19 +23,26 @@ class CompanyInviteRecipientPicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(16),
-            child: Text('SKO招待', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            child: CompanyLogoText113(
+              SkoLanguageController.tr("SKO招待"),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
           ),
-          if (allowDirect) ListTile(
-            leading: const Icon(Icons.dialpad),
-            title: const Text('電話番号を直接入力'),
-            subtitle: const Text('会社が未登録の相手にも招待できます'),
-            onTap: () => onSelected(null),
-          ),
+          if (allowDirect)
+            ListTile(
+              leading: const Icon(Icons.dialpad),
+              title: CompanyLogoText113(SkoLanguageController.tr("電話番号を直接入力")),
+              subtitle: CompanyLogoText113(SkoLanguageController.tr("会社が未登録の相手にも招待できます")),
+              onTap: () => onSelected(null),
+            ),
           if (allowDirect) const Divider(),
           if (companies.isEmpty && !allowDirect)
-            const Padding(padding: EdgeInsets.all(16), child: Text('先に会社一覧に招待先を登録してください。')),
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: CompanyLogoText113(SkoLanguageController.tr("先に会社一覧に招待先を登録してください。")),
+            ),
           Expanded(
             child: ListView.builder(
               itemCount: companies.length,
@@ -42,10 +51,12 @@ class CompanyInviteRecipientPicker extends StatelessWidget {
                 final phone = company.representativePhone.trim();
                 return ListTile(
                   leading: const Icon(Icons.business_outlined),
-                  title: Text(company.name),
-                  subtitle: Text(phone.isEmpty
-                      ? '代表者の電話番号が未登録です。次の画面で入力できます。'
-                      : '${company.representativeName}　$phone'),
+                  title: CompanyLogoText113(company.name),
+                  subtitle: CompanyLogoText113(
+                    phone.isEmpty
+                        ? SkoLanguageController.tr("代表者の電話番号が未登録です。次の画面で入力できます。")
+                        : '${company.representativeName}　$phone',
+                  ),
                   onTap: () => onSelected(company),
                 );
               },

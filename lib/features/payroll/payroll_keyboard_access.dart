@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 /// Dismisses an editor keyboard without changing its controllers or save state.
@@ -21,6 +22,7 @@ class PayrollKeyboardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
@@ -35,7 +37,7 @@ class PayrollKeyboardFooter extends StatelessWidget {
                 key: const ValueKey('payroll-keyboard-done'),
                 onPressed: () => FocusManager.instance.primaryFocus?.unfocus(),
                 icon: const Icon(Icons.keyboard_hide),
-                label: const Text('完了'),
+                label: Text(SkoLanguageController.tr("完了")),
               ),
             ),
           child,

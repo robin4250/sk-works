@@ -45,27 +45,21 @@ class RolloutReadinessRepository {
     }
 
     final values = await Future.wait<int>([
-      countRows('workers', equals: {
-        'company_id': companyId,
-        'status': 'active',
-      }),
-      countRows('sites', equals: {
-        'company_id': companyId,
-      }),
-      countRows('communication_groups', equals: {
-        'company_id': companyId,
-      }),
-      countRows('line_group_bindings', equals: {
-        'company_id': companyId,
-        'status': 'active',
-      }),
-      countRows('chat_messages', equals: {
-        'company_id': companyId,
-        'origin': 'line',
-      }),
-      countRows('attendance_entries', equals: {
-        'company_id': companyId,
-      }),
+      countRows(
+        'workers',
+        equals: {'company_id': companyId, 'status': 'active'},
+      ),
+      countRows('sites', equals: {'company_id': companyId}),
+      countRows('communication_groups', equals: {'company_id': companyId}),
+      countRows(
+        'line_group_bindings',
+        equals: {'company_id': companyId, 'status': 'active'},
+      ),
+      countRows(
+        'chat_messages',
+        equals: {'company_id': companyId, 'origin': 'line'},
+      ),
+      countRows('attendance_entries', equals: {'company_id': companyId}),
     ]);
 
     return {

@@ -6,23 +6,41 @@ import 'checkout_native_reminder_bridge.dart';
 
 @immutable
 class NativeCheckoutDeviceNotification {
-  const NativeCheckoutDeviceNotification({required this.sourceId, required this.fireAt});
+  const NativeCheckoutDeviceNotification({
+    required this.sourceId,
+    required this.fireAt,
+  });
   final String sourceId;
+
   /// A concrete server-generated instant, never a client timezone calculation.
   final DateTime fireAt;
 }
 
 @immutable
 class NativeCheckoutDevicePlan {
-  const NativeCheckoutDevicePlan({required this.actorId, required this.sessionIdentity,
-    required this.serverTime, required this.notifications, required this.hasDueConfirmation});
+  const NativeCheckoutDevicePlan({
+    required this.actorId,
+    required this.sessionIdentity,
+    required this.serverTime,
+    required this.notifications,
+    required this.hasDueConfirmation,
+  });
   final String actorId, sessionIdentity;
   final DateTime serverTime;
   final List<NativeCheckoutDeviceNotification> notifications;
   final bool hasDueConfirmation;
 }
 
-enum NativeCheckoutSyncStatus { idle, ready, inactive, unsupported, permissionRequired, permissionDenied, unavailable, disposed }
+enum NativeCheckoutSyncStatus {
+  idle,
+  ready,
+  inactive,
+  unsupported,
+  permissionRequired,
+  permissionDenied,
+  unavailable,
+  disposed,
+}
 
 /// Keeps OS reminders synchronized with a server-authorized plan.
 ///
@@ -38,13 +56,17 @@ class CheckoutNativeReminderCoordinator {
     required Stream<String?> sessionChanges,
     required Future<bool> Function(String sourceId) requestGateCheck,
     CheckoutNativeReminderBridge? bridge,
-  }) : _loadPlan = loadPlan, _actor = currentActorId, _session = currentSessionIdentity,
-       _events = sessionChanges, _requestGateCheck = requestGateCheck,
+  }) : _loadPlan = loadPlan,
+       _actor = currentActorId,
+       _session = currentSessionIdentity,
+       _events = sessionChanges,
+       _requestGateCheck = requestGateCheck,
        _bridge = bridge ?? CheckoutNativeReminderBridge.instance;
 
   final Future<NativeCheckoutDevicePlan> Function() _loadPlan;
   final String? Function() _actor, _session;
   final Stream<String?> _events;
+
   /// True only after a fresh actor-scoped server read verifies the cue (or
   /// identifies it as stale). A signal-only local refresh must not return true.
   final Future<bool> Function(String sourceId) _requestGateCheck;
@@ -52,7 +74,8 @@ class CheckoutNativeReminderCoordinator {
   final _status = ValueNotifier(NativeCheckoutSyncStatus.idle);
   final _authorization = ValueNotifier(NativeReminderAuthorization.unknown);
   ValueListenable<NativeCheckoutSyncStatus> get status => _status;
-  ValueListenable<NativeReminderAuthorization> get authorization => _authorization;
+  ValueListenable<NativeReminderAuthorization> get authorization =>
+      _authorization;
   StreamSubscription<String?>? _sessionSubscription;
   StreamSubscription<String>? _tapSubscription, _dueSubscription;
   String? _observedSession;
@@ -74,13 +97,19 @@ class CheckoutNativeReminderCoordinator {
 
   Future<void> _serial(Future<void> Function() action) {
     final task = _deviceQueue.then((_) => action());
-    _deviceQueue = task.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _deviceQueue = task.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace __) {},
+    );
     return task;
   }
 
   bool _current(int generation, String? actor, String? session) =>
-      !_disposed && identical(_owner, this) && _generation == generation &&
-      _actor() == actor && _session() == session;
+      !_disposed &&
+      identical(_owner, this) &&
+      _generation == generation &&
+      _actor() == actor &&
+      _session() == session;
 
   void _setStatus(NativeCheckoutSyncStatus value) {
     if (!_disposed && identical(_owner, this)) _status.value = value;
@@ -92,21 +121,31 @@ class CheckoutNativeReminderCoordinator {
     _initialized = true;
     _owner = this;
     _observedSession = _session();
-    _sessionSubscription = _events.listen((emitted) {
-      if (_disposed || !identical(_owner, this) || emitted == _observedSession) return;
-      _observedSession = emitted;
-      // Invalidate in-flight work immediately, including queued A→B→A events.
-      _generation++;
-      unawaited(_clearForSessionChange());
-    }, onError: (Object _) {
-      if (!_disposed && identical(_owner, this)) {
+    _sessionSubscription = _events.listen(
+      (emitted) {
+        if (_disposed ||
+            !identical(_owner, this) ||
+            emitted == _observedSession)
+          return;
+        _observedSession = emitted;
+        // Invalidate in-flight work immediately, including queued A→B→A events.
         _generation++;
-        _setStatus(NativeCheckoutSyncStatus.unavailable);
         unawaited(_clearForSessionChange());
-      }
-    });
-    _tapSubscription = _bridge.taps.listen((source) => unawaited(_handleCue(source)));
-    _dueSubscription = _bridge.due.listen((source) => unawaited(_handleCue(source)));
+      },
+      onError: (Object _) {
+        if (!_disposed && identical(_owner, this)) {
+          _generation++;
+          _setStatus(NativeCheckoutSyncStatus.unavailable);
+          unawaited(_clearForSessionChange());
+        }
+      },
+    );
+    _tapSubscription = _bridge.taps.listen(
+      (source) => unawaited(_handleCue(source)),
+    );
+    _dueSubscription = _bridge.due.listen(
+      (source) => unawaited(_handleCue(source)),
+    );
     await refresh();
   }
 
@@ -126,50 +165,91 @@ class CheckoutNativeReminderCoordinator {
     final generation = ++_generation;
     final actor = _actor(), session = _session();
     if (!_current(generation, actor, session)) return;
-    if (!_bridge.isSupported) { _setStatus(NativeCheckoutSyncStatus.unsupported); return; }
+    if (!_bridge.isSupported) {
+      _setStatus(NativeCheckoutSyncStatus.unsupported);
+      return;
+    }
     try {
       // Clear stale schedules promptly, but preserve cold-start evidence during
       // same-actor refresh. Account changes use the stronger default cancellation.
-      final cancelled = await _bridge.cancelAll(preservePendingTap: actor != null && session != null);
+      final cancelled = await _bridge.cancelAll(
+        preservePendingTap: actor != null && session != null,
+      );
       if (!_current(generation, actor, session)) return;
-      if (!cancelled) { _setStatus(NativeCheckoutSyncStatus.unavailable); return; }
-      if (actor == null || session == null) { _setStatus(NativeCheckoutSyncStatus.inactive); return; }
+      if (!cancelled) {
+        _setStatus(NativeCheckoutSyncStatus.unavailable);
+        return;
+      }
+      if (actor == null || session == null) {
+        _setStatus(NativeCheckoutSyncStatus.inactive);
+        return;
+      }
       // Never hold the native device queue during a network operation. A slow
       // old actor RPC cannot delay logout cancellation or the new actor's plan.
       final plan = await _loadPlan();
       await Future<void>.delayed(Duration.zero);
       if (!_current(generation, actor, session)) return;
-      if (plan.actorId != actor || plan.sessionIdentity != session || !plan.serverTime.isUtc || plan.notifications.length > 32) {
-        _setStatus(NativeCheckoutSyncStatus.unavailable); return;
+      if (plan.actorId != actor ||
+          plan.sessionIdentity != session ||
+          !plan.serverTime.isUtc ||
+          plan.notifications.length > 32) {
+        _setStatus(NativeCheckoutSyncStatus.unavailable);
+        return;
       }
       final sources = <String>{};
       for (final item in plan.notifications) {
-        if (!CheckoutNativeReminderBridge.validSourceId(item.sourceId) || !sources.add(item.sourceId) ||
-            !item.fireAt.isUtc || !item.fireAt.isAfter(plan.serverTime) ||
-            item.fireAt.difference(plan.serverTime) >= const Duration(days: 8)) {
-          _setStatus(NativeCheckoutSyncStatus.unavailable); return;
+        if (!CheckoutNativeReminderBridge.validSourceId(item.sourceId) ||
+            !sources.add(item.sourceId) ||
+            !item.fireAt.isUtc ||
+            !item.fireAt.isAfter(plan.serverTime) ||
+            item.fireAt.difference(plan.serverTime) >=
+                const Duration(days: 8)) {
+          _setStatus(NativeCheckoutSyncStatus.unavailable);
+          return;
         }
       }
       if (plan.hasDueConfirmation) await _handleCue('');
       if (!_current(generation, actor, session)) return;
       await _serial(() async {
         if (!_current(generation, actor, session)) return;
-        if (plan.notifications.isEmpty && !plan.hasDueConfirmation) { _setStatus(NativeCheckoutSyncStatus.inactive); return; }
+        if (plan.notifications.isEmpty && !plan.hasDueConfirmation) {
+          _setStatus(NativeCheckoutSyncStatus.inactive);
+          return;
+        }
         final permission = await _bridge.authorizationStatus();
         if (!_current(generation, actor, session)) return;
         _authorization.value = permission;
-        if (permission == NativeReminderAuthorization.denied) { _setStatus(NativeCheckoutSyncStatus.permissionDenied); return; }
-        if (permission == NativeReminderAuthorization.notDetermined) { _setStatus(NativeCheckoutSyncStatus.permissionRequired); return; }
-        if (![NativeReminderAuthorization.authorized, NativeReminderAuthorization.provisional, NativeReminderAuthorization.ephemeral].contains(permission)) {
-          _setStatus(NativeCheckoutSyncStatus.unavailable); return;
+        if (permission == NativeReminderAuthorization.denied) {
+          _setStatus(NativeCheckoutSyncStatus.permissionDenied);
+          return;
+        }
+        if (permission == NativeReminderAuthorization.notDetermined) {
+          _setStatus(NativeCheckoutSyncStatus.permissionRequired);
+          return;
+        }
+        if (![
+          NativeReminderAuthorization.authorized,
+          NativeReminderAuthorization.provisional,
+          NativeReminderAuthorization.ephemeral,
+        ].contains(permission)) {
+          _setStatus(NativeCheckoutSyncStatus.unavailable);
+          return;
         }
         for (final item in plan.notifications) {
           if (!_current(generation, actor, session)) return;
-          final result = await _bridge.schedule(sourceId: item.sourceId, fireAt: item.fireAt);
+          final result = await _bridge.schedule(
+            sourceId: item.sourceId,
+            fireAt: item.fireAt,
+          );
           if (!_current(generation, actor, session)) return;
           if (result != NativeReminderScheduleResult.scheduled) {
             await _bridge.cancelAll(preservePendingTap: true);
-            if (_current(generation, actor, session)) _setStatus(result == NativeReminderScheduleResult.permissionDenied ? NativeCheckoutSyncStatus.permissionDenied : NativeCheckoutSyncStatus.unavailable);
+            if (_current(generation, actor, session))
+              _setStatus(
+                result == NativeReminderScheduleResult.permissionDenied
+                    ? NativeCheckoutSyncStatus.permissionDenied
+                    : NativeCheckoutSyncStatus.unavailable,
+              );
             return;
           }
         }
@@ -177,23 +257,29 @@ class CheckoutNativeReminderCoordinator {
       });
       if (_current(generation, actor, session)) {
         final pending = await _bridge.consumePendingTap();
-        if (pending != null && _current(generation, actor, session)) await _handleCue(pending);
+        if (pending != null && _current(generation, actor, session))
+          await _handleCue(pending);
       }
     } catch (_) {
-      if (_current(generation, actor, session)) _setStatus(NativeCheckoutSyncStatus.unavailable);
+      if (_current(generation, actor, session))
+        _setStatus(NativeCheckoutSyncStatus.unavailable);
     }
   }
 
   Future<void> _handleCue(String source) async {
     final generation = _generation;
     final actor = _actor(), session = _session();
-    if (actor == null || session == null || !_current(generation, actor, session)) return;
+    if (actor == null ||
+        session == null ||
+        !_current(generation, actor, session))
+      return;
     final cueKey = '$session\n$source';
     if (!_checkingCues.add(cueKey)) return;
     try {
       final verified = await _requestGateCheck(source);
       await Future<void>.delayed(Duration.zero);
-      if (source.isNotEmpty && verified && _current(generation, actor, session)) await _bridge.acknowledgePendingTap(source);
+      if (source.isNotEmpty && verified && _current(generation, actor, session))
+        await _bridge.acknowledgePendingTap(source);
     } catch (_) {
       // Keep the OS-side pending cue for a later server retry; no local unlock.
     } finally {

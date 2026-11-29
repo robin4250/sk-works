@@ -24,7 +24,9 @@ class LineSharedGroupsRepository {
     final value = await client.rpc('line_shared_chat_groups');
     _check(expected);
     if (value is! List) throw StateError('Group metadata unavailable');
-    final rows = value.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+    final rows = value
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
     final deletable = <String>{};
     try {
       final photos = await client.rpc('custom_chat_group_photo_workspace');
@@ -37,38 +39,51 @@ class LineSharedGroupsRepository {
         }
       }
     } catch (_) {
-      _check(expected); // Unknown permissions hide deletion; talk remains available.
+      _check(
+        expected,
+      ); // Unknown permissions hide deletion; talk remains available.
     }
-    final previews = await ChatCloudRepository.forClient(client)
-      .loadConversationPreviews(rows.map((row) => row['group_id'].toString()));
+    final previews = await ChatCloudRepository.forClient(
+      client,
+    ).loadConversationPreviews(rows.map((row) => row['group_id'].toString()));
     _check(expected);
-    return [for (final row in rows) {
-      ...row,
-      'can_delete_group': deletable.contains(row['group_id']),
-      'last_message_body': previews[row['group_id']]?.body,
-      'last_message_at': previews[row['group_id']]?.sentAt,
-    }];
+    return [
+      for (final row in rows)
+        {
+          ...row,
+          'can_delete_group': deletable.contains(row['group_id']),
+          'last_message_body': previews[row['group_id']]?.body,
+          'last_message_at': previews[row['group_id']]?.sentAt,
+        },
+    ];
   }
 
   Future<void> deleteGroup(String groupId) async {
     final expected = actor;
     _check(expected);
-    await client.rpc('delete_custom_chat_group', params: {'p_group_id': groupId});
+    await client.rpc(
+      'delete_custom_chat_group',
+      params: {'p_group_id': groupId},
+    );
     _check(expected);
   }
 
   Stream<String> watchChanges() =>
-    ChatCloudRepository.forClient(client).watchConversationChanges();
+      ChatCloudRepository.forClient(client).watchConversationChanges();
 
   Future<ChatConversationSummary?> preview(String groupId) async {
     final expected = actor;
     _check(expected);
-    final visible = await client.from('communication_groups').select('id')
-      .eq('id', groupId).limit(1);
+    final visible = await client
+        .from('communication_groups')
+        .select('id')
+        .eq('id', groupId)
+        .limit(1);
     _check(expected);
     if (visible.isEmpty) return null;
-    final result = await ChatCloudRepository.forClient(client)
-      .loadConversationPreviews([groupId]);
+    final result = await ChatCloudRepository.forClient(
+      client,
+    ).loadConversationPreviews([groupId]);
     _check(expected);
     return result[groupId];
   }

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'employee_retirement_repository.dart';
@@ -123,7 +124,7 @@ class _EmployeeRetirementPageState extends State<EmployeeRetirementPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('退職手続き')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("退職手続き"))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -132,13 +133,19 @@ class _EmployeeRetirementPageState extends State<EmployeeRetirementPage> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
-          const Text('退職後は退職者一覧に表示します。社員情報・給与・日報・署名・資格書類は削除しません。'),
+          Text(
+            SkoLanguageController.tr(
+              "退職後は退職者一覧に表示します。社員情報・給与・日報・署名・資格書類は削除しません。",
+            ),
+          ),
           if (_queued)
-            const Text('退職手続きを受け付けました。本人の倉庫への保存を確認するまで在籍状態です。')
+            Text(
+              SkoLanguageController.tr("退職手続きを受け付けました。本人の倉庫への保存を確認するまで在籍状態です。"),
+            )
           else
             CheckboxListTile(
               value: _confirmed,
-              title: const Text('対象を確認し、退職として登録します'),
+              title: Text(SkoLanguageController.tr("対象を確認し、退職として登録します")),
               onChanged: _busy
                   ? null
                   : (value) => setState(() => _confirmed = value == true),
@@ -146,18 +153,18 @@ class _EmployeeRetirementPageState extends State<EmployeeRetirementPage> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(_error!),
+              child: Text(SkoLanguageController.trError(_error!)),
             ),
           const SizedBox(height: 20),
           if (_queued)
             FilledButton(
               onPressed: _busy ? null : _refreshQueue,
-              child: Text(_busy ? '確認しています…' : '処理状況を確認'),
+              child: Text(_busy ? SkoLanguageController.tr("確認しています…") : SkoLanguageController.tr("処理状況を確認")),
             )
           else
             FilledButton(
               onPressed: !_busy && _confirmed ? _submit : null,
-              child: Text(_busy ? '確認しています…' : '退職として登録'),
+              child: Text(_busy ? SkoLanguageController.tr("確認しています…") : SkoLanguageController.tr("退職として登録")),
             ),
         ],
       ),

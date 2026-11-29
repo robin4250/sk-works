@@ -82,7 +82,7 @@ void main(){
     }
   });
   for(final kind in ['order','acceptance']){
-    test('actual $kind financial builder remains three A4 pages after all form-only formats',()async{
+    test('actual $kind financial builder excludes appendices after all separate form-only formats',()async{
       final payload=_payload(kind),before=jsonEncode(payload),font=await CompanySealPdf.loadFont();
       final canonical=await TradeDocumentFormRenderer.canonical(payload);
       final attachment=TradeDocumentAttachment.fromJson({'version':1,'payload':payload});

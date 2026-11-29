@@ -1,4 +1,4 @@
-import 'site_workflow_capability_fixture.dart';
+import 'support/site_order_complete_access_fixture64.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -50,9 +50,27 @@ class _Wire extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.url.path == '/rest/v1/rpc/site_order_workflow_capabilities') {
-      return supportedSiteWorkflowCapability(request,
-          actor: actor, company: company, session: sid, role: role);
+    if (request.url.path == '/rest/v1/rpc/site_order_workflow_capabilities' ||
+        request.url.path == '/rest/v1/rpc/site_order_workflow_access64') {
+      final receipt = request.url.path.endsWith('access64')
+          ? completeSiteOrderFixture64(
+              actor: actor,
+              company: company,
+              session: sid,
+              role: role,
+            )
+          : readOnlySiteOrderFixture63(
+              actor: actor,
+              company: company,
+              session: sid,
+              role: role,
+            );
+      return http.StreamedResponse(
+        Stream.value(utf8.encode(jsonEncode(receipt))),
+        200,
+        headers: {'content-type': 'application/json'},
+        request: request,
+      );
     }
     Object body;
     int code = 200;
@@ -61,7 +79,10 @@ class _Wire extends http.BaseClient {
         {'company_id': company, 'role': role},
       ];
     } else {
-      expect(request.url.path, '/functions/v1/site-order-workflow/outgoing');
+      expect(
+        request.url.path,
+        '/functions/v1/site-order-workflow-write64/outgoing',
+      );
       calls++;
       last = jsonDecode((request as http.Request).body) as Map<String, dynamic>;
       expect(last!.keys.toSet(), {
@@ -90,6 +111,19 @@ class _Wire extends http.BaseClient {
                 'can_send': false,
                 'retired': state == 'retired',
                 'journal_clearable': forgedClear || state == 'retired',
+                'same_session': state != 'not_observed' && state != 'retired',
+                'requires_fresh_review': state == 'prepared_review_required',
+                if (const {
+                  'prepared_review_required',
+                  'advanced',
+                  'changed',
+                }.contains(state)) ...{
+                  'operation_id': id(10),
+                  'body_hash': 'a' * 64,
+                  'source_hash': 'b' * 64,
+                  'seal_hash': 'c' * 64,
+                  'prepared_at': '2026-11-23T00:00:00Z',
+                },
                 if (state == 'retired') ...{
                   'retirement_id': id(9),
                   'operation_id': null,
@@ -204,20 +238,23 @@ void main() {
       expect(prefs.containsKey(key), true);
     },
   );
-  test('RAM draft copies nested content and destroys it permanently on scope retirement', () {
-    final body = <String, dynamic>{
-      'price': 12,
-      'nested': {'name': 'draft'},
-    };
-    final draft = SiteOrderRamDraft()..replace(body);
-    (body['nested'] as Map)['name'] = 'changed';
-    expect((draft.body!['nested'] as Map)['name'], 'draft');
-    (draft.body!['nested'] as Map)['name'] = 'outside';
-    expect((draft.body!['nested'] as Map)['name'], 'draft');
-    draft.retire();
-    expect(draft.body, isNull);
-    expect(() => draft.replace(body), throwsStateError);
-  });
+  test(
+    'RAM draft copies nested content and destroys it permanently on scope retirement',
+    () {
+      final body = <String, dynamic>{
+        'price': 12,
+        'nested': {'name': 'draft'},
+      };
+      final draft = SiteOrderRamDraft()..replace(body);
+      (body['nested'] as Map)['name'] = 'changed';
+      expect((draft.body!['nested'] as Map)['name'], 'draft');
+      (draft.body!['nested'] as Map)['name'] = 'outside';
+      expect((draft.body!['nested'] as Map)['name'], 'draft');
+      draft.retire();
+      expect(draft.body, isNull);
+      expect(() => draft.replace(body), throwsStateError);
+    },
+  );
   for (final state in [
     'not_observed',
     'prepared_review_required',

@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 import 'dart:convert';
 
@@ -18,20 +19,20 @@ void main() {
       'supabase/migrations/20261002011817_add_employee_personnel_rows.sql',
     ).readAsStringSync();
 
-    expect(app, contains("key == 'people' && !_identity.isManagement && !_isViewer"));
+    expect(app, source_match.code("key == 'people' && !_identity.isManagement && !_isViewer"));
     expect(
       app,
-      contains("'社員情報は管理者・閲覧者・サブ管理者が閲覧できます'"),
+      source_match.literal('社員情報は管理者・閲覧者・サブ管理者が閲覧できます'),
     );
-    expect(repository, contains("member.role == 'viewer'"));
-    expect(repository, contains("await _requireManagePeople();"));
-    expect(repository, contains("'employee_personnel_view'"));
-    expect(repository, contains("member.role == 'owner'"));
-    expect(repository, contains("member.role == 'admin'"));
-    expect(repository, contains("readPersonnel(expectedCompany:companyId)"));
+    expect(repository, source_match.code("member.role == 'viewer'"));
+    expect(repository, source_match.code("await _requireManagePeople();"));
+    expect(repository, source_match.literal('employee_personnel_view'));
+    expect(repository, source_match.code("member.role == 'owner'"));
+    expect(repository, source_match.code("member.role == 'admin'"));
+    expect(repository, source_match.code("readPersonnel(expectedCompany:companyId)"));
     expect(
       migration,
-      contains("cm.role::text in ('owner','admin','manager')"),
+      source_match.code("cm.role::text in ('owner','admin','manager')"),
     );
   });
   test('scoped canonical permission preserves owner admin delegated manager and read-only viewer', () async {

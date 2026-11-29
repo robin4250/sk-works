@@ -30,16 +30,26 @@ class HomeInformationCard extends StatelessWidget {
   final Widget? leading;
   final bool leadingAtTop;
   final Widget? headerCenter;
+
   /// Optional compact content inside the existing information/footer bounds.
   final Widget? detailsContent;
 
-  static ({double titleFont, double titleHeight, double height}) _layoutFor(BuildContext context) {
+  static ({double titleFont, double titleHeight, double height}) _layoutFor(
+    BuildContext context,
+  ) {
     final scale = MediaQuery.textScalerOf(context);
-    final titleFont = (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) * 1.25;
+    final titleFont =
+        (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) * 1.25;
     final navigationHeight = (scale.scale(11) + scale.scale(10)) * 1.1 + 4;
-    final titleHeight = math.max(48, math.max(scale.scale(titleFont) * 1.25, navigationHeight)).ceilToDouble();
+    final titleHeight = math
+        .max(48, math.max(scale.scale(titleFont) * 1.25, navigationHeight))
+        .ceilToDouble();
     final detailsHeight = (scale.scale(11) * 1.25).ceilToDouble() * 3 + 2;
-    return (titleFont: titleFont, titleHeight: titleHeight, height: titleHeight + detailsHeight + 24);
+    return (
+      titleFont: titleFont,
+      titleHeight: titleHeight,
+      height: titleHeight + detailsHeight + 24,
+    );
   }
 
   /// Shared frame height, including compact weather information and legal branding.
@@ -75,8 +85,15 @@ class HomeInformationCard extends StatelessWidget {
                     left: Radius.circular(14),
                   ),
                 ),
-                alignment: leadingAtTop ? Alignment.topCenter : Alignment.center,
-                child: leadingAtTop ? Padding(padding: const EdgeInsets.only(top: 10), child: leading) : leading ?? Icon(icon, color: colors.onPrimary),
+                alignment: leadingAtTop
+                    ? Alignment.topCenter
+                    : Alignment.center,
+                child: leadingAtTop
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: leading,
+                      )
+                    : leading ?? Icon(icon, color: colors.onPrimary),
               ),
               Expanded(
                 child: Padding(
@@ -92,18 +109,20 @@ class HomeInformationCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Expanded(
-                              child: headerCenter ?? FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  title,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: titleFont,
-                                    height: 1.25,
+                              child:
+                                  headerCenter ??
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      title,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: titleFont,
+                                        height: 1.25,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
                             ),
                             if (trailing != null) trailing!,
                             if (headerCenter == null) const SizedBox(width: 4),
@@ -113,7 +132,10 @@ class HomeInformationCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       if (detailsContent != null)
-                        SizedBox(height: layout.height - titleHeight - 24, child: detailsContent)
+                        SizedBox(
+                          height: layout.height - titleHeight - 24,
+                          child: detailsContent,
+                        )
                       else if (detailsTrailing == null)
                         Text(
                           details,

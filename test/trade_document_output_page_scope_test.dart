@@ -121,4 +121,20 @@ void main(){
     await expectLater(printing.layout!(PdfPageFormat.a4),throwsStateError);
     printing.completed.complete(false);await tester.pumpAndSettle();expect(find.byType(PdfPreview),findsNothing);expect(find.byType(LinearProgressIndicator),findsNothing);expect(tester.takeException(),isNull);
   });
+  testWidgets('saved original refresh denial prevents entering native print',(tester)async{
+    final bytes=await _pdf(tester);var refreshes=0;
+    await tester.pumpWidget(MaterialApp(home:TradeDocumentOutputPage(payload:_payload(),canonicalBytes:bytes,requireScope:(){},refreshScope:()async{refreshes++;throw StateError('revoked');},archived:true)));
+    await tester.pumpAndSettle();expect(find.textContaining('保存原本（旧版）'),findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton,'印刷'));await tester.pumpAndSettle();
+    expect(refreshes,1);expect(printing.prints,0);expect(tester.takeException(),isNull);
+  });
+  testWidgets('saved original refresh also guards retained native onLayout',(tester)async{
+    final bytes=await _pdf(tester);var allowed=true,refreshes=0;
+    await tester.pumpWidget(MaterialApp(home:TradeDocumentOutputPage(payload:_payload(),canonicalBytes:bytes,requireScope:(){},refreshScope:()async{refreshes++;if(!allowed)throw StateError('revoked');})));
+    await tester.pumpAndSettle();await tester.tap(find.widgetWithText(OutlinedButton,'印刷'));await tester.pump();
+    expect(printing.prints,1);expect(refreshes,1);allowed=false;
+    await expectLater(printing.layout!(PdfPageFormat.a4),throwsStateError);expect(refreshes,2);
+    printing.completed.complete(false);await tester.pumpAndSettle();expect(tester.takeException(),isNull);
+  });
+
 }

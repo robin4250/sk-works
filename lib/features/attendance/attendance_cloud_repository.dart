@@ -1,9 +1,11 @@
+import '../people/worker_candidate_filter74.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
 
 class AttendanceCloudRepository {
   AttendanceCloudRepository._(this._client);
+  AttendanceCloudRepository.forTesting(this._client);
 
   final SupabaseClient _client;
 
@@ -59,12 +61,16 @@ class AttendanceCloudRepository {
 
   Future<List<String>> loadActiveWorkerNames() async {
     final companyId = await _companyId();
-    final rows = await _client
+    final rawRows = await _client
         .from('workers')
-        .select('name')
+        .select('id,name')
         .eq('company_id', companyId)
         .eq('status', 'active')
         .order('name');
+    final rows = await WorkerCandidateFilter74(_client).filter(
+      companyId: companyId, rows: rawRows,
+      workerId: (row) => row['id']?.toString() ?? '',
+    );
     return rows
         .map((row) => row['name']?.toString().trim() ?? '')
         .where((name) => name.isNotEmpty)
@@ -88,7 +94,9 @@ class AttendanceCloudRepository {
     final companyId = await _companyId();
     final rows = await _client
         .from('attendance_entries')
-        .select('id, work_date, base_man_days, overtime_hours, early_hours, night_hours, allowance_amount, notes, workers(name), sites(name)')
+        .select(
+          'id, work_date, base_man_days, overtime_hours, early_hours, night_hours, allowance_amount, notes, workers(name), sites(name)',
+        )
         .eq('company_id', companyId)
         .order('work_date', ascending: false)
         .order('created_at', ascending: false);
@@ -125,13 +133,17 @@ class AttendanceCloudRepository {
       throw StateError('作業員と現場を入力してください。');
     }
 
-    final workers = await _client
+    final rawWorkers = await _client
         .from('workers')
         .select('id')
         .eq('company_id', companyId)
         .eq('name', workerName)
         .eq('status', 'active')
         .limit(2);
+    final workers = await WorkerCandidateFilter74(_client).filter(
+      companyId: companyId, rows: rawWorkers,
+      workerId: (row) => row['id']?.toString() ?? '',
+    );
     if (workers.isEmpty) {
       throw StateError('作業員「$workerName」が人員管理に登録されていません。');
     }
@@ -193,7 +205,8 @@ class AttendanceCloudRepository {
     await _client.from('attendance_entries').delete().eq('id', id);
   }
 
-  double _number(Object? value) => (value as num?)?.toDouble() ??
+  double _number(Object? value) =>
+      (value as num?)?.toDouble() ??
       double.tryParse(value?.toString() ?? '') ??
       0;
 

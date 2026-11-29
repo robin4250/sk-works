@@ -9,8 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// therefore cannot identify that startup replay. This never accepts a new
 /// live transition, nor a current session object replaced after capture.
 class SdkSessionReplayBaseline {
-  SdkSessionReplayBaseline(this._captured)
-      : _snapshot = _encode(_captured);
+  SdkSessionReplayBaseline(this._captured) : _snapshot = _encode(_captured);
 
   Session? _captured;
   String? _snapshot;

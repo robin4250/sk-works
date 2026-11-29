@@ -145,7 +145,7 @@ String _changeId(int n) =>
 
 class _ChangeGateway extends _PhotosGateway
     implements OwnDocumentChangeGateway {
-  _ChangeGateway(this.rpc, {this.requiredDocument=false});
+  _ChangeGateway(this.rpc, {this.requiredDocument = false});
   final bool requiredDocument;
   final Future<Object?> Function(String, Map<String, dynamic>) rpc;
   final events = StreamController<void>.broadcast(sync: true);
@@ -194,6 +194,39 @@ class _ChangeGateway extends _PhotosGateway
 
 void main() {
   testWidgets(
+    'registration guide starts collapsed and toggles without saving',
+    (tester) async {
+      final gateway = _Gateway();
+      await tester.pumpWidget(
+        MaterialApp(home: OwnDocumentRegistrationPage(gateway: gateway)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('own-document-guide113')),
+        findsOneWidget,
+      );
+      expect(find.text('会社から共有された書類'), findsNothing);
+      final listHeight = tester
+          .getSize(find.byKey(const ValueKey('own-document-list113')))
+          .height;
+      await tester.tap(find.text('書類登録のご案内'));
+      await tester.pumpAndSettle();
+      expect(find.text('会社から共有された書類'), findsOneWidget);
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('own-document-list113')))
+            .height,
+        lessThan(listHeight),
+      );
+      await tester.tap(find.text('書類登録のご案内'));
+      await tester.pumpAndSettle();
+      expect(find.text('会社から共有された書類'), findsNothing);
+      expect(gateway.calls, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'registered own entry opens approval flow; unavailable API never calls old save',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -223,43 +256,88 @@ void main() {
       await tester.runAsync(() => gateway.events.close());
     },
   );
-  testWidgets('partial saved required metadata opens existing edit approval without direct overwrite', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final actions=<String>[];Map<String,dynamic>? prepared;
-    Map<String,dynamic> receipt(String state)=>{
-      'version':1,'id':prepared!['request_id'],'target_id':_changeId(2),
-      'company_id':_changeId(3),'worker_id':_changeId(4),'requirement_id':_changeId(5),
-      'requested_by':_changeId(6),'status':state,'can_review':false,
-      'previous':{'id':_changeId(2),'company_id':_changeId(3),'worker_id':_changeId(4),
-        'requirement_id':_changeId(5),'updated_at':'2026-10-18T00:00:00Z'},
-      'proposed':prepared!['proposed'],
-    };
-    final gateway=_ChangeGateway((action,data) async {
-      actions.add(action);
-      if(action=='capability'){return {'version':1,'change_requests_available':true,
-        'new_upload_available':false,'max_photos':20,'self_approval_allowed':false};}
-      if(action=='prepare'){prepared=Map<String,dynamic>.from(data);return receipt('draft');}
-      if(action=='submit'){expect(data['request_id'],prepared!['request_id']);return receipt('pending');}
-      throw StateError('Unexpected synthetic action');
-    },requiredDocument:true);
-    final original=Map<String,dynamic>.from((await gateway.loadAll())['statuses']!.single);
-    await tester.pumpWidget(MaterialApp(home:OwnDocumentRegistrationPage(gateway:gateway)));
-    await tester.pumpAndSettle();
-    expect(find.text('添付待ち'),findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton,'登録').first);await tester.pumpAndSettle();
-    expect(find.text('書類の変更申請'),findsOneWidget);
-    expect(tester.widget<TextField>(find.widgetWithText(TextField,'備考')).controller!.text,'existing');
-    await tester.enterText(find.widgetWithText(TextField,'備考'),'synthetic revised note');
-    await tester.tap(find.text('変更を申請'));await tester.pumpAndSettle();
-    expect(actions,['capability','prepare','submit']);
-    expect((prepared!['proposed'] as Map)['notes'],'synthetic revised note');
-    expect((prepared!['proposed'] as Map)['attachment_paths'],isEmpty);
-    expect(prepared!['expected_updated_at'],'2026-10-18T00:00:00Z');
-    expect(find.textContaining('承認されるまで正式な書類は変わりません'),findsOneWidget);
-    expect(gateway.calls,isEmpty);expect(gateway.edits,isEmpty);
-    expect((await gateway.loadAll())['statuses']!.single,original);
-    await tester.pumpWidget(const SizedBox());await tester.runAsync(()=>gateway.events.close());
-  });
+  testWidgets(
+    'partial saved required metadata opens existing edit approval without direct overwrite',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final actions = <String>[];
+      Map<String, dynamic>? prepared;
+      Map<String, dynamic> receipt(String state) => {
+        'version': 1,
+        'id': prepared!['request_id'],
+        'target_id': _changeId(2),
+        'company_id': _changeId(3),
+        'worker_id': _changeId(4),
+        'requirement_id': _changeId(5),
+        'requested_by': _changeId(6),
+        'status': state,
+        'can_review': false,
+        'previous': {
+          'id': _changeId(2),
+          'company_id': _changeId(3),
+          'worker_id': _changeId(4),
+          'requirement_id': _changeId(5),
+          'updated_at': '2026-10-18T00:00:00Z',
+        },
+        'proposed': prepared!['proposed'],
+      };
+      final gateway = _ChangeGateway((action, data) async {
+        actions.add(action);
+        if (action == 'capability') {
+          return {
+            'version': 1,
+            'change_requests_available': true,
+            'new_upload_available': false,
+            'max_photos': 20,
+            'self_approval_allowed': false,
+          };
+        }
+        if (action == 'prepare') {
+          prepared = Map<String, dynamic>.from(data);
+          return receipt('draft');
+        }
+        if (action == 'submit') {
+          expect(data['request_id'], prepared!['request_id']);
+          return receipt('pending');
+        }
+        throw StateError('Unexpected synthetic action');
+      }, requiredDocument: true);
+      final original = Map<String, dynamic>.from(
+        (await gateway.loadAll())['statuses']!.single,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: OwnDocumentRegistrationPage(gateway: gateway)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('添付待ち'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, '登録').first);
+      await tester.pumpAndSettle();
+      expect(find.text('書類の変更申請'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.widgetWithText(TextField, '備考'))
+            .controller!
+            .text,
+        'existing',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, '備考'),
+        'synthetic revised note',
+      );
+      await tester.tap(find.text('変更を申請'));
+      await tester.pumpAndSettle();
+      expect(actions, ['capability', 'prepare', 'submit']);
+      expect((prepared!['proposed'] as Map)['notes'], 'synthetic revised note');
+      expect((prepared!['proposed'] as Map)['attachment_paths'], isEmpty);
+      expect(prepared!['expected_updated_at'], '2026-10-18T00:00:00Z');
+      expect(find.textContaining('承認されるまで正式な書類は変わりません'), findsOneWidget);
+      expect(gateway.calls, isEmpty);
+      expect(gateway.edits, isEmpty);
+      expect((await gateway.loadAll())['statuses']!.single, original);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() => gateway.events.close());
+    },
+  );
   testWidgets('actor ABA during membership lookup cannot enter change flow', (
     tester,
   ) async {
@@ -375,7 +453,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      await tester.tap(find.text('閉じる'));
+      await tester.tap(find.text('戻る'));
       await tester.pumpAndSettle();
       expect(gateway.edits, isEmpty);
       expect(gateway.calls, isEmpty);
@@ -395,7 +473,7 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, '確認・編集'));
     await tester.pumpAndSettle();
     expect(find.text('登録写真 3枚'), findsOneWidget);
-    await tester.tap(find.text('閉じる'));
+    await tester.tap(find.text('戻る'));
     await tester.pumpAndSettle();
     expect(gateway.edits, isEmpty);
   });

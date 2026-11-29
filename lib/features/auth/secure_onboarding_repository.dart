@@ -14,6 +14,7 @@ class EmployeeOnboardingState {
     required this.status,
     required this.passwordChanged,
     this.claimedExistingAccount = false,
+    this.expiresAt,
   });
 
   final String inviteId;
@@ -24,6 +25,7 @@ class EmployeeOnboardingState {
   final String status;
   final bool passwordChanged;
   final bool claimedExistingAccount;
+  final DateTime? expiresAt;
 
   bool get needsPrimaryPassword =>
       status == 'invited' || status == 'password_changed';
@@ -53,8 +55,7 @@ class SecureOnboardingRepository {
   static bool isSupportedJapaneseMobileValue(String raw) =>
       JapanPhoneRules.isSupportedMobile(raw);
 
-  String normalizeJapanesePhone(String raw) =>
-      normalizeJapanesePhoneValue(raw);
+  String normalizeJapanesePhone(String raw) => normalizeJapanesePhoneValue(raw);
 
   Future<bool> registerAdmin({
     required String phone,
@@ -66,9 +67,7 @@ class SecureOnboardingRepository {
       phone: normalized,
       password: password,
       captchaToken: captchaToken,
-      data: const {
-        'sko_registration_type': 'admin',
-      },
+      data: const {'sko_registration_type': 'admin'},
     );
     return established;
   }
@@ -96,7 +95,10 @@ class SecureOnboardingRepository {
     }
   }
 
-  Future<void> resendSmsCode({required String phone, String? captchaToken}) async {
+  Future<void> resendSmsCode({
+    required String phone,
+    String? captchaToken,
+  }) async {
     await _client.auth.resend(
       type: OtpType.sms,
       phone: normalizeJapanesePhone(phone),
@@ -188,9 +190,7 @@ class SecureOnboardingRepository {
     if (password.length < 8) {
       throw StateError('password must be at least 8 characters');
     }
-    await _auth.updateUser(
-      UserAttributes(password: password),
-    );
+    await _auth.updateUser(UserAttributes(password: password));
   }
 
   Future<EmployeeOnboardingState?> employeeOnboardingState() async {
@@ -209,6 +209,7 @@ class SecureOnboardingRepository {
       status: row['status']?.toString() ?? 'invited',
       passwordChanged: row['password_changed_at'] != null,
       claimedExistingAccount: row['claimed_existing_account'] == true,
+      expiresAt: DateTime.tryParse(row['expires_at']?.toString() ?? ''),
     );
   }
 
@@ -234,16 +235,20 @@ class SecureOnboardingRepository {
     final accessToken = _client.auth.currentSession?.accessToken;
     if (accessToken == null) throw StateError('authentication required');
     var revoked = false;
-    final subscription = _client.auth.onAuthStateChange.listen((state) {
-      if (state.session?.accessToken != accessToken) revoked = true;
-    }, onError: (Object error) {
-      revoked = true;
-    });
+    final subscription = _client.auth.onAuthStateChange.listen(
+      (state) {
+        if (state.session?.accessToken != accessToken) revoked = true;
+      },
+      onError: (Object error) {
+        revoked = true;
+      },
+    );
     try {
       final state = await _client
           .rpc('employee_onboarding_state')
           .setHeader('Authorization', 'Bearer $accessToken');
-      if (revoked || _client.auth.currentSession?.accessToken != accessToken ||
+      if (revoked ||
+          _client.auth.currentSession?.accessToken != accessToken ||
           state is! Map ||
           state['invite_id'] is! String ||
           (state['invite_id'] as String).isEmpty ||
@@ -281,28 +286,42 @@ class SecureOnboardingRepository {
 
   Future<bool> secondaryPasswordConfigured({String? accessToken}) async {
     if (accessToken == null && _client.auth.currentUser == null) return false;
-    if (accessToken != null && accessToken.isEmpty) throw StateError('Missing captured session');
+    if (accessToken != null && accessToken.isEmpty)
+      throw StateError('Missing captured session');
     final request = _client.rpc<bool>('secondary_password_configured');
     return await (accessToken == null
         ? request
         : request.setHeader('Authorization', 'Bearer $accessToken'));
   }
 
-  Future<void> setSecondaryPassword(String password, {String? accessToken}) async {
-    if (accessToken != null && accessToken.isEmpty) throw StateError('Missing captured session');
-    final request = _client.rpc('set_secondary_password',
-      params: {'p_password': password});
-    await (accessToken == null ? request :
-      request.setHeader('Authorization', 'Bearer $accessToken'));
+  Future<void> setSecondaryPassword(
+    String password, {
+    String? accessToken,
+  }) async {
+    if (accessToken != null && accessToken.isEmpty)
+      throw StateError('Missing captured session');
+    final request = _client.rpc(
+      'set_secondary_password',
+      params: {'p_password': password},
+    );
+    await (accessToken == null
+        ? request
+        : request.setHeader('Authorization', 'Bearer $accessToken'));
   }
 
-  Future<bool> verifySecondaryPassword(String password, {String? accessToken}) async {
-    if (accessToken != null && accessToken.isEmpty) throw StateError('Missing captured session');
+  Future<bool> verifySecondaryPassword(
+    String password, {
+    String? accessToken,
+  }) async {
+    if (accessToken != null && accessToken.isEmpty)
+      throw StateError('Missing captured session');
     final request = _client.rpc(
       'verify_secondary_password',
       params: {'p_password': password},
     );
-    final value = await (accessToken == null ? request : request.setHeader('Authorization', 'Bearer $accessToken'));
+    final value = await (accessToken == null
+        ? request
+        : request.setHeader('Authorization', 'Bearer $accessToken'));
     return value == true;
   }
 
@@ -312,26 +331,39 @@ class SecureOnboardingRepository {
       return false;
     }
     try {
-      final entries = await _client.rpc('retirement_vault_list_mine')
+      final entries = await _client
+          .rpc('retirement_vault_list_mine')
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
       return _client.auth.currentSession?.accessToken == session.accessToken &&
-          entries is List && entries.isNotEmpty;
+          entries is List &&
+          entries.isNotEmpty;
     } on PostgrestException catch (error) {
       if (error.code == 'PGRST202' || error.code == '42883') return false;
       rethrow;
     }
   }
 
-  Future<bool> hasCompanyMembership() async {
-    final user = _client.auth.currentUser;
-    if (user == null) return false;
+  Future<({bool exists, bool needsAdminSetupCheck})>
+  activeCompanySetupScope() async {
+    final session = _client.auth.currentSession;
+    if (session == null) return (exists: false, needsAdminSetupCheck: false);
     final rows = await _client
         .from('company_members')
-        .select('company_id')
-        .eq('user_id', user.id)
+        .select('company_id,role')
+        .eq('user_id', session.user.id)
         .isFilter('employment_ended_at', null)
-        .limit(1);
-    return rows.isNotEmpty;
+        .limit(2)
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (_client.auth.currentUser?.id != session.user.id) {
+      throw StateError('ログイン状態を確認してください。');
+    }
+    final role = rows.length == 1 ? rows.single['role'] : null;
+    return (
+      exists: rows.isNotEmpty,
+      needsAdminSetupCheck:
+          rows.isNotEmpty &&
+          !const {'manager', 'worker', 'member', 'viewer'}.contains(role),
+    );
   }
 
   Future<void> completeCompanyProfile({
@@ -368,15 +400,16 @@ class SecureOnboardingRepository {
   }
 
   bool get companySetupDeferred =>
-      _client.auth.currentUser?.userMetadata?['sko_company_setup_deferred'] == true;
+      _client.auth.currentUser?.userMetadata?['sko_company_setup_deferred'] ==
+      true;
 
   Future<void> setCompanySetupDeferred(bool value) async {
     final current = _client.auth.currentUser;
-    final metadata = Map<String, dynamic>.from(current?.userMetadata ?? const {});
-    metadata['sko_company_setup_deferred'] = value;
-    await _auth.updateUser(
-      UserAttributes(data: metadata),
+    final metadata = Map<String, dynamic>.from(
+      current?.userMetadata ?? const {},
     );
+    metadata['sko_company_setup_deferred'] = value;
+    await _auth.updateUser(UserAttributes(data: metadata));
   }
 
   Future<void> signOut() => _auth.signOut();
@@ -386,5 +419,3 @@ class SecureOnboardingRepository {
     return text.isEmpty ? null : text;
   }
 }
-
-

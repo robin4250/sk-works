@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,7 +35,8 @@ class ChatFriendsPage extends StatefulWidget {
   State<ChatFriendsPage> createState() => _ChatFriendsPageState();
 }
 
-class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingObserver {
+class _ChatFriendsPageState extends State<ChatFriendsPage>
+    with WidgetsBindingObserver {
   late final _repository =
       widget.repository ?? ChatCloudRepository.maybeCreate();
   final _search = TextEditingController();
@@ -73,8 +75,12 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     _load();
   }
 
-  bool _isCurrent(String? actor, int epoch) => mounted && !_sessionInvalidated &&
-      actor != null && actor == _actor && actor == _repository?.currentUserId &&
+  bool _isCurrent(String? actor, int epoch) =>
+      mounted &&
+      !_sessionInvalidated &&
+      actor != null &&
+      actor == _actor &&
+      actor == _repository?.currentUserId &&
       epoch == _profileActorEpoch.value;
 
   void _invalidateActor(String? actor) {
@@ -114,8 +120,12 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     final repository = _repository;
     // A screen invalidated by an account change must be opened again; do not
     // revive another account's rows through resume or the refresh button.
-    if (!mounted || repository == null || _sessionInvalidated ||
-        repository.currentUserId != _actor || _loading || _busy) {
+    if (!mounted ||
+        repository == null ||
+        _sessionInvalidated ||
+        repository.currentUserId != _actor ||
+        _loading ||
+        _busy) {
       return;
     }
     setState(() => _loading = true);
@@ -133,23 +143,36 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     }
 
     final actor = repository.currentUserId;
-    if (actor == null) { _invalidateActor(null); return; }
+    if (actor == null) {
+      _invalidateActor(null);
+      return;
+    }
     final epoch = _profileActorEpoch.value;
     if (!mounted || !_isCurrent(actor, epoch)) return;
     final loadEpoch = ++_workspaceLoadEpoch;
     try {
       final workspace = await repository.loadFriendWorkspace();
-      final prefs = widget.selectForChat ? await SharedPreferences.getInstance() : null;
-      if (!mounted || !_isCurrent(actor, epoch) || loadEpoch != _workspaceLoadEpoch) return;
+      final prefs = widget.selectForChat
+          ? await SharedPreferences.getInstance()
+          : null;
+      if (!mounted ||
+          !_isCurrent(actor, epoch) ||
+          loadEpoch != _workspaceLoadEpoch)
+        return;
       setState(() {
         _actor = actor;
-        _pinnedFriends = prefs?.getStringList('sko_chat_friend_pinned_$actor')?.toSet() ?? {};
+        _pinnedFriends =
+            prefs?.getStringList('sko_chat_friend_pinned_$actor')?.toSet() ??
+            {};
         _workspace = workspace;
         _loading = false;
         _error = null;
       });
     } catch (error) {
-      if (!mounted || !_isCurrent(actor, epoch) || loadEpoch != _workspaceLoadEpoch) return;
+      if (!mounted ||
+          !_isCurrent(actor, epoch) ||
+          loadEpoch != _workspaceLoadEpoch)
+        return;
       setState(() {
         _loading = false;
         _error = error.toString();
@@ -223,31 +246,35 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     final name = result['display_name']?.toString();
     setState(() => _busy = true);
     try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        SkoLanguageController.watch(context);
-        return ChatActorGuard(epoch: _profileActorEpoch, initialEpoch: epoch, child: AlertDialog(
-          title: Text(ChatFriendsStrings.tr('友達申請を送りますか？')),
-          content: Text(
-            ChatFriendsStrings.format('{name} さんへ友達申請を送信します。', {
-              'name': name ?? ChatFriendsStrings.tr('SKOユーザー'),
-            }),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(ChatFriendsStrings.tr('戻る')),
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          SkoLanguageController.watch(context);
+          return ChatActorGuard(
+            epoch: _profileActorEpoch,
+            initialEpoch: epoch,
+            child: AlertDialog(
+              title: Text(ChatFriendsStrings.tr('友達申請を送りますか？')),
+              content: Text(
+                ChatFriendsStrings.format('{name} さんへ友達申請を送信します。', {
+                  'name': name ?? ChatFriendsStrings.tr('SKOユーザー'),
+                }),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(ChatFriendsStrings.tr('戻る')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(ChatFriendsStrings.tr('申請する')),
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(ChatFriendsStrings.tr('申請する')),
-            ),
-          ],
-        ));
-      },
-    );
-    if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
+          );
+        },
+      );
+      if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
       await repository.sendFriendRequest(result['sko_id']?.toString() ?? '');
       if (!mounted || !_isCurrent(actor, epoch)) return;
       _search.clear();
@@ -284,38 +311,42 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
 
     setState(() => _busy = true);
     try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        SkoLanguageController.watch(context);
-        return ChatActorGuard(epoch: _profileActorEpoch, initialEpoch: epoch, child: AlertDialog(
-          title: Text(
-            accept
-                ? ChatFriendsStrings.tr('友達申請を承認しますか？')
-                : ChatFriendsStrings.tr('友達申請を拒否しますか？'),
-          ),
-          content: Text(
-            request['display_name']?.toString() ??
-                ChatFriendsStrings.tr('SKOユーザー'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(ChatFriendsStrings.tr('戻る')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          SkoLanguageController.watch(context);
+          return ChatActorGuard(
+            epoch: _profileActorEpoch,
+            initialEpoch: epoch,
+            child: AlertDialog(
+              title: Text(
                 accept
-                    ? ChatFriendsStrings.tr('承認する')
-                    : ChatFriendsStrings.tr('拒否する'),
+                    ? ChatFriendsStrings.tr('友達申請を承認しますか？')
+                    : ChatFriendsStrings.tr('友達申請を拒否しますか？'),
               ),
+              content: Text(
+                request['display_name']?.toString() ??
+                    ChatFriendsStrings.tr('SKOユーザー'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(ChatFriendsStrings.tr('戻る')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(
+                    accept
+                        ? ChatFriendsStrings.tr('承認する')
+                        : ChatFriendsStrings.tr('拒否する'),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ));
-      },
-    );
-    if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
+          );
+        },
+      );
+      if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
       await repository.respondFriendRequest(requestId: id, accept: accept);
       if (!mounted || !_isCurrent(actor, epoch)) return;
       await _load();
@@ -346,30 +377,34 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
 
     setState(() => _busy = true);
     try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        SkoLanguageController.watch(context);
-        return ChatActorGuard(epoch: _profileActorEpoch, initialEpoch: epoch, child: AlertDialog(
-          title: Text(ChatFriendsStrings.tr('友達から削除しますか？')),
-          content: Text(
-            friend['display_name']?.toString() ??
-                ChatFriendsStrings.tr('SKOユーザー'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(ChatFriendsStrings.tr('戻る')),
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          SkoLanguageController.watch(context);
+          return ChatActorGuard(
+            epoch: _profileActorEpoch,
+            initialEpoch: epoch,
+            child: AlertDialog(
+              title: Text(ChatFriendsStrings.tr('友達から削除しますか？')),
+              content: Text(
+                friend['display_name']?.toString() ??
+                    ChatFriendsStrings.tr('SKOユーザー'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(ChatFriendsStrings.tr('戻る')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(ChatFriendsStrings.tr('削除する')),
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(ChatFriendsStrings.tr('削除する')),
-            ),
-          ],
-        ));
-      },
-    );
-    if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
+          );
+        },
+      );
+      if (!mounted || !_isCurrent(actor, epoch) || confirmed != true) return;
       await repository.removeFriend(userId);
       if (!mounted || !_isCurrent(actor, epoch)) return;
       await _load();
@@ -391,12 +426,25 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
 
   Future<void> _openFriend(Map<String, dynamic> friend) async {
     final actor = _actor;
-    if (_sessionInvalidated || actor == null || actor != _repository?.currentUserId) return;
+    if (_sessionInvalidated ||
+        actor == null ||
+        actor != _repository?.currentUserId)
+      return;
     final epoch = _profileActorEpoch.value;
     final startChat = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ChatActorGuard(epoch: _profileActorEpoch, initialEpoch: epoch, child: ChatFriendProfilePage(friend: friend))),
+      MaterialPageRoute(
+        builder: (_) => ChatActorGuard(
+          epoch: _profileActorEpoch,
+          initialEpoch: epoch,
+          child: ChatFriendProfilePage(friend: friend),
+        ),
+      ),
     );
-    if (!mounted || startChat != true || actor != _repository?.currentUserId || epoch != _profileActorEpoch.value) return;
+    if (!mounted ||
+        startChat != true ||
+        actor != _repository?.currentUserId ||
+        epoch != _profileActorEpoch.value)
+      return;
     Navigator.of(context).pop(friend);
   }
 
@@ -406,39 +454,43 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     if (!mounted || !_isCurrent(actor, epoch) || _busy) return;
     setState(() => _busy = true);
     try {
-    final method = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => ChatActorGuard(epoch: _profileActorEpoch, initialEpoch: epoch, child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.search),
-              title: const Text('ID検索'),
-              onTap: () => Navigator.pop(context, 'id'),
+      final method = await showModalBottomSheet<String>(
+        context: context,
+        builder: (context) => ChatActorGuard(
+          epoch: _profileActorEpoch,
+          initialEpoch: epoch,
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.search),
+                  title: Text(SkoLanguageController.tr("ID検索")),
+                  onTap: () => Navigator.pop(context, 'id'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.sms_outlined),
+                  title: Text(SkoLanguageController.tr("電話番号通知")),
+                  subtitle: Text(SkoLanguageController.tr("SKOアプリからの友達追加です")),
+                  onTap: () => Navigator.pop(context, 'phone'),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.sms_outlined),
-              title: const Text('電話番号通知'),
-              subtitle: const Text('SKOアプリからの友達追加です'),
-              onTap: () => Navigator.pop(context, 'phone'),
-            ),
-          ],
+          ),
         ),
-      )),
-    );
-    if (!mounted || !_isCurrent(actor, epoch) || method == null) return;
-    if (method == 'phone') {
-      await _launchPhoneInvitation();
+      );
+      if (!mounted || !_isCurrent(actor, epoch) || method == null) return;
+      if (method == 'phone') {
+        await _launchPhoneInvitation();
+        if (_isCurrent(actor, epoch)) await _load();
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ChatFriendsPage(repository: _repository),
+        ),
+      );
       if (_isCurrent(actor, epoch)) await _load();
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => ChatFriendsPage(repository: _repository),
-      ),
-    );
-    if (_isCurrent(actor, epoch)) await _load();
     } finally {
       if (_isCurrent(actor, epoch)) setState(() => _busy = false);
     }
@@ -447,7 +499,10 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
   Future<void> _openPhoneInvitation() async {
     final actor = _actor;
     final epoch = _profileActorEpoch.value;
-    if (!mounted || !_isCurrent(actor, epoch) || _loading || _busy ||
+    if (!mounted ||
+        !_isCurrent(actor, epoch) ||
+        _loading ||
+        _busy ||
         widget.selectForGroupInvite) {
       return;
     }
@@ -457,9 +512,11 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
       if (_isCurrent(actor, epoch)) await _load();
     } catch (_) {
       if (mounted && _isCurrent(actor, epoch)) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ChatFriendsStrings.tr('SKO招待を開けませんでした。もう一度お試しください。')),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(ChatFriendsStrings.tr('SKO招待を開けませんでした。もう一度お試しください。')),
+          ),
+        );
       }
     } finally {
       if (_isCurrent(actor, epoch)) setState(() => _busy = false);
@@ -474,32 +531,54 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
     } else if (SupabaseBackend.isInitialized &&
         SupabaseBackend.client.auth.currentUser?.id != null &&
         SupabaseBackend.client.auth.currentUser?.id == _actor) {
-      await Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => AppReferralPage(
-          repository: AppReferralRepository(SupabaseBackend.client),
-          friendInvite: true,
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => AppReferralPage(
+            repository: AppReferralRepository(SupabaseBackend.client),
+            friendInvite: true,
+          ),
         ),
-      ));
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ログイン情報を確認できません。友達一覧を開き直してください。')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.tr("ログイン情報を確認できません。友達一覧を開き直してください。"),
+          ),
+        ),
       );
     }
   }
 
   void _showHelp() {
-    showDialog<void>(
+    showTaskPage<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('友達一覧の使い方'),
-        content: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text(
-          '右上の更新ボタンで申請・承認の最新状態を取得できます。アプリへ戻った時も自動更新します。\n\n'
-          '登録済み友達の氏名・公開会社名・SKO IDを検索できます。検索を消すと一覧へ戻ります。\n\n'
-          '友達を押すと公開名とSKO IDを確認し、「チャットを始める」で既存の個別チャットを開きます。写真・所属会社は承認済み友達の公開情報だけを表示します。写真は短時間の閲覧URLを使用し、取得できない場合は標準アイコンになります。\n\n'
-          '左から右へスワイプするとピン留め／解除できます。この端末のログイン中ユーザーごとに保存し、友達や会話は削除しません。並びはピン留め、既存の個別チャット相手、その他の登録順です。登録日時が無い行は取得順を保ちます。\n\n'
-          '右上の「SKO招待」から名前・電話番号を入力する招待画面を開けます。下の「追加」→「ID検索」で申請・承認を管理します。「電話番号通知」も同じ招待画面を開きます。招待機能ONと利用権限が必要です。正式な配布URL未登録ではSMSを作成できません。送信を押すとSMS作成画面が開き、実際の送信はそこで行います。トーク本文や全履歴の検索はこの画面では行いません。',
-        ), const SizedBox(height: 12), Text(ChatFriendsStrings.tr('ログイン状態が変わった場合は、検索結果と確認中の操作を破棄します。友達一覧を開き直してください。'))])),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('閉じる'))],
+      builder: (context) => TaskPage(
+        title: Text(SkoLanguageController.tr("友達一覧の使い方")),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                SkoLanguageController.tr(
+                  "右上の更新ボタンで申請・承認の最新状態を取得できます。アプリへ戻った時も自動更新します。\n\n登録済み友達の氏名・公開会社名・SKO IDを検索できます。検索を消すと一覧へ戻ります。\n\n友達を押すと公開名とSKO IDを確認し、「チャットを始める」で既存の個別チャットを開きます。写真・所属会社は承認済み友達の公開情報だけを表示します。写真は短時間の閲覧URLを使用し、取得できない場合は標準アイコンになります。\n\n左から右へスワイプするとピン留め／解除できます。この端末のログイン中ユーザーごとに保存し、友達や会話は削除しません。並びはピン留め、既存の個別チャット相手、その他の登録順です。登録日時が無い行は取得順を保ちます。\n\n右上の「SKO招待」から名前・電話番号を入力する招待画面を開けます。下の「追加」→「ID検索」で申請・承認を管理します。「電話番号通知」も同じ招待画面を開きます。招待機能ONと利用権限が必要です。正式な配布URL未登録ではSMSを作成できません。送信を押すとSMS作成画面が開き、実際の送信はそこで行います。トーク本文や全履歴の検索はこの画面では行いません。",
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                ChatFriendsStrings.tr(
+                  'ログイン状態が変わった場合は、検索結果と確認中の操作を破棄します。友達一覧を開き直してください。',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(SkoLanguageController.tr("戻る")),
+          ),
+        ],
       ),
     );
   }
@@ -507,7 +586,8 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    final compactInviteAction = MediaQuery.sizeOf(context).width < 420 ||
+    final compactInviteAction =
+        MediaQuery.sizeOf(context).width < 420 ||
         MediaQuery.textScalerOf(context).scale(14) > 16.8;
     final incoming = _rows('incoming');
     final outgoing = _rows('outgoing');
@@ -536,7 +616,7 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
                 child: FilledButton.icon(
                   onPressed: _loading || _busy ? null : _openAdd,
                   icon: const Icon(Icons.person_add_alt_1),
-                  label: const Text('追加'),
+                  label: Text(SkoLanguageController.tr("追加")),
                 ),
               ),
             )
@@ -548,17 +628,29 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
               IconButton(
                 tooltip: ChatFriendsStrings.tr('SKO招待'),
                 onPressed: _loading || _busy || _sessionInvalidated
-                    ? null : _openPhoneInvitation,
+                    ? null
+                    : _openPhoneInvitation,
                 icon: const Icon(Icons.sms_outlined),
               )
             else
               TextButton.icon(
                 onPressed: _loading || _busy || _sessionInvalidated
-                    ? null : _openPhoneInvitation,
+                    ? null
+                    : _openPhoneInvitation,
                 icon: const Icon(Icons.sms_outlined),
                 label: Text(ChatFriendsStrings.tr('SKO招待')),
               ),
-          IconButton(tooltip: '友達一覧を更新', onPressed: _loading || _busy ? null : _refresh, icon: const Icon(Icons.refresh)), IconButton(tooltip: '使い方', onPressed: _showHelp, icon: const Icon(Icons.help_outline))],
+          IconButton(
+            tooltip: SkoLanguageController.tr("友達一覧を更新"),
+            onPressed: _loading || _busy ? null : _refresh,
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            tooltip: SkoLanguageController.tr("使い方"),
+            onPressed: _showHelp,
+            icon: const Icon(Icons.help_outline),
+          ),
+        ],
         title: Text(
           widget.selectForChat
               ? ChatFriendsStrings.tr('友達一覧')
@@ -592,9 +684,9 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: TextField(
-                      decoration: const InputDecoration(
-                        labelText: '友達検索',
-                        hintText: '氏名・所属会社・SKO ID',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("友達検索"),
+                        hintText: SkoLanguageController.tr("氏名・所属会社・SKO ID"),
                         prefixIcon: Icon(Icons.search),
                         border: OutlineInputBorder(),
                       ),
@@ -605,7 +697,13 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
                   Expanded(
                     child: friends.isEmpty
                         ? Center(
-                            child: Text(_friendQuery.trim().isEmpty ? ChatFriendsStrings.tr('友達はまだいません') : '一致する友達はいません。検索を消すと一覧へ戻ります。'),
+                            child: Text(
+                              _friendQuery.trim().isEmpty
+                                  ? ChatFriendsStrings.tr('友達はまだいません')
+                                  : SkoLanguageController.tr(
+                                      "一致する友達はいません。検索を消すと一覧へ戻ります。",
+                                    ),
+                            ),
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.all(12),
@@ -616,13 +714,15 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
                               final friend = friends[index];
                               return Dismissible(
                                 key: ValueKey('friend-${friend['user_id']}'),
-                                direction: widget.selectForChat ? DismissDirection.startToEnd : DismissDirection.none,
+                                direction: widget.selectForChat
+                                    ? DismissDirection.startToEnd
+                                    : DismissDirection.none,
                                 confirmDismiss: (_) => _pinFriend(friend),
                                 background: Container(
                                   alignment: Alignment.centerLeft,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
                                   child: Icon(
                                     _pinnedFriends.contains(
                                           friend['user_id']?.toString(),
@@ -641,8 +741,16 @@ class _ChatFriendsPageState extends State<ChatFriendsPage> with WidgetsBindingOb
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
-                                    subtitle: Text('所属会社：${friendCompanyLabel(friend)}'),
-                                    trailing: _pinnedFriends.contains(friend['user_id']?.toString())
+                                    subtitle: Text(
+                                      SkoLanguageController.trParams(
+                                        "所属会社：{value0}",
+                                        {"value0": friendCompanyLabel(friend)},
+                                      ),
+                                    ),
+                                    trailing:
+                                        _pinnedFriends.contains(
+                                          friend['user_id']?.toString(),
+                                        )
                                         ? const Icon(Icons.push_pin)
                                         : const Icon(Icons.chevron_right),
                                     onTap: () => widget.selectForGroupInvite

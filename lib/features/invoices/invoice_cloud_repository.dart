@@ -1,3 +1,6 @@
+import '../../domain/company_document_contact.dart';
+import '../shared/invoice_payment_card_session.dart';
+import '../companies/trade_purpose_selectors61.dart';
 import '../shared/company_seal_current_preview.dart';
 import '../shared/trade_document_adjustment_repository.dart';
 import '../../domain/invoice_document_seal.dart';
@@ -12,30 +15,44 @@ import '../../domain/expense_cost_snapshot.dart';
 import '../../domain/trade_document_adjustment_snapshot.dart';
 
 class InvoiceCloudRepository {
-  InvoiceCloudRepository._(this._client);
+  InvoiceCloudRepository._(this._client) : cardSession = null;
 
-  InvoiceCloudRepository.forTesting(this._client);
+  InvoiceCloudRepository.forTesting(this._client) : cardSession = null;
 
+  InvoiceCloudRepository.forCard(this._client, String companyId)
+    : cardSession = InvoicePaymentCardSession(_client, companyId);
+  final InvoicePaymentCardSession? cardSession;
   final SupabaseClient _client;
+  void dispose() => cardSession?.dispose();
 
   SupabaseTradeDocumentAdjustmentRepository createAdjustmentPort() =>
       SupabaseTradeDocumentAdjustmentRepository(_client);
 
   Future<String> adjustmentCompanyId() async {
+    if (cardSession != null) {
+      await cardSession!.refresh();
+      return cardSession!.companyId;
+    }
     final actor = _client.auth.currentUser?.id;
     if (actor == null) throw StateError('ログインが必要です。');
-    final rows = await _client.from('company_members').select('company_id').eq('user_id', actor);
+    final rows = await _client
+        .from('company_members')
+        .select('company_id')
+        .eq('user_id', actor);
     if (_client.auth.currentUser?.id != actor || rows.length != 1) {
       throw StateError('操作する会社を一意に確認できません。');
     }
     return rows.single['company_id'] as String;
   }
 
-  Future<({
-    String actor,
-    String companyId,
-    List<({String id, String name})> customers,
-  })> loadAttendanceDraftCustomers() async {
+  Future<
+    ({
+      String actor,
+      String companyId,
+      List<({String id, String name})> customers,
+    })
+  >
+  loadAttendanceDraftCustomers() async {
     final actor = _client.auth.currentUser?.id;
     if (actor == null) throw StateError('ログインが必要です。');
     final companyId = await adjustmentCompanyId();
@@ -92,6 +109,10 @@ class InvoiceCloudRepository {
   }
 
   Future<({String companyId, String role})> membership() async {
+    if (cardSession != null) {
+      await cardSession!.refresh();
+      return (companyId: cardSession!.companyId, role: cardSession!.role);
+    }
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('SKOへのログインが必要です。');
     final rows = await _client
@@ -107,6 +128,10 @@ class InvoiceCloudRepository {
   }
 
   Future<bool> canManageFinancials() async {
+    if (cardSession != null) {
+      await cardSession!.refresh();
+      return cardSession!.canEdit;
+    }
     await membership();
     try {
       final value = await _client.rpc('current_feature_permissions');
@@ -120,6 +145,10 @@ class InvoiceCloudRepository {
   }
 
   Future<String> _companyId() async {
+    if (cardSession != null) {
+      await cardSession!.refresh();
+      return cardSession!.companyId;
+    }
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('SKOへのログインが必要です.');
     final rows = await _client
@@ -144,6 +173,10 @@ class InvoiceCloudRepository {
   /// Recomputes only editable drafts from already-signed checkout evidence.
   /// Older servers and invoice viewers retain the saved read-only list.
   Future<void> refreshSignedCheckoutInvoices() async {
+    if (cardSession != null) {
+      await cardSession!.refresh();
+      return;
+    }
     final actor = _client.auth.currentUser?.id;
     if (actor == null) return;
     void checkActor() {
@@ -151,6 +184,7 @@ class InvoiceCloudRepository {
         throw StateError('操作したアカウントを再確認してください');
       }
     }
+
     final allowed = await canManageFinancials();
     checkActor();
     if (!allowed) return;
@@ -162,37 +196,48 @@ class InvoiceCloudRepository {
       rethrow;
     }
     checkActor();
-    if (contract is! Map || contract['contract_version'] != 1 ||
+    if (contract is! Map ||
+        contract['contract_version'] != 1 ||
         contract['separate_quantity_approval_required'] != false) {
       return;
     }
     final companyId = await _companyId();
     checkActor();
-    await _client.rpc('refresh_signed_checkout_invoices',
-        params: {'p_company_id': companyId});
+    await _client.rpc(
+      'refresh_signed_checkout_invoices',
+      params: {'p_company_id': companyId},
+    );
     checkActor();
   }
 
   Future<List<InvoiceCalculationResult>> loadAll() async {
     final companyId = await _companyId();
+    final cardWorkspace = cardSession == null
+        ? null
+        : await cardSession!.workspace();
     // Keep the primary invoice query independent from related tables. An
     // unavailable customer/site relation must never hide an otherwise valid
     // saved invoice.
-    Future<List<Map<String, dynamic>>> readRows(bool lifecycleReady) async =>
-        await _client
-            .from('invoices')
-            .select(
-              'id, customer_id, billing_period_start, billing_period_end, '
-              'invoice_number, issue_date, detail_mode, subtotal, tax, '
-              'grand_total, snapshot, updated_at, status, finalized_at, approval_finalized_at'
-              '${lifecycleReady ? ', invoice_seal_frozen' : ''}',
-            )
-            .eq('company_id', companyId)
-            .order('billing_period_start', ascending: false)
-            .order('created_at', ascending: false);
+    Future<List<Map<String, dynamic>>> readRows(
+      bool lifecycleReady,
+    ) async => await _client
+        .from('invoices')
+        .select(
+          'id, customer_id, billing_period_start, billing_period_end, '
+          'invoice_number, issue_date, detail_mode, subtotal, tax, '
+          'grand_total, snapshot, updated_at, status, finalized_at, approval_finalized_at'
+          '${lifecycleReady ? ', invoice_seal_frozen' : ''}',
+        )
+        .eq('company_id', companyId)
+        .order('billing_period_start', ascending: false)
+        .order('created_at', ascending: false);
     List<Map<String, dynamic>> invoices;
     try {
-      invoices = await readRows(true);
+      invoices = cardWorkspace == null
+          ? await readRows(true)
+          : (cardWorkspace['invoices'] as List)
+                .map((r) => Map<String, dynamic>.from(r as Map))
+                .toList();
     } on PostgrestException catch (error) {
       if (!['42703', 'PGRST204'].contains(error.code) ||
           !error.message.contains('invoice_seal_frozen')) {
@@ -207,8 +252,13 @@ class InvoiceCloudRepository {
       try {
         // companies is intentionally not directly readable by authenticated
         // clients. Use the existing invoice-view scoped document settings RPC.
-        final raw = await _client.rpc('invoice_document_settings');
-        if (raw is! Map || raw['company_id'] != companyId ||
+        final raw = cardSession == null
+            ? await _client.rpc('invoice_document_settings')
+            : await cardSession!.rpc('invoice_payment_document_settings61', {
+                'p_company_id': companyId,
+              });
+        if (raw is! Map ||
+            raw['company_id'] != companyId ||
             raw['company_seal_style'] is! String) {
           throw StateError('請求書の角印設定の更新を確認できません。');
         }
@@ -217,7 +267,13 @@ class InvoiceCloudRepository {
           'name': raw['company_name'],
           'company_seal_style': raw['company_seal_style'],
         };
-        currentSealCompany = await companyWithCurrentUploadedSeal(_client, currentSealCompany, companyId);
+        currentSealCompany = cardSession == null
+            ? await companyWithCurrentUploadedSeal(
+                _client,
+                currentSealCompany,
+                companyId,
+              )
+            : await cardSession!.withCurrentSeal(currentSealCompany);
       } catch (_) {
         currentSealCompany = null;
         // Keep the list readable; output remains blocked until current seal
@@ -229,22 +285,27 @@ class InvoiceCloudRepository {
     // while opening reports. Missing optional access leaves snapshots available.
     final registeredContacts = <String, Map<String, dynamic>>{};
     try {
-      final rawContacts = await _client.rpc('trade_company_workspace');
-      if (rawContacts is List) {
-        final ambiguous = <String>{};
-        for (final rawContact in rawContacts) {
-          if (rawContact is! Map) continue;
-          final contact = Map<String, dynamic>.from(rawContact);
-          final linkedCustomer = contact['customer_id']?.toString() ?? '';
-          if (linkedCustomer.isEmpty) continue;
-          if (registeredContacts.containsKey(linkedCustomer)) {
-            ambiguous.add(linkedCustomer);
-          }
-          registeredContacts[linkedCustomer] = contact;
+      final rawContacts = cardSession != null
+          ? const []
+          : await TradePurposeSelectors61(_client).invoiceContacts(companyId, {
+              for (final invoice in invoices)
+                if (invoice['customer_id'] is String &&
+                    (invoice['customer_id'] as String).isNotEmpty)
+                  invoice['customer_id'] as String,
+            });
+      final ambiguous = <String>{};
+      for (final rawContact in rawContacts) {
+        if (rawContact is! Map) continue;
+        final contact = Map<String, dynamic>.from(rawContact);
+        final linkedCustomer = contact['customer_id']?.toString() ?? '';
+        if (linkedCustomer.isEmpty) continue;
+        if (registeredContacts.containsKey(linkedCustomer)) {
+          ambiguous.add(linkedCustomer);
         }
-        for (final id in ambiguous) {
-          registeredContacts.remove(id);
-        }
+        registeredContacts[linkedCustomer] = contact;
+      }
+      for (final id in ambiguous) {
+        registeredContacts.remove(id);
       }
     } catch (_) {
       // Retain snapshot/customer fallback for viewers without directory access.
@@ -264,11 +325,15 @@ class InvoiceCloudRepository {
         // directory or related customer is unavailable. Optional lookup/RLS
         // changes must never make the saved invoice list disappear.
         var customerName =
-            snapshotMap['customer_name']?.toString().trim() ?? '';
+            snapshotMap['customer_name']?.toString().trim() ??
+            invoice['customer_name']?.toString().trim() ??
+            '';
         var customerPostalCode =
             snapshotMap['customer_postal_code']?.toString().trim() ?? '';
         var customerAddress =
-            snapshotMap['customer_address']?.toString().trim() ?? '';
+            snapshotMap['customer_address']?.toString().trim() ??
+            invoice['customer_address']?.toString().trim() ??
+            '';
         var customerPhone =
             snapshotMap['customer_phone']?.toString().trim() ?? '';
         final registered =
@@ -288,7 +353,8 @@ class InvoiceCloudRepository {
           customerAddress = contact['address']!;
           customerPhone = contact['phone']!;
         }
-        if (customerName.isEmpty || customerAddress.isEmpty) {
+        if (cardSession == null &&
+            (customerName.isEmpty || customerAddress.isEmpty)) {
           final customerId = invoice['customer_id']?.toString() ?? '';
           if (customerId.isNotEmpty) {
             try {
@@ -383,29 +449,35 @@ class InvoiceCloudRepository {
         // to this optional path.
         if (siteResults.isEmpty) {
           try {
-            final calculations = await _client
-                .from('invoice_site_calculations')
-                .select(
-                  'id, site_id, manual_adjustment_amount, '
-                  'welfare_rate_snapshot, subtotal',
-                )
-                .eq('company_id', companyId)
-                .eq('invoice_id', invoiceId)
-                .order('created_at');
+            final calculations = cardSession != null
+                ? (invoice['normalized_sites'] as List)
+                      .map((r) => Map<String, dynamic>.from(r as Map))
+                      .toList()
+                : await _client
+                      .from('invoice_site_calculations')
+                      .select(
+                        'id, site_id, manual_adjustment_amount, '
+                        'welfare_rate_snapshot, subtotal',
+                      )
+                      .eq('company_id', companyId)
+                      .eq('invoice_id', invoiceId)
+                      .order('created_at');
 
             for (final calculation in calculations) {
               final calculationId = calculation['id']?.toString() ?? '';
               final siteId = calculation['site_id']?.toString() ?? '';
               if (calculationId.isEmpty || siteId.isEmpty) continue;
 
-              var siteName = '';
+              var siteName = calculation['site_name']?.toString().trim() ?? '';
               try {
-                final sites = await _client
-                    .from('sites')
-                    .select('name')
-                    .eq('company_id', companyId)
-                    .eq('id', siteId)
-                    .limit(1);
+                final sites = cardSession != null
+                    ? const <Map<String, dynamic>>[]
+                    : await _client
+                          .from('sites')
+                          .select('name')
+                          .eq('company_id', companyId)
+                          .eq('id', siteId)
+                          .limit(1);
                 if (sites.isNotEmpty) {
                   siteName = sites.first['name']?.toString().trim() ?? '';
                 }
@@ -416,14 +488,16 @@ class InvoiceCloudRepository {
 
               var lines = <dynamic>[];
               try {
-                lines = await _client
-                    .from('invoice_detail_lines')
-                    .select(
-                      'description, quantity, unit_price, amount, category',
-                    )
-                    .eq('company_id', companyId)
-                    .eq('invoice_site_calculation_id', calculationId)
-                    .order('sort_order');
+                lines = cardSession != null
+                    ? (calculation['lines'] as List)
+                    : await _client
+                          .from('invoice_detail_lines')
+                          .select(
+                            'description, quantity, unit_price, amount, category',
+                          )
+                          .eq('company_id', companyId)
+                          .eq('invoice_site_calculation_id', calculationId)
+                          .order('sort_order');
               } catch (_) {
                 // An unavailable detail relation should not hide the invoice.
               }
@@ -476,8 +550,10 @@ class InvoiceCloudRepository {
             : '${periodStart.year}年${periodStart.month}月';
         if (billingPeriod.isEmpty) continue;
 
-        final sealUnavailable = invoiceUsesCurrentSeal(invoice) &&
-            (currentSealCompany == null || currentSealCompany['id'] != companyId);
+        final sealUnavailable =
+            invoiceUsesCurrentSeal(invoice) &&
+            (currentSealCompany == null ||
+                currentSealCompany['id'] != companyId);
         final emptyAfterAttendanceMove =
             invoice['status'] == 'draft' &&
             invoice['finalized_at'] == null &&
@@ -502,9 +578,11 @@ class InvoiceCloudRepository {
                   ),
             invoiceId: invoiceId,
             documentUpdatedAt: invoice['updated_at']?.toString(),
-            routeQuantityPending: snapshotMap['route_quantity_pending'] == true ||
+            routeQuantityPending:
+                snapshotMap['route_quantity_pending'] == true ||
                 snapshotMap['route_quantity_pending'] == 'true',
-            routeSourcePending: snapshotMap['route_source_pending'] == true ||
+            routeSourcePending:
+                snapshotMap['route_source_pending'] == true ||
                 snapshotMap['route_source_pending'] == 'true',
             emptyAfterAttendanceMove: emptyAfterAttendanceMove,
             outputReadinessError: emptyAfterAttendanceMove
@@ -514,8 +592,16 @@ class InvoiceCloudRepository {
                 : sealUnavailable
                 ? '請求書の現在の角印設定を確認できません。再読み込みしてください。'
                 : null,
+            documentContacts: CompanyDocumentContact.parse(
+              snapshotMap['company_document_contacts'],
+            ),
+            documentContactsFrozen:
+                !invoiceUsesCurrentSeal(invoice) ||
+                snapshotMap.containsKey('company_document_contacts'),
             companySealSnapshot: sealUnavailable
-                ? CompanySealSnapshot.fromJson(snapshotMap['company_seal_snapshot'])
+                ? CompanySealSnapshot.fromJson(
+                    snapshotMap['company_seal_snapshot'],
+                  )
                 : invoiceDocumentSeal(
                     document: invoice,
                     saved: snapshotMap['company_seal_snapshot'],
@@ -530,17 +616,22 @@ class InvoiceCloudRepository {
             taxYenOverride: _toInt(invoice['tax']),
             grandTotalYenOverride: _toInt(invoice['grand_total']),
             expenseCost: ExpenseCostSnapshot.parse(snapshotMap),
-            documentAdjustments: SavedTradeDocumentAdjustment.parse(snapshotMap),
+            documentAdjustments: SavedTradeDocumentAdjustment.parse(
+              snapshotMap,
+            ),
           ),
         );
       } catch (_) {
         // Keep other valid invoices visible even if one historical row is malformed.
       }
     }
+    await cardSession?.refresh();
+    cardSession?.requireCurrent();
     return results;
   }
 
   Future<void> insert(InvoiceCalculationResult invoice) async {
+    if (cardSession != null) throw StateError('月次項目の編集画面から保存してください。');
     final companyId = await _companyId();
     final period = _parseBillingPeriod(invoice.billingPeriod);
 
@@ -734,6 +825,3 @@ class InvoiceCloudRepository {
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
 }
-
-
-

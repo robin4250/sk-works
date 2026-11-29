@@ -1,3 +1,4 @@
+import '../../branding/company_logo_text113.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'company_contact_parser.dart';
@@ -19,7 +20,7 @@ class CompanyContactValue extends StatelessWidget {
           onTap: () => onOpen(uri!),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
+            child: CompanyLogoText113(
               text,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
@@ -84,7 +85,7 @@ class _CompanyNotesLinksState extends State<CompanyNotesLinks> {
   Widget build(BuildContext context) {
     var index = 0;
     return SelectionArea(
-      child: Text.rich(
+      child: CompanyLogoText113.rich(
         TextSpan(
           children: [
             for (final part in _parts)

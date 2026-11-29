@@ -1,0 +1,10 @@
+import{PDFDocument}from'npm:pdf-lib@1.17.1';
+import fontkit from'npm:@pdf-lib/fontkit@1.1.1';
+import{base64Bytes107}from'../worker-document-finalize107/renderer.mjs';
+import{fontGzipBase64}from'../worker-document-finalize107/fontdata.mjs';
+import{createAggregate111}from'../worker-document-finalize107/aggregate.mjs';
+import{createRoleBackend110,createRoleHandler110}from'./handler.mjs';
+import{renderRole110}from'./renderer.mjs';
+const font=new Uint8Array(await new Response(new Blob([base64Bytes107(fontGzipBase64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const backend=createRoleBackend110(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+Deno.serve(createRoleHandler110(backend,(input:unknown)=>renderRole110(input,PDFDocument,fontkit,font),createAggregate111(backend.aggregateRpc,PDFDocument),['https://skojapan.com','https://www.skojapan.com','https://app.skojapan.com']));

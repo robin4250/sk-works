@@ -146,14 +146,50 @@ class PayrollConfirmationStatus {
 }
 
 class PayrollConfirmationRepository {
-  PayrollConfirmationRepository._(this._client);
-  PayrollConfirmationRepository.forClient(this._client);
+  PayrollConfirmationRepository._(this._client, this.companyId);
+  PayrollConfirmationRepository.forClient(this._client, {this.companyId});
   final SupabaseClient _client;
-  static PayrollConfirmationRepository? maybeCreate() {
+  final String? companyId;
+  String? _statusToken;
+  static PayrollConfirmationRepository? maybeCreate({String? companyId}) {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;
     if (client.auth.currentUser == null) return null;
-    return PayrollConfirmationRepository._(client);
+    return PayrollConfirmationRepository._(client, companyId);
+  }
+
+  Future<dynamic> _request(
+    String name,
+    Map<String, dynamic> params, {
+    bool mutation = false,
+  }) async {
+    final token = _client.auth.currentSession?.accessToken;
+    if (companyId != null &&
+        (token == null || (mutation && token != _statusToken))) {
+      throw StateError('給与の確認状態を再読み込みしてください。');
+    }
+    var request = _client.rpc(name, params: params);
+    if (token != null) {
+      request = request.setHeader('Authorization', 'Bearer $token');
+    }
+    if (companyId != null) _statusToken = null;
+    dynamic result;
+    try {
+      result = await request;
+    } on PostgrestException catch (error) {
+      if (companyId == null) rethrow;
+      throw StateError(
+        error.code == '42501'
+            ? '給料一覧の権限が変更されました。ホームから開き直してください。'
+            : '処理結果を確認できません。再読み込みして確認してください。',
+      );
+    }
+    if (_client.auth.currentSession?.accessToken != token) {
+      _statusToken = null;
+      throw StateError('ログイン状態が変わりました。画面を開き直してください。');
+    }
+    if (mutation) _statusToken = token;
+    return result;
   }
 
   Future<PayrollConfirmationSettings> loadSettings() async {
@@ -210,40 +246,81 @@ class PayrollConfirmationRepository {
     );
   }
 
-  Future<PayrollConfirmationStatus> loadStatus(DateTime month) async =>
-      PayrollConfirmationStatus.fromJson(
-        _map(
-          await _client.rpc(
-            'payroll_confirmation_status',
-            params: {'p_period_start': _month(month)},
-          ),
-        ),
-      );
+  Future<PayrollConfirmationStatus> loadStatus(DateTime month) async {
+    final raw = await _request(
+      companyId == null
+          ? 'payroll_confirmation_status'
+          : 'payroll_review_card_status',
+      {
+        'p_period_start': _month(month),
+        if (companyId != null) 'p_company_id': companyId,
+      },
+    );
+    if (companyId != null &&
+        (raw is! Map ||
+            raw['contract_version'] != 2 ||
+            raw['company_id'] != companyId ||
+            raw['actor_id'] != _client.auth.currentUser?.id ||
+            !['read', 'edit'].contains(raw['access']) ||
+            raw['period_start'] != _month(month) ||
+            raw['can_confirm'] is! bool ||
+            raw['can_cancel'] is! bool ||
+            (raw['access'] == 'read' &&
+                (raw['can_confirm'] == true || raw['can_cancel'] == true)))) {
+      _statusToken = null;
+      throw StateError('給料確認の会社・権限を確認できません。');
+    }
+    _statusToken = _client.auth.currentSession?.accessToken;
+    return PayrollConfirmationStatus.fromJson(_map(raw));
+  }
+
   Future<void> setReviewCheck({
     required String statementId,
     required int revision,
     required bool checked,
   }) async {
-    await _client.rpc(
-      'set_payroll_review_check',
-      params: {
+    await _request(
+      companyId == null
+          ? 'set_payroll_review_check'
+          : 'set_payroll_review_card_check',
+      {
+        if (companyId != null) 'p_company_id': companyId,
         'p_statement_id': statementId,
         'p_revision': revision,
         'p_checked': checked,
       },
+      mutation: true,
     );
   }
 
-  Future<int> confirmMonth(DateTime month) async => _integer(
-    await _client.rpc(
-      'confirm_payroll_review_month',
-      params: {'p_period_start': _month(month)},
-    ),
-  );
+  Future<int> confirmMonth(DateTime month) async {
+    final raw = await _request(
+      companyId == null
+          ? 'confirm_payroll_review_month'
+          : 'confirm_payroll_review_card_month',
+      {
+        'p_period_start': _month(month),
+        if (companyId != null) 'p_company_id': companyId,
+      },
+      mutation: true,
+    );
+    if (companyId != null && (raw is! int || raw < 0)) {
+      _statusToken = null;
+      throw StateError('確認結果を読み取れません。再読み込みしてください。');
+    }
+    return _integer(raw);
+  }
+
   Future<void> cancelMonth(DateTime month) async {
-    await _client.rpc(
-      'cancel_payroll_review_month',
-      params: {'p_period_start': _month(month)},
+    await _request(
+      companyId == null
+          ? 'cancel_payroll_review_month'
+          : 'cancel_payroll_review_card_month',
+      {
+        'p_period_start': _month(month),
+        if (companyId != null) 'p_company_id': companyId,
+      },
+      mutation: true,
     );
   }
 }

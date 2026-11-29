@@ -71,7 +71,12 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = filterRegisteredSites(_sites, query: _query, status: _filter);
+    SkoLanguageController.watch(context);
+    final filtered = filterRegisteredSites(
+      _sites,
+      query: _query,
+      status: _filter,
+    );
     final controlHeight = siteControlHeight(context);
 
     return Scaffold(
@@ -93,7 +98,9 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 88),
+        // The outer shell extends under NavigationBar. Its MediaQuery padding
+        // includes the actual footer and the device's bottom safe area.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         child: SizedBox(
           width: MediaQuery.sizeOf(context).width - 32,
           child: Row(
@@ -105,10 +112,10 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
                   onPressed: _loading
                       ? null
                       : () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const GeneralSiteMapPage(),
-                            ),
+                          MaterialPageRoute(
+                            builder: (_) => const GeneralSiteMapPage(),
                           ),
+                        ),
                   icon: const Icon(Icons.map_outlined),
                   label: Text(SkoLanguageController.tr('現場マップ')),
                 ),
@@ -135,12 +142,8 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
               child: TextField(
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
-                  helperText: SkoLanguageController.tr(
-                    '登録済み現場ID・正式名でも検索できます',
-                  ),
-                  hintText: SkoLanguageController.tr(
-                    '現場名・取引先・担当者・住所・最寄駅で検索',
-                  ),
+                  helperText: SkoLanguageController.tr('登録済み現場ID・正式名でも検索できます'),
+                  hintText: SkoLanguageController.tr('現場名・取引先・担当者・住所・最寄駅で検索'),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -160,7 +163,7 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
                   for (final status in SiteStatus.values) ...[
                     SiteCompactFilter(
                       height: controlHeight,
-                      label: Text(status.label),
+                      label: Text(status.localizedLabel),
                       selected: _filter == status,
                       onSelected: (_) => setState(() => _filter = status),
                     ),
@@ -174,35 +177,35 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? _ErrorState(message: _error!, onRetry: _load)
-                      : filtered.isEmpty
-                          ? Center(child: Text(SkoLanguageController.tr('登録はまだありません')))
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                              itemCount: filtered.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final site = filtered[index];
-                                return SiteCompactCard(
-                                  height: controlHeight,
-                                  name: site.name,
-                                  details: [
-                                    site.customerName,
-                                    site.status.label,
-                                    if (site.managerName.isNotEmpty) site.managerName,
-                                  ].join(' / '),
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => SiteDetailPage(
-                                        site: site,
-                                        canManage: _canManageSites,
-                                        onComplete: () => _complete(site),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
+                  ? _ErrorState(message: _error!, onRetry: _load)
+                  : filtered.isEmpty
+                  ? Center(child: Text(SkoLanguageController.tr('登録はまだありません')))
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final site = filtered[index];
+                        return SiteCompactCard(
+                          height: controlHeight,
+                          name: site.name,
+                          details: [
+                            site.customerName,
+                            site.status.localizedLabel,
+                            if (site.managerName.isNotEmpty) site.managerName,
+                          ].join(' / '),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => SiteDetailPage(
+                                site: site,
+                                canManage: _canManageSites,
+                                onComplete: () => _complete(site),
+                              ),
                             ),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -230,12 +233,17 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('現場の登録が完了しました'),
-        content: Text('「${saved.name}」を登録しました。現場一覧から詳細・写真を確認できます。'),
+        title: Text(SkoLanguageController.tr("現場の登録が完了しました")),
+        content: Text(
+          SkoLanguageController.trParams(
+            "「{value0}」を登録しました。現場一覧から詳細・写真を確認できます。",
+            {"value0": saved.name},
+          ),
+        ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('現場一覧へ'),
+            child: Text(SkoLanguageController.tr("現場一覧へ")),
           ),
         ],
       ),
@@ -251,7 +259,10 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
       builder: (dialogContext) => AlertDialog(
         title: Text(SkoLanguageController.tr('現場終了の確認')),
         content: Text(
-          '「${site.name}」を終了します。現場チャットは削除せず、履歴を残したままアーカイブします。',
+          SkoLanguageController.trParams(
+            "「{value0}」を終了します。現場チャットは削除せず、履歴を残したままアーカイブします。",
+            {"value0": site.name},
+          ),
         ),
         actions: [
           TextButton(
@@ -272,13 +283,12 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
     await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(SkoLanguageController.tr('現場を終了し、チャットをアーカイブしました'))),
+      SnackBar(
+        content: Text(SkoLanguageController.tr('現場を終了し、チャットをアーカイブしました')),
+      ),
     );
   }
-
-
 }
-
 
 class _ErrorState extends StatelessWidget {
   const _ErrorState({required this.message, required this.onRetry});
@@ -288,6 +298,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -298,7 +309,7 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(SkoLanguageController.tr('クラウドデータを読み込めませんでした')),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
+            Text(SkoLanguageController.tr(message), textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
@@ -310,6 +321,4 @@ class _ErrorState extends StatelessWidget {
       ),
     );
   }
-
-
 }

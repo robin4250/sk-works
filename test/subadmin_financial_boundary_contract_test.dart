@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:sk_works/features/people/member_card_permission.dart';
 
 void main() {
   test('sub-admin financial permissions are forced off in DB', () {
@@ -19,17 +21,42 @@ void main() {
     }
   });
 
-  test('sub-admin permission UI hides financial controls', () {
-    final page =
-        File('lib/features/people/member_permission_page.dart').readAsStringSync();
-
-    expect(page, contains('サブ管理者は請求書・管理者用現場データ（現場単価）・給与管理を利用できません'));
-    expect(page, contains('本人の給与明細は一般ユーザーと同じように第2認証で確認できます'));
-
-    expect(page, isNot(contains("'can_view_invoices': '請求書を見る'")));
-    expect(page, isNot(contains("'can_manage_invoices': '請求書設定・管理'")));
-    expect(page, isNot(contains("'can_view_admin_site_data': '管理者用現場データを見る'")));
-    expect(page, isNot(contains("'can_manage_admin_site_data': '管理者用現場データを編集'")));
-    expect(page, isNot(contains("'can_manage_payroll': '給与管理'")));
+  testWidgets('financial delegation is explicitly chosen per card', (
+    tester,
+  ) async {
+    for (final key in [
+      'company_tax_rates',
+      'payroll_settings',
+      'admin_sites',
+    ]) {
+      var selected = MemberCardAccess.none;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => MemberCardAccessSelector(
+                card: memberPermissionCards.singleWhere(
+                  (card) => card.key == key,
+                ),
+                available: true,
+                access: selected,
+                onChanged: (value) => setState(() => selected = value),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(selected, MemberCardAccess.none);
+      await tester.tap(find.byType(DropdownButtonFormField<MemberCardAccess>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MemberCardAccess.read.label).last);
+      await tester.pumpAndSettle();
+      expect(selected, MemberCardAccess.read);
+      await tester.tap(find.byType(DropdownButtonFormField<MemberCardAccess>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(MemberCardAccess.edit.label).last);
+      await tester.pumpAndSettle();
+      expect(selected, MemberCardAccess.edit);
+    }
   });
 }

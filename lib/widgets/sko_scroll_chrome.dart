@@ -48,10 +48,7 @@ class SkoScrollChromeController {
 }
 
 class SkoGlobalScrollChrome extends StatefulWidget {
-  const SkoGlobalScrollChrome({
-    super.key,
-    required this.child,
-  });
+  const SkoGlobalScrollChrome({super.key, required this.child});
 
   final Widget child;
 
@@ -100,21 +97,31 @@ class _SkoGlobalScrollChromeState extends State<SkoGlobalScrollChrome> {
       onPointerCancel: _pointerEnd,
       child: NotificationListener<ScrollNotification>(
         onNotification: SkoScrollChromeController.handle,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: SkoScrollChromeController.visible,
-          builder: (context, visible, _) {
-            final theme = Theme.of(context);
-            return Theme(
-              data: theme.copyWith(
-                appBarTheme: theme.appBarTheme.copyWith(
-                  toolbarHeight: visible ? kToolbarHeight : 0,
-                ),
-              ),
-              child: widget.child,
-            );
-          },
-        ),
+        // Changing AppBar height during a drag changes every Scaffold's active
+        // viewport and scroll extent. Keep page geometry and its theme intact;
+        // overlay chrome may still observe the direction controller separately.
+        child: widget.child,
       ),
     );
   }
+}
+
+/// Hides chrome without changing a running drag's layout or removing its subtree.
+class SkoStableScrollChrome extends StatelessWidget {
+  const SkoStableScrollChrome({
+    super.key,
+    required this.visible,
+    required this.child,
+  });
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    excluding: !visible,
+    child: IgnorePointer(
+      ignoring: !visible,
+      child: Opacity(opacity: visible ? 1 : 0, child: child),
+    ),
+  );
 }

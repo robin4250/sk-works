@@ -311,6 +311,12 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
           decoration: InputDecoration(
             labelText: _tr('本人の誕生日（YYYY-MM-DD）'),
             helperText: _tr('介護保険の年齢判定に使用します。'),
+            helperMaxLines: 3,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 16,
+            ),
           ),
           onChanged: (_) => setState(() => _birthDirty = true),
         ),
@@ -373,7 +379,10 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
     if (widget.embedded) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+        children: [
+          for (final child in children)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
+        ],
       );
     }
     return Scaffold(

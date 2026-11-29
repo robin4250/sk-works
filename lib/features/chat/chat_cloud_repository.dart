@@ -13,12 +13,18 @@ class ChatCloudRepository {
   final SupabaseClient _client;
   static const _attachmentBucket = 'chat-attachments';
 
-  Future<Uint8List> downloadAttachment(String path, {required bool fromLine}) async {
+  Future<Uint8List> downloadAttachment(
+    String path, {
+    required bool fromLine,
+  }) async {
     final actor = currentUserId;
     if (fromLine) await _requireLineRelease();
-    if (actor == null || actor != currentUserId) throw StateError('Session changed');
+    if (actor == null || actor != currentUserId)
+      throw StateError('Session changed');
     final bytes = await downloadAuthenticatedStorageObject(
-      _client, bucket: _attachmentBucket, path: path,
+      _client,
+      bucket: _attachmentBucket,
+      path: path,
     );
     if (fromLine) await _requireLineRelease();
     if (actor != currentUserId) throw StateError('Session changed');
@@ -44,7 +50,8 @@ class ChatCloudRepository {
       .map((state) => state.session?.user.id)
       .distinct();
 
-  Future<bool> lineReleaseAvailable() => LineReleaseRepository(_client).available();
+  Future<bool> lineReleaseAvailable() =>
+      LineReleaseRepository(_client).available();
 
   Future<void> _requireLineRelease() async {
     if (!await lineReleaseAvailable()) throw StateError('LINEトークは現在利用できません。');
@@ -93,7 +100,9 @@ class ChatCloudRepository {
     final actor = currentUserId;
     final value = await membership();
     final lineAvailable = await lineReleaseAvailable();
-    final rawOrigins = lineAvailable ? await _client.rpc('line_shared_chat_groups') : <dynamic>[];
+    final rawOrigins = lineAvailable
+        ? await _client.rpc('line_shared_chat_groups')
+        : <dynamic>[];
     if (rawOrigins is! List || currentUserId != actor) {
       throw StateError('LINEグループを読み込めませんでした。');
     }
@@ -235,7 +244,8 @@ class ChatCloudRepository {
         'display_name': displayName,
         'avatar_url': avatarUrl,
         'can_edit_group_photo': photo?['can_edit'] == true,
-        'can_delete_group': group['created_by'] != null && photo?['can_edit'] == true,
+        'can_delete_group':
+            group['created_by'] != null && photo?['can_edit'] == true,
         'direct_other_user_id': directOtherUserId,
         'line_binding_present': lineAvailable && binding != null,
         'line_binding_enabled': lineAvailable && binding?['status'] == 'active',
@@ -454,7 +464,8 @@ class ChatCloudRepository {
         !result.any((row) => row['user_id']?.toString() == currentUser.id)) {
       result.add({
         'user_id': currentUser.id,
-        'display_name': currentUser.userMetadata?['display_name']?.toString() ??
+        'display_name':
+            currentUser.userMetadata?['display_name']?.toString() ??
             currentUser.phone ??
             currentUser.email ??
             '自分',
@@ -796,7 +807,9 @@ class ChatCloudRepository {
           final actor = currentUserId;
           final allowed = await lineReleaseAvailable();
           if (currentUserId != actor) return <Map<String, dynamic>>[];
-          final messages = normalizeChatMessageOrder(filterLineReleaseMessages(rows, allowed));
+          final messages = normalizeChatMessageOrder(
+            filterLineReleaseMessages(rows, allowed),
+          );
           if (messages.isEmpty) return messages;
 
           final ids = messages.map((row) => row['id'].toString()).toList();
@@ -820,7 +833,10 @@ class ChatCloudRepository {
           final stillAllowed = await lineReleaseAvailable();
           if (currentUserId != actor) return <Map<String, dynamic>>[];
           return [
-            for (final message in filterLineReleaseMessages(messages, stillAllowed))
+            for (final message in filterLineReleaseMessages(
+              messages,
+              stillAllowed,
+            ))
               {
                 ...message,
                 'attachments':
@@ -964,13 +980,12 @@ class ChatCloudRepository {
         'uploaded_by': user.id,
       });
 
-      await _client.storage.from(_attachmentBucket).uploadBinary(
+      await _client.storage
+          .from(_attachmentBucket)
+          .uploadBinary(
             storagePath,
             bytes,
-            fileOptions: FileOptions(
-              upsert: false,
-              contentType: mimeType,
-            ),
+            fileOptions: FileOptions(upsert: false, contentType: mimeType),
           );
     } catch (_) {
       // Keep metadata in place until Storage cleanup runs because the
@@ -981,10 +996,10 @@ class ChatCloudRepository {
         // The upload may have failed before an object was created.
       }
       try {
-        await _client.from('chat_attachments').delete().eq(
-              'storage_path',
-              storagePath,
-            );
+        await _client
+            .from('chat_attachments')
+            .delete()
+            .eq('storage_path', storagePath);
       } catch (_) {
         // Best effort; the original attachment error remains primary.
       }
@@ -1038,17 +1053,28 @@ class ChatCloudRepository {
   }
 
   Future<Map<String, dynamic>?> _latestConversationMessage(
-    String groupId, Set<String> blocked,
+    String groupId,
+    Set<String> blocked,
   ) async {
     final allowed = await lineReleaseAvailable();
-    var query = _client.from('chat_messages')
-      .select('id,body,sender_user_id,sent_at,origin')
-      .eq('communication_group_id', groupId);
+    var query = _client
+        .from('chat_messages')
+        .select('id,body,sender_user_id,sent_at,origin')
+        .eq('communication_group_id', groupId);
     if (!allowed) query = query.neq('origin', 'line');
-    final rows = await (blocked.isEmpty ? query : query.or(
-      'sender_user_id.is.null,sender_user_id.not.in.(${blocked.join(',')})',
-    )).order('sent_at', ascending: false).order('id', ascending: false).limit(1);
-    final visible = filterLineReleaseMessages(List<Map<String, dynamic>>.from(rows), await lineReleaseAvailable());
+    final rows =
+        await (blocked.isEmpty
+                ? query
+                : query.or(
+                    'sender_user_id.is.null,sender_user_id.not.in.(${blocked.join(',')})',
+                  ))
+            .order('sent_at', ascending: false)
+            .order('id', ascending: false)
+            .limit(1);
+    final visible = filterLineReleaseMessages(
+      List<Map<String, dynamic>>.from(rows),
+      await lineReleaseAvailable(),
+    );
     return visible.isEmpty ? null : visible.first;
   }
 
@@ -1063,17 +1089,20 @@ class ChatCloudRepository {
       if (currentUserId != actor) throw StateError('ログイン状態が変わりました。');
       final latest = await _latestConversationMessage(id, blocked);
       if (currentUserId != actor) throw StateError('ログイン状態が変わりました。');
-      result[id] = ChatConversationSummary(unread: 0,
-        body: latest?['body']?.toString(), sentAt: latest?['sent_at']?.toString());
+      result[id] = ChatConversationSummary(
+        unread: 0,
+        body: latest?['body']?.toString(),
+        sentAt: latest?['sent_at']?.toString(),
+      );
     }
     return result;
   }
 
   Future<Map<String, int>> loadUnreadCounts(
     Map<String, DateTime> lastReadByGroup,
-  ) async =>
-      (await loadConversationSummaries(lastReadByGroup))
-          .map((id, summary) => MapEntry(id, summary.unread));
+  ) async => (await loadConversationSummaries(
+    lastReadByGroup,
+  )).map((id, summary) => MapEntry(id, summary.unread));
 
   Future<Map<String, ChatConversationSummary>> loadConversationSummaries(
     Map<String, DateTime> lastReadByGroup,
@@ -1096,10 +1125,14 @@ class ChatCloudRepository {
             .order('id')
             .range(offset, offset + 999);
         final allowed = await lineReleaseAvailable();
-        count += filterLineReleaseMessages(List<Map<String, dynamic>>.from(rows), allowed).where((row) {
-          final sender = row['sender_user_id']?.toString();
-          return sender != actor && !blocked.contains(sender);
-        }).length;
+        count +=
+            filterLineReleaseMessages(
+              List<Map<String, dynamic>>.from(rows),
+              allowed,
+            ).where((row) {
+              final sender = row['sender_user_id']?.toString();
+              return sender != actor && !blocked.contains(sender);
+            }).length;
         if (rows.length < 1000) break;
       }
       if (currentUserId != actor) throw StateError('ログイン状態が変わりました。');
@@ -1119,9 +1152,8 @@ class ChatCloudRepository {
       if (next != actor) invalidated = true;
     });
     bool valid() => !invalidated && actor == currentUserId;
-    Map<String, dynamic> asWorkspace(dynamic raw) => raw is Map
-        ? Map<String, dynamic>.from(raw)
-        : <String, dynamic>{};
+    Map<String, dynamic> asWorkspace(dynamic raw) =>
+        raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
     try {
       var workspace = asWorkspace(await _client.rpc('sko_friend_workspace'));
       if (!valid()) {
@@ -1153,7 +1185,8 @@ class ChatCloudRepository {
           if (path != null && path.startsWith('${entry.key}/')) {
             try {
               result['avatar_url'] = await _client.storage
-                  .from('profile-photos').createSignedUrl(path, 60);
+                  .from('profile-photos')
+                  .createSignedUrl(path, 60);
             } catch (_) {
               // No employee/private-profile fallback when photo access changes.
             }
@@ -1368,8 +1401,10 @@ List<Map<String, dynamic>> normalizeChatMessageOrder(
   return result;
 }
 
-
 /// Fail closed for LINE while retaining ordinary SKO rows.
 List<Map<String, dynamic>> filterLineReleaseMessages(
-  List<Map<String, dynamic>> rows, bool available,
-) => rows.where((row) => available || row['origin'] != 'line').toList(growable: false);
+  List<Map<String, dynamic>> rows,
+  bool available,
+) => rows
+    .where((row) => available || row['origin'] != 'line')
+    .toList(growable: false);

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,8 +8,13 @@ import '../auth/secondary_reset_session_guard.dart';
 import 'company_registration_page.dart';
 
 class CompanyReviewAccessPage extends StatefulWidget {
-  const CompanyReviewAccessPage({super.key, required this.client});
+  const CompanyReviewAccessPage({
+    super.key,
+    required this.client,
+    this.requestPhone,
+  });
   final SupabaseClient client;
+  final String? requestPhone;
 
   @override
   State<CompanyReviewAccessPage> createState() =>
@@ -98,11 +104,16 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_unlocked && _guard?.isCurrent == true) {
-      return CompanyRegistrationPage(client: widget.client, review: true);
+      return CompanyRegistrationPage(
+        client: widget.client,
+        review: true,
+        requestPhone: widget.requestPhone,
+      );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('会社からの利用申請')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("会社からの利用申請"))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -116,18 +127,22 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'マスター本人確認',
+                        SkoLanguageController.tr("マスター本人確認"),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
-                      const Text('会社の申請を審査するには、2つのパスワードを入力してください。'),
+                      Text(
+                        SkoLanguageController.tr(
+                          "会社の申請を審査するには、2つのパスワードを入力してください。",
+                        ),
+                      ),
                       const SizedBox(height: 20),
                       TextField(
                         controller: _primary,
                         enabled: !_busy,
                         obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'ログイン用パスワード',
+                        decoration: InputDecoration(
+                          labelText: SkoLanguageController.tr("ログイン用パスワード"),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -136,12 +151,14 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
                         enabled: !_busy,
                         obscureText: true,
                         onSubmitted: (_) => _verify(),
-                        decoration: const InputDecoration(labelText: '第2パスワード'),
+                        decoration: InputDecoration(
+                          labelText: SkoLanguageController.tr("第2パスワード"),
+                        ),
                       ),
                       if (_message case final message?) ...[
                         const SizedBox(height: 16),
                         Text(
-                          message,
+                          SkoLanguageController.tr(message),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -150,7 +167,11 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
                       const SizedBox(height: 20),
                       FilledButton(
                         onPressed: _busy ? null : _verify,
-                        child: Text(_busy ? '確認中…' : '本人確認して開く'),
+                        child: Text(
+                          _busy
+                              ? SkoLanguageController.tr("確認中…")
+                              : SkoLanguageController.tr("本人確認して開く"),
+                        ),
                       ),
                     ],
                   ),

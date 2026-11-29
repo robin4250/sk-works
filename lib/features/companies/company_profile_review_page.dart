@@ -1,3 +1,6 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/supabase_backend.dart';
@@ -45,18 +48,24 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(accept ? '会社情報を更新しますか？' : '今回は更新しませんか？'),
-        content: const Text(
-          '情報が更新されたみたいなので、更新しますか？旧登録情報はそのまま記録に残ります。契約単価や過去の帳票は変更しません。',
+        title: CompanyLogoText113(
+          accept
+              ? SkoLanguageController.tr("会社情報を更新しますか？")
+              : SkoLanguageController.tr("今回は更新しませんか？"),
+        ),
+        content: CompanyLogoText113(
+          SkoLanguageController.tr(
+            "情報が更新されたみたいなので、更新しますか？旧登録情報はそのまま記録に残ります。契約単価や過去の帳票は変更しません。",
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('確認'),
+            child: CompanyLogoText113(SkoLanguageController.tr("確認")),
           ),
         ],
       ),
@@ -73,6 +82,7 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final enabled = _data?['enabled'] == true;
     final rows = ((_data?['reviews'] as List?) ?? const [])
         .where(
@@ -91,22 +101,24 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('連携会社情報の更新確認'),
+        title: CompanyLogoText113(SkoLanguageController.tr("連携会社情報の更新確認")),
         actions: [
           IconButton(
-            tooltip: '使い方',
+            tooltip: SkoLanguageController.tr("使い方"),
             icon: const Icon(Icons.help_outline),
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskPage<void>(
               context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('会社情報更新の使い方'),
-                content: const Text(
-                  '会社管理者は「設定」→「連携会社情報の更新確認」から変更通知を切り替えます。初期状態はOFFです。新しい変更通知を受け取るには変更元・受信側の両方をONにしてください。OFFでは更新承認を停止し、保存済み履歴は削除しません。\n\n旧登録情報と、会社本人が変更した更新候補を比較してください。「更新する」を確認した場合だけ自社の登録内容へ反映します。旧情報と更新日時は履歴に残ります。「今回は更新しない」では登録内容を維持します。\n\n契約単価・従業員の手当・過去帳票は変更されません。通知は右上のベルから繰り返し確認できます。',
+              builder: (context) => TaskPage(
+                title: CompanyLogoText113(SkoLanguageController.tr("会社情報更新の使い方")),
+                content: CompanyLogoText113(
+                  SkoLanguageController.tr(
+                    "会社管理者は「設定」→「連携会社情報の更新確認」から変更通知を切り替えます。初期状態はOFFです。新しい変更通知を受け取るには変更元・受信側の両方をONにしてください。OFFでは更新承認を停止し、保存済み履歴は削除しません。\n\n旧登録情報と、会社本人が変更した更新候補を比較してください。「更新する」を確認した場合だけ自社の登録内容へ反映します。旧情報と更新日時は履歴に残ります。「今回は更新しない」では登録内容を維持します。\n\n契約単価・従業員の手当・過去帳票は変更されません。通知は右上のベルから繰り返し確認できます。",
+                  ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('閉じる'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
                   ),
                 ],
               ),
@@ -117,12 +129,12 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('このページは右上のベルマークから何度も見れます！'),
+          CompanyLogoText113(SkoLanguageController.tr("このページは右上のベルマークから何度も見れます！")),
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Text(_error!),
+          if (_error != null) CompanyLogoText113(SkoLanguageController.trError(_error!)),
           if (_data != null)
             SwitchListTile(
-              title: const Text('会社情報の変更通知・更新確認'),
+              title: CompanyLogoText113(SkoLanguageController.tr("会社情報の変更通知・更新確認")),
               value: enabled,
               onChanged: _busy
                   ? null
@@ -135,7 +147,7 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
                     }),
             ),
           if (widget.initialReviewId != null && _data != null && rows.isEmpty)
-            const Text('対象の更新情報が見つかりません。権限・所属会社を確認してください。'),
+            CompanyLogoText113(SkoLanguageController.tr("対象の更新情報が見つかりません。権限・所属会社を確認してください。")),
           for (final r in rows)
             Card(
               child: Padding(
@@ -143,19 +155,30 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    CompanyLogoText113(
                       '${(r['proposed'] as Map)['name']} / ${r['status'] == 'pending'
-                          ? '確認待ち'
+                          ? SkoLanguageController.tr("確認待ち")
                           : r['status'] == 'accepted'
-                          ? '更新済み'
-                          : '見送り'}',
+                          ? SkoLanguageController.tr("更新済み")
+                          : SkoLanguageController.tr("見送り")}',
                     ),
-                    Text('更新日時：${r['created_at']}'),
+                    CompanyLogoText113(
+                      SkoLanguageController.trParams("更新日時：{value0}", {
+                        "value0": r['created_at'],
+                      }),
+                    ),
                     for (final key in labels.keys)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          '${labels[key]}\n旧：${(r['old'] as Map)[key] ?? ''}\n更新候補：${(r['proposed'] as Map)[key] ?? ''}',
+                        child: CompanyLogoText113(
+                          SkoLanguageController.trParams(
+                            "{value0}\n旧：{value1}\n更新候補：{value2}",
+                            {
+                              "value0": labels[key],
+                              "value1": (r['old'] as Map)[key] ?? '',
+                              "value2": (r['proposed'] as Map)[key] ?? '',
+                            },
+                          ),
                         ),
                       ),
                     if (enabled && r['status'] == 'pending')
@@ -164,11 +187,11 @@ class _CompanyProfileReviewPageState extends State<CompanyProfileReviewPage> {
                         children: [
                           FilledButton(
                             onPressed: _busy ? null : () => _respond(r, true),
-                            child: const Text('更新する'),
+                            child: CompanyLogoText113(SkoLanguageController.tr("更新する")),
                           ),
                           OutlinedButton(
                             onPressed: _busy ? null : () => _respond(r, false),
-                            child: const Text('今回は更新しない'),
+                            child: CompanyLogoText113(SkoLanguageController.tr("今回は更新しない")),
                           ),
                         ],
                       ),

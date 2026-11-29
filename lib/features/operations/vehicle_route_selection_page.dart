@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'vehicle_route_repository.dart';
@@ -129,8 +130,15 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('保存できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("保存できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -138,10 +146,11 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _vehicleMode ? '車両の選択' : 'ルートの選択',
+          _vehicleMode ? SkoLanguageController.tr("車両の選択") : SkoLanguageController.tr("ルートの選択"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -155,12 +164,12 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, textAlign: TextAlign.center),
+                      Text(SkoLanguageController.trError(_error!), textAlign: TextAlign.center),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: _load,
                         icon: const Icon(Icons.refresh),
-                        label: const Text('再読み込み'),
+                        label: Text(SkoLanguageController.tr("再読み込み")),
                       ),
                     ],
                   ),
@@ -170,34 +179,38 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
                   if (!_featureEnabled)
-                    const Text(
-                      '新しい利用は一時停止中です。保存済みの履歴と出勤中の記録は保持します。使わないへ変更できます。',
+                    Text(
+                      SkoLanguageController.tr(
+                        "新しい利用は一時停止中です。保存済みの履歴と出勤中の記録は保持します。使わないへ変更できます。",
+                      ),
                     ),
                   if (_vehicleMode) ...[
-                    const Text(
-                      '車両は勤務先とは別です。現場1か所でもルートでも、日報へ利用車両を記録するために選択します。',
+                    Text(
+                      SkoLanguageController.tr(
+                        "車両は勤務先とは別です。現場1か所でもルートでも、日報へ利用車両を記録するために選択します。",
+                      ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String?>(
                       key: ValueKey(_vehicleId),
                       isExpanded: true,
                       initialValue: _vehicleId,
-                      decoration: const InputDecoration(
-                        labelText: '車両',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("車両"),
                         prefixIcon: Icon(Icons.directions_car_outlined),
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('車両を使わない'),
+                          child: Text(SkoLanguageController.tr("車両を使わない")),
                         ),
                         if (_missingSelection)
                           DropdownMenuItem<String?>(
                             value: _vehicleId,
                             enabled: false,
-                            child: const Text(
-                              '選択済みの車両は現在利用できません',
+                            child: Text(
+                              SkoLanguageController.tr("選択済みの車両は現在利用できません"),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -206,7 +219,7 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                             value: vehicle['id']?.toString(),
                             enabled: _featureEnabled,
                             child: Text(
-                              vehicle['display_name']?.toString() ?? '車両',
+                              vehicle['display_name']?.toString() ?? SkoLanguageController.tr("車両"),
                             ),
                           ),
                       ],
@@ -215,30 +228,32 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                           : (value) => setState(() => _vehicleId = value),
                     ),
                   ] else ...[
-                    const Text(
-                      '複数地点を回る日の勤務先です。車を使わない徒歩・電車等のルートでも登録できます。固定現場とルートは同時選択できません。',
+                    Text(
+                      SkoLanguageController.tr(
+                        "複数地点を回る日の勤務先です。車を使わない徒歩・電車等のルートでも登録できます。固定現場とルートは同時選択できません。",
+                      ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String?>(
                       key: ValueKey(_routeId),
                       isExpanded: true,
                       initialValue: _routeId,
-                      decoration: const InputDecoration(
-                        labelText: 'ルート',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("ルート"),
                         prefixIcon: Icon(Icons.route_outlined),
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('ルートを使わない'),
+                          child: Text(SkoLanguageController.tr("ルートを使わない")),
                         ),
                         if (_missingSelection)
                           DropdownMenuItem<String?>(
                             value: _routeId,
                             enabled: false,
-                            child: const Text(
-                              '選択済みのルートは現在利用できません',
+                            child: Text(
+                              SkoLanguageController.tr("選択済みのルートは現在利用できません"),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -247,7 +262,7 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                             value: route['id']?.toString(),
                             enabled: _featureEnabled,
                             child: Text(
-                              route['route_name']?.toString() ?? 'ルート',
+                              route['route_name']?.toString() ?? SkoLanguageController.tr("ルート"),
                             ),
                           ),
                       ],
@@ -258,7 +273,11 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                   ],
                   if (_missingSelection) ...[
                     const SizedBox(height: 12),
-                    const Text('保存済みの選択は保持しています。利用できる項目を選び直すか、使わないを選択してください。'),
+                    Text(
+                      SkoLanguageController.tr(
+                        "保存済みの選択は保持しています。利用できる項目を選び直すか、使わないを選択してください。",
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 18),
                   FilledButton.icon(
@@ -266,7 +285,7 @@ class _VehicleRouteSelectionPageState extends State<VehicleRouteSelectionPage> {
                         ? null
                         : _save,
                     icon: const Icon(Icons.check),
-                    label: Text(_saving ? '保存中…' : '確定して保存'),
+                    label: Text(_saving ? SkoLanguageController.tr("保存中…") : SkoLanguageController.tr("確定して保存")),
                   ),
                   if (!_vehicleMode && !_missingSelection)
                     RouteStopsPreview(

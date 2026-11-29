@@ -242,7 +242,7 @@ void main() {
     addTearDown(() => SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja'));
     await pump(tester);
     expect(find.text('Nearest Station'), findsOneWidget);
-    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.text('Train connections'), findsOneWidget);
     expect(find.text('Bus stop'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

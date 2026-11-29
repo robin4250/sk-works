@@ -104,14 +104,20 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
               siteId: siteId,
               sourceKind: sourceKind ?? (siteId != null ? 'site' : 'address'),
               sourceId: sourceId ?? siteId,
-              sourceLabel: row['source_label']?.toString() ??
+              sourceLabel:
+                  row['source_label']?.toString() ??
                   (site is Map ? site['name']?.toString() ?? '' : ''),
-              address: row['address']?.toString() ??
+              address:
+                  row['address']?.toString() ??
                   (site is Map ? site['address']?.toString() ?? '' : ''),
-              latitude: (row['latitude'] as num?)?.toDouble() ??
+              latitude:
+                  (row['latitude'] as num?)?.toDouble() ??
                   (site is Map ? (site['latitude'] as num?)?.toDouble() : null),
-              longitude: (row['longitude'] as num?)?.toDouble() ??
-                  (site is Map ? (site['longitude'] as num?)?.toDouble() : null),
+              longitude:
+                  (row['longitude'] as num?)?.toDouble() ??
+                  (site is Map
+                      ? (site['longitude'] as num?)?.toDouble()
+                      : null),
             );
           }).toList()
         : <_StopDraft>[];
@@ -176,9 +182,11 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
     }
 
     if (_name.text.trim().isEmpty || stops.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('ルート名と地点を1件以上登録してください')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(SkoLanguageController.tr("ルート名と地点を1件以上登録してください")),
+        ),
+      );
       return;
     }
 
@@ -186,18 +194,25 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(widget.route == null ? 'ルートを登録しますか？' : 'ルートを更新しますか？'),
+        title: Text(
+          widget.route == null
+              ? SkoLanguageController.tr("ルートを登録しますか？")
+              : SkoLanguageController.tr("ルートを更新しますか？"),
+        ),
         content: Text(
-          _name.text.trim() + ' / 地点 ' + stops.length.toString() + '件',
+          SkoLanguageController.trParams("{value0} / 地点 {value1}件", {
+            "value0": _name.text.trim(),
+            "value1": stops.length.toString(),
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('確定して保存'),
+            child: Text(SkoLanguageController.tr("確定して保存")),
           ),
         ],
       ),
@@ -245,7 +260,13 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ルートを保存できませんでした: ' + error.toString())),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("ルートを保存できませんでした: {value0}", {
+              "value0": error.toString(),
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -254,17 +275,22 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.route == null ? 'ルートを登録' : 'ルートを変更'),
+        title: Text(
+          widget.route == null
+              ? SkoLanguageController.tr("ルートを登録")
+              : SkoLanguageController.tr("ルートを変更"),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           TextField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'ルート名',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("ルート名"),
               border: OutlineInputBorder(),
             ),
           ),
@@ -272,9 +298,11 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
           TextField(
             controller: _responsibleName,
             maxLength: 120,
-            decoration: const InputDecoration(
-              labelText: '責任者名',
-              helperText: 'ルートの日報サインに初期表示します。未登録の場合は日報で入力できます。',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("責任者名"),
+              helperText: SkoLanguageController.tr(
+                "ルートの日報サインに初期表示します。未登録の場合は日報で入力できます。",
+              ),
               border: OutlineInputBorder(),
             ),
           ),
@@ -283,31 +311,31 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
             controller: _responsiblePhone,
             keyboardType: TextInputType.phone,
             maxLength: 40,
-            decoration: const InputDecoration(
-              labelText: '責任者電話番号',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("責任者電話番号"),
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'ルート地点',
+          Text(
+            SkoLanguageController.tr("ルート地点"),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
-          const Text('現場・取引会社・下請け会社・駐車場を選ぶか、住所を直接入力できます。'),
+          Text(SkoLanguageController.tr("現場・取引会社・下請け会社・駐車場を選ぶか、住所を直接入力できます。")),
           const SizedBox(height: 10),
           for (var i = 0; i < _stops.length; i++) _stopCard(i, _stops[i]),
           OutlinedButton.icon(
             onPressed: _saving ? null : _addStop,
             icon: const Icon(Icons.add_location_alt_outlined),
-            label: const Text('地点を追加'),
+            label: Text(SkoLanguageController.tr("地点を追加")),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _notes,
             maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: '備考',
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("備考"),
               border: OutlineInputBorder(),
             ),
           ),
@@ -315,7 +343,11 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.save_outlined),
-            label: Text(_saving ? '保存中…' : '確定して保存'),
+            label: Text(
+              _saving
+                  ? SkoLanguageController.tr("保存中…")
+                  : SkoLanguageController.tr("確定して保存"),
+            ),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
@@ -334,14 +366,12 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
         permission == LocationPermission.deniedForever) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('位置情報の許可が必要です')),
+        SnackBar(content: Text(SkoLanguageController.tr("位置情報の許可が必要です"))),
       );
       return;
     }
     final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-      ),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     );
     if (!mounted) return;
     setState(() {
@@ -358,23 +388,20 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 15,
-                  child: Text((index + 1).toString()),
-                ),
+                CircleAvatar(radius: 15, child: Text((index + 1).toString())),
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonFormField<String?>(
                     initialValue: _selectedKey(stop),
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: '登録済み地点から選択',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("登録済み地点から選択"),
                       border: OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('住所を直接入力'),
+                        child: Text(SkoLanguageController.tr("住所を直接入力")),
                       ),
                       for (final choice in _choices)
                         DropdownMenuItem<String?>(
@@ -412,7 +439,7 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: '地点を削除',
+                  tooltip: SkoLanguageController.tr("地点を削除"),
                   onPressed: _saving ? null : () => _removeStop(index),
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
@@ -434,9 +461,9 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
                   });
                 }
               },
-              decoration: const InputDecoration(
-                labelText: '住所',
-                hintText: '選択した地点の住所、または任意住所',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("住所"),
+                hintText: SkoLanguageController.tr("選択した地点の住所、または任意住所"),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -446,15 +473,15 @@ class _RouteEditorPageState extends State<RouteEditorPage> {
                 Expanded(
                   child: Text(
                     stop.latitude != null && stop.longitude != null
-                        ? 'GPS基準位置 登録済み'
-                        : 'GPS基準位置 未登録',
+                        ? SkoLanguageController.tr("GPS基準位置 登録済み")
+                        : SkoLanguageController.tr("GPS基準位置 未登録"),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
                 OutlinedButton.icon(
                   onPressed: _saving ? null : () => _captureStopLocation(stop),
                   icon: const Icon(Icons.my_location),
-                  label: const Text('現在地を登録'),
+                  label: Text(SkoLanguageController.tr("現在地を登録")),
                 ),
               ],
             ),

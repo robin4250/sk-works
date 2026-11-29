@@ -73,7 +73,10 @@ class NotesCloudRepository {
   Future<void> setPinned(String id, bool value) async {
     await _client
         .from('communication_notes')
-        .update({'is_pinned': value, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          'is_pinned': value,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
         .eq('id', id);
   }
 

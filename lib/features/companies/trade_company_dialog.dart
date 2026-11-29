@@ -77,3 +77,51 @@ class TradeCompanyActionButtons extends StatelessWidget {
     );
   }
 }
+
+/// Detailed forms occupy the screen; short confirmation dialogs keep using
+/// TradeCompanyDialog above. The same buttons retain their write safeguards.
+class TradeCompanyFormPage extends StatelessWidget {
+  const TradeCompanyFormPage({
+    super.key,
+    required this.title,
+    this.content,
+    required this.actions,
+  });
+  final Widget title;
+  final Widget? content;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: title),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: content,
+              ),
+            ),
+            if (actions.isNotEmpty)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * .35,
+                    ),
+                    child: SingleChildScrollView(
+                      child: TradeCompanyActionButtons(actions: actions),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

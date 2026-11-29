@@ -38,7 +38,7 @@ void main(){
  testWidgets('English account labels keep Japanese account-type protocol values',(t)async{
   large(t);language('en');final g=_Gateway();await t.pumpWidget(_Host(PersonalDetailsPage(gateway:g)));await t.pumpAndSettle();
   for(final e in {'personal-bank-name':'普通','personal-bank-branch':'SYNTHETIC BRANCH','personal-bank-number':'0000001','personal-bank-holder':'SYNTHETIC HOLDER'}.entries){await t.enterText(find.byKey(Key(e.key)),e.value);}
-  await t.tap(find.byType(DropdownButtonFormField<String>));await t.pumpAndSettle();await t.tap(find.text('Current').last);await t.pumpAndSettle();
+  await t.tap(find.byType(DropdownButtonFormField<String>));await t.pumpAndSettle();await t.tap(find.text('Current account').last);await t.pumpAndSettle();
   expect(t.widget<TextField>(find.byKey(const Key('personal-bank-name'))).controller!.text,'普通');
   await t.tap(find.text('Review changes and save'));await t.pumpAndSettle();await t.tap(find.text('Confirm and save'));await t.pumpAndSettle();expect(g.writes,1);expect((g.changes!['bank_account'] as Map)['account_type'],'当座');expect((g.changes!['bank_account'] as Map)['bank_name'],'普通');
  });
@@ -49,7 +49,7 @@ void main(){
  });
  testWidgets('open proof dialog follows locale without changing credential controller',(t)async{
   large(t);await t.pumpWidget(_Host(Scaffold(body:Builder(builder:(context)=>TextButton(onPressed:()=>showDialog<void>(context:context,builder:(_)=>MasterFeatureProofDialog(expectedActor:'synthetic',currentActor:()=>'synthetic',requestProof:(_)async=>'synthetic-proof',label:'個人情報',enabled:true,title:'個人情報の本人確認',description:'ログイン用の本パスワードで本人確認してください。会社の書類情報は変更しません。',confirmLabel:'本人確認')),child:const Text('open'))))));await t.tap(find.text('open'));await t.pumpAndSettle();await t.enterText(find.byKey(const Key('master-feature-password')),'synthetic');
-  language('en');await t.pumpAndSettle();expect(find.text('Verify your identity for personal information'),findsOneWidget);expect(find.text('Sign-in password'),findsOneWidget);expect(t.widget<TextField>(find.byKey(const Key('master-feature-password'))).controller!.text,'synthetic');
+  language('en');await t.pumpAndSettle();expect(find.text('Verify your identity'),findsOneWidget);expect(find.text('Sign-in password'),findsOneWidget);expect(t.widget<TextField>(find.byKey(const Key('master-feature-password'))).controller!.text,'synthetic');
   language('ja');await t.pumpAndSettle();expect(find.text('個人情報の本人確認'),findsOneWidget);await t.tap(find.text('キャンセル'));await t.pumpAndSettle();
  });
 }

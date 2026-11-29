@@ -110,7 +110,8 @@ class ExpensePaymentReadCandidate {
       legacy.verifyDetails(legacyDetails);
       return ExpensePaymentReadCandidate._(
         grossYen: gross,
-        periodStart: expectedPeriodStart, periodEnd: expectedPeriodEnd,
+        periodStart: expectedPeriodStart,
+        periodEnd: expectedPeriodEnd,
         deductionsYen: deductions,
         netYen: net,
         legacyCost: legacy,
@@ -137,7 +138,8 @@ class ExpensePaymentReadCandidate {
     );
     return ExpensePaymentReadCandidate._(
       grossYen: gross,
-        periodStart: expectedPeriodStart, periodEnd: expectedPeriodEnd,
+      periodStart: expectedPeriodStart,
+      periodEnd: expectedPeriodEnd,
       deductionsYen: deductions,
       netYen: net,
       legacyCost: null,

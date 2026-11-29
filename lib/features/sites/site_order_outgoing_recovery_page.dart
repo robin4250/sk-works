@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'site_order_outgoing_journal.dart';
@@ -108,16 +109,20 @@ class _SiteOrderOutgoingRecoveryPageState
         context: context,
         useRootNavigator: false,
         builder: (dialog) => AlertDialog(
-          title: const Text('この注文の準備を停止'),
-          content: const Text('結果不明の準備も照合し、未署名なら今後の準備を停止します。送信済みの注文は取り消しません。'),
+          title: Text(SkoLanguageController.tr("この注文の準備を停止")),
+          content: Text(
+            SkoLanguageController.tr(
+              "結果不明の準備も照合し、未署名なら今後の準備を停止します。送信済みの注文は取り消しません。",
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('戻る'),
+              child: Text(SkoLanguageController.tr("戻る")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('停止を確認'),
+              child: Text(SkoLanguageController.tr("停止を確認")),
             ),
           ],
         ),
@@ -217,22 +222,24 @@ class _SiteOrderOutgoingRecoveryPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('注文の準備結果'),
+      title: Text(SkoLanguageController.tr("注文の準備結果")),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('閉じる'),
+          child: Text(SkoLanguageController.tr("閉じる")),
         ),
       ],
     ),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('結果不明の注文は自動で再送しません。状態を照会するか、未署名の準備を停止できます。'),
+        Text(
+          SkoLanguageController.tr("結果不明の注文は自動で再送しません。状態を照会するか、未署名の準備を停止できます。"),
+        ),
         if (_message != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(_message!),
+            child: Text(SkoLanguageController.tr(_message!)),
           ),
         if (_busy) const LinearProgressIndicator(),
         if (!_busy &&
@@ -240,9 +247,9 @@ class _SiteOrderOutgoingRecoveryPageState
             _entries.isEmpty &&
             _decisions.isEmpty &&
             !_retired)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('確認待ちの準備記録はありません。'),
+            child: Text(SkoLanguageController.tr("確認待ちの準備記録はありません。")),
           ),
         for (final reference in _decisions)
           Card(
@@ -251,13 +258,17 @@ class _SiteOrderOutgoingRecoveryPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('確認待ちの押印内容'),
-                  Text('識別番号 ${reference.prepare.requestId}'),
+                  Text(SkoLanguageController.tr("確認待ちの押印内容")),
+                  Text(
+                    SkoLanguageController.trParams("識別番号 {value0}", {
+                      "value0": reference.prepare.requestId,
+                    }),
+                  ),
                   OutlinedButton(
                     onPressed: _busy || _retired
                         ? null
                         : () => _inspectDecision(reference),
-                    child: const Text('押印確認の保存結果を照会'),
+                    child: Text(SkoLanguageController.tr("押印確認の保存結果を照会")),
                   ),
                   if (_observed[reference.prepare.requestId]
                       case final execution?)
@@ -284,7 +295,7 @@ class _SiteOrderOutgoingRecoveryPageState
                                 await _load();
                               }
                             },
-                      child: const Text('保存原本・共有状態を確認'),
+                      child: Text(SkoLanguageController.tr("保存原本・共有状態を確認")),
                     ),
                 ],
               ),
@@ -297,8 +308,12 @@ class _SiteOrderOutgoingRecoveryPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('共有結果の保管記録（相手の承認は未確認）'),
-                  Text('識別番号 ${record.reference.prepare.requestId}'),
+                  Text(SkoLanguageController.tr("共有結果の保管記録（相手の承認は未確認）")),
+                  Text(
+                    SkoLanguageController.trParams("識別番号 {value0}", {
+                      "value0": record.reference.prepare.requestId,
+                    }),
+                  ),
                   OutlinedButton(
                     onPressed: _busy || _retired
                         ? null
@@ -321,7 +336,7 @@ class _SiteOrderOutgoingRecoveryPageState
                               await _load();
                             }
                           },
-                    child: const Text('保存原本・共有状態を再照会'),
+                    child: Text(SkoLanguageController.tr("保存原本・共有状態を再照会")),
                   ),
                 ],
               ),
@@ -334,19 +349,23 @@ class _SiteOrderOutgoingRecoveryPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('確認待ちの注文'),
-                  Text('識別番号 ${entry.requestId}'),
+                  Text(SkoLanguageController.tr("確認待ちの注文")),
+                  Text(
+                    SkoLanguageController.trParams("識別番号 {value0}", {
+                      "value0": entry.requestId,
+                    }),
+                  ),
                   OutlinedButton(
                     onPressed: _busy || _retired
                         ? null
                         : () => _act(entry, stop: false),
-                    child: const Text('状態を照会'),
+                    child: Text(SkoLanguageController.tr("状態を照会")),
                   ),
                   TextButton(
                     onPressed: _busy || _retired
                         ? null
                         : () => _act(entry, stop: true),
-                    child: const Text('準備を停止'),
+                    child: Text(SkoLanguageController.tr("準備を停止")),
                   ),
                 ],
               ),

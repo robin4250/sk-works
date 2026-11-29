@@ -11,7 +11,11 @@ class LanguagePackRegistry {
   };
 
   static LanguagePack resolve(String? languageCode) {
-    final normalized = languageCode?.trim().toLowerCase().split(RegExp('[-_]')).first;
+    final normalized = languageCode
+        ?.trim()
+        .toLowerCase()
+        .split(RegExp('[-_]'))
+        .first;
     if (normalized == null || normalized.isEmpty) return japaneseLanguagePack;
     return supported[normalized] ?? japaneseLanguagePack;
   }

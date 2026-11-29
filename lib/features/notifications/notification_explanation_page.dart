@@ -153,7 +153,7 @@ class _NotificationExplanationPageState
     if (_closed || !(widget.isCurrent?.call() ?? true)) {
       return Scaffold(
         appBar: AppBar(title: Text(SkoLanguageController.tr('お知らせ'))),
-        body: const Center(child: Text('通知一覧を開き直してください。')),
+        body:  Center(child: Text(SkoLanguageController.tr("通知一覧を開き直してください。"))),
       );
     }
     final item = widget.item;

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -54,14 +55,17 @@ class _MasterEmergencyRecoveryPageState
         throw StateError('Master緊急復旧には第2パスワード設定が必要です。');
       }
 
-      final biometricAvailable = await _localAuth.isDeviceSupported() &&
+      final biometricAvailable =
+          await _localAuth.isDeviceSupported() &&
           await _localAuth.canCheckBiometrics;
       if (!biometricAvailable) {
         throw StateError('Face ID / Touch ID対応端末でのみ復旧できます。');
       }
 
       final biometricVerified = await _localAuth.authenticate(
-        localizedReason: 'Master緊急復旧を開始するため生体認証を確認します',
+        localizedReason: SkoLanguageController.tr(
+          'Master緊急復旧を開始するため生体認証を確認します',
+        ),
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
@@ -71,8 +75,9 @@ class _MasterEmergencyRecoveryPageState
         throw StateError('生体認証を確認できませんでした。');
       }
 
-      final passwordVerified =
-          await authRepository.verifySecondaryPassword(_secondaryPassword.text);
+      final passwordVerified = await authRepository.verifySecondaryPassword(
+        _secondaryPassword.text,
+      );
       if (!passwordVerified) {
         throw StateError('第2パスワードが違います。');
       }
@@ -144,7 +149,9 @@ class _MasterEmergencyRecoveryPageState
       _primaryCode.clear();
       _secondaryCode.clear();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('この端末を信頼済みMaster端末として登録しました')),
+        SnackBar(
+          content: Text(SkoLanguageController.tr("この端末を信頼済みMaster端末として登録しました")),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -183,19 +190,20 @@ class _MasterEmergencyRecoveryPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Master 緊急復旧')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("Master 緊急復旧"))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  '信頼済みMaster端末を使えない場合の復旧です。'
-                  '生体認証と第2パスワードを確認後、登録済みの2つの復旧メールへ別々の6桁コードを送ります。'
-                  '両方のコードが正しい場合だけ、この端末を新しい信頼済み端末として登録します。',
+                  SkoLanguageController.tr(
+                    "信頼済みMaster端末を使えない場合の復旧です。生体認証と第2パスワードを確認後、登録済みの2つの復旧メールへ別々の6桁コードを送ります。両方のコードが正しい場合だけ、この端末を新しい信頼済み端末として登録します。",
+                  ),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -206,8 +214,8 @@ class _MasterEmergencyRecoveryPageState
                 controller: _secondaryPassword,
                 obscureText: true,
                 enabled: !_busy,
-                decoration: const InputDecoration(
-                  labelText: '第2パスワード',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("第2パスワード"),
                   prefixIcon: Icon(Icons.password_outlined),
                 ),
               ),
@@ -215,7 +223,11 @@ class _MasterEmergencyRecoveryPageState
               FilledButton.icon(
                 onPressed: _busy ? null : _startRecovery,
                 icon: const Icon(Icons.mark_email_unread_outlined),
-                label: Text(_busy ? '本人確認中...' : '本人確認して2通の復旧コードを送る'),
+                label: Text(
+                  _busy
+                      ? SkoLanguageController.tr("本人確認中...")
+                      : SkoLanguageController.tr("本人確認して2通の復旧コードを送る"),
+                ),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
@@ -224,11 +236,13 @@ class _MasterEmergencyRecoveryPageState
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.schedule_outlined),
-                  title: const Text('復旧コードを送信しました'),
+                  title: Text(SkoLanguageController.tr("復旧コードを送信しました")),
                   subtitle: Text(
                     _expiresAt == null
-                        ? '2つの復旧メールを確認してください。'
-                        : '有効期限: ${_expiresAt!.toLocal()}',
+                        ? SkoLanguageController.tr("2つの復旧メールを確認してください。")
+                        : SkoLanguageController.trParams("有効期限: {value0}", {
+                            "value0": _expiresAt!.toLocal(),
+                          }),
                   ),
                 ),
               ),
@@ -239,8 +253,8 @@ class _MasterEmergencyRecoveryPageState
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: '復旧用メール1の6桁コード',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("復旧用メール1の6桁コード"),
                   prefixIcon: Icon(Icons.looks_one_outlined),
                 ),
               ),
@@ -251,8 +265,8 @@ class _MasterEmergencyRecoveryPageState
                 keyboardType: TextInputType.number,
                 maxLength: 6,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: '復旧用メール2の6桁コード',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("復旧用メール2の6桁コード"),
                   prefixIcon: Icon(Icons.looks_two_outlined),
                 ),
               ),
@@ -260,7 +274,11 @@ class _MasterEmergencyRecoveryPageState
               FilledButton.icon(
                 onPressed: _busy ? null : _verifyAndRegister,
                 icon: const Icon(Icons.verified_user_outlined),
-                label: Text(_busy ? '確認中...' : '2つのコードを確認してこの端末を登録'),
+                label: Text(
+                  _busy
+                      ? SkoLanguageController.tr("確認中...")
+                      : SkoLanguageController.tr("2つのコードを確認してこの端末を登録"),
+                ),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
@@ -270,19 +288,19 @@ class _MasterEmergencyRecoveryPageState
                 onPressed: _busy
                     ? null
                     : () => setState(() {
-                          _challengeId = null;
-                          _expiresAt = null;
-                          _primaryCode.clear();
-                          _secondaryCode.clear();
-                          _error = null;
-                        }),
-                child: const Text('コードを送り直す'),
+                        _challengeId = null;
+                        _expiresAt = null;
+                        _primaryCode.clear();
+                        _secondaryCode.clear();
+                        _error = null;
+                      }),
+                child: Text(SkoLanguageController.tr("コードを送り直す")),
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(
-                _error!,
+                SkoLanguageController.tr(_error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],

@@ -55,8 +55,10 @@ class WeatherForecastViewData {
     return '${temperature == temperature.roundToDouble() ? temperature.toStringAsFixed(0) : temperature.toStringAsFixed(1)}℃';
   }
 
-  double? get summaryTemperature => selectedDay == 0 && forecast?.currentTemperatureCelsius != null
-      ? forecast?.currentTemperatureCelsius : forecast?.forecastSummaryTemperatureCelsius;
+  double? get summaryTemperature =>
+      selectedDay == 0 && forecast?.currentTemperatureCelsius != null
+      ? forecast?.currentTemperatureCelsius
+      : forecast?.forecastSummaryTemperatureCelsius;
   String? get summaryLabel {
     final value = forecast;
     if (value == null) {
@@ -79,11 +81,18 @@ class WeatherForecastViewData {
     final at = value.rainForecastAt;
     final reference = value.rainReferenceAt;
     final hour = value.rainLocalHour, minute = value.rainLocalMinute;
-    if (at == null || reference == null || hour == null || minute == null ||
-        !at.isAfter(now) || at.isAfter(now.add(const Duration(minutes: 60))) ||
+    if (at == null ||
+        reference == null ||
+        hour == null ||
+        minute == null ||
+        !at.isAfter(now) ||
+        at.isAfter(now.add(const Duration(minutes: 60))) ||
         reference.isBefore(now.subtract(const Duration(minutes: 15))) ||
         reference.isAfter(now.add(const Duration(minutes: 1))) ||
-        hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
       return null;
     }
     return SkoLanguageController.trParams('{hour}:{minute}の降水予報', {
@@ -91,11 +100,16 @@ class WeatherForecastViewData {
       'minute': minute.toString().padLeft(2, '0'),
     });
   }
+
   String? get rainApproachMessage => rainApproachMessageAt(DateTime.now());
   String? get summaryWithRain {
     final summary = summaryLabel;
     final rain = rainApproachMessage;
-    return rain == null ? summary : summary == null ? rain : '$summary ／ $rain';
+    return rain == null
+        ? summary
+        : summary == null
+        ? rain
+        : '$summary ／ $rain';
   }
 
   String get compactDayLabel =>
@@ -160,30 +174,111 @@ class WeatherForecastHomeCard extends StatelessWidget {
   Widget _card(BuildContext context, WeatherForecastViewData data) {
     final colors = Theme.of(context).colorScheme;
     return Card(
-      key: const ValueKey('weather-home-frame'), margin: EdgeInsets.zero,
+      key: const ValueKey('weather-home-frame'),
+      margin: EdgeInsets.zero,
       color: colors.surface,
-      shape: RoundedRectangleBorder(side: BorderSide(color: colors.primary, width: 1.5), borderRadius: BorderRadius.circular(16)),
-      child: InkWell(borderRadius: BorderRadius.circular(16),
-        onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WeatherForecastDetailPage(
-          state: state, initial: data, onRefresh: onRefresh, onOpenRadar: onOpenRadar,
-          onOpenAttribution: onOpenAttribution, onSelectDay: onSelectDay))),
-        child: SizedBox(height: HomeInformationCard.heightFor(context),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(children: [
-              SizedBox(height: 44, child: Stack(clipBehavior: Clip.none, children: [
-                Positioned(left: 0, top: 0, width: 44, height: 44, child: _WeatherHomeDayArrow(data: data, onSelectDay: onSelectDay, backward: true)),
-                Align(alignment: Alignment.centerRight, child: _WeatherHomeDayArrow(data: data, onSelectDay: onSelectDay, backward: false)),
-                Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 52), child: FittedBox(fit: BoxFit.scaleDown,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('${data.compactDayLabel} ${data.date.month}/${data.date.day}', style: const TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w700)),
-                    if (data.forecast != null && data.attribution.isNotEmpty && onOpenAttribution != null)
-                      WeatherAttribution(metadata: data.attribution, onOpen: onOpenAttribution!, compact: true)
-                    else Text(SkoLanguageController.tr('天気予報'), style: const TextStyle(fontSize: 9, height: 1.1)),
-                  ])))),
-              ])),
-              Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _WeatherReferenceInformation(data: data, onOpenRadar: onOpenRadar))),
-            ])),
-        )),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.primary, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => WeatherForecastDetailPage(
+              state: state,
+              initial: data,
+              onRefresh: onRefresh,
+              onOpenRadar: onOpenRadar,
+              onOpenAttribution: onOpenAttribution,
+              onSelectDay: onSelectDay,
+            ),
+          ),
+        ),
+        child: SizedBox(
+          height: HomeInformationCard.heightFor(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 44,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        width: 44,
+                        height: 44,
+                        child: _WeatherHomeDayArrow(
+                          data: data,
+                          onSelectDay: onSelectDay,
+                          backward: true,
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _WeatherHomeDayArrow(
+                          data: data,
+                          onSelectDay: onSelectDay,
+                          backward: false,
+                        ),
+                      ),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 52),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${data.compactDayLabel} ${data.date.month}/${data.date.day}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (data.forecast != null &&
+                                    data.attribution.isNotEmpty &&
+                                    onOpenAttribution != null)
+                                  WeatherAttribution(
+                                    metadata: data.attribution,
+                                    onOpen: onOpenAttribution!,
+                                    compact: true,
+                                  )
+                                else
+                                  Text(
+                                    SkoLanguageController.tr('天気予報'),
+                                    style: const TextStyle(
+                                      fontSize: 9,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _WeatherReferenceInformation(
+                      data: data,
+                      onOpenRadar: onOpenRadar,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -193,9 +288,12 @@ class _WeatherReferenceInformation extends StatelessWidget {
   final WeatherForecastViewData data;
   final VoidCallback? onOpenRadar;
   WeatherForecastHour? at(int hour) {
-    final matches = data.forecast?.hours.where((value) => value.hour == hour).toList();
+    final matches = data.forecast?.hours
+        .where((value) => value.hour == hour)
+        .toList();
     return matches != null && matches.length == 1 ? matches.single : null;
   }
+
   IconData get summaryIcon {
     final value = data.forecast;
     if (value == null) return Icons.help_outline;
@@ -209,93 +307,233 @@ class _WeatherReferenceInformation extends StatelessWidget {
         '霧': Icons.blur_on,
       };
       for (final entry in currentIcons.entries) {
-        if (SkoLanguageController.tr(entry.key) == value.currentSummary) return entry.value;
+        if (SkoLanguageController.tr(entry.key) == value.currentSummary)
+          return entry.value;
       }
       return Icons.help_outline;
     }
     return weatherForecastHourIcon(at(value.forecastSummaryHour ?? 12));
   }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final forecast = data.forecast;
-    final region = data.regionLabel ?? forecast?.locationLabel ?? data.locationLabel ?? SkoLanguageController.tr('地域未設定');
+    final region =
+        data.regionLabel ??
+        forecast?.locationLabel ??
+        data.locationLabel ??
+        SkoLanguageController.tr('地域未設定');
     final summaryHour = forecast?.forecastSummaryHour ?? 12;
     final chance = at(summaryHour)?.rainProbability;
-    final radarAvailable = forecast?.radarSupported == true && onOpenRadar != null;
+    final radarAvailable =
+        forecast?.radarSupported == true && onOpenRadar != null;
     final radarTwoLineHeight = MediaQuery.textScalerOf(context).scale(11) * 2.2;
-    final summaryHeight = radarAvailable && radarTwoLineHeight > 32 ? radarTwoLineHeight : 32.0;
-    return Column(children: [
-      SizedBox(height: summaryHeight, child: Row(children: [
-        Expanded(child: FittedBox(
-          fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(weatherConditionDisplayIcon(summaryIcon), key: const ValueKey('weather-summary-icon'), size: 25, color: weatherConditionIconColor(summaryIcon, colors)),
-            const SizedBox(width: 4),
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 72), child: Column(
-              mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(region, key: const ValueKey('weather-summary-region'),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w700)),
-                Text(forecast == null ? data.status : data.summaryLabel ?? SkoLanguageController.tr('未取得'),
-                  key: const ValueKey('weather-summary-condition'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, height: 1.1)),
+    final summaryHeight = radarAvailable && radarTwoLineHeight > 32
+        ? radarTwoLineHeight
+        : 32.0;
+    return Column(
+      children: [
+        SizedBox(
+          height: summaryHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        weatherConditionDisplayIcon(summaryIcon),
+                        key: const ValueKey('weather-summary-icon'),
+                        size: 25,
+                        color: weatherConditionIconColor(summaryIcon, colors),
+                      ),
+                      const SizedBox(width: 4),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 72),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              region,
+                              key: const ValueKey('weather-summary-region'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              forecast == null
+                                  ? data.status
+                                  : data.summaryLabel ??
+                                        SkoLanguageController.tr('未取得'),
+                              key: const ValueKey('weather-summary-condition'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10, height: 1.1),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (forecast != null) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          data.temperatureLabel,
+                          key: const ValueKey('weather-summary-temperature'),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (forecast != null) ...[
+                const SizedBox(width: 4),
+                SizedBox(
+                  width: 58,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      children: [
+                        Text(
+                          SkoLanguageController.tr('降水確率'),
+                          style: const TextStyle(fontSize: 10, height: 1.1),
+                        ),
+                        Text(
+                          chance == null
+                              ? '—'
+                              : '$summaryHour${SkoLanguageController.tr('時')} $chance%',
+                          key: const ValueKey('weather-summary-precipitation'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.1,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (radarAvailable) ...[
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 78,
+                    height: summaryHeight,
+                    child: TextButton(
+                      key: const ValueKey('weather-home-radar'),
+                      onPressed: onOpenRadar,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        minimumSize: const Size(78, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        SkoLanguageController.tr('雨雲レーダー'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            )),
-            if (forecast != null) ...[
-              const SizedBox(width: 4),
-              Text(data.temperatureLabel, key: const ValueKey('weather-summary-temperature'),
-                style: const TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w700)),
             ],
-          ]),
-        )),
-        if (forecast != null) ...[
-          const SizedBox(width: 4),
-          SizedBox(width: 58, child: FittedBox(fit: BoxFit.scaleDown, child: Column(children: [
-            Text(SkoLanguageController.tr('降水確率'), style: const TextStyle(fontSize: 10, height: 1.1)),
-            Text(chance == null ? '—' : '$summaryHour${SkoLanguageController.tr('時')} $chance%',
-              key: const ValueKey('weather-summary-precipitation'), style: TextStyle(fontSize: 12, height: 1.1, color: colors.primary)),
-          ]))),
-          if (radarAvailable) ...[
-            const SizedBox(width: 4),
-            SizedBox(width: 78, height: summaryHeight, child: TextButton(
-              key: const ValueKey('weather-home-radar'),
-              onPressed: onOpenRadar,
-              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2),
-                minimumSize: const Size(78, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-              child: Text(SkoLanguageController.tr('雨雲レーダー'),
-                maxLines: 2, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w600)),
-            )),
-          ],
-        ],
-      ])),
-      Expanded(flex: 5, child: Row(children: List.generate(9, (index) {
-        final hour = index * 3;
-        final value = at(hour);
-        return Expanded(child: Semantics(label: '$hour${SkoLanguageController.tr('時')} ${value?.summary ?? SkoLanguageController.tr('未取得')}',
-          child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('$hour${SkoLanguageController.tr('時')}', style: const TextStyle(fontSize: 9, height: 1.1)),
-            Icon(weatherConditionDisplayIcon(weatherForecastHourIcon(value)), key: ValueKey('weather-home-hour-$hour'), size: 16, color: weatherConditionIconColor(weatherForecastHourIcon(value), colors)),
-            Text(value?.rainProbability == null ? '—' : '${value?.rainProbability}%', style: const TextStyle(fontSize: 9, height: 1.1)),
-          ]))));
-      }))),
-      if (data.rainApproachMessage != null) FittedBox(fit: BoxFit.scaleDown, child: Text(data.rainApproachMessage!, style: const TextStyle(fontSize: 8))),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(SkoLanguageController.tr('出勤前：自宅周辺 ／ 出勤後：現場周辺の天気を表示'),
-        key: const ValueKey('weather-location-explanation'), style: const TextStyle(fontSize: 9, height: 1.1))),
-    ]);
+          ),
+        ),
+        Expanded(
+          flex: 5,
+          child: Row(
+            children: List.generate(9, (index) {
+              final hour = index * 3;
+              final value = at(hour);
+              return Expanded(
+                child: Semantics(
+                  label:
+                      '$hour${SkoLanguageController.tr('時')} ${value?.summary ?? SkoLanguageController.tr('未取得')}',
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$hour${SkoLanguageController.tr('時')}',
+                          style: const TextStyle(fontSize: 9, height: 1.1),
+                        ),
+                        Icon(
+                          weatherConditionDisplayIcon(
+                            weatherForecastHourIcon(value),
+                          ),
+                          key: ValueKey('weather-home-hour-$hour'),
+                          size: 16,
+                          color: weatherConditionIconColor(
+                            weatherForecastHourIcon(value),
+                            colors,
+                          ),
+                        ),
+                        Text(
+                          value?.rainProbability == null
+                              ? '—'
+                              : '${value?.rainProbability}%',
+                          style: const TextStyle(fontSize: 9, height: 1.1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        if (data.rainApproachMessage != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              data.rainApproachMessage!,
+              style: const TextStyle(fontSize: 8),
+            ),
+          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            SkoLanguageController.tr('出勤前：自宅周辺 ／ 出勤後：現場周辺の天気を表示'),
+            key: const ValueKey('weather-location-explanation'),
+            style: const TextStyle(fontSize: 9, height: 1.1),
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class _WeatherHomeDayArrow extends StatelessWidget {
-  const _WeatherHomeDayArrow({required this.data, required this.backward, this.onSelectDay});
+  const _WeatherHomeDayArrow({
+    required this.data,
+    required this.backward,
+    this.onSelectDay,
+  });
   final WeatherForecastViewData data;
   final bool backward;
   final ValueChanged<int>? onSelectDay;
   @override
   Widget build(BuildContext context) {
-    final allowed = onSelectDay != null && (backward ? data.selectedDay > 0 : data.selectedDay < 2);
+    final allowed =
+        onSelectDay != null &&
+        (backward ? data.selectedDay > 0 : data.selectedDay < 2);
     final scheme = Theme.of(context).colorScheme;
     final color = scheme.primary;
     return GestureDetector(
@@ -305,8 +543,13 @@ class _WeatherHomeDayArrow extends StatelessWidget {
         tooltip: SkoLanguageController.tr(backward ? '前の日の天気' : '次の日の天気'),
         constraints: const BoxConstraints.tightFor(width: 44, height: 44),
         padding: EdgeInsets.zero,
-        onPressed: allowed ? () => onSelectDay!(data.selectedDay + (backward ? -1 : 1)) : null,
-        icon: Icon(backward ? Icons.arrow_left : Icons.arrow_right, color: allowed ? color : color.withValues(alpha: 0.38)),
+        onPressed: allowed
+            ? () => onSelectDay!(data.selectedDay + (backward ? -1 : 1))
+            : null,
+        icon: Icon(
+          backward ? Icons.arrow_left : Icons.arrow_right,
+          color: allowed ? color : color.withValues(alpha: 0.38),
+        ),
       ),
     );
   }
@@ -428,8 +671,13 @@ class WeatherForecastDetailPage extends StatelessWidget {
               loading: data.loading,
               failed: data.failed,
             ),
-            if (forecast != null && data.attribution.isNotEmpty && onOpenAttribution != null)
-              WeatherAttribution(metadata: data.attribution, onOpen: onOpenAttribution!),
+            if (forecast != null &&
+                data.attribution.isNotEmpty &&
+                onOpenAttribution != null)
+              WeatherAttribution(
+                metadata: data.attribution,
+                onOpen: onOpenAttribution!,
+              ),
           ],
         ),
       ),

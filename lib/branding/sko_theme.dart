@@ -149,11 +149,7 @@ class SkoTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: palette.brand,
       brightness: Brightness.light,
-    ).copyWith(
-      primary: palette.brand,
-      surface: palette.surface,
-      error: danger,
-    );
+    ).copyWith(primary: palette.brand, surface: palette.surface, error: danger);
 
     final baseTheme = ThemeData(
       fontFamily: kIsWeb ? 'SkoWebUI' : null,
@@ -184,10 +180,7 @@ class SkoTheme {
               fontWeight: FontWeight.w800,
             ),
           ),
-      iconTheme: IconThemeData(
-        size: 24,
-        color: palette.iconPrimary,
-      ),
+      iconTheme: IconThemeData(size: 24, color: palette.iconPrimary),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
@@ -208,9 +201,7 @@ class SkoTheme {
         color: palette.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -222,9 +213,7 @@ class SkoTheme {
         labelStyle: const TextStyle(fontWeight: FontWeight.w700),
         prefixIconColor: palette.inputIcon,
         suffixIconColor: palette.inputIcon,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: palette.border),
@@ -239,10 +228,7 @@ class SkoTheme {
           backgroundColor: palette.brand,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 52),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -315,8 +301,9 @@ class SkoThemeController {
   const SkoThemeController._();
 
   static const _prefsKey = 'sko_theme_palette_v1';
-  static final ValueNotifier<SkoPalette> palette =
-      ValueNotifier<SkoPalette>(SkoTheme.palettes.first);
+  static final ValueNotifier<SkoPalette> palette = ValueNotifier<SkoPalette>(
+    SkoTheme.palettes.first,
+  );
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();

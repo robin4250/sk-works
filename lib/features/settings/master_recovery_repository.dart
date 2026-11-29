@@ -47,13 +47,16 @@ class MasterRecoveryRepository {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;
     final deviceRepository = MasterDeviceRepository.maybeCreate();
-    if (client.auth.currentUser == null || deviceRepository == null) return null;
+    if (client.auth.currentUser == null || deviceRepository == null)
+      return null;
     return MasterRecoveryRepository._(client, deviceRepository);
   }
 
   Future<MasterRecoveryContactsState> load() async {
     final raw = await _client.rpc('current_master_recovery_contacts');
-    final data = raw is Map ? Map<String, dynamic>.from(raw) : const <String,dynamic>{};
+    final data = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     return MasterRecoveryContactsState(
       configured: data['configured'] == true,
       primaryMasked: data['primary_masked']?.toString(),
@@ -77,7 +80,9 @@ class MasterRecoveryRepository {
 
     return MasterRecoveryChallengeState(
       challengeId: challengeId,
-      expiresAt: DateTime.tryParse(data['expiresAt']?.toString() ?? '')?.toLocal(),
+      expiresAt: DateTime.tryParse(
+        data['expiresAt']?.toString() ?? '',
+      )?.toLocal(),
     );
   }
 
@@ -94,8 +99,9 @@ class MasterRecoveryRepository {
         'p_code': code.trim(),
       },
     );
-    final data =
-        raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+    final data = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     if (data['error'] != null) {
       throw StateError(data['error'].toString());
     }
@@ -149,7 +155,9 @@ class MasterRecoveryRepository {
         'p_secondary_email': secondaryEmail.trim(),
       },
     );
-    final data = raw is Map ? Map<String, dynamic>.from(raw) : const <String,dynamic>{};
+    final data = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     return MasterRecoveryContactsState(
       configured: data['configured'] == true,
       primaryMasked: data['primary_masked']?.toString(),

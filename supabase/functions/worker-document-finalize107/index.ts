@@ -1,0 +1,11 @@
+import {PDFDocument} from 'npm:pdf-lib@1.17.1';
+import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
+import {createFinalizeBackend107,createFinalizeHandler107} from './handler.mjs';
+import {renderFinalBundle107,base64Bytes107} from './renderer.mjs';
+import {createAggregate111} from './aggregate.mjs';
+import {fontGzipBase64} from './fontdata.mjs';
+const font=new Uint8Array(await new Response(new Blob([base64Bytes107(fontGzipBase64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const url=Deno.env.get('SUPABASE_URL')!,anon=Deno.env.get('SUPABASE_ANON_KEY')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const origins=['https://skojapan.com','https://www.skojapan.com','https://app.skojapan.com'];
+const backend=createFinalizeBackend107(url,anon,service);
+Deno.serve(createFinalizeHandler107(backend,(input:unknown)=>renderFinalBundle107(input,PDFDocument,fontkit,font),origins,createAggregate111(backend.aggregateRpc,PDFDocument)));

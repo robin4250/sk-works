@@ -1,3 +1,6 @@
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
+import '../../branding/company_logo_text113.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -21,8 +24,8 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
     this.action = EmployeePersonnelPreviewAction.print,
     this.onConfirmSend,
     this.privacySession,
-    bool privacyResolved=false,
-  }) : _privacyResolved=privacyResolved;
+    bool privacyResolved = false,
+  }) : _privacyResolved = privacyResolved;
 
   final String companyName;
   final List<PersonRecord> records;
@@ -33,30 +36,41 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
 
   bool get _isSend => action == EmployeePersonnelPreviewAction.send;
 
-  Set<String> get _ids=>records.map((row)=>row.id).toSet();
+  Set<String> get _ids => records.map((row) => row.id).toSet();
   Future<List<PersonRecord>> _freshForExport() async {
-    final session=privacySession;
-    if(session==null)return records;
-    final values=await session.read(workerIds:_ids,forExport:true);
-    return values.map(PersonRecord.fromJson).toList(growable:false);
+    final session = privacySession;
+    if (session == null) return records;
+    final values = await session.read(workerIds: _ids, forExport: true);
+    return values.map(PersonRecord.fromJson).toList(growable: false);
   }
 
   Future<void> _runExport(BuildContext context) async {
     try {
       await _freshForExport();
-      if(!context.mounted)return;
-      final lease=privacySession?.epoch;
-      if(lease!=null)privacySession!.verify(lease);
-      if(_isSend){await onConfirmSend?.call(context);}
-      else {await Printing.layoutPdf(onLayout:(_)=>_buildPdf());}
-    } catch(_){
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('社員情報の権限を再確認できません。開き直してください。')));
+      if (!context.mounted) return;
+      final lease = privacySession?.epoch;
+      if (lease != null) privacySession!.verify(lease);
+      if (_isSend) {
+        await onConfirmSend?.call(context);
+      } else {
+        await Printing.layoutPdf(onLayout: (_) => _buildPdf());
+      }
+    } catch (_) {
+      if (context.mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: CompanyLogoText113(
+              SkoLanguageController.tr("社員情報の権限を再確認できません。開き直してください。"),
+            ),
+          ),
+        );
     }
   }
 
   Future<Uint8List> _buildPdf() async {
-    final records=await _freshForExport();
-    final lease=privacySession?.epoch;
+    await CompanyLogo113.ensureLoaded();
+    final records = await _freshForExport();
+    final lease = privacySession?.epoch;
     final regular = await PdfGoogleFonts.notoSansJPRegular();
     final bold = await PdfGoogleFonts.notoSansJPBold();
     final document = pw.Document(
@@ -74,7 +88,7 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
           children: [
             pw.Align(
               alignment: pw.Alignment.center,
-              child: pw.Text(
+              child: CompanyLogoPdf113.text(
                 companyName,
                 style: pw.TextStyle(
                   fontSize: 16,
@@ -84,7 +98,7 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
             ),
             pw.Align(
               alignment: pw.Alignment.centerRight,
-              child: pw.Text(dateText),
+              child: CompanyLogoPdf113.text(dateText),
             ),
           ],
         ),
@@ -92,9 +106,7 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
           pw.SizedBox(height: 10),
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-            headerDecoration: const pw.BoxDecoration(
-              color: PdfColors.grey300,
-            ),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
             cellStyle: const pw.TextStyle(fontSize: 7.5),
             cellAlignment: pw.Alignment.centerLeft,
             headers: [
@@ -129,27 +141,49 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
       ),
     );
 
-    final bytes=await document.save();
-    if(lease!=null)privacySession!.verify(lease);
+    final bytes = await document.save();
+    if (lease != null) privacySession!.verify(lease);
     return bytes;
   }
 
   @override
   Widget build(BuildContext context) {
-    final session=privacySession;
-    if(session!=null&&!_privacyResolved){return PersonnelPrivacyView(session:session,builder:(context,raw){
-      final selected=raw.where((row)=>_ids.contains(row['id']?.toString())).toList(growable:false);
-      if(selected.length!=_ids.length)return const Center(child:Text('対象の社員情報を再確認してください。'));
-      return EmployeePersonnelPrintPage(companyName:companyName,
-        records:selected.map(PersonRecord.fromJson).toList(growable:false),action:action,
-        onConfirmSend:onConfirmSend,privacySession:session,privacyResolved:true);
-    });}
+    SkoLanguageController.watch(context);
+    final session = privacySession;
+    if (session != null && !_privacyResolved) {
+      return PersonnelPrivacyView(
+        session: session,
+        builder: (context, raw) {
+          final selected = raw
+              .where((row) => _ids.contains(row['id']?.toString()))
+              .toList(growable: false);
+          if (selected.length != _ids.length)
+            return Center(
+              child: CompanyLogoText113(SkoLanguageController.tr("対象の社員情報を再確認してください。")),
+            );
+          return EmployeePersonnelPrintPage(
+            companyName: companyName,
+            records: selected
+                .map(PersonRecord.fromJson)
+                .toList(growable: false),
+            action: action,
+            onConfirmSend: onConfirmSend,
+            privacySession: session,
+            privacyResolved: true,
+          );
+        },
+      );
+    }
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: CompanyLogoText113(
           records.length == 1
-              ? (SkoLanguageController.isEnglish ? 'Employee Data A4 Landscape Preview' : '社員データ A4横プレビュー')
-              : (SkoLanguageController.isEnglish ? 'Employee List A4 Landscape Preview' : '社員一覧 A4横プレビュー'),
+              ? (SkoLanguageController.isEnglish
+                    ? 'Employee Data A4 Landscape Preview'
+                    : SkoLanguageController.tr("社員データ A4横プレビュー"))
+              : (SkoLanguageController.isEnglish
+                    ? 'Employee List A4 Landscape Preview'
+                    : SkoLanguageController.tr("社員一覧 A4横プレビュー")),
         ),
       ),
       body: Column(
@@ -174,14 +208,20 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: FilledButton.icon(
-                onPressed: privacySession?.snapshot?.canManage==false ? null : () => _runExport(context),
+                onPressed: privacySession?.snapshot?.canManage == false
+                    ? null
+                    : () => _runExport(context),
                 icon: Icon(
                   _isSend ? Icons.send_outlined : Icons.print_outlined,
                 ),
-                label: Text(
+                label: CompanyLogoText113(
                   _isSend
-                      ? (SkoLanguageController.isEnglish ? 'Continue to Send with This Preview' : 'このA4プレビュー内容で送信へ進む')
-                      : (SkoLanguageController.isEnglish ? 'Print This A4 Preview' : 'このA4プレビュー内容を印刷'),
+                      ? (SkoLanguageController.isEnglish
+                            ? 'Continue to Send with This Preview'
+                            : SkoLanguageController.tr("このA4プレビュー内容で送信へ進む"))
+                      : (SkoLanguageController.isEnglish
+                            ? 'Print This A4 Preview'
+                            : SkoLanguageController.tr("このA4プレビュー内容を印刷")),
                 ),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
@@ -195,7 +235,6 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
   }
 }
 
-
 class _EmployeePersonnelPreviewSheet extends StatelessWidget {
   const _EmployeePersonnelPreviewSheet({
     required this.companyName,
@@ -207,6 +246,7 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final now = DateTime.now();
     final dateText =
         '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
@@ -241,7 +281,7 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
                   Stack(
                     alignment: Alignment.center,
                     children: [
-                      Text(
+                      CompanyLogoText113(
                         companyName,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -251,7 +291,7 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
                       ),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Text(
+                        child: CompanyLogoText113(
                           dateText,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -275,7 +315,9 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
                     },
                     children: [
                       TableRow(
-                        decoration: const BoxDecoration(color: Color(0xFFE9E9E9)),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE9E9E9),
+                        ),
                         children: [
                           for (final header in headers)
                             _previewCell(header, bold: true),
@@ -303,9 +345,14 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
                   const Spacer(),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      SkoLanguageController.isEnglish ? 'Pinch to zoom in or out' : 'ピンチ操作で拡大・縮小できます',
-                      style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    child: CompanyLogoText113(
+                      SkoLanguageController.isEnglish
+                          ? 'Pinch to zoom in or out'
+                          : SkoLanguageController.tr("ピンチ操作で拡大・縮小できます"),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black54,
+                      ),
                     ),
                   ),
                 ],
@@ -318,17 +365,16 @@ class _EmployeePersonnelPreviewSheet extends StatelessWidget {
   }
 
   static Widget _previewCell(String value, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
-        child: Text(
-          value,
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 11,
-            fontWeight: bold ? FontWeight.w900 : FontWeight.w500,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+    child: CompanyLogoText113(
+      value,
+      maxLines: 4,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: Colors.black,
+        fontSize: 11,
+        fontWeight: bold ? FontWeight.w900 : FontWeight.w500,
+      ),
+    ),
+  );
 }
-

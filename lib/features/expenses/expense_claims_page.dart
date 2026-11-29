@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'expense_claim.dart';
 import 'expense_receipt_preview.dart';
@@ -19,7 +21,8 @@ class ExpenseClaimsPage extends StatefulWidget {
     this.destinations = const [],
     this.allowSettlementSetup = false,
     this.costAllocationEnabled = false,
-    this.reviewFlowEnabled = false, this.onOpenDetail,
+    this.reviewFlowEnabled = false,
+    this.onOpenDetail,
   });
   final ExpenseClaims claims;
   final String? applicantId;
@@ -85,26 +88,26 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
   }
 
   String _listLabel(ExpenseList list) => switch (list) {
-    ExpenseList.allocation => 'すべて',
-    ExpenseList.ownCompany => '自社',
-    ExpenseList.customer => '取引会社',
-    ExpenseList.subcontractor => '下請け会社',
+    ExpenseList.allocation => SkoLanguageController.tr('すべて'),
+    ExpenseList.ownCompany => SkoLanguageController.tr('自社'),
+    ExpenseList.customer => SkoLanguageController.tr('取引会社'),
+    ExpenseList.subcontractor => SkoLanguageController.tr('下請け会社'),
   };
 
   String _categoryLabel(ExpenseCategory category) => switch (category) {
-    ExpenseCategory.unallocated => '承認後に振り分け',
-    ExpenseCategory.ownCompany => '自社',
-    ExpenseCategory.customer => '取引会社',
-    ExpenseCategory.subcontractor => '下請け会社',
-    ExpenseCategory.other => 'その他（承認のみ）',
+    ExpenseCategory.unallocated => SkoLanguageController.tr('承認後に振り分け'),
+    ExpenseCategory.ownCompany => SkoLanguageController.tr('自社'),
+    ExpenseCategory.customer => SkoLanguageController.tr('取引会社'),
+    ExpenseCategory.subcontractor => SkoLanguageController.tr('下請け会社'),
+    ExpenseCategory.other => SkoLanguageController.tr('その他（承認のみ）'),
   };
 
   String _filterLabel(_ReviewFilter filter) => switch (filter) {
-    _ReviewFilter.all => '全件',
-    _ReviewFilter.pending => '承認待ち',
-    _ReviewFilter.approved => '承認済み',
-    _ReviewFilter.rejected => '却下',
-    _ReviewFilter.withdrawn => '取り下げ',
+    _ReviewFilter.all => SkoLanguageController.tr('全件'),
+    _ReviewFilter.pending => SkoLanguageController.tr('承認待ち'),
+    _ReviewFilter.approved => SkoLanguageController.tr('承認済み'),
+    _ReviewFilter.rejected => SkoLanguageController.tr('却下'),
+    _ReviewFilter.withdrawn => SkoLanguageController.tr('取り下げ'),
   };
 
   bool _matches(ExpenseClaim c) => switch (_filter) {
@@ -118,27 +121,40 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
       !c.withdrawn && c.approval == ExpenseApproval.rejected,
   };
 
-  void _help() => showDialog<void>(
+  void _help() => showTaskPage<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('経費の承認・振り分け'),
+    builder: (context) => TaskPage(
+      title: Text(SkoLanguageController.tr("経費の承認・振り分け")),
       content: SingleChildScrollView(
         child: Text(
-          '${widget.reviewFlowEnabled ? '承認状態・負担先は一覧上部の選択欄で絞り込めます。承認済みでも精算方法が未設定なら「精算方法を設定」から確認して設定します。承認・却下→負担先→精算方法→メモ→最終確認の順に進みます。却下はメモから最終確認へ進みます。「確定」まで保存しません。精算対象月は申請月です。支払済み・現金精算・給与精算・立替精算を区別して保存します。\n\n' : ''}'
-          '一覧では利用月と申請者・内容・金額を確認します。\n\n'
-          '${widget.reviewFlowEnabled ? '' : '管理者・サブ管理者は承認時に現金精算／給料精算を選び、「承認して保存」を押します。精算対象月は申請月です。承認済みで未設定の申請は「精算方法を設定」から選択します。承認後に「振り分け」で負担先と会社を選びます。\n\n'}'
-          '3. 「すべて」は全状態の履歴です。負担先と承認状態を組み合わせて絞り込めます。'
-          '申請者名を押すと、その人の申請一覧を閲覧できます。\n\n'
-          '承認済みの表示金額は経費の合計で、支払済額ではありません。'
-          '${widget.costAllocationEnabled ? '取引会社・下請け会社へ確認して振り分けた経費は、利用月の請求書・支払証明書へ原額で別途加算します。税・福利厚生費は加算しません。内訳は2ページ目で確認できます。給料精算の給与支給への接続は準備中です。' : '現在の帳票連携は経費明細の表示です。支給・請求・支払額への追加は準備中です。'}'
-          '確定済み帳票は変更しません。\n\n'
-          '通信結果が不明なときは、別の操作をせず「同じ操作を再確認」を使ってください。',
+          SkoLanguageController.trParams(
+            "{value0}一覧では利用月と申請者・内容・金額を確認します。\n\n{value1}3. 「すべて」は全状態の履歴です。負担先と承認状態を組み合わせて絞り込めます。申請者名を押すと、その人の申請一覧を閲覧できます。\n\n承認済みの表示金額は経費の合計で、支払済額ではありません。{value2}確定済み帳票は変更しません。\n\n通信結果が不明なときは、別の操作をせず「同じ操作を再確認」を使ってください。",
+            {
+              "value0": widget.reviewFlowEnabled
+                  ? SkoLanguageController.tr(
+                      "承認状態・負担先は一覧上部の選択欄で絞り込めます。承認済みでも精算方法が未設定なら「精算方法を設定」から確認して設定します。承認・却下→負担先→精算方法→メモ→最終確認の順に進みます。却下はメモから最終確認へ進みます。「確定」まで保存しません。精算対象月は申請月です。支払済み・現金精算・給与精算・立替精算を区別して保存します。\n\n",
+                    )
+                  : '',
+              "value1": widget.reviewFlowEnabled
+                  ? ''
+                  : SkoLanguageController.tr(
+                      "管理者・サブ管理者は承認時に現金精算／給料精算を選び、「承認して保存」を押します。精算対象月は申請月です。承認済みで未設定の申請は「精算方法を設定」から選択します。承認後に「振り分け」で負担先と会社を選びます。\n\n",
+                    ),
+              "value2": widget.costAllocationEnabled
+                  ? SkoLanguageController.tr(
+                      "取引会社・下請け会社へ確認して振り分けた経費は、利用月の請求書・支払証明書へ原額で別途加算します。税・福利厚生費は加算しません。内訳は2ページ目で確認できます。給料精算の給与支給への接続は準備中です。",
+                    )
+                  : SkoLanguageController.tr(
+                      "現在の帳票連携は経費明細の表示です。支給・請求・支払額への追加は準備中です。",
+                    ),
+            },
+          ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('閉じる'),
+          child: Text(SkoLanguageController.tr("戻る")),
         ),
       ],
     ),
@@ -157,15 +173,15 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
     );
     ExpenseCategory? category;
     ExpenseAllocation? destination;
-    final result = await showDialog<ExpenseAllocation>(
+    final result = await showTaskPage<ExpenseAllocation>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) {
           final options = destinations
               .where((d) => d.category == category)
               .toList();
-          return AlertDialog(
-            title: const Text('費用の負担先を選択'),
+          return TaskPage(
+            title: Text(SkoLanguageController.tr("費用の負担先を選択")),
             content: SizedBox(
               width: 360,
               child: SingleChildScrollView(
@@ -173,11 +189,18 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${claim.applicantName} / ${claim.amountYen}円'),
+                    Text(
+                      SkoLanguageController.trParams("{value0} / {value1}円", {
+                        "value0": claim.applicantName,
+                        "value1": claim.amountYen,
+                      }),
+                    ),
                     Text(claim.description),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<ExpenseCategory>(
-                      decoration: const InputDecoration(labelText: '負担先の区分'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("負担先の区分"),
+                      ),
                       isExpanded: true,
                       items: [
                         for (final c in [
@@ -205,7 +228,9 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
                         key: ValueKey(category),
-                        decoration: const InputDecoration(labelText: '会社名'),
+                        decoration: InputDecoration(
+                          labelText: SkoLanguageController.tr("会社名"),
+                        ),
                         isExpanded: true,
                         items: [
                           for (var i = 0; i < options.length; i++)
@@ -227,17 +252,29 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                     if (destination != null) ...[
                       const SizedBox(height: 16),
                       Text(
-                        '変更後：${_categoryLabel(destination!.category)}'
-                        '${destination!.counterpartyName == null ? '' : ' / ${destination!.counterpartyName}'}',
+                        SkoLanguageController.trParams("変更後：{value0}{value1}", {
+                          "value0": _categoryLabel(destination!.category),
+                          "value1": destination!.counterpartyName == null
+                              ? ''
+                              : ' / ${destination!.counterpartyName}',
+                        }),
                       ),
                       Text(switch (destination!.category) {
-                        ExpenseCategory.customer => widget.costAllocationEnabled
-                            ? '原額を別途加算：取引会社の請求書（税・福利厚生費の対象外）'
-                            : '経費明細の表示先：取引会社の請求書',
-                        ExpenseCategory.subcontractor => widget.costAllocationEnabled
-                            ? '原額を別途加算：下請け会社の支払証明書（税・福利厚生費の対象外）'
-                            : '経費明細の表示先：下請け会社の支払証明書',
-                        _ => '自社が負担する経費として管理します。',
+                        ExpenseCategory.customer =>
+                          widget.costAllocationEnabled
+                              ? SkoLanguageController.tr(
+                                  "原額を別途加算：取引会社の請求書（税・福利厚生費の対象外）",
+                                )
+                              : SkoLanguageController.tr("経費明細の表示先：取引会社の請求書"),
+                        ExpenseCategory.subcontractor =>
+                          widget.costAllocationEnabled
+                              ? SkoLanguageController.tr(
+                                  "原額を別途加算：下請け会社の支払証明書（税・福利厚生費の対象外）",
+                                )
+                              : SkoLanguageController.tr(
+                                  "経費明細の表示先：下請け会社の支払証明書",
+                                ),
+                        _ => SkoLanguageController.tr("自社が負担する経費として管理します。"),
                       }),
                     ],
                   ],
@@ -247,13 +284,13 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('キャンセル'),
+                child: Text(SkoLanguageController.tr("キャンセル")),
               ),
               FilledButton(
                 onPressed: destination == null
                     ? null
                     : () => Navigator.pop(context, destination),
-                child: const Text('確認して保存'),
+                child: Text(SkoLanguageController.tr("確認して保存")),
               ),
             ],
           );
@@ -278,21 +315,45 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
         !_busy && !claim.withdrawn && widget.canDecide?.call(claim) != false;
     return Card(
       key: ValueKey(claim.id),
-      color: Colors.white, elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: .12))),
+      color: Colors.white,
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              CircleAvatar(radius: 17, backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: .09),
-                child: Icon(Icons.receipt_long_outlined, size: 22, color: Theme.of(context).colorScheme.primary)),
-              const SizedBox(width: 8),
-              Expanded(child: Text(claim.description,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black87))),
-            ]),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: .09),
+                  child: Icon(
+                    Icons.receipt_long_outlined,
+                    size: 22,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    claim.description,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 12,
@@ -300,23 +361,57 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${claim.amountYen}円',
+                  SkoLanguageController.trParams("{value0}円", {
+                    "value0": claim.amountYen,
+                  }),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                Chip(label: Text(expenseClaimStatusLabel(claim), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                  visualDensity: VisualDensity.compact),
+                Chip(
+                  label: Text(
+                    expenseClaimStatusLabel(claim),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
               ],
             ),
             Text(
-              '利用日：${claim.incurredOn.year}/${claim.incurredOn.month}/${claim.incurredOn.day}',
+              SkoLanguageController.trParams("利用日：{value0}/{value1}/{value2}", {
+                "value0": claim.incurredOn.year,
+                "value1": claim.incurredOn.month,
+                "value2": claim.incurredOn.day,
+              }),
             ),
             if (claim.settlement != null)
-              Text('${claim.approval == ExpenseApproval.approved ? '精算予定' : '前回の精算設定'}：${claim.settlement!.label} / ${claim.settlement!.month.year}年${claim.settlement!.month.month}月'),
-            if (claim.settlement == null) const Text('精算方法：未設定'),
+              Text(
+                SkoLanguageController.trParams(
+                  "{value0}：{value1} / {value2}年{value3}月",
+                  {
+                    "value0": claim.approval == ExpenseApproval.approved
+                        ? SkoLanguageController.tr("精算予定")
+                        : SkoLanguageController.tr("前回の精算設定"),
+                    "value1": claim.settlement!.label,
+                    "value2": claim.settlement!.month.year,
+                    "value3": claim.settlement!.month.month,
+                  },
+                ),
+              ),
+            if (claim.settlement == null)
+              Text(SkoLanguageController.tr("精算方法：未設定")),
             const SizedBox(height: 8),
             if (claim.receiptObjectPath != null) ...[
-              SizedBox(height: 80, child: Align(alignment: Alignment.centerLeft,
-                child: ExpenseReceiptPreview(objectPath: claim.receiptObjectPath!))),
+              SizedBox(
+                height: 80,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ExpenseReceiptPreview(
+                    objectPath: claim.receiptObjectPath!,
+                  ),
+                ),
+              ),
               const SizedBox(height: 8),
             ],
             TextButton(
@@ -333,13 +428,17 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
               child: Text(claim.applicantName),
             ),
             Text(
-              '費用の負担先：${_categoryLabel(claim.allocation.category)}'
-              '${claim.allocation.counterpartyName == null ? '' : ' / ${claim.allocation.counterpartyName}'}',
+              SkoLanguageController.trParams("費用の負担先：{value0}{value1}", {
+                "value0": _categoryLabel(claim.allocation.category),
+                "value1": claim.allocation.counterpartyName == null
+                    ? ''
+                    : ' / ${claim.allocation.counterpartyName}',
+              }),
             ),
             if (claim.allocation.category == ExpenseCategory.customer)
-              const Text('経費明細の表示先：請求書'),
+              Text(SkoLanguageController.tr("経費明細の表示先：請求書")),
             if (claim.allocation.category == ExpenseCategory.subcontractor)
-              const Text('経費明細の表示先：支払証明書'),
+              Text(SkoLanguageController.tr("経費明細の表示先：支払証明書")),
             if (widget.applicantId == null) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -349,56 +448,105 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                   TextButton(
                     style: TextButton.styleFrom(
                       minimumSize: const Size(112, 48),
-                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      disabledBackgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                     ),
                     onPressed:
                         !canDecide ||
                             onApprove == null ||
                             (claim.approval == ExpenseApproval.approved &&
-                              !(widget.allowSettlementSetup && claim.settlement == null))
+                                !(widget.allowSettlementSetup &&
+                                    claim.settlement == null))
                         ? null
                         : () => _request(generation, () => onApprove(claim)),
-                    child: Text(approved && widget.allowSettlementSetup && claim.settlement == null ? '精算方法を設定' : widget.reviewFlowEnabled ? '承認・却下を選ぶ' : '承認'),
+                    child: Text(
+                      approved &&
+                              widget.allowSettlementSetup &&
+                              claim.settlement == null
+                          ? SkoLanguageController.tr("精算方法を設定")
+                          : widget.reviewFlowEnabled
+                          ? SkoLanguageController.tr("承認・却下を選ぶ")
+                          : SkoLanguageController.tr("承認"),
+                    ),
                   ),
-                  if (!widget.reviewFlowEnabled) TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(112, 48),
-                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                    onPressed:
-                        !canDecide ||
-                            onReject == null ||
-                            claim.approval == ExpenseApproval.rejected
-                        ? null
-                        : () => _request(generation, () => onReject(claim)),
-                    child: const Text('却下'),
-                  ),
-                  if (widget.onOpenDetail != null) OutlinedButton(style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(112, 48),
-                    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), onPressed: _busy ? null : () => widget.onOpenDetail!(claim), child: const Text('詳細・履歴')),
-                  if (approved && !widget.reviewFlowEnabled) OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(112, 48),
-                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                    onPressed:
-                        _busy ||
-                            !approved ||
-                            widget.onAllocate == null ||
-                            (widget.costAllocationEnabled && claim.settlement == null) ||
-                            widget.destinations.isEmpty
-                        ? null
-                        : () => _allocate(claim, generation),
-                    child: const Text('振り分け'),
-                  ),
+                  if (!widget.reviewFlowEnabled)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(112, 48),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed:
+                          !canDecide ||
+                              onReject == null ||
+                              claim.approval == ExpenseApproval.rejected
+                          ? null
+                          : () => _request(generation, () => onReject(claim)),
+                      child: Text(SkoLanguageController.tr("却下")),
+                    ),
+                  if (widget.onOpenDetail != null)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(112, 48),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => widget.onOpenDetail!(claim),
+                      child: Text(SkoLanguageController.tr("詳細・履歴")),
+                    ),
+                  if (approved && !widget.reviewFlowEnabled)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(112, 48),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed:
+                          _busy ||
+                              !approved ||
+                              widget.onAllocate == null ||
+                              (widget.costAllocationEnabled &&
+                                  claim.settlement == null) ||
+                              widget.destinations.isEmpty
+                          ? null
+                          : () => _allocate(claim, generation),
+                      child: Text(SkoLanguageController.tr("振り分け")),
+                    ),
                 ],
               ),
-              if (approved && !widget.reviewFlowEnabled) Text(widget.costAllocationEnabled && claim.settlement == null
-                  ? '先に管理者・サブ管理者が精算方法を設定してください。'
-                  : '費用の負担先を変える場合は「振り分け」を押します。'),
+              if (approved && !widget.reviewFlowEnabled)
+                Text(
+                  widget.costAllocationEnabled && claim.settlement == null
+                      ? SkoLanguageController.tr("先に管理者・サブ管理者が精算方法を設定してください。")
+                      : SkoLanguageController.tr("費用の負担先を変える場合は「振り分け」を押します。"),
+                ),
             ],
           ],
         ),
@@ -408,6 +556,7 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final generation = _generation;
     final scope = widget.applicantId == null
         ? widget.claims
@@ -426,10 +575,14 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
       backgroundColor: const Color(0xfff5f7fa),
       appBar: AppBar(
         toolbarHeight: kToolbarHeight,
-        title: Text(widget.applicantId == null ? '経費の承認・振り分け' : '個人の経費申請'),
+        title: Text(
+          widget.applicantId == null
+              ? SkoLanguageController.tr("経費の承認・振り分け")
+              : SkoLanguageController.tr("個人の経費申請"),
+        ),
         actions: [
           IconButton(
-            tooltip: '経費の承認・振り分けのヘルプ',
+            tooltip: SkoLanguageController.tr("経費の承認・振り分けのヘルプ"),
             onPressed: _help,
             icon: const Icon(Icons.help_outline),
           ),
@@ -447,39 +600,83 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('まず申請内容を確認し、承認または却下します。'),
+                      Text(SkoLanguageController.tr("まず申請内容を確認し、承認または却下します。")),
                       const SizedBox(height: 12),
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(child: DropdownButtonFormField<_ReviewFilter>(
-                          key: const ValueKey('expense-status-filter'),
-                          initialValue: _filter,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: '承認状態', border: OutlineInputBorder()),
-                          items: [for (final filter in _ReviewFilter.values)
-                            DropdownMenuItem(value: filter, child: Text(_filterLabel(filter)))],
-                          onChanged: (value) { if (value != null) setState(() => _filter = value); },
-                        )),
-                        const SizedBox(width: 8),
-                        Expanded(child: DropdownButtonFormField<ExpenseList>(
-                          key: const ValueKey('expense-burden-filter'),
-                          initialValue: _list,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: '負担先', border: OutlineInputBorder()),
-                          items: [for (final kind in ExpenseList.values)
-                            DropdownMenuItem(value: kind, child: Text('${_listLabel(kind)}（${scope.forList(kind).length}）', overflow: TextOverflow.ellipsis))],
-                          onChanged: (value) { if (value != null) setState(() => _list = value); },
-                        )),
-                      ]),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<_ReviewFilter>(
+                              key: const ValueKey('expense-status-filter'),
+                              initialValue: _filter,
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: SkoLanguageController.tr("承認状態"),
+                                border: OutlineInputBorder(),
+                              ),
+                              items: [
+                                for (final filter in _ReviewFilter.values)
+                                  DropdownMenuItem(
+                                    value: filter,
+                                    child: Text(_filterLabel(filter)),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null)
+                                  setState(() => _filter = value);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DropdownButtonFormField<ExpenseList>(
+                              key: const ValueKey('expense-burden-filter'),
+                              initialValue: _list,
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: SkoLanguageController.tr("負担先"),
+                                border: OutlineInputBorder(),
+                              ),
+                              items: [
+                                for (final kind in ExpenseList.values)
+                                  DropdownMenuItem(
+                                    value: kind,
+                                    child: Text(
+                                      '${_listLabel(kind)}（${scope.forList(kind).length}）',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null)
+                                  setState(() => _list = value);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 12),
                       Text(
-                        '表示：${visible.length}件 / この負担先の承認済み：${approved.length}件・$amount円',
+                        SkoLanguageController.trParams(
+                          "表示：{value0}件 / この負担先の承認済み：{value1}件・{value2}円",
+                          {
+                            "value0": visible.length,
+                            "value1": approved.length,
+                            "value2": amount,
+                          },
+                        ),
                       ),
-                      const Text('承認済み金額は支払済額ではありません。'),
+                      Text(SkoLanguageController.tr("承認済み金額は支払済額ではありません。")),
                       if (widget.onApprove == null &&
                           widget.onReject == null &&
                           widget.onAllocate == null)
-                        const Text('閲覧専用です。承認・振り分けは担当者の一覧で行います。'),
-                      if (_error != null) Text(_error!),
+                        Text(
+                          SkoLanguageController.tr(
+                            "閲覧専用です。承認・振り分けは担当者の一覧で行います。",
+                          ),
+                        ),
+                      if (_error != null)
+                        Text(SkoLanguageController.tr(_error!)),
                     ],
                   ),
                 ),
@@ -488,10 +685,10 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
             ),
           ),
           if (visible.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('この条件に該当する申請はありません'),
+                child: Text(SkoLanguageController.tr("この条件に該当する申請はありません")),
               ),
             )
           else

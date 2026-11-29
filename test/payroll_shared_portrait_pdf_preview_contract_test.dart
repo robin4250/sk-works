@@ -6,7 +6,10 @@ void main() {
     expect(s, contains('initialPageFormat: PdfPageFormat.a4,'));
     expect(s, isNot(contains('PdfPageFormat.a4.landscape')));
     expect(s.replaceAll(RegExp(r'\s+'), ' '),
-        contains('build: (_) => _pdfBytes.get( () => _buildStatementPdf(statement), )'));
+        contains('build: (_) => _buildOutput(statement)'));
+    final compact = s.replaceAll(RegExp(r'\s+'), ' ');
+    expect(compact, contains('if (refresh == null) { return _pdfBytes.get(() => _buildStatementPdf(statement)); }'));
+    expect(compact, contains('final fresh = await refresh(statement); return _buildStatementPdf(fresh);'));
     expect(s, contains('PayrollPdfService.buildPdf(statement, employmentContract: contract)'));
     expect(s, contains('allowPrinting: true'));
     expect(s, contains('allowSharing: true'));

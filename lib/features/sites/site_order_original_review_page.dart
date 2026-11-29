@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -241,14 +242,28 @@ class _SiteOrderOriginalReviewPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('工事名称：${body['work_name'] ?? '確認できません'}'),
         Text(
-          '工期：${body['period_start'] ?? '未設定'} ～ ${body['period_end'] ?? '未設定'}',
+          SkoLanguageController.trParams("工事名称：{value0}", {
+            "value0": body['work_name'] ?? SkoLanguageController.tr("確認できません"),
+          }),
         ),
-        Text('共有先：${(body['counterparty'] as Map)['name'] ?? '確認できません'}'),
-        Text(body['total_amount_yen'] is int && (body['total_amount_yen'] as int) >= 0
-          ? '発注金額（総額）：${_money(body['total_amount_yen'])}円'
-          : '発注金額（総額）：未設定（送信できません）'),
+        Text(
+          SkoLanguageController.trParams("工期：{value0} ～ {value1}", {
+            "value0": body['period_start'] ?? SkoLanguageController.tr("未設定"),
+            "value1": body['period_end'] ?? SkoLanguageController.tr("未設定"),
+          }),
+        ),
+        Text(
+          SkoLanguageController.trParams("共有先：{value0}", {
+            "value0": (body['counterparty'] as Map)['name'] ?? SkoLanguageController.tr("確認できません"),
+          }),
+        ),
+        Text(
+          body['total_amount_yen'] is int &&
+                  (body['total_amount_yen'] as int) >= 0
+              ? SkoLanguageController.trParams("発注金額（総額）：{value0}円", {"value0": _money(body['total_amount_yen'])})
+              : SkoLanguageController.tr("発注金額（総額）：未設定（送信できません）"),
+        ),
         if (rows is List)
           for (final row in rows.whereType<Map>().where(
             (r) =>
@@ -262,15 +277,25 @@ class _SiteOrderOriginalReviewPageState
                 r['amount_yen'] != null,
           ))
             Text(
-              '単価：${row['unit_price_yen'] ?? '未設定'}円 ／ ${row['unit'] ?? '未設定'}　数量：${row['quantity'] ?? '未設定'}',
+              SkoLanguageController.trParams(
+                "単価：{value0}円 ／ {value1}　数量：{value2}",
+                {
+                  "value0": row['unit_price_yen'] ?? SkoLanguageController.tr("未設定"),
+                  "value1": row['unit'] ?? SkoLanguageController.tr("未設定"),
+                  "value2": row['quantity'] ?? SkoLanguageController.tr("未設定"),
+                },
+              ),
             ),
-        if (rows is! List) const Text('単価・単位：原本で確認してください。'),
+        if (rows is! List) Text(SkoLanguageController.tr("単価・単位：原本で確認してください。")),
       ],
     );
   }
 
   String _money(Object? value) => value is int && value >= 0
-      ? value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')
+      ? value.toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
+          (_) => ',',
+        )
       : '確認できません';
 
   String _sendQuestion(Map<String, dynamic> body) =>
@@ -279,12 +304,15 @@ class _SiteOrderOriginalReviewPageState
 
   bool get _completeTerms {
     final body = _review?.body;
-    if (body == null || body['form_fields'] is! Map ||
-        body['work_name'] is! String || (body['work_name'] as String).trim().isEmpty ||
+    if (body == null ||
+        body['form_fields'] is! Map ||
+        body['work_name'] is! String ||
+        (body['work_name'] as String).trim().isEmpty ||
         body['counterparty'] is! Map ||
         (body['counterparty'] as Map)['name'] is! String ||
         ((body['counterparty'] as Map)['name'] as String).trim().isEmpty ||
-        body['total_amount_yen'] is! int || (body['total_amount_yen'] as int) < 0) {
+        body['total_amount_yen'] is! int ||
+        (body['total_amount_yen'] as int) < 0) {
       return false;
     }
     final rows = (body['form_fields'] as Map)['rows'];
@@ -341,38 +369,44 @@ class _SiteOrderOriginalReviewPageState
         animation: Listenable.merge([widget.api, _dialogScope]),
         builder: (_, __) => _invalid || _hidden || generation != _generation
             ? AlertDialog(
-                title: const Text('表示を閉じました'),
+                title: Text(SkoLanguageController.tr("表示を閉じました")),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('閉じる'),
+                    child: Text(SkoLanguageController.tr("閉じる")),
                   ),
                 ],
               )
             : AlertDialog(
-                title: const Text('送信内容の最終確認'),
+                title: Text(SkoLanguageController.tr("送信内容の最終確認")),
                 content: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_sendQuestion(review.body),
+                      Text(
+                        _sendQuestion(review.body),
                         key: const Key('site-order-send-question'),
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 12),
                       _summary(review.body),
                       const SizedBox(height: 12),
-                      const Text('送る協力会社と金額があっていればこのまま送ります。\n現場情報と保存済みの押印注文書をセットで送ります。'),
+                      Text(
+                        SkoLanguageController.tr(
+                          "送る協力会社と金額があっていればこのまま送ります。\n現場情報と保存済みの押印注文書をセットで送ります。",
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('原本の確認に戻る'),
+                    child: Text(SkoLanguageController.tr("原本の確認に戻る")),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('この会社・金額で送る'),
+                    child: Text(SkoLanguageController.tr("この会社・金額で送る")),
                   ),
                 ],
               ),
@@ -448,16 +482,20 @@ class _SiteOrderOriginalReviewPageState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(_review?.body['work_name']?.toString() ?? '注文書の原本・共有確認'),
+      title: Text(_review?.body['work_name']?.toString() ?? SkoLanguageController.tr("注文書の原本・共有確認")),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('閉じる'),
+          child: Text(SkoLanguageController.tr("閉じる")),
         ),
       ],
     ),
     body: _invalid || _hidden
-        ? const Center(child: Text('表示を閉じています。会社・ログイン状態を確認してください。'))
+        ? Center(
+            child: Text(
+              SkoLanguageController.tr("表示を閉じています。会社・ログイン状態を確認してください。"),
+            ),
+          )
         : Column(
             children: [
               Padding(padding: const EdgeInsets.all(12), child: Text(_message)),
@@ -496,7 +534,9 @@ class _SiteOrderOriginalReviewPageState
                   onChanged: _busy
                       ? null
                       : (v) => setState(() => _agreed = v == true),
-                  title: const Text('押印原本、工期、単価・単位、共有先を確認しました。'),
+                  title: Text(
+                    SkoLanguageController.tr("押印原本、工期、単価・単位、共有先を確認しました。"),
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -509,7 +549,7 @@ class _SiteOrderOriginalReviewPageState
                         !_registerStarted)
                       FilledButton(
                         onPressed: _busy ? null : _register,
-                        child: const Text('確認済み内容の原本を保存'),
+                        child: Text(SkoLanguageController.tr("確認済み内容の原本を保存")),
                       ),
                     if (_review?.sameSession == true &&
                         _allowed &&
@@ -519,24 +559,28 @@ class _SiteOrderOriginalReviewPageState
                         onPressed: _busy || !_agreed || !_completeTerms
                             ? null
                             : _share,
-                        child: const Text('共有内容を最終確認'),
+                        child: Text(SkoLanguageController.tr("共有内容を最終確認")),
                       ),
                     if (_status?.recipientStored == true && _bytes != null)
                       FilledButton(
                         onPressed: _busy ? null : _recordDelivery,
-                        child: const Text('共有結果を保管して閉じる'),
+                        child: Text(SkoLanguageController.tr("共有結果を保管して閉じる")),
                       ),
                     OutlinedButton(
                       onPressed: _busy ? null : _load,
-                      child: const Text('保存・共有結果を照会'),
+                      child: Text(SkoLanguageController.tr("保存・共有結果を照会")),
                     ),
                   ],
                 ),
               ),
               if (_review != null && !_completeTerms)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(8),
-                  child: Text('単価・単位・数量を確認できないため共有できません。正規の修正・再確認が必要です。'),
+                  child: Text(
+                    SkoLanguageController.tr(
+                      "単価・単位・数量を確認できないため共有できません。正規の修正・再確認が必要です。",
+                    ),
+                  ),
                 ),
               if (_busy) const LinearProgressIndicator(),
             ],

@@ -17,11 +17,13 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AppUser> signIn({required String email, required String password}) async {
-    final user = await AppAuthMutationGateway.forClient(_client).signInWithPassword(
-      email: email,
-      password: password,
-    );
+  Future<AppUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    final user = await AppAuthMutationGateway.forClient(
+      _client,
+    ).signInWithPassword(email: email, password: password);
     if (user == null) {
       throw StateError('Sign-in succeeded without a user record.');
     }
@@ -45,12 +47,17 @@ class SupabaseAuthRepository implements AuthRepository {
         .eq('user_id', userId)
         .limit(1)
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
-    if (AppleSessionNavigationBinding.fromSession(_client.auth.currentSession) != binding) {
+    if (AppleSessionNavigationBinding.fromSession(
+          _client.auth.currentSession,
+        ) !=
+        binding) {
       throw StateError('Authentication changed during membership read.');
     }
 
     if (rows.isEmpty) {
-      throw StateError('No SK WORKS company membership exists for this account.');
+      throw StateError(
+        'No SK WORKS company membership exists for this account.',
+      );
     }
 
     final row = rows.first;

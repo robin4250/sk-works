@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -130,8 +131,12 @@ class _QualificationCertificatePageState
     SkoLanguageController.watch(context);
     if (_revoked) {
       return Scaffold(
-        appBar: AppBar(title: const Text('資格証写真')),
-        body: const Center(child: Text('ログイン状態が変わりました。画面を閉じて開き直してください。')),
+        appBar: AppBar(title: Text(SkoLanguageController.tr("資格証写真"))),
+        body: Center(
+          child: Text(
+            SkoLanguageController.tr("ログイン状態が変わりました。画面を閉じて開き直してください。"),
+          ),
+        ),
       );
     }
     final masterById = {
@@ -162,10 +167,10 @@ class _QualificationCertificatePageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('資格証写真'),
+        title: Text(SkoLanguageController.tr("資格証写真")),
         actions: [
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading
                 ? null
                 : () {
@@ -183,9 +188,9 @@ class _QualificationCertificatePageState
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
                 controller: _queryController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '資格名・保有者・証明書番号で検索',
+                  hintText: SkoLanguageController.tr("資格名・保有者・証明書番号で検索"),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -231,20 +236,31 @@ class _QualificationCertificatePageState
                                     ),
                             ),
                             title: Text(
-                              master?['name']?.toString() ?? '資格',
+                              master?['name']?.toString() ??
+                                  SkoLanguageController.tr("資格"),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             subtitle: Text(
                               [
-                                worker?['name']?.toString() ?? '保有者不明',
-                                attachment.isEmpty ? '表面未登録' : '表面登録済み',
-                                backAttachment.isEmpty ? '裏面なし' : '裏面登録済み',
+                                worker?['name']?.toString() ??
+                                    SkoLanguageController.tr("保有者不明"),
+                                attachment.isEmpty
+                                    ? SkoLanguageController.tr("表面未登録")
+                                    : SkoLanguageController.tr("表面登録済み"),
+                                backAttachment.isEmpty
+                                    ? SkoLanguageController.tr("裏面なし")
+                                    : SkoLanguageController.tr("裏面登録済み"),
                                 if (QualificationCertificateRepository.extraPaths(
                                   row,
                                 ).isNotEmpty)
-                                  '追加${QualificationCertificateRepository.extraPaths(row).length}枚',
+                                  SkoLanguageController.trParams("追加{value0}枚", {
+                                    "value0":
+                                        QualificationCertificateRepository.extraPaths(
+                                          row,
+                                        ).length,
+                                  }),
                               ].join(' / '),
                             ),
                             trailing: const Icon(Icons.chevron_right),
@@ -276,8 +292,12 @@ class _QualificationCertificatePageState
     if (repository == null || !_scopeActive) return;
     final actor = _actor;
     var sheetRevoked = false;
-    await showModalBottomSheet<void>(
+    await showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish
+          ? "Certificate details"
+          : "資格証の詳細",
       context: context,
+      bodyLayout: TaskPageBodyLayout.bounded,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => StreamBuilder<AuthState>(
@@ -291,10 +311,12 @@ class _QualificationCertificatePageState
             sheetRevoked = true;
           }
           if (sheetRevoked) {
-            return const SafeArea(
+            return SafeArea(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('ログイン状態が変わりました。画面を閉じて開き直してください。'),
+                child: Text(
+                  SkoLanguageController.tr("ログイン状態が変わりました。画面を閉じて開き直してください。"),
+                ),
               ),
             );
           }
@@ -308,15 +330,24 @@ class _QualificationCertificatePageState
                   children: [
                     Text(
                       qualificationName,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     Text(workerName),
                     if ((row['certificate_number']?.toString() ?? '')
                         .isNotEmpty)
-                      Text('証明書番号: ${row['certificate_number']}'),
+                      Text(
+                        SkoLanguageController.trParams("証明書番号: {value0}", {
+                          "value0": row['certificate_number'],
+                        }),
+                      ),
                     if ((row['expires_at']?.toString() ?? '').isNotEmpty)
-                      Text('有効期限: ${row['expires_at']}'),
+                      Text(
+                        SkoLanguageController.trParams("有効期限: {value0}", {
+                          "value0": row['expires_at'],
+                        }),
+                      ),
                     if (_canManage) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -383,9 +414,11 @@ class _QualificationCertificatePageState
                     );
                   }
                   if (snapshot.hasError || snapshot.data == null) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Text('資格証画像を表示できませんでした。'),
+                      child: Text(
+                        SkoLanguageController.tr("資格証画像を表示できませんでした。"),
+                      ),
                     );
                   }
                   return ClipRRect(
@@ -393,18 +426,20 @@ class _QualificationCertificatePageState
                     child: Image.memory(
                       snapshot.data!,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Padding(
+                      errorBuilder: (_, __, ___) => Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Text('資格証画像を表示できませんでした。'),
+                        child: Text(
+                          SkoLanguageController.tr("資格証画像を表示できませんでした。"),
+                        ),
                       ),
                     ),
                   );
                 },
               )
             else
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('資格証写真はまだ登録されていません。'),
+                child: Text(SkoLanguageController.tr("資格証写真はまだ登録されていません。")),
               ),
           ],
         ),
@@ -418,11 +453,12 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    SkoLanguageController.watch(context);
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(24),
         child: Text(
-          '登録済みの資格がありません。\n先に「資格管理」で資格を登録してください。',
+          SkoLanguageController.tr("登録済みの資格がありません。\n先に「資格管理」で資格を登録してください。"),
           textAlign: TextAlign.center,
         ),
       ),
@@ -438,6 +474,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -446,9 +483,15 @@ class _ErrorState extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 48),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('再試行')),
+            FilledButton(
+              onPressed: onRetry,
+              child: Text(SkoLanguageController.tr("再試行")),
+            ),
           ],
         ),
       ),

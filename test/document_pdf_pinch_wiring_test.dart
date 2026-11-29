@@ -1,6 +1,14 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
+// Match the same source contract independently of dart format line breaks.
+Matcher containsCode(String expected) => predicate<String>(
+  (source) => source.replaceAll(RegExp(r'\s+'), '').contains(
+    expected.replaceAll(RegExp(r'\s+'), ''),
+  ),
+  'contains code contract: $expected',
+);
+
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
@@ -41,12 +49,12 @@ void main() {
   });
   test('registered PDF attachment permits print but keeps sharing disabled', () {
     final source = read('lib/features/shared/resource_registration_card.dart');
-    expect(source, contains('PdfPreview.builder(build: buildPreviewPdf'));
+    expect(source, containsCode('PdfPreview.builder(build: buildPreviewPdf'));
     expect(source, contains('PdfPinchPages(pages: pages)'));
-    expect(source, contains('allowPrinting: true, allowSharing: false'));
+    expect(source, containsCode('allowPrinting: true, allowSharing: false'));
     expect(source, contains('await widget.attachment.validateAccess?.call()'));
-    expect(source, contains('Future<Uint8List> buildPreviewPdf(PdfPageFormat _) async {'));
-    expect(source, contains("if (!mounted || !widget.isCurrent()) { throw StateError('Attachment scope changed'); }"));
+    expect(source, containsCode('Future<Uint8List> buildPreviewPdf(PdfPageFormat _) async {'));
+    expect(source, containsCode("if (!mounted || !widget.isCurrent()) { throw StateError('Attachment scope changed'); }"));
     expect(source, contains('return bytes;'));
     // The runtime gallery test retains this callback across invalidation and
     // verifies it rejects, rather than returning saved PDF bytes after logout.

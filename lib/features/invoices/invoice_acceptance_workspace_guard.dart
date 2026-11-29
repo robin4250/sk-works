@@ -13,9 +13,7 @@ class InvoiceAcceptanceWorkspaceGuard {
     // Local/synthetic calculations have no persisted source contract.
     if (invoiceId.isEmpty || sourceRevision == null) return false;
     if (!repositoryAvailable) {
-      throw StateError(
-        '注文請書を確認できません。ログイン状態を確認し、請求書を再読み込みしてください。',
-      );
+      throw StateError('注文請書を確認できません。ログイン状態を確認し、請求書を再読み込みしてください。');
     }
     return true;
   }

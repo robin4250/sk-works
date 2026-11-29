@@ -1,3 +1,5 @@
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -83,8 +85,8 @@ class _SecurityIncidentPageState extends State<SecurityIncidentPage> {
     }
   }
 
-  Future<void> _open(SecurityIncident record) => Navigator.of(context)
-      .push<void>(
+  Future<void> _open(SecurityIncident record) =>
+      Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => MasterProtectedPage(
             title: _text('記録の詳細', 'Record details'),
@@ -109,14 +111,16 @@ class _SecurityIncidentPageState extends State<SecurityIncidentPage> {
       ),
       actions: [
         IconButton(
-          tooltip: '収集されたアクセス記録',
+          tooltip: SkoLanguageController.tr("収集されたアクセス記録"),
           icon: const Icon(Icons.radar),
-          onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
-            builder: (_) => const MasterProtectedPage(
-              title: '収集されたアクセス記録',
-              child: SecurityActorBoundary(child: SecurityCollectorPage()),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => const MasterProtectedPage(
+                title: '収集されたアクセス記録',
+                child: SecurityActorBoundary(child: SecurityCollectorPage()),
+              ),
             ),
-          )),
+          ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -131,7 +135,7 @@ class _SecurityIncidentPageState extends State<SecurityIncidentPage> {
       title: Text(_text('セキュリティ記録', 'Security records')),
       actions: [
         IconButton(
-          tooltip: 'プラットフォーム監視',
+          tooltip: SkoLanguageController.tr("プラットフォーム監視"),
           icon: const Icon(Icons.monitor_heart_outlined),
           onPressed: () => Navigator.of(context).push<void>(
             MaterialPageRoute(
@@ -268,22 +272,30 @@ class _SecurityIncidentDetailPageState
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
-                onPressed: _busy ? null : () => _beginExport(_SecurityExportKind.preview),
+                onPressed: _busy
+                    ? null
+                    : () => _beginExport(_SecurityExportKind.preview),
                 icon: const Icon(Icons.preview_outlined),
                 label: Text(_text('PDFプレビュー', 'PDF preview')),
               ),
               OutlinedButton.icon(
-                onPressed: _busy ? null : () => _beginExport(_SecurityExportKind.print),
+                onPressed: _busy
+                    ? null
+                    : () => _beginExport(_SecurityExportKind.print),
                 icon: const Icon(Icons.print_outlined),
                 label: Text(_text('印刷', 'Print')),
               ),
               OutlinedButton.icon(
-                onPressed: _busy ? null : () => _beginExport(_SecurityExportKind.pdf),
+                onPressed: _busy
+                    ? null
+                    : () => _beginExport(_SecurityExportKind.pdf),
                 icon: const Icon(Icons.save_alt),
                 label: Text(_text('保存・共有', 'Save / share')),
               ),
               OutlinedButton.icon(
-                onPressed: _busy ? null : () => _beginExport(_SecurityExportKind.json),
+                onPressed: _busy
+                    ? null
+                    : () => _beginExport(_SecurityExportKind.json),
                 icon: const Icon(Icons.data_object),
                 label: Text(_text('JSON照合データ', 'JSON verification data')),
               ),
@@ -307,6 +319,7 @@ class SecurityIncidentReport {
     required bool english,
     pw.Font? font,
   }) async {
+    await CompanyLogo113.ensureLoaded();
     final regular = font ?? await CompanySealPdf.loadFont();
     final document = pw.Document(theme: pw.ThemeData.withFont(base: regular));
     document.addPage(
@@ -317,7 +330,7 @@ class SecurityIncidentReport {
           for (final line in report.lines(english))
             pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 8),
-              child: pw.Text(line, style: const pw.TextStyle(fontSize: 10)),
+              child: CompanyLogoPdf113.text(line, style: const pw.TextStyle(fontSize: 10)),
             ),
         ],
       ),
@@ -432,33 +445,44 @@ class _SecurityIncidentExportActionState
       currentActor: () => repository.currentActor,
       isActive: () => mounted,
       reauthenticate: () async => true,
-      authorizeSnapshot: () => repository.authorizeExport(widget.report, widget.actor),
+      authorizeSnapshot: () =>
+          repository.authorizeExport(widget.report, widget.actor),
     );
   }
 
   @override
-  Widget build(BuildContext context) => widget.kind == _SecurityExportKind.preview
+  Widget build(BuildContext context) =>
+      widget.kind == _SecurityExportKind.preview
       ? SecurityPdfPreview(
           authorize: _authorizePreview,
-          buildPdf: () => SecurityIncidentReport.build(widget.report, english: widget.english),
+          buildPdf: () => SecurityIncidentReport.build(
+            widget.report,
+            english: widget.english,
+          ),
           printPdf: (bytes) async {
-            await Printing.layoutPdf(name: 'SKO-security-${widget.report.record.id}.pdf', onLayout: (_) async => bytes);
+            await Printing.layoutPdf(
+              name: 'SKO-security-${widget.report.record.id}.pdf',
+              onLayout: (_) async => bytes,
+            );
           },
           sharePdf: (bytes) async {
-            await Printing.sharePdf(bytes: bytes, filename: 'SKO-security-${widget.report.record.id}.pdf');
+            await Printing.sharePdf(
+              bytes: bytes,
+              filename: 'SKO-security-${widget.report.record.id}.pdf',
+            );
           },
           english: widget.english,
         )
       : Scaffold(
-    appBar: AppBar(
-      title: Text(widget.english ? 'Export security record' : 'セキュリティ記録の出力'),
-    ),
-    body: Center(
-      child: _failed
-          ? Text(widget.english ? 'Export failed.' : '出力できませんでした。')
-          : const CircularProgressIndicator(),
-    ),
-  );
+          appBar: AppBar(
+            title: Text(
+              widget.english ? 'Export security record' : SkoLanguageController.tr("セキュリティ記録の出力"),
+            ),
+          ),
+          body: Center(
+            child: _failed
+                ? Text(widget.english ? 'Export failed.' : SkoLanguageController.tr("出力できませんでした。"))
+                : const CircularProgressIndicator(),
+          ),
+        );
 }
-
-

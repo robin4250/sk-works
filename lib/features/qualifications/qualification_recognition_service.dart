@@ -47,7 +47,8 @@ class QualificationRecognitionService {
       expiresAt: expiresAt,
       matchedMasterId: match?.id,
       matchedMasterName: match?.masterName,
-      suggestedAlias: match != null &&
+      suggestedAlias:
+          match != null &&
               qualificationName != null &&
               _normalize(qualificationName) != _normalize(match.masterName)
           ? qualificationName
@@ -80,11 +81,7 @@ class QualificationRecognitionService {
       final masterName = master?['name']?.toString().trim() ?? '';
       if (id.isEmpty || aliasName.isEmpty || masterName.isEmpty) continue;
       names.add(
-        _MasterMatch(
-          id: id,
-          masterName: masterName,
-          displayName: aliasName,
-        ),
+        _MasterMatch(id: id, masterName: masterName, displayName: aliasName),
       );
     }
 
@@ -97,10 +94,13 @@ class QualificationRecognitionService {
         final normalizedCandidate = _normalize(candidate.displayName);
         if (normalizedCandidate.isEmpty) continue;
         final exact = normalizedLine == normalizedCandidate;
-        final contained = normalizedLine.contains(normalizedCandidate) ||
+        final contained =
+            normalizedLine.contains(normalizedCandidate) ||
             normalizedCandidate.contains(normalizedLine);
         if (!exact && !contained) continue;
-        final score = exact ? 10000 + normalizedCandidate.length : normalizedCandidate.length;
+        final score = exact
+            ? 10000 + normalizedCandidate.length
+            : normalizedCandidate.length;
         if (score > bestScore) {
           bestScore = score;
           best = candidate;
@@ -111,16 +111,7 @@ class QualificationRecognitionService {
   }
 
   String? _qualificationCandidate(List<String> lines) {
-    const hints = [
-      '資格',
-      '免許',
-      '技能講習',
-      '特別教育',
-      '修了証',
-      '認定証',
-      '資格者証',
-      '運転者証',
-    ];
+    const hints = ['資格', '免許', '技能講習', '特別教育', '修了証', '認定証', '資格者証', '運転者証'];
     for (final line in lines) {
       if (hints.any(line.contains) && line.length <= 80) return line;
     }
@@ -138,10 +129,9 @@ class QualificationRecognitionService {
       }
       for (final label in ['氏名', '姓名', '名前']) {
         if (line.startsWith(label)) {
-          final value = line.substring(label.length).replaceFirst(
-                RegExp(r'^[：:\s]+'),
-                '',
-              );
+          final value = line
+              .substring(label.length)
+              .replaceFirst(RegExp(r'^[：:\s]+'), '');
           if (value.isNotEmpty && value.length <= 40) return value;
         }
       }
@@ -166,9 +156,7 @@ class QualificationRecognitionService {
       final day = int.tryParse(match.group(3) ?? '');
       if (year == null || month == null || day == null) continue;
       final parsed = DateTime(year, month, day);
-      if (parsed.year == year &&
-          parsed.month == month &&
-          parsed.day == day) {
+      if (parsed.year == year && parsed.month == month && parsed.day == day) {
         return parsed;
       }
     }
@@ -188,10 +176,10 @@ class QualificationRecognitionService {
         buffer.writeCharCode(rune);
       }
     }
-    return buffer
-        .toString()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s　・･:：()（）\-ー_/／.]'), '');
+    return buffer.toString().toLowerCase().replaceAll(
+      RegExp(r'[\s　・･:：()（）\-ー_/／.]'),
+      '',
+    );
   }
 }
 

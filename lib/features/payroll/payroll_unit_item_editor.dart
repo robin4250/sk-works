@@ -19,6 +19,9 @@ class PayrollUnitItemDraft {
     this.showInDailyReport = false,
     this.source = 'manual_hours',
     this.quantity = '',
+    this.includePaidLeave = false,
+    this.includeInOvertimeBase = false,
+    this.includeInNightDailyBase = false,
   });
 
   final String id;
@@ -29,13 +32,24 @@ class PayrollUnitItemDraft {
   final bool showInDailyReport;
   final String source;
   final String quantity;
+  final bool includePaidLeave;
+  final bool includeInOvertimeBase;
+  final bool includeInNightDailyBase;
 }
 
 /// Read-only current company name. It never becomes an individual payable row.
 @immutable
 class PayrollRegisteredAllowanceName {
-  const PayrollRegisteredAllowanceName({required this.key, required this.name,
-    required this.section, required this.unit, this.legacySlot, this.itemId, this.currentRateYen, this.displayUnit = ''});
+  const PayrollRegisteredAllowanceName({
+    required this.key,
+    required this.name,
+    required this.section,
+    required this.unit,
+    this.legacySlot,
+    this.itemId,
+    this.currentRateYen,
+    this.displayUnit = '',
+  });
   final String key, name;
   final String? itemId;
   final int? legacySlot;
@@ -50,29 +64,60 @@ class PayrollUnitEditorController extends ChangeNotifier {
   _PayrollUnitItemEditorState? _editor;
   bool _disposed = false;
   bool _scheduled = false;
-  bool get canAdd => _editor?.mounted == true && _editor!._editable && _editor!.widget.allowAdding;
-  bool get canRegister => _editor?.mounted == true && _editor!._editable && _editor!.widget.onRegister != null;
+  bool get canAdd =>
+      _editor?.mounted == true &&
+      _editor!._editable &&
+      _editor!.widget.allowAdding;
+  bool get canRegister =>
+      _editor?.mounted == true &&
+      _editor!._editable &&
+      _editor!.widget.onRegister != null;
   bool get saving => _editor?._saving ?? false;
-  void add() { if (canAdd) _editor!._add(); }
-  Future<void> register() async { if (canRegister) await _editor!._register(); }
+  void add() {
+    if (canAdd) _editor!._add();
+  }
+
+  Future<void> register() async {
+    if (canRegister) await _editor!._register();
+  }
+
   bool validate() => _editor?.mounted == true ? _editor!._validate() : true;
+
   /// Capture validated values before the host saves other fields. The returned
   /// operation cannot read later keystrokes or run after its editor is removed.
   Future<bool> Function()? prepareRegistration() {
     final editor = _editor;
     if (!canRegister || editor == null || !editor._validate()) return null;
     final values = List<PayrollUnitItemDraft>.unmodifiable(
-        editor._rows.map((row) => row.snapshot()));
+      editor._rows.map((row) => row.snapshot()),
+    );
     return () => editor._registerValues(values, prepared: true);
   }
-  void invalidate() { _editor = null; _changed(); }
+
+  /// Captures unsaved form fields before a presentation-only category switch.
+  /// It neither validates nor authorizes a save.
+  List<PayrollUnitItemDraft>? captureDrafts() {
+    final editor = _editor;
+    return editor?.mounted == true
+        ? List.unmodifiable(editor!._rows.map((row) => row.snapshot()))
+        : null;
+  }
+
+  void invalidate() {
+    _editor = null;
+    _changed();
+  }
+
   void _attach(_PayrollUnitItemEditorState editor) {
     if (identical(_editor, editor)) return;
-    _editor = editor; _changed();
+    _editor = editor;
+    _changed();
   }
+
   void _detach(_PayrollUnitItemEditorState editor) {
     if (identical(_editor, editor)) invalidate();
   }
+
   void _changed() {
     if (_disposed || _scheduled) return;
     _scheduled = true;
@@ -82,8 +127,13 @@ class PayrollUnitEditorController extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     });
   }
+
   @override
-  void dispose() { _disposed = true; _editor = null; super.dispose(); }
+  void dispose() {
+    _disposed = true;
+    _editor = null;
+    super.dispose();
+  }
 }
 
 /// Unit-aware editor used by the saved payroll conditions page.
@@ -95,6 +145,9 @@ class PayrollUnitItemEditor extends StatefulWidget {
     this.onRegister,
     this.onRegisterPrepared,
     this.enableQuantitySources = false,
+    this.basicPayQuantitySources = false,
+    this.enableDayBasis = false,
+    this.enableNightDailyBasis = false,
     this.showDailyReportOption = true,
     this.embedded = false,
     this.section,
@@ -107,6 +160,8 @@ class PayrollUnitItemEditor extends StatefulWidget {
     this.quantityExplanation,
     this.registeredNames = const [],
     this.registeredNameHints = const {},
+    this.hiddenItemIds = const {},
+    this.lockedNameIds = const {},
   });
 
   final List<PayrollUnitItemDraft> initialItems;
@@ -118,14 +173,20 @@ class PayrollUnitItemEditor extends StatefulWidget {
   final String? Function(PayrollUnitItemDraft)? quantityExplanation;
   final List<PayrollRegisteredAllowanceName> registeredNames;
   final Map<String, String> registeredNameHints;
+  final Set<String> hiddenItemIds, lockedNameIds;
   final ValueChanged<List<PayrollUnitItemDraft>>? onDraftChanged;
   final PayrollItemSection? section;
   final PayrollItemUnit? unit;
-  final void Function(PayrollItemSection, PayrollItemUnit)? onValidationSelection;
+  final void Function(PayrollItemSection, PayrollItemUnit)?
+  onValidationSelection;
   final bool enableQuantitySources;
+  final bool basicPayQuantitySources;
+  final bool enableDayBasis;
+  final bool enableNightDailyBasis;
   final bool showDailyReportOption;
   final Future<void> Function(List<PayrollUnitItemDraft> items)? onRegister;
-  final Future<void> Function(List<PayrollUnitItemDraft> items)? onRegisterPrepared;
+  final Future<void> Function(List<PayrollUnitItemDraft> items)?
+  onRegisterPrepared;
 
   @override
   State<PayrollUnitItemEditor> createState() => _PayrollUnitItemEditorState();
@@ -159,9 +220,12 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
   @override
   void didUpdateWidget(covariant PayrollUnitItemEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) oldWidget.controller?._detach(this);
+    if (oldWidget.controller != widget.controller)
+      oldWidget.controller?._detach(this);
     widget.controller?._attach(this);
-    if (oldWidget.canEdit != widget.canEdit || oldWidget.allowAdding != widget.allowAdding) widget.controller?._changed();
+    if (oldWidget.canEdit != widget.canEdit ||
+        oldWidget.allowAdding != widget.allowAdding)
+      widget.controller?._changed();
     _section = widget.section ?? _section;
     _unit = widget.unit ?? _unit;
   }
@@ -177,7 +241,8 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
   }
 
   void _notifyDraft() => widget.onDraftChanged?.call(
-      List.unmodifiable(_rows.map((row) => row.snapshot())));
+    List.unmodifiable(_rows.map((row) => row.snapshot())),
+  );
 
   void _add() {
     if (!_editable || !widget.allowAdding) return;
@@ -223,7 +288,8 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
           row.value.unit == PayrollItemUnit.hour &&
           row.source == 'manual_hours' &&
           (!RegExp(r'^\d+(?:\.\d{1,4})?$').hasMatch(row.quantity.text.trim()) ||
-              (num.tryParse(row.quantity.text.trim()) ?? 999999100) > 99999999)) {
+              (num.tryParse(row.quantity.text.trim()) ?? 999999100) >
+                  99999999)) {
         error = '対象月の時間数を入力してください';
       }
       if (error != null) {
@@ -247,18 +313,29 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
 
   Future<void> _register() async {
     if (!_editable || widget.onRegister == null || !_validate()) return;
-    await _registerValues(List.unmodifiable(_rows.map((row) => row.snapshot())));
+    await _registerValues(
+      List.unmodifiable(_rows.map((row) => row.snapshot())),
+    );
   }
 
-  Future<bool> _registerValues(List<PayrollUnitItemDraft> values, {bool prepared = false}) async {
-    if (!mounted || _saving || widget.onRegister == null || (!prepared && !_editable)) return false;
+  Future<bool> _registerValues(
+    List<PayrollUnitItemDraft> values, {
+    bool prepared = false,
+  }) async {
+    if (!mounted ||
+        _saving ||
+        widget.onRegister == null ||
+        (!prepared && !_editable))
+      return false;
     setState(() {
       _saving = true;
       _error = null;
     });
     widget.controller?._changed();
     try {
-      final register = prepared ? widget.onRegisterPrepared ?? widget.onRegister! : widget.onRegister!;
+      final register = prepared
+          ? widget.onRegisterPrepared ?? widget.onRegister!
+          : widget.onRegister!;
       await register(values);
       return true;
     } catch (_) {
@@ -276,50 +353,58 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
     String tr(String text) => SkoLanguageController.tr(text);
     final visible = _rows
         .where(
-          (row) => row.value.section == _section && row.value.unit == _unit,
+          (row) =>
+              row.value.section == _section &&
+              row.value.unit == _unit &&
+              !widget.hiddenItemIds.contains(row.value.id),
         )
         .toList();
     return Column(
       mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        if (widget.section == null || widget.unit == null) Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              if (widget.section == null) Row(
-                children: [
-                  for (final section in PayrollItemSection.values)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: _tab(
-                          section == PayrollItemSection.earning ? '支給' : '控除',
-                          section == _section,
-                          () => setState(() => _section = section),
+        if (widget.section == null || widget.unit == null)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                if (widget.section == null)
+                  Row(
+                    children: [
+                      for (final section in PayrollItemSection.values)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: _tab(
+                              section == PayrollItemSection.earning
+                                  ? '支給'
+                                  : '控除',
+                              section == _section,
+                              () => setState(() => _section = section),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (widget.unit == null) Row(
-                children: [
-                  for (final unit in PayrollItemUnit.values)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: _tab(
-                          _unitLabel(unit),
-                          unit == _unit,
-                          () => setState(() => _unit = unit),
+                    ],
+                  ),
+                const SizedBox(height: 8),
+                if (widget.unit == null)
+                  Row(
+                    children: [
+                      for (final unit in PayrollItemUnit.values)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: _tab(
+                              _unitLabel(unit),
+                              unit == _unit,
+                              () => setState(() => _unit = unit),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
-        ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -332,19 +417,28 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
           fit: widget.embedded ? FlexFit.loose : FlexFit.tight,
           child: ListView(
             shrinkWrap: widget.embedded,
-            physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+            physics: widget.embedded
+                ? const NeverScrollableScrollPhysics()
+                : null,
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             children: [
-              for (final item in widget.registeredNames.where((item) =>
-                  item.section == _section && item.unit == _unit))
-                Card(key: ValueKey('company-registered-${item.key}'),
+              for (final item in widget.registeredNames.where(
+                (item) => item.section == _section && item.unit == _unit,
+              ))
+                Card(
+                  key: ValueKey('company-registered-${item.key}'),
                   margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(title: Text(item.name),
+                  child: ListTile(
+                    title: Text(item.name),
                     subtitle: Text(tr('会社共通で登録した手当')),
-                    trailing: const Icon(Icons.business_outlined))),
-              if (visible.isEmpty && !widget.registeredNames.any((item) =>
-                  item.section == _section && item.unit == _unit))
+                    trailing: const Icon(Icons.business_outlined),
+                  ),
+                ),
+              if (visible.isEmpty &&
+                  !widget.registeredNames.any(
+                    (item) => item.section == _section && item.unit == _unit,
+                  ))
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(tr('項目はありません'), textAlign: TextAlign.center),
@@ -357,35 +451,76 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: .12)),
+                    side: BorderSide(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: .12),
+                    ),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       children: [
-                        Row(children: [
-                          CircleAvatar(radius: 17,
-                            backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: .09),
-                            child: Icon(_unit == PayrollItemUnit.hour ? Icons.schedule :
-                              _unit == PayrollItemUnit.day ? Icons.today_outlined : Icons.calendar_month_outlined,
-                              color: Theme.of(context).colorScheme.primary, size: 22)),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text('${tr(_unitLabel(_unit))} ${tr(_section == PayrollItemSection.earning ? '支給' : '控除')}',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black87))),
-                        ]),
-                        if (widget.quantityExplanation?.call(row.snapshot()) != null)
-                          Padding(padding: const EdgeInsets.only(top: 8),
-                            child: Text(tr(widget.quantityExplanation!(row.snapshot())!))),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 17,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: .09),
+                              child: Icon(
+                                _unit == PayrollItemUnit.hour
+                                    ? Icons.schedule
+                                    : _unit == PayrollItemUnit.day
+                                    ? Icons.today_outlined
+                                    : Icons.calendar_month_outlined,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${tr(_unitLabel(_unit))} ${tr(_section == PayrollItemSection.earning ? '支給' : '控除')}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (widget.quantityExplanation?.call(row.snapshot()) !=
+                            null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              tr(widget.quantityExplanation!(row.snapshot())!),
+                            ),
+                          ),
                         const SizedBox(height: 12),
                         TextField(
                           key: ValueKey('${row.value.id}-name'),
                           controller: row.name,
                           onChanged: (_) => _notifyDraft(),
                           focusNode: row.focus,
-                          enabled: _editable,
-                          decoration: InputDecoration(labelText: tr('項目名'),
-                            helperText: widget.registeredNameHints[row.value.id] == null
-                                ? null : '会社の登録名：${widget.registeredNameHints[row.value.id]}'),
+                          enabled:
+                              _editable &&
+                              !widget.lockedNameIds.contains(row.value.id),
+                          decoration: InputDecoration(
+                            labelText: tr('項目名'),
+                            helperText:
+                                widget.registeredNameHints[row.value.id] == null
+                                ? null
+                                : SkoLanguageController.trParams(
+                                    "会社の登録名：{value0}",
+                                    {
+                                      "value0": widget
+                                          .registeredNameHints[row.value.id],
+                                    },
+                                  ),
+                          ),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -408,12 +543,27 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
                               labelText: tr('時間数の取得方法'),
                             ),
                             items: [
-                              for (final entry in (const {
-                                'manual_hours': '対象月の時間数を入力',
-                                'overtime_hours': '登録済み残業時間',
-                                'early_hours': '登録済み早出時間',
-                                'night_hours': '登録済み夜間時間',
-                              }).entries)
+                              for (final entry
+                                  in (widget.basicPayQuantitySources
+                                          ? {
+                                              'manual_hours':
+                                                  SkoLanguageController
+                                                      .isEnglish
+                                                  ? 'Enter ordinary paid hours for this month'
+                                                  : '対象月の通常支給時間を入力',
+                                              'regular_hours':
+                                                  SkoLanguageController
+                                                      .isEnglish
+                                                  ? 'Saved ordinary-work hours'
+                                                  : '登録済みの通常勤務時間',
+                                            }
+                                          : const {
+                                              'manual_hours': '対象月の時間数を入力',
+                                              'overtime_hours': '登録済み残業時間',
+                                              'early_hours': '登録済み早出時間',
+                                              'night_hours': '登録済み夜間時間',
+                                            })
+                                      .entries)
                                 DropdownMenuItem(
                                   value: entry.key,
                                   child: Text(
@@ -442,6 +592,69 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
                               ),
                             ),
                         ],
+                        if (widget.enableDayBasis &&
+                            row.value.source != 'selected_allowance_days' &&
+                            row.value.unit == PayrollItemUnit.day &&
+                            row.value.section ==
+                                PayrollItemSection.earning) ...[
+                          CheckboxListTile(
+                            key: ValueKey('${row.value.id}-paid-leave'),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(tr('有給を含める')),
+                            subtitle: Text(tr('承認済みの有給も日額手当の対象日数に含めます。')),
+                            value: row.includePaidLeave,
+                            onChanged: _editable
+                                ? (value) {
+                                    setState(
+                                      () =>
+                                          row.includePaidLeave = value == true,
+                                    );
+                                    _notifyDraft();
+                                  }
+                                : null,
+                          ),
+                          CheckboxListTile(
+                            key: ValueKey('${row.value.id}-overtime-base'),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(tr('残業計算に含める')),
+                            subtitle: Text(tr('支給額は変えず、この日額手当を残業の計算基礎にも使います。')),
+                            value: row.includeInOvertimeBase,
+                            onChanged: _editable
+                                ? (value) {
+                                    setState(
+                                      () => row.includeInOvertimeBase =
+                                          value == true,
+                                    );
+                                    _notifyDraft();
+                                  }
+                                : null,
+                          ),
+                        ],
+                        if (widget.enableNightDailyBasis &&
+                            row.value.source != 'selected_allowance_days' &&
+                            row.value.unit == PayrollItemUnit.day &&
+                            row.value.section == PayrollItemSection.earning)
+                          CheckboxListTile(
+                            key: ValueKey('${row.value.id}-night-daily-base'),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(tr('夜勤日給の計算に含める')),
+                            subtitle: Text(
+                              tr('支給額や残業基礎とは別に、この日額手当を夜勤日給の計算基礎に使います。'),
+                            ),
+                            value: row.includeInNightDailyBase,
+                            onChanged: _editable
+                                ? (value) {
+                                    setState(
+                                      () => row.includeInNightDailyBase =
+                                          value == true,
+                                    );
+                                    _notifyDraft();
+                                  }
+                                : null,
+                          ),
                         if (widget.showDailyReportOption)
                           CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
@@ -476,32 +689,33 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
             ],
           ),
         ),
-        if (widget.showFooter) SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _editable && widget.allowAdding ? _add : null,
-                    icon: const Icon(Icons.add),
-                    label: Text(tr('追加')),
+        if (widget.showFooter)
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _editable && widget.allowAdding ? _add : null,
+                      icon: const Icon(Icons.add),
+                      label: Text(tr('追加')),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _editable && widget.onRegister != null
-                        ? _register
-                        : null,
-                    child: Text(tr(_saving ? '登録中' : '登録')),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _editable && widget.onRegister != null
+                          ? _register
+                          : null,
+                      child: Text(tr(_saving ? '登録中' : '登録')),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -539,7 +753,10 @@ class _RowDraft {
       rate = TextEditingController(text: value.rate),
       showInDailyReport = value.showInDailyReport,
       source = value.source,
-      quantity = TextEditingController(text: value.quantity);
+      quantity = TextEditingController(text: value.quantity),
+      includePaidLeave = value.includePaidLeave,
+      includeInOvertimeBase = value.includeInOvertimeBase,
+      includeInNightDailyBase = value.includeInNightDailyBase;
   final PayrollUnitItemDraft value;
   final TextEditingController name;
   final TextEditingController rate;
@@ -547,6 +764,9 @@ class _RowDraft {
   final focus = FocusNode();
   bool showInDailyReport;
   String source;
+  bool includePaidLeave;
+  bool includeInOvertimeBase;
+  bool includeInNightDailyBase;
   final TextEditingController quantity;
 
   PayrollUnitItemDraft snapshot() => PayrollUnitItemDraft(
@@ -558,6 +778,9 @@ class _RowDraft {
     showInDailyReport: showInDailyReport,
     source: source,
     quantity: quantity.text.trim(),
+    includePaidLeave: includePaidLeave,
+    includeInOvertimeBase: includeInOvertimeBase,
+    includeInNightDailyBase: includeInNightDailyBase,
   );
 
   void dispose() {
@@ -567,4 +790,3 @@ class _RowDraft {
     focus.dispose();
   }
 }
-

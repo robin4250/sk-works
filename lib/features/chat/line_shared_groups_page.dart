@@ -23,7 +23,14 @@ class LineSharedGroupsPage extends StatelessWidget {
   final Future<void> Function()? onOpenSavedTalks;
   final Stream<String>? groupChanges;
   @override
-  Widget build(BuildContext context) => LineReleaseBoundary(builder: (_) => _LineSharedGroupsPageContent(onOpenGroup: onOpenGroup, repository: repository, onOpenSavedTalks: onOpenSavedTalks, groupChanges: groupChanges));
+  Widget build(BuildContext context) => LineReleaseBoundary(
+    builder: (_) => _LineSharedGroupsPageContent(
+      onOpenGroup: onOpenGroup,
+      repository: repository,
+      onOpenSavedTalks: onOpenSavedTalks,
+      groupChanges: groupChanges,
+    ),
+  );
 }
 
 class _LineSharedGroupsPageContent extends StatefulWidget {
@@ -38,7 +45,8 @@ class _LineSharedGroupsPageContent extends StatefulWidget {
   final Future<void> Function()? onOpenSavedTalks;
   final Stream<String>? groupChanges;
   @override
-  State<_LineSharedGroupsPageContent> createState() => _LineSharedGroupsPageState();
+  State<_LineSharedGroupsPageContent> createState() =>
+      _LineSharedGroupsPageState();
 }
 
 class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
@@ -54,8 +62,9 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
   void initState() {
     super.initState();
     _load();
-    final changes = widget.groupChanges ??
-      (widget.repository == null ? _repository?.watchChanges() : null);
+    final changes =
+        widget.groupChanges ??
+        (widget.repository == null ? _repository?.watchChanges() : null);
     _changes = changes?.listen(_refreshPreview);
   }
 
@@ -70,7 +79,8 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
     final repository = _repository;
     final actor = repository?.actor;
     final scope = _loadGeneration;
-    if (repository == null || actor == null ||
+    if (repository == null ||
+        actor == null ||
         !_groups.any((row) => row['group_id'] == id)) {
       return;
     }
@@ -78,7 +88,9 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
     _previewGenerations[id] = generation;
     try {
       final ChatConversationSummary? preview = await repository.preview(id);
-      if (!mounted || repository.actor != actor || _loadGeneration != scope ||
+      if (!mounted ||
+          repository.actor != actor ||
+          _loadGeneration != scope ||
           _previewGenerations[id] != generation) {
         return;
       }
@@ -87,12 +99,21 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
         return;
       }
       setState(() {
-        _groups = [for (final group in _groups)
-          if (group['group_id'] == id) {
-            ...group, 'last_message_body': preview.body, 'last_message_at': preview.sentAt,
-          } else group];
+        _groups = [
+          for (final group in _groups)
+            if (group['group_id'] == id)
+              {
+                ...group,
+                'last_message_body': preview.body,
+                'last_message_at': preview.sentAt,
+              }
+            else
+              group,
+        ];
       });
-    } catch (_) { /* Preserve the last successful preview on transient failure. */ }
+    } catch (_) {
+      /* Preserve the last successful preview on transient failure. */
+    }
   }
 
   Future<void> _openGroup(String id) async {
@@ -107,7 +128,9 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
       final repository = _repository;
       if (repository == null) throw StateError('Login required');
       final rows = await repository.groups();
-      if (mounted && generation == _loadGeneration && repository.actor == actor) {
+      if (mounted &&
+          generation == _loadGeneration &&
+          repository.actor == actor) {
         setState(() {
           _groups = rows;
           _error = null;
@@ -148,16 +171,18 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
       final name = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('LINEグループから作成'),
+          title: Text(SkoLanguageController.tr("LINEグループから作成")),
           content: TextField(
             controller: controller,
             maxLength: 200,
-            decoration: const InputDecoration(labelText: 'グループ名'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("グループ名"),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('戻る'),
+              child: Text(SkoLanguageController.tr("戻る")),
             ),
             FilledButton(
               onPressed: () {
@@ -165,7 +190,7 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
                   Navigator.pop(context, controller.text.trim());
                 }
               },
-              child: const Text('作成'),
+              child: Text(SkoLanguageController.tr("作成")),
             ),
           ],
         ),
@@ -192,14 +217,20 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
     final repository = _repository;
     final actor = repository?.actor;
     final id = group['group_id']?.toString();
-    if (_busy || repository == null || actor == null || id == null ||
+    if (_busy ||
+        repository == null ||
+        actor == null ||
+        id == null ||
         group['can_delete_group'] != true) {
       return;
     }
     setState(() => _busy = true);
     try {
-      final confirmed = await confirmChatGroupDeletion(context,
-        name: group['name']?.toString() ?? '', lineLinked: true);
+      final confirmed = await confirmChatGroupDeletion(
+        context,
+        name: group['name']?.toString() ?? '',
+        lineLinked: true,
+      );
       if (!mounted || !confirmed || repository.actor != actor) return;
       await repository.deleteGroup(id);
       if (mounted && repository.actor == actor) await _load();
@@ -215,7 +246,7 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('LINEグループのチャット'),
+      title: Text(SkoLanguageController.tr("LINEグループのチャット")),
       actions: [
         IconButton(
           onPressed: _busy ? null : _load,
@@ -229,7 +260,7 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
         FilledButton.icon(
           onPressed: _busy ? null : _create,
           icon: const Icon(Icons.add),
-          label: const Text('LINEグループから作成'),
+          label: Text(SkoLanguageController.tr("LINEグループから作成")),
         ),
         if (widget.onOpenSavedTalks != null) ...[
           const SizedBox(height: 8),
@@ -242,7 +273,7 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(_error!),
+            child: Text(SkoLanguageController.trError(_error!)),
           ),
         for (final group in _groups)
           Card(
@@ -252,16 +283,25 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              subtitle: Text(group['last_message_body']?.toString() ??
-                SkoLanguageController.tr('まだ会話はありません'),
-                maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (group['can_delete_group'] == true)
-                  IconButton(key: ValueKey('line-delete-group-${group['group_id']}'),
-                    tooltip: 'グループを削除', icon: const Icon(Icons.delete_outline),
-                    onPressed: _busy ? null : () => _deleteGroup(group)),
-                const Icon(Icons.chevron_right),
-              ]),
+              subtitle: Text(
+                group['last_message_body']?.toString() ??
+                    SkoLanguageController.tr('まだ会話はありません'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (group['can_delete_group'] == true)
+                    IconButton(
+                      key: ValueKey('line-delete-group-${group['group_id']}'),
+                      tooltip: SkoLanguageController.tr("グループを削除"),
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: _busy ? null : () => _deleteGroup(group),
+                    ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
               onTap: () => _openGroup(group['group_id'].toString()),
             ),
           ),
@@ -269,4 +309,3 @@ class _LineSharedGroupsPageState extends State<_LineSharedGroupsPageContent> {
     ),
   );
 }
-

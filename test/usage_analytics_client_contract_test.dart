@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,19 +10,19 @@ void main() {
     ).readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
-    expect(repository, contains("'record_usage_event'"));
-    expect(repository, contains("'p_event_key': eventKey"));
-    expect(repository, contains('catch (_)'));
-    expect(repository, contains('Analytics must never block normal SKO operation'));
+    expect(repository, source_match.literal('record_usage_event'));
+    expect(repository, source_match.code("'p_event_key': eventKey"));
+    expect(repository, source_match.code('catch (_)'));
+    expect(repository, source_match.code('Analytics must never block normal SKO operation'));
 
-    expect(app, contains('UsageAnalyticsRepository.maybeCreate()'));
-    expect(app, contains("_recordCloudUsageForAction(key);"));
-    expect(app, contains("eventKey: 'page_open'"));
-    expect(app, contains("'clock_in' => 'clock_in'"));
-    expect(app, contains("'clock_out' => 'clock_out'"));
-    expect(app, contains("'vehicle_routes' => 'vehicle_routes'"));
-    expect(app, contains("'company_deliveries' || 'trade_companies' || 'subcontractors'"));
-    expect(app, contains("'company_connection'"));
+    expect(app, source_match.code('UsageAnalyticsRepository.maybeCreate()'));
+    expect(app, source_match.code("_recordCloudUsageForAction(key);"));
+    expect(app, source_match.code("eventKey: 'page_open'"));
+    expect(app, source_match.literal("clock_in' => 'clock_in"));
+    expect(app, source_match.literal("clock_out' => 'clock_out"));
+    expect(app, source_match.literal("vehicle_routes' => 'vehicle_routes"));
+    expect(app, source_match.literal("company_deliveries' || 'trade_companies' || 'subcontractors"));
+    expect(app, source_match.literal('company_connection'));
 
     final permissionCheck = app.indexOf(
       "if (permission != null && !_identity.can(permission))",

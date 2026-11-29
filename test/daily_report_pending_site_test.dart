@@ -78,6 +78,7 @@ void main(){
   var reads=0;final requests=<Uri>[];
   final client=SupabaseClient('https://example.invalid','fixture-public',authOptions:const AuthClientOptions(autoRefreshToken:false),httpClient:MockClient((request)async{
    requests.add(request.url);Object result;
+   if(request.url.path.endsWith('/auth/v1/token'))return http.Response(jsonEncode({'access_token':'opaque-mock-daily-report-session','refresh_token':'opaque-mock-refresh','token_type':'bearer','expires_in':3600,'user':{'id':actorId,'aud':'authenticated','app_metadata':{},'user_metadata':{},'created_at':'2026-11-21T00:00:00Z'}}),200,headers:{'content-type':'application/json'},request:request);
    if(request.url.path.endsWith('/daily_reports')){
     expect(request.url.queryParameters['status'],'eq.draft');expect(request.url.queryParameters['representative_signature_json'],'not.is.null');
     expect(request.url.queryParameters['select'],isNot(contains('signature_json')));
@@ -91,6 +92,7 @@ void main(){
    }else{throw StateError('unexpected ${request.url}');}
    return http.Response(jsonEncode(result),200,headers:{'content-type':'application/json'},request:request);
   }));clients.add(client);
+  await client.auth.signInWithPassword(email:'synthetic@example.test',password:'mock-test-only');
   final result=await ReadReports(client).listPending();expect(reads,2);expect(result.entries.length,visitAvailable?202:201);
   expect(result.entries.where((e)=>e.isVisit).length,visitAvailable?1:0);expect(result.visitWarning,visitAvailable?isNull:isNotNull);
   expect(result.entries.every((e)=>e.saveState==DailyReportSaveState.supervisorPending),isTrue);

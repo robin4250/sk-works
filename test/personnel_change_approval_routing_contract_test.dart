@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,27 +16,28 @@ void main() {
       'supabase/migrations/20261006192517_worker_personnel_approvers_one_to_three.sql',
     );
 
-    expect(hub, contains('WorkerPersonnelChangeApprovalsPage'));
-    expect(hub, contains("'社員個人情報の変更承認'"));
-    expect(hub, contains('_personnelChangeCount'));
+    expect(hub, source_match.code('WorkerPersonnelChangeApprovalsPage'));
+    expect(hub, source_match.literal('社員個人情報の変更承認'));
+    expect(hub, source_match.code('_personnelChangeCount'));
 
-    expect(notifications, contains("'worker_personnel_change' =>"));
+    expect(notifications, source_match.code("'worker_personnel_change' =>"));
     expect(
       notifications,
-      contains("'worker_personnel_change_completed' =>"),
+      source_match.code("'worker_personnel_change_completed' =>"),
     );
-    expect(notifications, contains('initialRequestId: item.actionId'));
-    expect(notifications, contains('PeopleCloudPage'));
+    expect(notifications, source_match.code('initialRequestId: item.actionId'));
+    expect(notifications, source_match.code('PeopleCloudPage'));
 
-    expect(approvals, contains('this.initialRequestId'));
+    expect(approvals, source_match.code('this.initialRequestId'));
     // Exact selection replaces the old target-first sort; widget regression
     // tests verify that unrelated requests cannot remain visible.
-    expect(approvals, contains('selectNotificationRequestRows<Map<String, dynamic>>'));
-    expect(approvals, contains('requestId: widget.initialRequestId'));
-    expect(approvals, contains("'承認 \$approvalCount/\$required 名'"));
+    expect(approvals, source_match.code('selectNotificationRequestRows<Map<String, dynamic>>'));
+    expect(approvals, source_match.code('requestId: widget.initialRequestId'));
+    expect(approvals, source_match.code("'承認 {value0}/{value1} 名'"));
+    expect(approvals, source_match.code('{"value0": approvalCount, "value1": required}'));
 
-    expect(migration, contains("'worker_personnel_change'"));
-    expect(migration, contains("'worker_personnel_change_completed'"));
-    expect(migration, contains('required_approvals'));
+    expect(migration, source_match.literal('worker_personnel_change'));
+    expect(migration, source_match.literal('worker_personnel_change_completed'));
+    expect(migration, source_match.code('required_approvals'));
   });
 }

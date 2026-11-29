@@ -1,6 +1,9 @@
 /// Shared cover capacity: keep photo and member overflow explicit, never drop it.
 class DailyReportCoverLayout {
-  const DailyReportCoverLayout({required this.photoCount, required this.memberCount});
+  const DailyReportCoverLayout({
+    required this.photoCount,
+    required this.memberCount,
+  });
   final int photoCount;
   final int memberCount;
   static const photoColumns = 6;
@@ -23,11 +26,21 @@ List<String> dailyReportDescriptionParts(String text) {
   for (final rune in text.runes) {
     if (lines > 4) {
       parts.add(current.toString());
-      current = StringBuffer(); columns = 0; lines = 1;
+      current = StringBuffer();
+      columns = 0;
+      lines = 1;
     }
     current.writeCharCode(rune);
-    if (rune == 10) { columns = 0; lines++; }
-    else { columns++; if (columns >= 42) { columns = 0; lines++; } }
+    if (rune == 10) {
+      columns = 0;
+      lines++;
+    } else {
+      columns++;
+      if (columns >= 42) {
+        columns = 0;
+        lines++;
+      }
+    }
   }
   if (current.isNotEmpty || parts.isEmpty) parts.add(current.toString());
   return parts;

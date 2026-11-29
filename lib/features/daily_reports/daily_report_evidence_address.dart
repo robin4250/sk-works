@@ -1,7 +1,8 @@
-typedef RecordedLocationAddressLookup = Future<String?> Function({
-  required double latitude,
-  required double longitude,
-});
+typedef RecordedLocationAddressLookup =
+    Future<String?> Function({
+      required double latitude,
+      required double longitude,
+    });
 
 /// Display enrichment of recorded coordinates; never reads the current location.
 class DailyReportEvidenceAddressResolver {

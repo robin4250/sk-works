@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'master_recovery_repository.dart';
@@ -68,19 +69,20 @@ class _MasterRecoveryContactsPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('復旧用メールを変更しますか？'),
-        content: const Text(
-          'この設定はMaster緊急復旧に使います。2つの別メールへ別々の確認コードを送る方式の土台です。'
-          '変更は監査ログへ記録されます。',
+        title: Text(SkoLanguageController.tr("復旧用メールを変更しますか？")),
+        content: Text(
+          SkoLanguageController.tr(
+            "この設定はMaster緊急復旧に使います。2つの別メールへ別々の確認コードを送る方式の土台です。変更は監査ログへ記録されます。",
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: Text(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('変更する'),
+            child: Text(SkoLanguageController.tr("変更する")),
           ),
         ],
       ),
@@ -103,7 +105,9 @@ class _MasterRecoveryContactsPageState
         _secondary.clear();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Master復旧用メールを更新しました')),
+        SnackBar(
+          content: Text(SkoLanguageController.tr("Master復旧用メールを更新しました")),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -122,21 +126,23 @@ class _MasterRecoveryContactsPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final recoveryState = _state;
     return Scaffold(
-      appBar: AppBar(title: const Text('Master 緊急復旧設定')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("Master 緊急復旧設定"))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Card(
+                  Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        '信頼済みMaster端末・生体認証・第2パスワードを通過した後だけ変更できます。'
-                        '復旧時は2つの別メールへ別々のワンタイムコードを送る方式を使用します。',
+                        SkoLanguageController.tr(
+                          "信頼済みMaster端末・生体認証・第2パスワードを通過した後だけ変更できます。復旧時は2つの別メールへ別々のワンタイムコードを送る方式を使用します。",
+                        ),
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -146,7 +152,7 @@ class _MasterRecoveryContactsPageState
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.verified_user_outlined),
-                        title: const Text('現在の復旧用メール'),
+                        title: Text(SkoLanguageController.tr("現在の復旧用メール")),
                         subtitle: Text(
                           '${recoveryState?.primaryMasked ?? '-'}\n'
                           '${recoveryState?.secondaryMasked ?? '-'}',
@@ -154,11 +160,13 @@ class _MasterRecoveryContactsPageState
                       ),
                     )
                   else
-                    const Card(
+                    Card(
                       child: ListTile(
                         leading: Icon(Icons.warning_amber_outlined),
-                        title: Text('復旧用メールは未設定です'),
-                        subtitle: Text('異なる2つのメールアドレスを登録してください。'),
+                        title: Text(SkoLanguageController.tr("復旧用メールは未設定です")),
+                        subtitle: Text(
+                          SkoLanguageController.tr("異なる2つのメールアドレスを登録してください。"),
+                        ),
                       ),
                     ),
                   const SizedBox(height: 16),
@@ -168,8 +176,8 @@ class _MasterRecoveryContactsPageState
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
                     enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: '復旧用メール 1',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("復旧用メール 1"),
                       prefixIcon: Icon(Icons.mail_outline),
                     ),
                   ),
@@ -180,15 +188,15 @@ class _MasterRecoveryContactsPageState
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
                     enabled: !_saving,
-                    decoration: const InputDecoration(
-                      labelText: '復旧用メール 2',
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("復旧用メール 2"),
                       prefixIcon: Icon(Icons.mark_email_read_outlined),
                     ),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      _error!,
+                      SkoLanguageController.tr(_error!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -203,7 +211,11 @@ class _MasterRecoveryContactsPageState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.security_update_good_outlined),
-                    label: Text(_saving ? '更新中...' : '2つの復旧メールを確認して保存'),
+                    label: Text(
+                      _saving
+                          ? SkoLanguageController.tr("更新中...")
+                          : SkoLanguageController.tr("2つの復旧メールを確認して保存"),
+                    ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),

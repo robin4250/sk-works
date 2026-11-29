@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'site_order_saved_preview_pager.dart';
 import 'site_order_workflow_repository.dart';
 import 'site_order_outgoing_recovery_page.dart';
 import 'site_order_outgoing_compose_page.dart';
+import 'site_order_saved_orders_page64.dart';
 
 class SiteOrderWorkflowPage extends StatefulWidget {
   const SiteOrderWorkflowPage({
@@ -36,7 +38,7 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
   bool _loading = true, _more = true, _opening = false;
   String? _error;
   late final String? _siteId;
-  bool _scopeRetired = false, _canCreate = false;
+  bool _scopeRetired = false, _canCreate = false, _canManageSaved = false;
   final _scopeChanges = ValueNotifier<int>(0);
   @override
   void initState() {
@@ -55,7 +57,8 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
   @override
   void didUpdateWidget(covariant SiteOrderWorkflowPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.siteId != _siteId || widget.initialPackageId != oldWidget.initialPackageId) {
+    if (widget.siteId != _siteId ||
+        widget.initialPackageId != oldWidget.initialPackageId) {
       _scopeRetired = true;
       _rows.clear();
       _error = '現場が変わりました。一覧から開き直してください。';
@@ -68,7 +71,9 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
     String? before,
     String? beforeId,
   }) {
-    if (_scopeRetired) { throw StateError('現場を開き直してください。'); }
+    if (_scopeRetired) {
+      throw StateError('現場を開き直してください。');
+    }
     final site = _siteId;
     return site == null
         ? api.history(before: before, beforeId: beforeId)
@@ -98,14 +103,21 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
     });
     try {
       final last = more && _rows.isNotEmpty ? _rows.last : null;
-      final result = await _history(api,
+      final result = await _history(
+        api,
         before: last?['created_at']?.toString(),
         beforeId: last?['package_id']?.toString(),
       );
-      final canCreate = _siteId != null && !more ? await api.canCreateOutgoing() : _canCreate;
+      final canCreate = _siteId != null && !more
+          ? await api.canCreateOutgoing()
+          : _canCreate;
+      final canManageSaved = _siteId != null && !more
+          ? await api.canManageSavedOrders64()
+          : _canManageSaved;
       if (!mounted || api.invalidated || _scopeRetired) return;
       setState(() {
         _canCreate = canCreate;
+        _canManageSaved = canManageSaved;
         if (!more) _rows.clear();
         _rows.addAll(result);
         _more = result.length == 50;
@@ -140,19 +152,23 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
             initialIndex: index,
             hasMore: _more,
             requireScope: () {
-              if (_scopeRetired) { throw StateError('現場を開き直してください。'); }
+              if (_scopeRetired) {
+                throw StateError('現場を開き直してください。');
+              }
               api.requireCurrent();
             },
             scopeChanges: Listenable.merge([api, _scopeChanges]),
             loadPdf: (entry) => api.original(entry.packageId, 'order'),
             loadMore: () async {
               final last = _rows.last;
-              final values = await _history(api,
+              final values = await _history(
+                api,
                 before: last['created_at'].toString(),
                 beforeId: last['package_id'].toString(),
               );
               final result = values.map(_entry).toList(growable: false);
-              if (!mounted || api.invalidated || _scopeRetired) throw StateError('開き直してください。');
+              if (!mounted || api.invalidated || _scopeRetired)
+                throw StateError('開き直してください。');
               setState(() {
                 _rows.addAll(values);
                 _more = values.length == 50;
@@ -190,6 +206,7 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final api = _api;
     if (api != null && widget.initialPackageId != null) {
       return SiteOrderPackagePage(
@@ -201,72 +218,159 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.historyTitle ?? (_siteId == null ? '過去の注文書・請書' : '${widget.siteName?.trim().isNotEmpty == true ? widget.siteName : '現場'}の注文履歴')),
+        title: Text(
+          widget.historyTitle ??
+              (_siteId == null
+                  ? SkoLanguageController.tr("過去の注文書・請書")
+                  : SkoLanguageController.trParams("{value0}の注文履歴", {
+                      "value0": widget.siteName?.trim().isNotEmpty == true
+                          ? widget.siteName
+                          : SkoLanguageController.tr("現場"),
+                    })),
+        ),
         actions: [
-          if (_siteId != null && api != null && _canCreate) IconButton(
-            tooltip: '注文書を作る',
-            onPressed: _loading || _scopeRetired || api.invalidated ? null : () => Navigator.push<void>(context,
-              MaterialPageRoute(builder: (_) => SiteOrderOutgoingComposePage(api: api, siteId: _siteId,
-                issueDate: DateTime.now().toIso8601String().substring(0, 10), previewBuilder: widget.previewBuilder))),
-            icon: const Icon(Icons.note_add_outlined),
-          ),
-          if (_siteId != null && api != null) IconButton(
-            tooltip: '注文の準備結果',
-            onPressed: _scopeRetired || api.invalidated ? null : () => Navigator.push<void>(context,
-              MaterialPageRoute(builder: (_) => SiteOrderOutgoingRecoveryPage(api: api, siteId: _siteId))),
-            icon: const Icon(Icons.pending_actions_outlined),
-          ),
+          if (_siteId != null && api != null && _canCreate)
+            IconButton(
+              tooltip: SkoLanguageController.tr("注文書を作る"),
+              onPressed: _loading || _scopeRetired || api.invalidated
+                  ? null
+                  : () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SiteOrderOutgoingComposePage(
+                          api: api,
+                          siteId: _siteId,
+                          issueDate: DateTime.now().toIso8601String().substring(
+                            0,
+                            10,
+                          ),
+                          previewBuilder: widget.previewBuilder,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.note_add_outlined),
+            ),
+          if (_siteId != null && api != null)
+            IconButton(
+              tooltip: SkoLanguageController.tr("注文の準備結果"),
+              onPressed: _scopeRetired || api.invalidated
+                  ? null
+                  : () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SiteOrderOutgoingRecoveryPage(
+                          api: api,
+                          siteId: _siteId,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.pending_actions_outlined),
+            ),
           IconButton(
-            tooltip: '更新',
+            tooltip: SkoLanguageController.tr("更新"),
             onPressed: _loading ? null : () => _load(),
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: api?.invalidated == true
-          ? const Center(child: Text('ログイン・会社の状態が変わりました。開き直してください。'))
-          : _error != null
-          ? Center(child: Text(_error!))
-          : _rows.isEmpty && _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _rows.isEmpty
-          ? const Center(child: Text('保存された注文・請書はありません。'))
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                for (final row in _rows)
-                  Card(
-                    child: ListTile(
-                      title: Text(row['work_name']?.toString() ?? '工事名称未設定'),
-                      subtitle: Text(
-                        '${row['period_start'] ?? ''} ～ ${row['period_end'] ?? ''}',
-                      ),
-                      trailing: IconButton(
-                        tooltip: '原本を左右にめくる',
-                        icon: const Icon(Icons.picture_as_pdf_outlined),
-                        onPressed: _opening
-                            ? null
-                            : () => _openArchive(_rows.indexOf(row)),
-                      ),
-                      onTap: () => Navigator.push<void>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => SiteOrderPackagePage(
-                            api: api!,
-                            previewBuilder: widget.previewBuilder,
-                            packageId: row['package_id'].toString(),
+      body: Column(
+        children: [
+          if (_canManageSaved &&
+              _siteId != null &&
+              api != null &&
+              !_scopeRetired &&
+              !api.invalidated)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.edit_document),
+                  label: Text(SkoLanguageController.tr('保存した注文書を編集・削除')),
+                  onPressed: _loading || _opening
+                      ? null
+                      : () async {
+                          setState(() => _opening = true);
+                          try {
+                            await Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => SiteOrderSavedOrdersPage64(
+                                  api: api,
+                                  siteId: _siteId,
+                                  previewBuilder: widget.previewBuilder,
+                                ),
+                              ),
+                            );
+                            if (mounted && !_scopeRetired) await _load();
+                          } finally {
+                            if (mounted) setState(() => _opening = false);
+                          }
+                        },
+                ),
+              ),
+            ),
+          Expanded(
+            child: api?.invalidated == true
+                ? Center(
+                    child: Text(
+                      SkoLanguageController.tr("ログイン・会社の状態が変わりました。開き直してください。"),
+                    ),
+                  )
+                : _error != null
+                ? Center(child: Text(SkoLanguageController.trError(_error!)))
+                : _rows.isEmpty && _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _rows.isEmpty
+                ? Center(
+                    child: Text(SkoLanguageController.tr("保存された注文・請書はありません。")),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      for (final row in _rows)
+                        Card(
+                          child: ListTile(
+                            title: Text(
+                              row['work_name']?.toString() ??
+                                  SkoLanguageController.tr("工事名称未設定"),
+                            ),
+                            subtitle: Text(
+                              '${row['period_start'] ?? ''} ～ ${row['period_end'] ?? ''}',
+                            ),
+                            trailing: IconButton(
+                              tooltip: SkoLanguageController.tr("原本を左右にめくる"),
+                              icon: const Icon(Icons.picture_as_pdf_outlined),
+                              onPressed: _opening
+                                  ? null
+                                  : () => _openArchive(_rows.indexOf(row)),
+                            ),
+                            onTap: () => Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => SiteOrderPackagePage(
+                                  api: api!,
+                                  previewBuilder: widget.previewBuilder,
+                                  packageId: row['package_id'].toString(),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                      if (_more)
+                        TextButton(
+                          onPressed: _loading ? null : () => _load(more: true),
+                          child: Text(
+                            _loading
+                                ? SkoLanguageController.tr("読み込み中…")
+                                : SkoLanguageController.tr("さらに読み込む"),
+                          ),
+                        ),
+                    ],
                   ),
-                if (_more)
-                  TextButton(
-                    onPressed: _loading ? null : () => _load(more: true),
-                    child: Text(_loading ? '読み込み中…' : 'さらに読み込む'),
-                  ),
-              ],
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -317,7 +421,8 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
       pendingApproval =
           await widget.api.hasPendingApproval(widget.packageId) ||
           await widget.api.hasPendingRefusal(widget.packageId) ||
-          await widget.api.hasPendingReplyRecovery(widget.packageId);
+          await widget.api.hasPendingReplyRecovery(widget.packageId) ||
+          await widget.api.hasPendingQueuedGeneration64(widget.packageId);
       final value = await widget.api.detail(widget.packageId);
       if (mounted && !widget.api.invalidated) {
         setState(() {
@@ -349,14 +454,43 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final state = await widget.api.reconcileApproval(widget.packageId);
-      final refusal = await widget.api.reconcileRefusal(widget.packageId);
-      final reply = await widget.api.reconcileReplyRecovery(widget.packageId);
+      var unresolved = false;
+      Future<String?> readOwnResult(Future<String?> Function() read) async {
+        if (widget.api.invalidated) return null;
+        try {
+          return await read();
+        } catch (_) {
+          // Separate journals cannot authorize or cancel one another. Continue
+          // checking the others while retaining the overall unknown state.
+          unresolved = true;
+          return null;
+        }
+      }
+
+      final state = await readOwnResult(
+        () => widget.api.reconcileApproval(widget.packageId),
+      );
+      final refusal = await readOwnResult(
+        () => widget.api.reconcileRefusal(widget.packageId),
+      );
+      final reply = await readOwnResult(
+        () => widget.api.reconcileReplyRecovery(widget.packageId),
+      );
+      final generation = await readOwnResult(
+        () => widget.api.reconcileQueuedGeneration64(widget.packageId),
+      );
       if (!mounted || widget.api.invalidated) return;
-      if (state != null || refusal != null || reply != null) {
+      if (state != null ||
+          refusal != null ||
+          reply != null ||
+          generation != null) {
         setState(() {
           _unknown = false;
-          _message = reply != null
+          _message = generation != null
+              ? (generation == 'accepted'
+                    ? '請書の相手先保管を確認しました。'
+                    : '前の作成処理を停止しました。内容と自社印を確認して再開できます。')
+              : reply != null
               ? (reply == 'accepted'
                     ? '請書の相手先保管を確認しました。'
                     : '前の返信を停止しました。内容と自社印を確認して再開できます。')
@@ -370,6 +504,12 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
         });
       }
       await _load();
+      if (unresolved && mounted && !widget.api.invalidated) {
+        setState(() {
+          _unknown = true;
+          _error = '保存状態はまだ確定できません。再送せず、もう一度確認してください。';
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = '保存状態はまだ確定できません。再送せず、もう一度確認してください。');
     } finally {
@@ -447,16 +587,18 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
         context: context,
         useRootNavigator: false,
         builder: (context) => AlertDialog(
-          title: const Text('この注文を辞退しますか？'),
-          content: const Text('注文元の会社へ辞退したことを通知します。現場の追加や請書の作成は行いません。'),
+          title: Text(SkoLanguageController.tr("この注文を辞退しますか？")),
+          content: Text(
+            SkoLanguageController.tr("注文元の会社へ辞退したことを通知します。現場の追加や請書の作成は行いません。"),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('戻る'),
+              child: Text(SkoLanguageController.tr("戻る")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('辞退を送信'),
+              child: Text(SkoLanguageController.tr("辞退を送信")),
             ),
           ],
         ),
@@ -492,8 +634,19 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
       _error = null;
     });
     try {
-      final preview = await widget.api.previewReplyRecovery(widget.packageId);
-      final bytes = await widget.api.renderReplyRecovery(preview);
+      Map<String, dynamic> preview;
+      var generation = false;
+      // A missing historical read flag is not proof that no original exists.
+      // Only the package-scoped generation API may choose this new mode.
+      try {
+        preview = await widget.api.previewQueuedGeneration64(widget.packageId);
+        generation = true;
+      } on SiteOrderSavedReplyAvailable64 {
+        preview = await widget.api.previewReplyRecovery(widget.packageId);
+      }
+      final bytes = generation
+          ? await widget.api.renderReview(preview)
+          : await widget.api.renderReplyRecovery(preview);
       if (!mounted || widget.api.invalidated) return;
       final outcome = await Navigator.push<Map<String, dynamic>>(
         context,
@@ -504,6 +657,7 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
             bytes: bytes,
             previewBuilder: widget.previewBuilder,
             recovery: true,
+            generation: generation,
           ),
         ),
       );
@@ -554,6 +708,7 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final detail = _detail, rawBody = detail?['body'];
     final body = rawBody is Map ? rawBody : const {};
     final projection = detail?['site_projection'];
@@ -568,24 +723,29 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
     final partyName = rawParty is Map ? rawParty['name']?.toString() : null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('注文・請書'),
+        title: Text(SkoLanguageController.tr("注文・請書")),
         actions: [
           IconButton(
-            tooltip: '保存状態を確認',
+            tooltip: SkoLanguageController.tr("保存状態を確認"),
             onPressed: _busy ? null : _checkSaved,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
       body: widget.api.invalidated
-          ? const Center(child: Text('ログイン・会社の状態が変わりました。開き直してください。'))
+          ? Center(
+              child: Text(
+                SkoLanguageController.tr("ログイン・会社の状態が変わりました。開き直してください。"),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 if (_busy) const LinearProgressIndicator(),
                 if (detail != null) ...[
                   Text(
-                    body['work_name']?.toString() ?? '工事名称未設定',
+                    body['work_name']?.toString() ??
+                        SkoLanguageController.tr("工事名称未設定"),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 6),
@@ -593,10 +753,12 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
                     '${body['period_start'] ?? ''} ～ ${body['period_end'] ?? ''}',
                   ),
                   if (partyName != null && partyName.trim().isNotEmpty)
-                    Text('${sent ? '送付先' : '注文元'}：$partyName'),
+                    Text(
+                      '${sent ? SkoLanguageController.tr("送付先") : SkoLanguageController.tr("注文元")}：$partyName',
+                    ),
                   if (recipient) ...[
                     const SizedBox(height: 12),
-                    const Text('共有された現場情報'),
+                    Text(SkoLanguageController.tr("共有された現場情報")),
                     for (final entry in const {
                       'name': '現場名',
                       'formal_name': '正式名称',
@@ -613,12 +775,18 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
                   Chip(
                     label: Text(
                       rejected
-                          ? '辞退済み'
+                          ? SkoLanguageController.tr("辞退済み")
                           : stored
-                          ? '請書を相手先に保管済み'
+                          ? SkoLanguageController.tr(
+                              sent ? "請書受領済み" : "請書を返信済み",
+                            )
                           : approved
-                          ? '承認済み・請書の処理を確認'
-                          : '承認待ち',
+                          ? SkoLanguageController.tr(
+                              sent ? "承認済み・請書待ち" : "承認済み・請書の返信を確認",
+                            )
+                          : SkoLanguageController.tr(
+                              sent ? "送信済み・請書待ち" : "注文書を受信・承認待ち",
+                            ),
                     ),
                     backgroundColor: Colors.white,
                     side: BorderSide(
@@ -631,45 +799,45 @@ class _SiteOrderPackagePageState extends State<SiteOrderPackagePage> {
                   OutlinedButton.icon(
                     onPressed: _busy ? null : () => _open('order'),
                     icon: const Icon(Icons.description_outlined),
-                    label: const Text('注文書を見る'),
+                    label: Text(SkoLanguageController.tr("注文書を見る")),
                   ),
                   if (detail['reply_original_registered'] == true &&
                       (recipient || stored))
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _open('acceptance'),
                       icon: const Icon(Icons.description_outlined),
-                      label: const Text('請書を見る'),
+                      label: Text(SkoLanguageController.tr("請書を見る")),
                     ),
                   if (recipient && !approved && !rejected && canWrite)
                     FilledButton(
                       onPressed: _busy || _unknown ? null : _review,
-                      child: const Text('内容と自社印を確認して承認'),
+                      child: Text(SkoLanguageController.tr("内容と自社印を確認して承認")),
                     ),
                   if (recipient && !approved && !rejected && canWrite)
                     OutlinedButton(
                       onPressed: _busy || _unknown ? null : _refuse,
-                      child: const Text('注文を辞退'),
+                      child: Text(SkoLanguageController.tr("注文を辞退")),
                     ),
                   if (recipient && approved && !stored && canWrite)
                     FilledButton(
                       onPressed: _busy || _unknown ? null : _resume,
-                      child: const Text('内容と自社印を確認して返信を再開'),
+                      child: Text(SkoLanguageController.tr("内容と自社印を確認して返信を再開")),
                     ),
                 ],
                 if (_message != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(_message!),
+                    child: Text(SkoLanguageController.tr(_message!)),
                   ),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(_error!),
+                    child: Text(SkoLanguageController.trError(_error!)),
                   ),
                 if (_unknown || _error != null)
                   OutlinedButton(
                     onPressed: _busy ? null : _checkSaved,
-                    child: const Text('保存状態を確認'),
+                    child: Text(SkoLanguageController.tr("保存状態を確認")),
                   ),
               ],
             ),
@@ -684,8 +852,10 @@ class _ApprovalReviewPage extends StatefulWidget {
     required this.bytes,
     this.previewBuilder,
     this.recovery = false,
+    this.generation = false,
   });
   final bool recovery;
+  final bool generation;
   final SiteOrderWorkflowApi api;
   final Map<String, dynamic> preview;
   final Uint8List bytes;
@@ -727,7 +897,9 @@ class _ApprovalReviewPageState extends State<_ApprovalReviewPage> {
     if (!_confirmed || _sending || _closing) return;
     setState(() => _sending = true);
     try {
-      final result = widget.recovery
+      final result = widget.generation
+          ? await widget.api.generateQueuedReply64(widget.preview, _requestId)
+          : widget.recovery
           ? await widget.api.recoverReply(widget.preview, _requestId)
           : await widget.api.approve(widget.preview, _requestId);
       if (mounted && !_closing) Navigator.pop(context, result);
@@ -755,19 +927,31 @@ class _ApprovalReviewPageState extends State<_ApprovalReviewPage> {
     child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: '閉じる',
+          tooltip: SkoLanguageController.tr("閉じる"),
           onPressed: _close,
           icon: const Icon(Icons.close),
         ),
-        title: const Text('請書・自社印の確認'),
+        title: Text(
+          SkoLanguageController.tr(
+            widget.generation ? "請書を確認して作成を再開" : "請書・自社印の確認",
+          ),
+        ),
       ),
       body: widget.api.invalidated
-          ? const Center(child: Text('画面を閉じて開き直してください。'))
+          ? Center(child: Text(SkoLanguageController.tr("画面を閉じて開き直してください。")))
           : Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Text(widget.recovery ? '保存済みの請書・印影を再確認' : '確認用・未承認'),
+                  child: Text(
+                    widget.generation
+                        ? SkoLanguageController.tr(
+                            "ログインし直したため、内容と自社印を確認してください。",
+                          )
+                        : widget.recovery
+                        ? SkoLanguageController.tr("保存済みの請書・印影を再確認")
+                        : SkoLanguageController.tr("確認用・未承認"),
+                  ),
                 ),
                 Expanded(
                   child:
@@ -789,7 +973,7 @@ class _ApprovalReviewPageState extends State<_ApprovalReviewPage> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Text(_error!),
+                    child: Text(SkoLanguageController.trError(_error!)),
                   ),
                 SafeArea(
                   top: false,
@@ -801,7 +985,13 @@ class _ApprovalReviewPageState extends State<_ApprovalReviewPage> {
                         CheckboxListTile(
                           value: _confirmed,
                           dense: true,
-                          title: const Text('注文条件と自社印を確認しました'),
+                          title: Text(
+                            SkoLanguageController.tr(
+                              widget.generation
+                                  ? "この内容で請書を作成し、注文元へ返信します"
+                                  : "注文条件と自社印を確認しました",
+                            ),
+                          ),
                           onChanged: _sending || _closing
                               ? null
                               : (value) =>
@@ -813,10 +1003,12 @@ class _ApprovalReviewPageState extends State<_ApprovalReviewPage> {
                               : _approve,
                           child: Text(
                             _sending
-                                ? '保存状態を確認中…'
+                                ? SkoLanguageController.tr("保存状態を確認中…")
+                                : widget.generation
+                                ? SkoLanguageController.tr("確認して請書を作成・返信")
                                 : widget.recovery
-                                ? '確認して返信を再開'
-                                : '承認して請書を送る',
+                                ? SkoLanguageController.tr("確認して返信を再開")
+                                : SkoLanguageController.tr("承認して請書を送る"),
                           ),
                         ),
                       ],

@@ -6,9 +6,12 @@ import 'company_common_canonical_publication_repository.dart';
 /// One approved publish attempt. Restored/unknown commands have a read-only
 /// receipt path, never an automatic publish retry or replacement request ID.
 class CommonPayrollCanonicalPublicationController {
-  CommonPayrollCanonicalPublicationController({required this.companyId,
-    required this.repository, required this.store})
-      : actorId = repository.actorId, _session = repository.sessionKey;
+  CommonPayrollCanonicalPublicationController({
+    required this.companyId,
+    required this.repository,
+    required this.store,
+  }) : actorId = repository.actorId,
+       _session = repository.sessionKey;
   final String companyId;
   final String? actorId, _session;
   final CommonPayrollCanonicalPublicationRepository repository;
@@ -19,10 +22,14 @@ class CommonPayrollCanonicalPublicationController {
   bool get busy => _busy;
   bool get ready => _loaded && !_busy && _pending == null;
   void _current() {
-    if (actorId == null || _session == null || repository.actorId != actorId || repository.sessionKey != _session) {
+    if (actorId == null ||
+        _session == null ||
+        repository.actorId != actorId ||
+        repository.sessionKey != _session) {
       throw StateError('ログイン情報が変更されました');
     }
   }
+
   Future<void> load() async {
     if (_busy) throw StateError('給与反映の確認中です');
     _current();
@@ -32,13 +39,22 @@ class CommonPayrollCanonicalPublicationController {
       _current();
       _pending = saved;
       _loaded = true;
-    } finally { _busy = false; }
+    } finally {
+      _busy = false;
+    }
   }
-  Future<CommonPayrollCanonicalPublicationResult> publish(CommonPayrollCanonicalPublicationCommand command) async {
+
+  Future<CommonPayrollCanonicalPublicationResult> publish(
+    CommonPayrollCanonicalPublicationCommand command,
+  ) async {
     _current();
-    if (!ready || command.companyId != companyId) throw StateError('先の給与反映結果を確認してください');
+    if (!ready || command.companyId != companyId)
+      throw StateError('先の給与反映結果を確認してください');
     _busy = true;
-    final saved = CommonPayrollCanonicalPublicationPending(actorId: actorId!, command: command);
+    final saved = CommonPayrollCanonicalPublicationPending(
+      actorId: actorId!,
+      command: command,
+    );
     _pending = saved;
     try {
       // Persistence must finish before the sole publish call is issued.
@@ -63,8 +79,11 @@ class CommonPayrollCanonicalPublicationController {
       _current();
       _pending = null;
       return result;
-    } finally { _busy = false; }
+    } finally {
+      _busy = false;
+    }
   }
+
   Future<CommonPayrollCanonicalPublicationResult?> lookup() async {
     _current();
     final saved = _pending;
@@ -78,9 +97,21 @@ class CommonPayrollCanonicalPublicationController {
       _current();
       _pending = null;
       return result;
-    } finally { _busy = false; }
+    } finally {
+      _busy = false;
+    }
   }
-  static bool _knownRollback(Object error) => error is PostgrestException && const {
-    '42501', '40001', '22023', '55000', '54000', '23505', 'P0001', 'PGRST202',
-  }.contains(error.code);
+
+  static bool _knownRollback(Object error) =>
+      error is PostgrestException &&
+      const {
+        '42501',
+        '40001', 'PT409',
+        '22023',
+        '55000',
+        '54000',
+        '23505',
+        'P0001',
+        'PGRST202',
+      }.contains(error.code);
 }

@@ -29,11 +29,10 @@ class PaidLeavePay {
         formula is Map ? formula['hourly_rate_yen'] : null,
       );
       final hourly = formulaHourly > 0
-          ? formulaHourly : registeredAmount(settings['hourly_rate_yen']);
+          ? formulaHourly
+          : registeredAmount(settings['hourly_rate_yen']);
       return PaidLeavePay(
-        dailyAmountYen: override == null
-            ? money(hourly * 8)
-            : money(override),
+        dailyAmountYen: override == null ? money(hourly * 8) : money(override),
         addToWages: true,
       );
     }

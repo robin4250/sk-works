@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,14 +25,14 @@ void main() {
       expect(sql, contains(key));
     }
 
-    expect(sql, contains('public.is_current_user_master_admin()'));
-    expect(sql, contains('from public, anon'));
-    expect(sql, contains('No object names, paths, file contents'));
-    expect(repository, contains("'get_master_storage_snapshot'"));
-    expect(repository, contains("'storage'"));
-    expect(page, contains("'ストレージ'"));
-    expect(page, contains("'使用量 MB'"));
-    expect(page, contains("'使用中バケット'"));
+    expect(sql, source_match.code('public.is_current_user_master_admin()'));
+    expect(sql, source_match.code('from public, anon'));
+    expect(sql, source_match.code('No object names, paths, file contents'));
+    expect(repository, source_match.literal('get_master_storage_snapshot'));
+    expect(repository, source_match.literal('storage'));
+    expect(page, source_match.literal('ストレージ'));
+    expect(page, source_match.literal('使用量 MB'));
+    expect(page, source_match.literal('使用中バケット'));
   });
 
   test('Master storage snapshot does not return identifying storage fields', () {
@@ -39,9 +40,9 @@ void main() {
       'supabase/migrations/20260930101000_add_master_storage_snapshot.sql',
     ).readAsStringSync();
 
-    expect(sql, isNot(contains("'object_name'")));
-    expect(sql, isNot(contains("'bucket_id'")));
-    expect(sql, isNot(contains("'company_id'")));
-    expect(sql, isNot(contains("'user_id'")));
+    expect(sql, isNot(source_match.literal('object_name')));
+    expect(sql, isNot(source_match.literal('bucket_id')));
+    expect(sql, isNot(source_match.literal('company_id')));
+    expect(sql, isNot(source_match.literal('user_id')));
   });
 }

@@ -48,9 +48,9 @@ void main() {
     testWidgets('$role has no standalone tax shortcut on TOP', (tester) async {
       await tester.pumpWidget(home(role));
       expect(find.text('税率設定'), findsNothing);
-      final grid = tester.widget<GridView>(find.byType(GridView));
-      final tiles = (grid.childrenDelegate as SliverChildListDelegate).children;
-      expect(tiles, hasLength(2));
+      // Keep the visible destinations invariant across grid/scroll implementations.
+      expect(find.text('給与明細'), findsOneWidget);
+      expect(find.text('経費'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

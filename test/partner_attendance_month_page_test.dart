@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 // ignore: depend_on_referenced_packages
 import 'package:yet_another_json_isolate/yet_another_json_isolate.dart';
 import 'package:sk_works/features/attendance/partner_attendance_month_page.dart';
+import 'package:sk_works/features/attendance/worker_attendance_sheet_page.dart';
 import 'package:sk_works/features/attendance/worker_attendance_sheet_repository.dart';
 import 'package:sk_works/international/language_controller.dart';
 import 'package:sk_works/international/language_pack_registry.dart';
@@ -57,7 +58,7 @@ void main() {
   );
 
   testWidgets(
-    'partner month JP/EN narrow layout filters site/route IDs and preserves source row IDs',
+    'partner weekly JP/EN filters preserve source IDs, swipe locally, and revoke on session change',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -68,7 +69,9 @@ void main() {
       for (final locale in ['ja', 'en']) {
         SkoLanguageController.pack.value = LanguagePackRegistry.resolve(locale);
         var denyMembership = false;
+        var calls = 0;
         final fixture = await _widgetClient(tester, (request) async {
+          calls++;
           expect(request.method, 'GET');
           Object body;
           if (request.url.path.endsWith('company_members')) {
@@ -98,9 +101,11 @@ void main() {
               'work_date': date,
               'source_report_id': null,
               'base_man_days': 1,
-              'overtime_hours': 0,
-              'early_hours': 0,
+              'overtime_hours': 1,
+              'early_hours': 0.5,
               'night_hours': 0,
+              'allowance_names': ['鉄骨手当'],
+              'allowance_amount': 2000,
             };
             body = [
               {
@@ -115,6 +120,7 @@ void main() {
               },
               {
                 ...row(10),
+                'work_category': 'night',
                 'site_id': null,
                 'route_assignment_id': id(11),
                 'sites': null,
@@ -141,6 +147,12 @@ void main() {
         );
         Widget app(String code) => MaterialApp(
           locale: Locale(code),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(locale == 'en' ? 1.5 : 1)),
+            child: child!,
+          ),
           supportedLocales: const [Locale('ja'), Locale('en')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -149,7 +161,7 @@ void main() {
           ],
           home: PartnerAttendanceMonthPage(
             worker: worker,
-            initialMonth: DateTime(2026, 11),
+            initialMonth: DateTime(2026, 11, 20),
             repositoryOverride: repository,
           ),
         );
@@ -164,11 +176,64 @@ void main() {
         });
         await tester.pumpAndSettle();
         expect(
-          find.text(locale == 'en' ? 'Partner attendance' : '協力会社の出勤表'),
+          find.text(
+            locale == 'en' ? 'Subcontractor attendance sheet' : '協力会社の出勤表',
+          ),
           findsOneWidget,
         );
-        expect(find.byKey(ValueKey(id(5))), findsOneWidget);
-        expect(find.byKey(ValueKey(id(10))), findsOneWidget);
+        WorkerAttendanceMonth displayedData() => tester
+            .widgetList<AttendanceWeekList>(find.byType(AttendanceWeekList))
+            .first
+            .data;
+        List<String> sourceIds() => displayedData().days.values
+            .expand((day) => day.shifts)
+            .map((s) => s.entryId)
+            .toList();
+        expect(sourceIds(), containsAll([id(5), id(10)]));
+        final day = displayedData().days.values.first;
+        expect(day.shifts.length, 2);
+        expect(day.overtimeHours, 2);
+        expect(day.earlyHours, 1);
+        expect(day.allowanceNames, contains('鉄骨手当'));
+        expect(
+          tester
+              .widgetList<AttendanceWeekList>(find.byType(AttendanceWeekList))
+              .every((view) => view.onDateTap == null),
+          isTrue,
+        );
+        expect(find.text('勤務修正'), findsNothing);
+        expect(find.text('有給申請'), findsNothing);
+        expect(
+          tester
+              .widget<AttendanceWeekTabs>(find.byType(AttendanceWeekTabs))
+              .selected,
+          3,
+        );
+        final loadedCalls = calls;
+        await tester.drag(
+          find.byKey(const ValueKey('attendance-week-pager')),
+          const Offset(-290, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<AttendanceWeekTabs>(find.byType(AttendanceWeekTabs))
+              .selected,
+          4,
+        );
+        await tester.tap(find.byType(ChoiceChip).first);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<AttendanceWeekTabs>(find.byType(AttendanceWeekTabs))
+              .selected,
+          0,
+        );
+        expect(
+          calls,
+          loadedCalls,
+          reason: 'week navigation must not reload private records',
+        );
         expect(tester.takeException(), isNull);
         final sameState = tester.state(find.byType(PartnerAttendanceMonthPage));
         final changedLocale = locale == 'ja' ? 'en' : 'ja';
@@ -182,7 +247,11 @@ void main() {
           same(sameState),
         );
         expect(
-          find.text(changedLocale == 'en' ? 'Partner attendance' : '協力会社の出勤表'),
+          find.text(
+            changedLocale == 'en'
+                ? 'Subcontractor attendance sheet'
+                : '協力会社の出勤表',
+          ),
           findsOneWidget,
         );
         SkoLanguageController.pack.value = LanguagePackRegistry.resolve(locale);
@@ -207,8 +276,12 @@ void main() {
           await repository.pending;
         });
         await tester.pumpAndSettle();
-        expect(find.byKey(ValueKey(id(5))), findsNothing);
-        expect(find.byKey(ValueKey(id(10))), findsOneWidget);
+        expect(sourceIds(), [id(10)]);
+        expect(
+          displayedData().days.values.first.destinationLabel,
+          locale == 'en' ? 'Route work (no site assigned)' : 'ルート勤務（現場指定なし）',
+        );
+        expect(calls, loadedCalls);
         await tester.tap(find.byIcon(Icons.chevron_right));
         await tester.runAsync(() async {
           await repository.pending;
@@ -218,7 +291,7 @@ void main() {
           find.text(locale == 'en' ? '2026/12' : '2026年12月'),
           findsOneWidget,
         );
-        expect(find.byKey(ValueKey(id(5))), findsOneWidget);
+        expect(sourceIds(), contains(id(5)));
         denyMembership = true;
         await tester.tap(find.byIcon(Icons.chevron_right));
         await tester.runAsync(() async {

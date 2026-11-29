@@ -6,8 +6,7 @@ class PersonalWalletAdPolicy {
   static bool adsEligible({
     required bool personalFreeMode,
     required bool activeCompanyWorkspace,
-  }) =>
-      personalFreeMode && !activeCompanyWorkspace;
+  }) => personalFreeMode && !activeCompanyWorkspace;
 
   /// Sensitive wallet/work data must never be used as ad-targeting input.
   static const forbiddenTargetingData = <String>{

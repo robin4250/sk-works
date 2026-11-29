@@ -11,10 +11,7 @@ class DataDateLabels {
         '${two(parsed.hour)}:${two(parsed.minute)}';
   }
 
-  static List<String> labels({
-    Object? createdAt,
-    Object? updatedAt,
-  }) {
+  static List<String> labels({Object? createdAt, Object? updatedAt}) {
     final created = format(createdAt);
     final updated = format(updatedAt);
     return [

@@ -1,0 +1,456 @@
+{
+  "sequence": 9,
+  "title": "採用通知書",
+  "asset": "assets/employee-forms/original-09-v1.pdf",
+  "source_sha256": "f289da040905710d7d549a126bec1a84d8839e719aff451616ebe6bc9662417d",
+  "pdf_sha256": "8652a2e3e35fcc792c92baa31205d3950a424c9a5ccbf90b38b78f764a192acc",
+  "fields": [
+    {
+      "id": "original09-issue_date",
+      "page": 0,
+      "kind": "text",
+      "x": 408,
+      "y": 94,
+      "width": 144,
+      "height": 13,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-recipient_name",
+      "page": 0,
+      "kind": "text",
+      "x": 43,
+      "y": 221,
+      "width": 224,
+      "height": 21,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.name"
+    },
+    {
+      "id": "original09-recipient-name-table",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 420,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.name"
+    },
+    {
+      "id": "original09-expected_start_date",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 445,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-job_type",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 470,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-working_hours_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 495,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-work_location",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 520,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-work_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 545,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-salary_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 570,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-allowance_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 595,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-payday_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 620,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-holidays_description",
+      "page": 0,
+      "kind": "text",
+      "x": 161,
+      "y": 645,
+      "width": 391,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original09-employer_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 513,
+      "y": 131,
+      "width": 39,
+      "height": 39,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "company.seal"
+    }
+  ],
+  "input_slots": [
+    {
+      "key": "issue_date",
+      "label": "発行年月日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 405,
+      "y": 82,
+      "width": 150,
+      "height": 27,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "employer_seal",
+      "label": "会社角印",
+      "kind": "seal",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 510,
+      "y": 128,
+      "width": 45,
+      "height": 45,
+      "page": 0
+    },
+    {
+      "key": "recipient_name",
+      "label": "宛名・氏名（本文表と共通）",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 40,
+      "y": 218,
+      "width": 230,
+      "height": 27,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "expected_start_date",
+      "label": "就業予定日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 442,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "job_type",
+      "label": "職種",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 467,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "working_hours_description",
+      "label": "勤務時間",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 492,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "work_location",
+      "label": "勤務地",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 517,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "work_description",
+      "label": "業務内容",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 542,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "salary_description",
+      "label": "給与",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 567,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "allowance_description",
+      "label": "各種手当て",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 592,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "payday_description",
+      "label": "給与支払日",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 617,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    },
+    {
+      "key": "holidays_description",
+      "label": "休日",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 158,
+      "y": 642,
+      "width": 397,
+      "height": 25,
+      "page": 0,
+      "owner": "company"
+    }
+  ],
+  "signer_roles": [
+    "employee",
+    "company"
+  ],
+  "guarantor_id_required": false,
+  "reviewed": false,
+  "warnings": [],
+  "signing_blocked": false,
+  "requires_formal_work_rules": false,
+  "source_constants_not_autofilled": {},
+  "page_geometry": [
+    {
+      "page": 0,
+      "width": 595.2755905511812,
+      "height": 841.8897637795277
+    }
+  ],
+  "reserved_role_fields": [
+    {
+      "id": "original09-employer_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 513,
+      "y": 131,
+      "width": 39,
+      "height": 39,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "company.seal"
+    }
+  ],
+  "applicability_policy": null,
+  "source_constants": {},
+  "policy_draft": {
+    "reviewed": false,
+    "fields": [
+      {
+        "key": "original09-issue_date",
+        "label": "発行年月日",
+        "owner": "company",
+        "kind": "date",
+        "required": false
+      },
+      {
+        "key": "original09-recipient_name",
+        "label": "宛名・氏名（本文表と共通）",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.name"
+      },
+      {
+        "key": "original09-recipient-name-table",
+        "label": "宛名・氏名（本文表と共通）",
+        "owner": "company",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.name"
+      },
+      {
+        "key": "original09-expected_start_date",
+        "label": "就業予定日",
+        "owner": "company",
+        "kind": "date",
+        "required": false
+      },
+      {
+        "key": "original09-job_type",
+        "label": "職種",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-working_hours_description",
+        "label": "勤務時間",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-work_location",
+        "label": "勤務地",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-work_description",
+        "label": "業務内容",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-salary_description",
+        "label": "給与",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-allowance_description",
+        "label": "各種手当て",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-payday_description",
+        "label": "給与支払日",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "original09-holidays_description",
+        "label": "休日",
+        "owner": "company",
+        "kind": "text",
+        "required": false
+      }
+    ],
+    "signer_roles": [
+      "employee",
+      "company"
+    ],
+    "guarantor_id_required": false,
+    "guardian_id_required": false
+  }
+}

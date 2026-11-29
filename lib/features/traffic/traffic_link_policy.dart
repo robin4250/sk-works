@@ -51,11 +51,13 @@ Future<MasterFeatureAvailability?> loadTrafficMasterFlags({
     if (!isCurrent()) {
       return null;
     }
-    onLoaded(TrafficAvailability(
-      nearestStation: flags.trafficNearestStation,
-      trainTransfer: flags.trafficTrainTransfer,
-      busStop: flags.trafficBusStop,
-    ));
+    onLoaded(
+      TrafficAvailability(
+        nearestStation: flags.trafficNearestStation,
+        trainTransfer: flags.trafficTrainTransfer,
+        busStop: flags.trafficBusStop,
+      ),
+    );
     return flags;
   } catch (_) {
     if (isCurrent()) {

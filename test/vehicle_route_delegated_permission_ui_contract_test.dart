@@ -1,24 +1,25 @@
 import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('vehicle and route management is not delegated to ordinary members', () {
-    final page =
-        File('lib/features/people/member_permission_page.dart').readAsStringSync();
-    final repository = File(
-      'lib/features/operations/vehicle_route_repository.dart',
-    ).readAsStringSync();
-    final sql = File(
-      'supabase/migrations/'
-      '20261001232917_restrict_vehicle_route_management_to_management_roles.sql',
-    ).readAsStringSync();
-
-    expect(page, isNot(contains("'can_manage_vehicles'")));
-    expect(page, isNot(contains("'can_manage_routes'")));
-    expect(repository, contains("role == 'owner'"));
-    expect(repository, contains("role == 'admin'"));
-    expect(repository, contains("role == 'manager'"));
-    expect(sql, contains("cm.role::text in ('owner','admin','manager')"));
-  });
+  test(
+    'vehicle management uses server card receipt, ordinary selection stays separate',
+    () {
+      final repository = File(
+        'lib/features/operations/vehicle_route_repository.dart',
+      ).readAsStringSync();
+      final read = File(
+        'lib/features/operations/vehicle_route_card_read60.dart',
+      ).readAsStringSync();
+      final write = File(
+        'lib/features/operations/vehicle_route_card_write60.dart',
+      ).readAsStringSync();
+      expect(repository, contains("workspace?['access'] == 'edit'"));
+      expect(read, contains("'vehicle_route_operational_workspace61'"));
+      expect(read, contains("'vehicle_route_management_workspace61'"));
+      expect(write, contains("'save_vehicle_route_management61'"));
+      expect(write, isNot(contains(".from('vehicles')")));
+      expect(write, isNot(contains(".from('route_stops')")));
+    },
+  );
 }

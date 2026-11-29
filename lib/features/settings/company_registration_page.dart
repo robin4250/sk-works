@@ -1,9 +1,13 @@
+import '../../branding/company_logo_text113.dart';
+import '../../international/language_controller.dart';
+import '../../widgets/invitation_deadline107.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../companies/trade_company_invitation_page.dart'
     show companySignupInvitationLink;
+import '../referrals/app_installation_invitation.dart';
 
 import '../../international/countries/jp/japan_phone_rules.dart';
 
@@ -12,10 +16,12 @@ class CompanyRegistrationPage extends StatefulWidget {
     super.key,
     required this.client,
     this.review = false,
+    this.requestPhone,
   });
 
   final SupabaseClient client;
   final bool review;
+  final String? requestPhone;
 
   @override
   State<CompanyRegistrationPage> createState() =>
@@ -83,7 +89,14 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
     if (!mounted || widget.client.auth.currentUser?.id != actor) return;
     setState(() {
       _companies = List<Map<String, dynamic>>.from(result['companies'] as List);
-      _requests = List<Map<String, dynamic>>.from(result['requests'] as List);
+      _requests = List<Map<String, dynamic>>.from(result['requests'] as List)
+          .where(
+            (request) =>
+                widget.requestPhone == null ||
+                JapanPhoneRules.normalize(request['phone']?.toString() ?? '') ==
+                    JapanPhoneRules.normalize(widget.requestPhone!),
+          )
+          .toList();
       if (!_companies.any((company) => company['id'] == _company)) {
         _company = _companies.length == 1
             ? _companies.single['id'] as String
@@ -123,23 +136,23 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(
+        title: CompanyLogoText113(SkoLanguageController.tr(title)),
+        content: CompanyLogoText113(
           '${request['company_name']}　${request['person_name']}\n${request['phone']}\n\n'
           '${reissue
-              ? '再発行すると前のコードは失効します。'
+              ? SkoLanguageController.tr("再発行すると前のコードは失効します。")
               : approve
-              ? '本人と電話番号を個別に確認した場合に承認してください。'
-              : 'この申請を却下しますか？'}',
+              ? SkoLanguageController.tr("本人と電話番号を個別に確認した場合に承認してください。")
+              : SkoLanguageController.tr("この申請を却下しますか？")}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(title),
+            child: CompanyLogoText113(SkoLanguageController.tr(title)),
           ),
         ],
       ),
@@ -164,30 +177,55 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   }
 
   Future<void> _showCode(String code, {required bool workPass}) async {
-    final invite = companySignupInvitationLink(
-      code,
-      workPass: workPass,
-    ).toString();
+    final invite =
+        (skoInvitationGuideLink(code) ??
+                companySignupInvitationLink(code, workPass: workPass))
+            .toString();
+    final actor = widget.client.auth.currentUser?.id;
+    DateTime? expiry;
+    try {
+      final metadata = await widget.client.rpc(
+        'invitation_guide_context',
+        params: {'p_code': code},
+      );
+      if (metadata is Map)
+        expiry = DateTime.tryParse(metadata['expires_at']?.toString() ?? '');
+    } catch (_) {
+      /* Do not reissue because a display-only lookup failed. */
+    }
+    if (!mounted || widget.client.auth.currentUser?.id != actor) return;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(workPass ? 'ワークパス登録リンク' : 'SKO招待リンク'),
-        content: const Text('確認済みの連絡先から招待する本人にリンクを渡してください。有効期限は24時間です。'),
+        title: CompanyLogoText113(
+          workPass
+              ? SkoLanguageController.tr("ワークパス登録リンク")
+              : SkoLanguageController.tr("SKO招待リンク"),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CompanyLogoText113(SkoLanguageController.tr("確認済みの連絡先から招待する本人にリンクを渡してください。")),
+            InvitationDeadline107(expiresAt: expiry),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: invite));
               if (dialogContext.mounted) {
-                ScaffoldMessenger.of(
-                  dialogContext,
-                ).showSnackBar(const SnackBar(content: Text('招待リンクをコピーしました。')));
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(
+                    content: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピーしました。")),
+                  ),
+                );
               }
             },
-            child: const Text('招待リンクをコピー'),
+            child: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピー")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('閉じる'),
+            child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
           ),
         ],
       ),
@@ -195,7 +233,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   }
 
   String _purposeLabel(Object? purpose) =>
-      purpose == 'work_pass' ? 'ワークパス' : 'SKO通常利用';
+      SkoLanguageController.tr(purpose == 'work_pass' ? 'ワークパス' : 'SKO通常利用');
 
   Widget _requestCard(Map<String, dynamic> request) {
     final decision = request['decision'];
@@ -215,15 +253,15 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            CompanyLogoText113(
               '${request['company_name']}　${_purposeLabel(request['purpose'])}',
             ),
             const SizedBox(height: 4),
-            Text('${request['person_name']}　${request['phone']}'),
-            Text(
+            CompanyLogoText113('${request['person_name']}　${request['phone']}'),
+            CompanyLogoText113(
               submitted == null
-                  ? status
-                  : '$status · ${MaterialLocalizations.of(context).formatShortDate(submitted)}',
+                  ? SkoLanguageController.tr(status)
+                  : '${SkoLanguageController.tr(status)} · ${MaterialLocalizations.of(context).formatShortDate(submitted)}',
             ),
             if (widget.review &&
                 (pending || (decision == 'approved' && !registered)))
@@ -237,20 +275,20 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'reject'),
-                        child: const Text('却下'),
+                        child: CompanyLogoText113(SkoLanguageController.tr("却下")),
                       ),
                       FilledButton(
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'approve'),
-                        child: const Text('承認'),
+                        child: CompanyLogoText113(SkoLanguageController.tr("承認")),
                       ),
                     ] else
                       OutlinedButton(
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'reissue'),
-                        child: const Text('コード再発行'),
+                        child: CompanyLogoText113(SkoLanguageController.tr("コード再発行")),
                       ),
                   ],
                 ),
@@ -269,25 +307,37 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
         DropdownButtonFormField<String>(
           initialValue: _company,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: '申請元の会社'),
+          decoration: InputDecoration(
+            labelText: SkoLanguageController.tr("申請元の会社"),
+          ),
           items: _companies
               .map(
                 (company) => DropdownMenuItem(
                   value: company['id'] as String,
-                  child: Text(company['name'] as String),
+                  child: CompanyLogoText113(company['name'] as String),
                 ),
               )
               .toList(),
           onChanged: _busy ? null : (value) => setState(() => _company = value),
-          validator: (value) => value == null ? '申請元の会社を選択してください。' : null,
+          validator: (value) => value == null
+              ? SkoLanguageController.tr("申請元の会社を選択してください。")
+              : null,
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _purpose,
-          decoration: const InputDecoration(labelText: '利用目的'),
-          items: const [
-            DropdownMenuItem(value: 'sko', child: Text('SKO通常利用')),
-            DropdownMenuItem(value: 'work_pass', child: Text('ワークパス')),
+          decoration: InputDecoration(
+            labelText: SkoLanguageController.tr("利用目的"),
+          ),
+          items: [
+            DropdownMenuItem(
+              value: 'sko',
+              child: CompanyLogoText113(SkoLanguageController.tr("SKO通常利用")),
+            ),
+            DropdownMenuItem(
+              value: 'work_pass',
+              child: CompanyLogoText113(SkoLanguageController.tr("ワークパス")),
+            ),
           ],
           onChanged: _busy
               ? null
@@ -298,24 +348,29 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
           controller: _name,
           enabled: !_busy,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: '登録する方の氏名'),
-          validator: (value) =>
-              value?.trim().isNotEmpty == true ? null : '氏名を入力してください。',
+          decoration: InputDecoration(
+            labelText: SkoLanguageController.tr("登録する方の氏名"),
+          ),
+          validator: (value) => value?.trim().isNotEmpty == true
+              ? null
+              : SkoLanguageController.tr("氏名を入力してください。"),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _phone,
           enabled: !_busy,
           keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: '登録する方の携帯電話番号'),
+          decoration: InputDecoration(
+            labelText: SkoLanguageController.tr("登録する方の携帯電話番号"),
+          ),
           validator: (value) => JapanPhoneRules.isSupportedMobile(value ?? '')
               ? null
-              : '携帯電話番号を確認してください。',
+              : SkoLanguageController.tr("携帯電話番号を確認してください。"),
         ),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy ? null : _submit,
-          child: const Text('会社から申請する'),
+          child: CompanyLogoText113(SkoLanguageController.tr("会社から申請する")),
         ),
       ],
     ),
@@ -324,10 +379,14 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.review ? '会社からの利用申請' : 'SKO・ワークパス利用申請'),
+      title: CompanyLogoText113(
+        widget.review
+            ? SkoLanguageController.tr("会社からの利用申請")
+            : SkoLanguageController.tr("SKO・ワークパス利用申請"),
+      ),
       actions: [
         IconButton(
-          tooltip: '一覧を更新',
+          tooltip: SkoLanguageController.tr("一覧を更新"),
           onPressed: _busy
               ? null
               : () => _run(_refresh, failure: '申請の読み込みに失敗しました。'),
@@ -346,7 +405,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
             if (_error case final error?)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
+                child: CompanyLogoText113(
                   error,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
@@ -354,15 +413,18 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
             if (!widget.review && _companies.isNotEmpty) ...[
               _applicationForm(),
               const SizedBox(height: 24),
-              Text('申請履歴', style: Theme.of(context).textTheme.titleMedium),
+              CompanyLogoText113(
+                SkoLanguageController.tr("申請履歴"),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ],
             if (!_busy && _error == null && _requests.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(
+                child: CompanyLogoText113(
                   !widget.review && _companies.isEmpty
-                      ? '会社の管理者が申請できます。'
-                      : '申請はありません。',
+                      ? SkoLanguageController.tr("会社の管理者が申請できます。")
+                      : SkoLanguageController.tr("申請はありません。"),
                 ),
               ),
             ..._requests.map(_requestCard),

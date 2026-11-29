@@ -24,11 +24,12 @@ void main() {
               {'partner_id': 'payment', 'partner_name': '旧名称', 'address': '旧住所'},
             ],
           },
-          'trade_company_workspace' => [
-            {'id': 'company', 'trade_role': 'both', 'customer_id': 'billing',
+          'company_members' => [{'company_id':'90000000-0000-4000-8000-000000000001'}],
+          'trade_company_map_contacts61' => [
+            {'id': '90000000-0000-4000-8000-000000000002', 'trade_role': 'both', 'customer_id': 'billing',
               'partner_company_id': 'payment', 'name': '同名会社', 'address': '新住所'},
-            {'id': 'no-address', 'trade_role': 'customer', 'customer_id': 'legacy-only',
-              'name': '旧登録のみ', 'address': ''},
+            {'id': '90000000-0000-4000-8000-000000000003', 'trade_role': 'customer', 'customer_id': 'legacy-only',
+              'partner_company_id':null, 'name': '旧登録のみ', 'address': ''},
           ],
           _ => throw StateError('Unexpected map request'),
         };
@@ -39,6 +40,14 @@ void main() {
       }),
     );
     addTearDown(client.dispose);
+    // Synthetic SDK fixture only; actual Auth authorization has separate live tests.
+    await client.auth.setInitialSession(jsonEncode({
+      'access_token':'fixture-token','refresh_token':'fixture-refresh',
+      'expires_in':3600,'token_type':'bearer',
+      'user':{'id':'90000000-0000-4000-8000-000000000004',
+        'aud':'authenticated','role':'authenticated',
+        'created_at':'2026-01-01T00:00:00Z'},
+    }));
 
     final map = await SiteMapRepository(client).load();
     expect(map.customers.map((row) => row['customer_id']),
@@ -55,7 +64,7 @@ void main() {
         File('lib/features/sites/site_map_repository.dart').readAsStringSync();
 
     expect(repository, contains("rpc('site_map_workspace')"));
-    expect(repository, contains("rpc('trade_company_workspace')"));
+    expect(repository, contains("read('trade_company_map_contacts61')"));
     expect(repository, contains("_hasRole(row, 'customer')"));
     expect(repository, contains("_hasRole(row, 'subcontractor')"));
     expect(repository, contains("'customer_name': row['name']"));

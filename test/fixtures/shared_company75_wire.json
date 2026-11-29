@@ -1,0 +1,336 @@
+{
+  "syntheticFixtureOnly": true,
+  "context": {
+    "companyId": "72e7f1af-c223-4ef6-af44-f7171afa0272",
+    "actorId": "a98c1253-e211-4f86-a5bb-e1c8d4aa2a9a",
+    "linkId": "06ef4225-785a-4e99-828d-15389c7a0740",
+    "month": "2026-11-01",
+    "workDate": "2026-11-27"
+  },
+  "workspace": {
+    "links": [
+      {
+        "id": "06ef4225-785a-4e99-828d-15389c7a0740",
+        "status": "accepted",
+        "incoming": true,
+        "revision": 5,
+        "start_date": "2026-11-27",
+        "company_name": "会社Alpha",
+        "local_settings": {
+          "enabled": true,
+          "site_ids": [],
+          "worker_ids": [],
+          "send_workers": true,
+          "receive_workers": true,
+          "send_attendance": true,
+          "receive_attendance": true
+        },
+        "remote_enabled": true,
+        "other_company_id": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+        "effective_start_date": "2026-11-27",
+        "local_trade_company_id": null
+      },
+      {
+        "id": "5130d3f6-cf83-4495-a158-6cfd6f81c68d",
+        "status": "accepted",
+        "incoming": true,
+        "revision": 4,
+        "start_date": "2026-11-28",
+        "company_name": "会社Beta",
+        "local_settings": {
+          "enabled": true,
+          "site_ids": [],
+          "worker_ids": [],
+          "send_workers": true,
+          "receive_workers": true,
+          "send_attendance": true,
+          "receive_attendance": true
+        },
+        "remote_enabled": true,
+        "other_company_id": "c0792a85-be21-4581-8fc3-a4d010466742",
+        "effective_start_date": "2026-11-28",
+        "local_trade_company_id": null
+      }
+    ],
+    "sites": [],
+    "workers": [],
+    "actor_id": "a98c1253-e211-4f86-a5bb-e1c8d4aa2a9a",
+    "can_manage": true,
+    "company_id": "72e7f1af-c223-4ef6-af44-f7171afa0272",
+    "directory_enabled": true
+  },
+  "monthly": {
+    "month": "2026-11-01",
+    "enabled": true,
+    "link_id": "06ef4225-785a-4e99-828d-15389c7a0740",
+    "workers": [
+      {
+        "id": "00ce7303-f169-49f7-87e0-12b6dfcb5326",
+        "name": "worker0"
+      }
+    ],
+    "actor_id": "a98c1253-e211-4f86-a5bb-e1c8d4aa2a9a",
+    "truncated": false,
+    "attendance": [
+      {
+        "id": "e08f4428-91d2-4cd7-a6a3-afe2930dbcc4",
+        "site_id": "bf49bf92-172e-46c3-afa5-813552d16227",
+        "site_name": "site1",
+        "work_date": "2026-11-27",
+        "early_hours": 0,
+        "worker_name": "worker0",
+        "base_man_days": 1,
+        "regular_hours": 0,
+        "work_category": "day",
+        "overtime_hours": 0
+      }
+    ],
+    "company_id": "72e7f1af-c223-4ef6-af44-f7171afa0272",
+    "workers_allowed": true,
+    "attendance_allowed": true,
+    "source_company_name": "会社Alpha",
+    "effective_start_date": "2026-11-27"
+  },
+  "today": {
+    "groups": [
+      {
+        "link_id": "06ef4225-785a-4e99-828d-15389c7a0740",
+        "attendance": [
+          {
+            "id": "e08f4428-91d2-4cd7-a6a3-afe2930dbcc4",
+            "site_id": "bf49bf92-172e-46c3-afa5-813552d16227",
+            "site_name": "site1",
+            "early_hours": 0,
+            "worker_name": "worker0",
+            "base_man_days": 1,
+            "regular_hours": 0,
+            "work_category": "day",
+            "overtime_hours": 0
+          }
+        ],
+        "company_id": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+        "company_name": "会社Alpha"
+      }
+    ],
+    "actor_id": "a98c1253-e211-4f86-a5bb-e1c8d4aa2a9a",
+    "truncated": false,
+    "work_date": "2026-11-27",
+    "company_id": "72e7f1af-c223-4ef6-af44-f7171afa0272"
+  },
+  "search": [
+    {
+      "company_id": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+      "company_name": "会社Alpha",
+      "corporate_number": "0"
+    },
+    {
+      "company_id": "c0792a85-be21-4581-8fc3-a4d010466742",
+      "company_name": "会社Beta",
+      "corporate_number": "1"
+    },
+    {
+      "company_id": "63f7ff84-ad86-4e71-854c-673f341219c7",
+      "company_name": "会社Delta",
+      "corporate_number": "3"
+    }
+  ],
+  "mutation": {
+    "id": "06ef4225-785a-4e99-828d-15389c7a0740",
+    "status": "accepted",
+    "revision": 4
+  },
+  "workspaceWithExactContact": {
+    "companyId": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+    "actorId": "c7ee48eb-a690-4709-860c-b02afabbccf7",
+    "response": {
+      "links": [
+        {
+          "id": "06ef4225-785a-4e99-828d-15389c7a0740",
+          "status": "accepted",
+          "incoming": false,
+          "revision": 4,
+          "start_date": "2026-11-27",
+          "company_name": "会社Gamma",
+          "local_settings": {
+            "enabled": true,
+            "site_ids": [
+              "bf49bf92-172e-46c3-afa5-813552d16227"
+            ],
+            "worker_ids": [
+              "00ce7303-f169-49f7-87e0-12b6dfcb5326"
+            ],
+            "send_workers": true,
+            "receive_workers": true,
+            "send_attendance": true,
+            "receive_attendance": true
+          },
+          "remote_enabled": true,
+          "other_company_id": "72e7f1af-c223-4ef6-af44-f7171afa0272",
+          "effective_start_date": "2026-11-27",
+          "local_trade_company_id": null
+        },
+        {
+          "id": "fd58f148-a774-4206-b327-70b3c64d5875",
+          "status": "accepted",
+          "incoming": true,
+          "revision": 11,
+          "start_date": "2026-10-28",
+          "company_name": "会社Beta",
+          "local_settings": {
+            "enabled": true,
+            "site_ids": [
+              "a9c55488-3a11-4549-bac5-8c29a3ca0d4d",
+              "bf49bf92-172e-46c3-afa5-813552d16227"
+            ],
+            "worker_ids": [
+              "00ce7303-f169-49f7-87e0-12b6dfcb5326"
+            ],
+            "send_workers": true,
+            "receive_workers": true,
+            "send_attendance": true,
+            "receive_attendance": true
+          },
+          "remote_enabled": true,
+          "other_company_id": "c0792a85-be21-4581-8fc3-a4d010466742",
+          "effective_start_date": "2026-11-27",
+          "local_trade_company_id": "5b700e38-659f-4d50-9c52-a0cb8b17f2dc"
+        }
+      ],
+      "sites": [
+        {
+          "id": "a9c55488-3a11-4549-bac5-8c29a3ca0d4d",
+          "name": "site0"
+        },
+        {
+          "id": "bf49bf92-172e-46c3-afa5-813552d16227",
+          "name": "site1"
+        }
+      ],
+      "workers": [
+        {
+          "id": "00ce7303-f169-49f7-87e0-12b6dfcb5326",
+          "name": "worker0"
+        }
+      ],
+      "actor_id": "c7ee48eb-a690-4709-860c-b02afabbccf7",
+      "can_manage": true,
+      "company_id": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+      "directory_enabled": true
+    }
+  },
+  "workspaceWithExplicitBinding": {
+    "companyId": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+    "actorId": "c7ee48eb-a690-4709-860c-b02afabbccf7",
+    "response": {
+      "links": [
+        {
+          "id": "06ef4225-785a-4e99-828d-15389c7a0740",
+          "status": "accepted",
+          "incoming": false,
+          "revision": 5,
+          "start_date": "2026-11-27",
+          "company_name": "会社Gamma",
+          "local_settings": {
+            "enabled": true,
+            "site_ids": [
+              "bf49bf92-172e-46c3-afa5-813552d16227"
+            ],
+            "worker_ids": [
+              "00ce7303-f169-49f7-87e0-12b6dfcb5326"
+            ],
+            "send_workers": true,
+            "receive_workers": true,
+            "send_attendance": true,
+            "receive_attendance": true
+          },
+          "remote_enabled": true,
+          "other_company_id": "72e7f1af-c223-4ef6-af44-f7171afa0272",
+          "effective_start_date": "2026-11-27",
+          "local_trade_company_id": "97aa9d0e-8dd1-41d0-a879-37d339ea281c"
+        },
+        {
+          "id": "4f0b534a-01ea-4b39-8b74-2182686b9935",
+          "status": "cancelled",
+          "incoming": false,
+          "revision": 3,
+          "start_date": "2026-11-27",
+          "company_name": "会社Delta",
+          "local_settings": {
+            "enabled": false,
+            "site_ids": [],
+            "worker_ids": [],
+            "send_workers": false,
+            "receive_workers": false,
+            "send_attendance": false,
+            "receive_attendance": false
+          },
+          "remote_enabled": false,
+          "other_company_id": "63f7ff84-ad86-4e71-854c-673f341219c7",
+          "effective_start_date": null,
+          "local_trade_company_id": "ed84cdb4-7560-4b03-a99b-7ec198b61212"
+        },
+        {
+          "id": "fd58f148-a774-4206-b327-70b3c64d5875",
+          "status": "accepted",
+          "incoming": true,
+          "revision": 13,
+          "start_date": "2026-10-28",
+          "company_name": "会社Beta",
+          "local_settings": {
+            "enabled": true,
+            "site_ids": [
+              "a9c55488-3a11-4549-bac5-8c29a3ca0d4d",
+              "bf49bf92-172e-46c3-afa5-813552d16227"
+            ],
+            "worker_ids": [
+              "00ce7303-f169-49f7-87e0-12b6dfcb5326"
+            ],
+            "send_workers": true,
+            "receive_workers": true,
+            "send_attendance": true,
+            "receive_attendance": true
+          },
+          "remote_enabled": true,
+          "other_company_id": "c0792a85-be21-4581-8fc3-a4d010466742",
+          "effective_start_date": "2026-11-27",
+          "local_trade_company_id": "fb833fab-880d-4bd0-958b-d084e2ed41e3"
+        }
+      ],
+      "sites": [
+        {
+          "id": "a9c55488-3a11-4549-bac5-8c29a3ca0d4d",
+          "name": "site0"
+        },
+        {
+          "id": "bf49bf92-172e-46c3-afa5-813552d16227",
+          "name": "site1"
+        }
+      ],
+      "workers": [
+        {
+          "id": "00ce7303-f169-49f7-87e0-12b6dfcb5326",
+          "name": "worker0"
+        }
+      ],
+      "actor_id": "c7ee48eb-a690-4709-860c-b02afabbccf7",
+      "can_manage": true,
+      "company_id": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+      "directory_enabled": true
+    }
+  },
+  "bindingMutation": {
+    "id": "06ef4225-785a-4e99-828d-15389c7a0740",
+    "status": "accepted",
+    "revision": 5
+  },
+  "bindingContract": {
+    "requestFourthParam": "p_local_trade_company_id optional uuid",
+    "bind": "p_company_id,p_link_id,p_expected_revision,p_trade_company_id"
+  },
+  "bindingMutationContext": {
+    "companyId": "deb76a17-dbdc-4d2f-b79f-2ef634ac3455",
+    "actorId": "c7ee48eb-a690-4709-860c-b02afabbccf7",
+    "linkId": "06ef4225-785a-4e99-828d-15389c7a0740",
+    "expectedRevision": 4
+  }
+}

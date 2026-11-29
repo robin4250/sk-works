@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
@@ -16,9 +17,11 @@ class AttendanceCorrectionApprovalsPage extends StatefulWidget {
 
   final String? initialRequestId;
   @visibleForTesting
-  final Future<List<AttendanceCorrectionApprovalRequest>> Function()? loadRequests;
+  final Future<List<AttendanceCorrectionApprovalRequest>> Function()?
+  loadRequests;
   @visibleForTesting
-  final Future<List<AttendanceCorrectionApprovalItem>> Function(String)? loadRequestItems;
+  final Future<List<AttendanceCorrectionApprovalItem>> Function(String)?
+  loadRequestItems;
 
   @override
   State<AttendanceCorrectionApprovalsPage> createState() =>
@@ -76,10 +79,13 @@ class _AttendanceCorrectionApprovalsPageState
     });
 
     try {
-      final items = await (widget.loadRequests?.call() ?? repository!.loadPending());
+      final items =
+          await (widget.loadRequests?.call() ?? repository!.loadPending());
       if (!mounted || generation != _loadGeneration) return;
       final visible = selectNotificationRequestRows(
-        items, requestId: widget.initialRequestId, id: (item) => item.id,
+        items,
+        requestId: widget.initialRequestId,
+        id: (item) => item.id,
       );
       setState(() {
         _items = visible;
@@ -110,10 +116,11 @@ class _AttendanceCorrectionApprovalsPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '過去勤怠の修正承認',
+        title: Text(
+          SkoLanguageController.tr("過去勤怠の修正承認"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: const [SkoNotificationBell()],
@@ -122,73 +129,71 @@ class _AttendanceCorrectionApprovalsPageState
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? _ErrorState(message: _error!, onRetry: _load)
-                : _items.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(28),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.task_alt_outlined, size: 56),
-                              const SizedBox(height: 12),
-                              Text(
-                                widget.initialRequestId == null
-                                    ? '承認待ちの過去勤怠修正はありません'
-                                    : SkoLanguageController.tr('対象の申請は完了済み、または閲覧できません。'),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontWeight: FontWeight.w900),
+            ? _ErrorState(message: _error!, onRetry: _load)
+            : _items.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.task_alt_outlined, size: 56),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.initialRequestId == null
+                            ? SkoLanguageController.tr("承認待ちの過去勤怠修正はありません")
+                            : SkoLanguageController.tr(
+                                '対象の申請は完了済み、または閲覧できません。',
                               ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.all(12),
-                          itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final item = _items[index];
-                            return Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.edit_calendar_outlined),
-                                ),
-                                title: Text(
-                                  item.requestedByName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  [
-                                    '${item.itemCount}件',
-                                    if (item.signerName.isNotEmpty)
-                                      'サイン: ${item.signerName}',
-                                    if (item.submittedAt != null)
-                                      _dateTime(item.submittedAt!),
-                                  ].join(' / '),
-                                ),
-                                trailing:
-                                    const Icon(Icons.chevron_right),
-                                onTap: _busy
-                                    ? null
-                                    : () => _openRequest(item),
-                              ),
-                            );
-                          },
-                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
+                    ],
+                  ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    return Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.edit_calendar_outlined),
+                        ),
+                        title: Text(
+                          item.requestedByName,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        subtitle: Text(
+                          [
+                            SkoLanguageController.trParams("{value0}件", {
+                              "value0": item.itemCount,
+                            }),
+                            if (item.signerName.isNotEmpty)
+                              SkoLanguageController.trParams("サイン: {value0}", {
+                                "value0": item.signerName,
+                              }),
+                            if (item.submittedAt != null)
+                              _dateTime(item.submittedAt!),
+                          ].join(' / '),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _busy ? null : () => _openRequest(item),
+                      ),
+                    );
+                  },
+                ),
+              ),
       ),
     );
   }
 
-  Future<void> _openRequest(
-    AttendanceCorrectionApprovalRequest request,
-  ) async {
+  Future<void> _openRequest(AttendanceCorrectionApprovalRequest request) async {
     final repository = _repository;
     final generation = _loadGeneration;
     final loadItems = widget.loadRequestItems ?? repository?.loadItems;
@@ -205,10 +210,15 @@ class _AttendanceCorrectionApprovalsPageState
     if (!mounted || generation != _loadGeneration) return;
 
     final note = TextEditingController();
-    final decision = await showDialog<bool?>(
+    final decision = await showTaskPage<bool?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${request.requestedByName} / ${request.itemCount}件'),
+      builder: (dialogContext) => TaskPage(
+        title: Text(
+          SkoLanguageController.trParams("{value0} / {value1}件", {
+            "value0": request.requestedByName,
+            "value1": request.itemCount,
+          }),
+        ),
         content: SizedBox(
           width: 620,
           child: SingleChildScrollView(
@@ -218,7 +228,9 @@ class _AttendanceCorrectionApprovalsPageState
               children: [
                 if (request.signerName.isNotEmpty)
                   Text(
-                    'おまとめサイン: ${request.signerName}',
+                    SkoLanguageController.trParams("おまとめサイン: {value0}", {
+                      "value0": request.signerName,
+                    }),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 const SizedBox(height: 10),
@@ -231,14 +243,12 @@ class _AttendanceCorrectionApprovalsPageState
                         children: [
                           Text(
                             _itemTitle(item),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w900),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             item.changeSummary.trim().isEmpty
-                                ? '変更内容を確認してください'
+                                ? SkoLanguageController.tr("変更内容を確認してください")
                                 : item.changeSummary,
                           ),
                           const SizedBox(height: 8),
@@ -246,11 +256,22 @@ class _AttendanceCorrectionApprovalsPageState
                             original: item.originalSnapshot,
                             proposed: item.proposedSnapshot,
                           ),
-                          if (removedAttendanceAllowanceNames(item.originalSnapshot,
-                              item.proposedSnapshot).isNotEmpty) ...[
+                          if (removedAttendanceAllowanceNames(
+                            item.originalSnapshot,
+                            item.proposedSnapshot,
+                          ).isNotEmpty) ...[
                             const SizedBox(height: 8),
-                            Text('削除対象の手当：${removedAttendanceAllowanceNames(item.originalSnapshot, item.proposedSnapshot).join('・')}。'
-                              '署名済みの会社共通手当の場合、この申請では削除できません。日報の修正・再署名が必要です。'),
+                            Text(
+                              SkoLanguageController.trParams(
+                                "削除対象の手当：{value0}。署名済みの会社共通手当の場合、この申請では削除できません。日報の修正・再署名が必要です。",
+                                {
+                                  "value0": removedAttendanceAllowanceNames(
+                                    item.originalSnapshot,
+                                    item.proposedSnapshot,
+                                  ).join('・'),
+                                },
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -262,8 +283,8 @@ class _AttendanceCorrectionApprovalsPageState
                 TextField(
                   controller: note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: '承認・却下メモ（任意）',
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("承認・却下メモ（任意）"),
                   ),
                 ),
               ],
@@ -273,15 +294,15 @@ class _AttendanceCorrectionApprovalsPageState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('閉じる'),
+            child: Text(SkoLanguageController.tr('戻る')),
           ),
           OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('却下'),
+            child: Text(SkoLanguageController.tr("却下")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('承認して反映'),
+            child: Text(SkoLanguageController.tr("承認して反映")),
           ),
         ],
       ),
@@ -290,8 +311,11 @@ class _AttendanceCorrectionApprovalsPageState
     final noteText = note.text;
     note.dispose();
 
-    if (decision == null || !mounted || generation != _loadGeneration ||
-        repository == null || !_items.contains(request)) {
+    if (decision == null ||
+        !mounted ||
+        generation != _loadGeneration ||
+        repository == null ||
+        !_items.contains(request)) {
       return;
     }
 
@@ -304,22 +328,40 @@ class _AttendanceCorrectionApprovalsPageState
       );
       if (!mounted || generation != _loadGeneration) return;
       _show(
-        status == 'approved'
-            ? '過去勤怠の修正を承認し、勤怠へ反映しました'
-            : '過去勤怠の修正申請を却下しました',
+        status == 'approved' ? '過去勤怠の修正を承認し、勤怠へ反映しました' : '過去勤怠の修正申請を却下しました',
       );
       await _load();
     } catch (error) {
       if (!mounted || generation != _loadGeneration) return;
+      if (error is AttendanceApprovalConflict) {
+        _show(error.message(english: SkoLanguageController.isEnglish));
+        if (error.kind == AttendanceApprovalConflictKind.alreadyDecided)
+          await _load();
+        return;
+      }
       final protectedMessage = protectedAttendanceAllowanceMessage(error);
       if (protectedMessage == null) {
-        _show('承認処理に失敗しました: $error');
+        _show(
+          SkoLanguageController.isEnglish
+              ? 'Unable to confirm approval. Reload the page to check the request status.'
+              : '承認結果を確認できません。画面を再読み込みして申請の状態を確認してください。',
+        );
       } else {
-        await showDialog<void>(context: context, builder: (context) => AlertDialog(
-          title: const Text('手当の変更手順を確認してください'),
-          content: SingleChildScrollView(child: Text(protectedMessage)),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('閉じる'))],
-        ));
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(SkoLanguageController.tr("手当の変更手順を確認してください")),
+            content: SingleChildScrollView(
+              child: Text(SkoLanguageController.tr(protectedMessage)),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(SkoLanguageController.tr("閉じる")),
+              ),
+            ],
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -333,9 +375,9 @@ class _AttendanceCorrectionApprovalsPageState
   }
 
   void _show(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr(message))));
   }
 
   static String _dateTime(DateTime value) {
@@ -347,10 +389,7 @@ class _AttendanceCorrectionApprovalsPageState
 }
 
 class _SnapshotDiff extends StatelessWidget {
-  const _SnapshotDiff({
-    required this.original,
-    required this.proposed,
-  });
+  const _SnapshotDiff({required this.original, required this.proposed});
 
   final Map<String, dynamic> original;
   final Map<String, dynamic> proposed;
@@ -368,6 +407,7 @@ class _SnapshotDiff extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final rows = <Widget>[];
     for (final entry in _labels.entries) {
       final before = original[entry.key]?.toString() ?? '';
@@ -387,9 +427,7 @@ class _SnapshotDiff extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              Expanded(
-                child: Text('$before → $after'),
-              ),
+              Expanded(child: Text('$before → $after')),
             ],
           ),
         ),
@@ -397,23 +435,21 @@ class _SnapshotDiff extends StatelessWidget {
     }
 
     if (rows.isEmpty) {
-      return const Text('変更差分なし');
+      return Text(SkoLanguageController.tr("変更差分なし"));
     }
     return Column(children: rows);
   }
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorState({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -422,12 +458,15 @@ class _ErrorState extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 48),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('再読み込み'),
+              label: Text(SkoLanguageController.tr("再読み込み")),
             ),
           ],
         ),

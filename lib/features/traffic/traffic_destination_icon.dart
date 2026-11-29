@@ -4,7 +4,11 @@ import 'traffic_link_policy.dart';
 
 /// Compact coloured signs; labels supply the accessible destination name.
 class TrafficDestinationIcon extends StatelessWidget {
-  const TrafficDestinationIcon({super.key, required this.destination, this.enabled = true});
+  const TrafficDestinationIcon({
+    super.key,
+    required this.destination,
+    this.enabled = true,
+  });
 
   final TrafficDestination destination;
   final bool enabled;
@@ -44,8 +48,12 @@ class _TrafficSignPainter extends CustomPainter {
       TrafficDestination.busStop => const Color(0xffef6c00),
     };
     final color = enabled ? accent : disabledColor;
-    final body = Paint()..color = enabled ? Color.lerp(accent, Colors.white, .82)! : disabledColor;
-    final detail = Paint()..color = enabled ? const Color(0xff454545) : disabledColor;
+    final body = Paint()
+      ..color = enabled
+          ? Color.lerp(accent, Colors.white, .82)!
+          : disabledColor;
+    final detail = Paint()
+      ..color = enabled ? const Color(0xff454545) : disabledColor;
     final line = Paint()
       ..color = color
       ..strokeWidth = 1.6
@@ -59,7 +67,10 @@ class _TrafficSignPainter extends CustomPainter {
       case TrafficDestination.nearestStation:
         // Station building with a raised station-name sign and platform doors.
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(5, 2, 14, 5), const Radius.circular(1)),
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(5, 2, 14, 5),
+            const Radius.circular(1),
+          ),
           line,
         );
         segment(8, 4.5, 16, 4.5);
@@ -84,12 +95,17 @@ class _TrafficSignPainter extends CustomPainter {
           ..quadraticBezierTo(2, 6, 3, 6);
         body.color = enabled ? const Color(0xffe0e0e0) : disabledColor;
         canvas.drawPath(carriage, body);
-        canvas.drawRect(const Rect.fromLTWH(2, 14, 20, 2),
-          Paint()..color = enabled ? const Color(0xff8cc63f) : disabledColor);
+        canvas.drawRect(
+          const Rect.fromLTWH(2, 14, 20, 2),
+          Paint()..color = enabled ? const Color(0xff8cc63f) : disabledColor,
+        );
         canvas.drawPath(carriage, line);
         for (final x in [5.0, 10.0, 15.0]) {
           canvas.drawRRect(
-            RRect.fromRectAndRadius(Rect.fromLTWH(x, 9, 3, 4), const Radius.circular(.5)),
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, 9, 3, 4),
+              const Radius.circular(.5),
+            ),
             fill,
           );
         }
@@ -99,10 +115,16 @@ class _TrafficSignPainter extends CustomPainter {
       case TrafficDestination.busStop:
         // Bus-stop sign with a side-view bus, windows and two wheels.
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(5, 2, 14, 12), const Radius.circular(4)),
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(5, 2, 14, 12),
+            const Radius.circular(4),
+          ),
           line,
         );
-        final bus = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 5, 8, 5), const Radius.circular(1));
+        final bus = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(8, 5, 8, 5),
+          const Radius.circular(1),
+        );
         canvas.drawRRect(bus, body);
         canvas.drawRRect(bus, line);
         for (final x in [9.0, 11.5, 14.0]) {
@@ -118,5 +140,7 @@ class _TrafficSignPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrafficSignPainter oldDelegate) =>
-      destination != oldDelegate.destination || enabled != oldDelegate.enabled || disabledColor != oldDelegate.disabledColor;
+      destination != oldDelegate.destination ||
+      enabled != oldDelegate.enabled ||
+      disabledColor != oldDelegate.disabledColor;
 }

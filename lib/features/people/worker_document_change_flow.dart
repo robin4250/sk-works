@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -100,6 +102,7 @@ class WorkerDocumentChangePage extends StatefulWidget {
     required this.row,
     this.signedUrl,
     this.download,
+    this.thumbnail,
     required this.isCurrent,
     this.onVerification,
   });
@@ -108,6 +111,7 @@ class WorkerDocumentChangePage extends StatefulWidget {
   final Map<String, dynamic> row;
   final Future<String> Function(String)? signedUrl;
   final Future<Uint8List> Function(String)? download;
+  final Future<Uint8List> Function(String)? thumbnail;
   final bool Function() isCurrent;
   final Future<void> Function(String status, bool originalVerified)?
   onVerification;
@@ -277,16 +281,18 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
     var verified = widget.row['original_verified'] == true;
     setState(() => _busy = true);
     try {
-      final save = await showDialog<bool>(
+      final save = await showTaskPage<bool>(
         context: localContext,
         useRootNavigator: false,
         builder: (dialogContext) => StatefulBuilder(
-          builder: (_, update) => AlertDialog(
-            title: const Text('提出状態・原本の確認'),
+          builder: (_, update) => TaskPage(
+            title: Text(SkoLanguageController.tr("提出状態・原本の確認")),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('写真・期限・備考は変更しません。内容の変更には承認が必要です。'),
+                Text(
+                  SkoLanguageController.tr("写真・期限・備考は変更しません。内容の変更には承認が必要です。"),
+                ),
                 DropdownButton<String>(
                   value: status,
                   items: [
@@ -300,11 +306,11 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
                       DropdownMenuItem(
                         value: value,
                         child: Text(switch (value) {
-                          'not_submitted' => '未提出',
-                          'submitted' => '提出済み',
-                          'verified' => '確認済み',
-                          'missing' => '不足',
-                          _ => '期限切れ',
+                          'not_submitted' => SkoLanguageController.tr("未提出"),
+                          'submitted' => SkoLanguageController.tr("提出済み"),
+                          'verified' => SkoLanguageController.tr("確認済み"),
+                          'missing' => SkoLanguageController.tr("不足"),
+                          _ => SkoLanguageController.tr("期限切れ"),
                         }),
                       ),
                   ],
@@ -313,7 +319,7 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
                   },
                 ),
                 CheckboxListTile(
-                  title: const Text('原本確認済み'),
+                  title: Text(SkoLanguageController.tr("原本確認済み")),
                   value: verified,
                   onChanged: (value) => update(() => verified = value ?? false),
                 ),
@@ -322,11 +328,11 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('戻る'),
+                child: Text(SkoLanguageController.tr("戻る")),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('確認結果を保存'),
+                child: Text(SkoLanguageController.tr("確認結果を保存")),
               ),
             ],
           ),
@@ -359,10 +365,11 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_closed) {
       return Scaffold(
-        appBar: AppBar(title: const Text('書類の変更申請')),
-        body: const Center(child: Text('画面を開き直してください。')),
+        appBar: AppBar(title: Text(SkoLanguageController.tr("書類の変更申請"))),
+        body: Center(child: Text(SkoLanguageController.tr("画面を開き直してください。"))),
       );
     }
     return WorkerDocumentChangeRouteHost(
@@ -374,22 +381,22 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
   Widget _content(BuildContext context) {
     final editable = !_busy && _available && _command == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('書類の変更申請')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("書類の変更申請"))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('登録済み書類の変更には承認が必要です。新しい写真の追加は準備中です。'),
+          Text(SkoLanguageController.tr("登録済み書類の変更には承認が必要です。新しい写真の追加は準備中です。")),
           if (widget.onVerification != null)
             TextButton(
               onPressed: _busy || _command != null
                   ? null
                   : () => _verify(context),
-              child: const Text('提出状態・原本の確認'),
+              child: Text(SkoLanguageController.tr("提出状態・原本の確認")),
             ),
           if (_message != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(_message!),
+              child: Text(SkoLanguageController.tr(_message!)),
             ),
           if (_busy) const LinearProgressIndicator(),
           TextButton(
@@ -400,7 +407,10 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
                       context,
                       paths: _paths,
                       signedUrl: widget.signedUrl,
-                      download: widget.download == null ? null : _downloadAttachment,
+                      thumbnail: widget.thumbnail,
+                      download: widget.download == null
+                          ? null
+                          : _downloadAttachment,
                       allowNewPhotos: false,
                       useRootNavigator: false,
                       uploadNotice: '保存済み写真の並べ替え・削除のみ申請できます。',
@@ -410,11 +420,15 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
                       () => _paths = photos.map((p) => p.path!).toList(),
                     );
                   },
-            child: Text('保存済み写真（${_paths.length}枚）'),
+            child: Text(
+              SkoLanguageController.trParams("保存済み写真（{value0}枚）", {
+                "value0": _paths.length,
+              }),
+            ),
           ),
           ListTile(
-            title: const Text('有効期限'),
-            subtitle: Text(_expires ?? '未設定'),
+            title: Text(SkoLanguageController.tr("有効期限")),
+            subtitle: Text(_expires ?? SkoLanguageController.tr("未設定")),
             onTap: !editable
                 ? null
                 : () async {
@@ -447,7 +461,9 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
             enabled: editable,
             maxLength: 4000,
             maxLines: 3,
-            decoration: const InputDecoration(labelText: '備考'),
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("備考"),
+            ),
           ),
         ],
       ),
@@ -456,7 +472,11 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
           padding: const EdgeInsets.all(12),
           child: FilledButton(
             onPressed: _busy || !_available ? null : _send,
-            child: Text(_command == null ? '変更を申請' : '前の申請の結果を確認'),
+            child: Text(
+              _command == null
+                  ? SkoLanguageController.tr("変更を申請")
+                  : SkoLanguageController.tr("前の申請の結果を確認"),
+            ),
           ),
         ),
       ),

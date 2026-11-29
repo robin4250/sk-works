@@ -13,13 +13,15 @@ void main() {
 
   test('admin manual does not inherit sub-admin-only restrictions', () {
     final adminText = ManualContent.admin
-        .map((section) => [
-              section.title,
-              section.buttonLabel,
-              section.summary,
-              section.support,
-              ...section.steps,
-            ].join(' '))
+        .map(
+          (section) => [
+            section.title,
+            section.buttonLabel,
+            section.summary,
+            section.support,
+            ...section.steps,
+          ].join(' '),
+        )
         .join(' ');
 
     expect(adminText, isNot(contains('請求書・現場単価は対象外')));
@@ -32,8 +34,12 @@ void main() {
   });
 
   test('manual guidance uses current routes and granted permissions', () {
-    final generalText = ManualContent.general.map((section) => '${section.buttonLabel} ${section.support}').join(' ');
-    final subAdminText = ManualContent.subAdmin.map((section) => '${section.support} ${section.steps.join(' ')}').join(' ');
+    final generalText = ManualContent.general
+        .map((section) => '${section.buttonLabel} ${section.support}')
+        .join(' ');
+    final subAdminText = ManualContent.subAdmin
+        .map((section) => '${section.support} ${section.steps.join(' ')}')
+        .join(' ');
     expect(generalText, contains('従業員登録QRでログイン'));
     expect(generalText, contains('要対応'));
     expect(generalText, isNot(contains('大事なお知らせ')));
@@ -42,27 +48,16 @@ void main() {
   });
 
   test('membership roles map to the correct manual', () {
-    expect(
-      ManualContent.fromMembershipRole('viewer'),
-      ManualRole.general,
-    );
-    expect(
-      ManualContent.fromMembershipRole('manager'),
-      ManualRole.subAdmin,
-    );
-    expect(
-      ManualContent.fromMembershipRole('admin'),
-      ManualRole.admin,
-    );
-    expect(
-      ManualContent.fromMembershipRole('owner'),
-      ManualRole.admin,
-    );
+    expect(ManualContent.fromMembershipRole('viewer'), ManualRole.viewer);
+    expect(ManualContent.fromMembershipRole('manager'), ManualRole.subAdmin);
+    expect(ManualContent.fromMembershipRole('admin'), ManualRole.admin);
+    expect(ManualContent.fromMembershipRole('owner'), ManualRole.admin);
   });
 
   test('manual UI includes push-button and support guidance', () {
-    final source =
-        File('lib/features/help/manual_library_page.dart').readAsStringSync();
+    final source = File(
+      'lib/features/help/manual_library_page.dart',
+    ).readAsStringSync();
 
     expect(source, contains('⭕ ここを押す'));
     expect(source, contains('サポート・補足'));
@@ -71,8 +66,9 @@ void main() {
   });
 
   test('manual PDF supports A4 preview printing and sharing', () {
-    final source =
-        File('lib/features/help/manual_pdf_service.dart').readAsStringSync();
+    final source = File(
+      'lib/features/help/manual_pdf_service.dart',
+    ).readAsStringSync();
 
     expect(source, contains('PdfPageFormat.a4'));
     expect(source, contains('PdfPreview'));
@@ -83,8 +79,9 @@ void main() {
   });
 
   test('profile and help expose role-specific manual entry points', () {
-    final profile =
-        File('lib/features/profile/profile_page.dart').readAsStringSync();
+    final profile = File(
+      'lib/features/profile/profile_page.dart',
+    ).readAsStringSync();
     final help = File('lib/features/help/help_page.dart').readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
@@ -93,4 +90,3 @@ void main() {
     expect(app, contains('ManualContent.fromMembershipRole(_identity.role)'));
   });
 }
-

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/source_contract_matchers.dart' as source_match;
 
 void main() {
   test('home labels can be preconfigured with explicit two-line breaks', () {
@@ -8,28 +9,28 @@ void main() {
     final home =
         File('lib/features/home/friendly_home_content.dart').readAsStringSync();
 
-    expect(app, contains('sko_home_label_override_'));
-    expect(app, contains("labelText: '1行目'"));
-    expect(app, contains("labelText: '2行目（不要なら空欄）'"));
-    expect(app, contains("].join('\\n')"));
-    expect(app, contains("tooltip: '2行表示時の改行位置'"));
-    expect(home, contains('final needsTwoLines = painter.width > constraints.maxWidth'));
-    expect(home, contains('maxLines: needsTwoLines ? 2 : 1'));
-    expect(app, contains('1行で収まる時は1行表示のままです'));
+    expect(app, source_match.code('sko_home_label_override_'));
+    expect(app, source_match.code("labelText: SkoLanguageController.tr('1行目')"));
+    expect(app, source_match.code("labelText: SkoLanguageController.tr('2行目（不要なら空欄）')"));
+    expect(app, source_match.code("].join('\\n')"));
+    expect(app, source_match.code("tooltip: SkoLanguageController.tr('2行表示時の改行位置')"));
+    expect(home, source_match.code('final needsTwoLines = painter.width > constraints.maxWidth'));
+    expect(home, source_match.code('maxLines: needsTwoLines ? visibleLines : 1'));
+    expect(app, source_match.code('1行で収まる時は1行表示のままです'));
   });
 
   test('home access borders follow the restored four-level rule', () {
     final home =
         File('lib/features/home/friendly_home_content.dart').readAsStringSync();
 
-    expect(home, contains('HomeShortcutAccess.general'));
-    expect(home, contains('HomeShortcutAccess.subAdmin'));
-    expect(home, contains('HomeShortcutAccess.viewer'));
-    expect(home, contains('HomeShortcutAccess.admin'));
-    expect(home, contains('isAdmin ? 4.0'));
-    expect(home, contains('isSubAdmin || isViewer ? 1.8 : 0.0'));
-    expect(home, contains("if (hasDoubleBorder && item.key != 'employee_resources')"));
-    expect(home, isNot(contains('_ProfessionalAccessMark')));
+    expect(home, source_match.code('HomeShortcutAccess.general'));
+    expect(home, source_match.code('HomeShortcutAccess.subAdmin'));
+    expect(home, source_match.code('HomeShortcutAccess.viewer'));
+    expect(home, source_match.code('HomeShortcutAccess.admin'));
+    expect(home, source_match.code('isAdmin ? 4.0'));
+    expect(home, source_match.code('isSubAdmin || isViewer ? 1.8 : 0.0'));
+    expect(home, source_match.code("if (hasDoubleBorder && item.key != 'employee_resources')"));
+    expect(home, isNot(source_match.code('_ProfessionalAccessMark')));
   });
 
   test('home opacity changes persist immediately and reload after closing', () {
@@ -37,10 +38,10 @@ void main() {
         File('lib/features/home/home_appearance.dart').readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
-    expect(appearance, contains('Future<void> _persistCurrent()'));
-    expect(appearance, contains('onChangeEnd: (_) => _persistCurrent()'));
-    expect(appearance, contains("'ヘッダー透明度プレビュー'"));
-    expect(appearance, contains('Colors.white.withValues(alpha: opacity)'));
-    expect(app, contains('value ?? await HomeAppearanceRepository.load()'));
+    expect(appearance, source_match.code('Future<void> _persistCurrent()'));
+    expect(appearance, source_match.code('onChangeEnd: (_) => _persistCurrent()'));
+    expect(appearance, source_match.code("'ヘッダー透明度プレビュー'"));
+    expect(appearance, source_match.code('Colors.white.withValues(alpha: opacity)'));
+    expect(app, source_match.code('value ?? await HomeAppearanceRepository.load()'));
   });
 }

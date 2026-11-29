@@ -5,8 +5,11 @@ import '../notifications/notification_bell.dart';
 import 'daily_report_repository.dart';
 
 class DailyReportApprovalsPage extends StatefulWidget {
-  const DailyReportApprovalsPage({super.key, this.initialRequestId,
-    this.repositoryForTesting});
+  const DailyReportApprovalsPage({
+    super.key,
+    this.initialRequestId,
+    this.repositoryForTesting,
+  });
 
   final String? initialRequestId;
   @visibleForTesting
@@ -18,7 +21,8 @@ class DailyReportApprovalsPage extends StatefulWidget {
 }
 
 class _DailyReportApprovalsPageState extends State<DailyReportApprovalsPage> {
-  late final _repository = widget.repositoryForTesting ?? DailyReportRepository.maybeCreate();
+  late final _repository =
+      widget.repositoryForTesting ?? DailyReportRepository.maybeCreate();
 
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
@@ -99,7 +103,13 @@ class _DailyReportApprovalsPageState extends State<DailyReportApprovalsPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('処理できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("処理できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _deciding = false);
@@ -111,8 +121,8 @@ class _DailyReportApprovalsPageState extends State<DailyReportApprovalsPage> {
     SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '承認待ち',
+        title: Text(
+          SkoLanguageController.tr("承認待ち"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: const [SkoNotificationBell()],
@@ -121,138 +131,151 @@ class _DailyReportApprovalsPageState extends State<DailyReportApprovalsPage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            onPressed: _deciding || _loading ? null : _refresh,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('再読み込み'),
-                          ),
-                        ],
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(SkoLanguageController.trError(_error!), textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _deciding || _loading ? null : _refresh,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(SkoLanguageController.tr("再読み込み")),
                       ),
+                    ],
+                  ),
+                ),
+              )
+            : _items.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.task_alt, size: 56),
+                    const SizedBox(height: 12),
+                    Text(
+                      SkoLanguageController.tr(
+                        widget.initialRequestId == null
+                            ? '承認待ちはありません'
+                            : '対象の申請を表示できません。閲覧権限を確認してください。',
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
-                  )
-                : _items.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.task_alt, size: 56),
-                            const SizedBox(height: 12),
-                            Text(
-                              SkoLanguageController.tr(widget.initialRequestId == null
-                                  ? '承認待ちはありません'
-                                  : '対象の申請を表示できません。閲覧権限を確認してください。'),
-                              style: const TextStyle(fontWeight: FontWeight.w900),
-                            ),
-                          ],
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _refresh,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.all(12),
-                          itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final item = _items[index];
-                            final report = item['daily_reports'];
-                            final reportMap = report is Map
-                                ? Map<String, dynamic>.from(report)
-                                : <String, dynamic>{};
-                            final site = reportMap['sites'];
-                            final siteName = site is Map
-                                ? site['name']?.toString() ?? ''
-                                : '';
-                            final date =
-                                reportMap['report_date']?.toString() ?? '';
-                            final reason = item['reason']?.toString() ?? '';
-                            final status = item['status']?.toString() ?? '';
-                            final pending = status == 'pending';
+                  ],
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    final report = item['daily_reports'];
+                    final reportMap = report is Map
+                        ? Map<String, dynamic>.from(report)
+                        : <String, dynamic>{};
+                    final site = reportMap['sites'];
+                    final siteName = site is Map
+                        ? site['name']?.toString() ?? ''
+                        : '';
+                    final date = reportMap['report_date']?.toString() ?? '';
+                    final reason = item['reason']?.toString() ?? '';
+                    final status = item['status']?.toString() ?? '';
+                    final pending = status == 'pending';
 
-                            return Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        const CircleAvatar(
-                                          child: Icon(Icons.edit_note_outlined),
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                const CircleAvatar(
+                                  child: Icon(Icons.edit_note_outlined),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        siteName.isEmpty ? SkoLanguageController.tr("日報修正申請") : siteName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 16,
                                         ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                siteName.isEmpty
-                                                    ? '日報修正申請'
-                                                    : siteName,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w900,
-                                                  fontSize: 16,
-                                                ),
-                                              ),
-                                              Text(date),
-                                              Text(SkoLanguageController.tr(switch (status) {
-                                                'approved' => '承認済み',
-                                                'rejected' => '却下済み',
-                                                _ => '承認待ち',
-                                              })),
-                                            ],
-                                          ),
+                                      ),
+                                      Text(date),
+                                      Text(
+                                        SkoLanguageController.tr(
+                                          switch (status) {
+                                            'approved' => '承認済み',
+                                            'rejected' => '却下済み',
+                                            _ => '承認待ち',
+                                          },
                                         ),
-                                      ],
-                                    ),
-                                    if (reason.isNotEmpty) ...[
-                                      const SizedBox(height: 10),
-                                      Text('理由：$reason'),
+                                      ),
                                     ],
-                                    const SizedBox(height: 14),
-                                    if (pending)
-                                      Row(
-                                      children: [
-                                        Expanded(
-                                          child: OutlinedButton.icon(
-                                            onPressed: _deciding ? null : () => _decide(
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (reason.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                SkoLanguageController.trParams("理由：{value0}", {
+                                  "value0": reason,
+                                }),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            if (pending)
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _deciding
+                                          ? null
+                                          : () => _decide(
                                               item['id'].toString(),
                                               false,
                                             ),
-                                            icon: const Icon(Icons.close),
-                                            label: const Text('却下'),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: FilledButton.icon(
-                                            onPressed: _deciding ? null : () => _decide(
+                                      icon: const Icon(Icons.close),
+                                      label: Text(
+                                        SkoLanguageController.tr("却下"),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: _deciding
+                                          ? null
+                                          : () => _decide(
                                               item['id'].toString(),
                                               true,
                                             ),
-                                            icon: const Icon(Icons.check),
-                                            label: const Text('承認'),
-                                          ),
-                                        ),
-                                      ],
+                                      icon: const Icon(Icons.check),
+                                      label: Text(
+                                        SkoLanguageController.tr("承認"),
+                                      ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
+                          ],
                         ),
                       ),
+                    );
+                  },
+                ),
+              ),
       ),
     );
   }

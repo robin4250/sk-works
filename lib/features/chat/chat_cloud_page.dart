@@ -1,3 +1,5 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
 import 'line_release_access.dart';
 import 'dart:async';
 import 'dart:io';
@@ -44,6 +46,7 @@ class ChatCloudPage extends StatefulWidget {
 
   final bool viewerOnlyFriends;
   final bool showGroupsInitially;
+
   /// Opens the existing friend picker when the Home shortcut is requested.
   final int friendsRequest;
   final ValueChanged<int>? onFriendsDismissed;
@@ -75,7 +78,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
   void _lineReleaseChanged() {
     if (!mounted) return;
     final allowed = _lineRelease?.available == true;
-    if (_lastLineAvailable == allowed) { setState(() {}); return; }
+    if (_lastLineAvailable == allowed) {
+      setState(() {});
+      return;
+    }
     _lastLineAvailable = allowed;
     _dispatchEpoch++;
     _summaryGenerations.clear();
@@ -83,13 +89,25 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     _summaryPendingGroups.clear();
     setState(() {
       _messages = filterLineReleaseMessages(_messages, allowed);
-      _groups = [for (final group in _groups) {
-        ...group, 'last_message_body': null, 'last_message_at': null,
-        if (!allowed) ...{'line_origin': null, 'line_binding_present': false,
-          'line_binding_enabled': false, 'line_binding_id': null,
-          'line_binding_name': null, 'line_binding_can_manage': false},
-      }];
-      _lineDispatch.clear(); _lineDispatchBusy.clear(); _lineDispatchPreviews.clear();
+      _groups = [
+        for (final group in _groups)
+          {
+            ...group,
+            'last_message_body': null,
+            'last_message_at': null,
+            if (!allowed) ...{
+              'line_origin': null,
+              'line_binding_present': false,
+              'line_binding_enabled': false,
+              'line_binding_id': null,
+              'line_binding_name': null,
+              'line_binding_can_manage': false,
+            },
+          },
+      ];
+      _lineDispatch.clear();
+      _lineDispatchBusy.clear();
+      _lineDispatchPreviews.clear();
       _unreadCounts = const {};
     });
     unawaited(_load());
@@ -195,8 +213,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final epoch = _dispatchEpoch;
     final request = widget.friendsRequest;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || actor == null || actor != _repository?.currentUserId ||
-          epoch != _dispatchEpoch || request != widget.friendsRequest) {
+      if (!mounted ||
+          actor == null ||
+          actor != _repository?.currentUserId ||
+          epoch != _dispatchEpoch ||
+          request != widget.friendsRequest) {
         return;
       }
       unawaited(_openFriendsForChat(homeRequest: request));
@@ -206,7 +227,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final access = widget.lineReleaseAccess ?? LineReleaseScope.of(context) ?? LineReleaseAccess.maybeCreate();
+    final access =
+        widget.lineReleaseAccess ??
+        LineReleaseScope.of(context) ??
+        LineReleaseAccess.maybeCreate();
     if (!identical(access, _lineRelease)) {
       _lineRelease?.removeListener(_lineReleaseChanged);
       _lineRelease = access;
@@ -240,10 +264,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final snapshot = values.toList(growable: false);
     final prefs = await SharedPreferences.getInstance();
     if (_repository?.currentUserId != userId) return;
-    await prefs.setStringList(
-      'sko_chat_${kind}_$userId',
-      snapshot,
-    );
+    await prefs.setStringList('sko_chat_${kind}_$userId', snapshot);
   }
 
   @override
@@ -364,7 +385,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           ? previous
           : null;
 
-      if (!mounted || repository.currentUserId != actor || _dispatchEpoch != lineEpoch) return;
+      if (!mounted ||
+          repository.currentUserId != actor ||
+          _dispatchEpoch != lineEpoch)
+        return;
       setState(() {
         if (_readScope != scope) {
           _dispatchEpoch++;
@@ -382,7 +406,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         _retainLinkedDispatches(groups);
         _friends = friends;
         final target = widget.initialInviteId;
-        final validTarget = target != null &&
+        final validTarget =
+            target != null &&
             RegExp(
               r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
             ).hasMatch(target);
@@ -450,7 +475,12 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                 _selectedGroupId != id) {
               return;
             }
-            messages = normalizeChatMessageOrder(filterLineReleaseMessages(messages, _lineRelease?.available == true));
+            messages = normalizeChatMessageOrder(
+              filterLineReleaseMessages(
+                messages,
+                _lineRelease?.available == true,
+              ),
+            );
             final latest = messages.isEmpty ? null : messages.last;
             final latestId = latest?['id']?.toString();
             final previousId = _lastObservedMessageIdByGroup[id];
@@ -799,9 +829,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     try {
       messageId = await repository.sendMessage(groupId: id, body: text);
     } catch (_) {
-      if (mounted && repository.currentUserId == actor && _dispatchEpoch == epoch) {
+      if (mounted &&
+          repository.currentUserId == actor &&
+          _dispatchEpoch == epoch) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(SkoLanguageController.tr('送信できませんでした'))),
+          SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('送信できませんでした'))),
         );
       }
       return;
@@ -907,58 +939,63 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       final result = await showDialog<({String mode, String nickname})>(
         context: context,
         builder: (context) => StatefulBuilder(
-          builder: (context, update) => LineReleaseOverlay(guardLine: true, child: AlertDialog(
-            title: Text(SkoLanguageController.tr('LINE送信名')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButton<String>(
-                  value: mode,
-                  isExpanded: true,
-                  items: [
-                    for (final entry in {
-                      'name': '登録氏名',
-                      'nickname': 'ニックネーム',
-                      'company': '会社名',
-                    }.entries)
-                      DropdownMenuItem(
-                        value: entry.key,
-                        child: Text(SkoLanguageController.tr(entry.value)),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) update(() => mode = value);
-                  },
-                ),
-                if (mode == 'nickname')
-                  TextField(
-                    controller: nickname,
-                    maxLength: 40,
-                    decoration: InputDecoration(
-                      labelText: SkoLanguageController.tr('ニックネーム'),
-                    ),
+          builder: (context, update) => LineReleaseOverlay(
+            guardLine: true,
+            child: AlertDialog(
+              title: CompanyLogoText113(SkoLanguageController.tr('LINE送信名')),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButton<String>(
+                    value: mode,
+                    isExpanded: true,
+                    items: [
+                      for (final entry in {
+                        'name': '登録氏名',
+                        'nickname': 'ニックネーム',
+                        'company': '会社名',
+                      }.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: CompanyLogoText113(SkoLanguageController.tr(entry.value)),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) update(() => mode = value);
+                    },
                   ),
-                Text(SkoLanguageController.tr('LINEには送信名の後ろに from SKO が付きます。')),
+                  if (mode == 'nickname')
+                    TextField(
+                      controller: nickname,
+                      maxLength: 40,
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr('ニックネーム'),
+                      ),
+                    ),
+                  CompanyLogoText113(
+                    SkoLanguageController.tr('LINEには送信名の後ろに from SKO が付きます。'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: CompanyLogoText113(SkoLanguageController.tr('戻る')),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (mode != 'nickname' || nickname.text.trim().isNotEmpty) {
+                      Navigator.pop(context, (
+                        mode: mode,
+                        nickname: nickname.text.trim(),
+                      ));
+                    }
+                  },
+                  child: CompanyLogoText113(SkoLanguageController.tr('保存')),
+                ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(SkoLanguageController.tr('戻る')),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (mode != 'nickname' || nickname.text.trim().isNotEmpty) {
-                    Navigator.pop(context, (
-                      mode: mode,
-                      nickname: nickname.text.trim(),
-                    ));
-                  }
-                },
-                child: Text(SkoLanguageController.tr('保存')),
-              ),
-            ],
-          )),
+          ),
         ),
       );
       nickname.dispose();
@@ -977,7 +1014,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (mounted && repository.currentUserId == actor) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(SkoLanguageController.tr('LINE送信名を保存できませんでした。')),
+            content: CompanyLogoText113(SkoLanguageController.tr('LINE送信名を保存できませんでした。')),
           ),
         );
       }
@@ -1010,7 +1047,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             .toList();
       }
       final priorities = await repository.prioritizedSiteGroupIds();
-      if (!mounted || repository.currentUserId != actor || _dispatchEpoch != lineEpoch) return;
+      if (!mounted ||
+          repository.currentUserId != actor ||
+          _dispatchEpoch != lineEpoch)
+        return;
       final previous = {for (final group in _groups) group['id']: group};
       setState(() {
         _groups = [
@@ -1037,7 +1077,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       final id = await repository.startDirectChat(member['user_id'].toString());
       if (!mounted || repository.currentUserId != actor) return;
       if (_hiddenGroupIds.remove(id)) {
-        await _saveListPreference('hidden', _hiddenGroupIds, expectedActor: actor);
+        await _saveListPreference(
+          'hidden',
+          _hiddenGroupIds,
+          expectedActor: actor,
+        );
       }
       await _loadGroupsOnly();
       if (!mounted || repository.currentUserId != actor) return;
@@ -1046,7 +1090,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: CompanyLogoText113(
             '${SkoLanguageController.tr('個別トークを開始できませんでした')}: $error',
           ),
         ),
@@ -1079,7 +1123,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${SkoLanguageController.tr('写真を送信できませんでした')}: $error'),
+          content: CompanyLogoText113('${SkoLanguageController.tr('写真を送信できませんでした')}: $error'),
         ),
       );
     } finally {
@@ -1112,7 +1156,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: CompanyLogoText113(
             '${SkoLanguageController.tr('カメラ写真を送信できませんでした')}: $error',
           ),
         ),
@@ -1144,7 +1188,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: CompanyLogoText113(
             '${SkoLanguageController.tr('ファイルを送信できませんでした')}: $error',
           ),
         ),
@@ -1163,7 +1207,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           children: [
             ListTile(
               leading: const Icon(Icons.photo_outlined),
-              title: Text(SkoLanguageController.tr('写真')),
+              title: CompanyLogoText113(SkoLanguageController.tr('写真')),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _attachPhoto();
@@ -1171,7 +1215,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: Text(SkoLanguageController.tr('カメラ')),
+              title: CompanyLogoText113(SkoLanguageController.tr('カメラ')),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _attachCamera();
@@ -1179,7 +1223,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             ),
             ListTile(
               leading: const Icon(Icons.attach_file),
-              title: Text(SkoLanguageController.tr('ファイル')),
+              title: CompanyLogoText113(SkoLanguageController.tr('ファイル')),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _attachFile();
@@ -1201,18 +1245,28 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(currentlyBlocked ? 'ブロックを解除しますか？' : 'この相手をブロックしますか？'),
-        content: Text(
-          currentlyBlocked ? '解除後は再びメッセージを送受信できます。' : 'ブロック中はこの相手とのやり取りを制限します。',
+        title: CompanyLogoText113(
+          currentlyBlocked
+              ? SkoLanguageController.tr("ブロックを解除しますか？")
+              : SkoLanguageController.tr("この相手をブロックしますか？"),
+        ),
+        content: CompanyLogoText113(
+          currentlyBlocked
+              ? SkoLanguageController.tr("解除後は再びメッセージを送受信できます。")
+              : SkoLanguageController.tr("ブロック中はこの相手とのやり取りを制限します。"),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(SkoLanguageController.tr('戻る')),
+            child: CompanyLogoText113(SkoLanguageController.tr('戻る')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(currentlyBlocked ? '解除する' : 'ブロックする'),
+            child: CompanyLogoText113(
+              currentlyBlocked
+                  ? SkoLanguageController.tr("解除する")
+                  : SkoLanguageController.tr("ブロックする"),
+            ),
           ),
         ],
       ),
@@ -1244,24 +1298,28 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
+        title: CompanyLogoText113(
           SkoLanguageController.isEnglish
               ? 'Delete this message?'
-              : 'メッセージを削除しますか？',
+              : SkoLanguageController.tr("メッセージを削除しますか？"),
         ),
-        content: Text(
+        content: CompanyLogoText113(
           SkoLanguageController.isEnglish
               ? 'You can only delete messages you sent.'
-              : '自分が送信したメッセージだけ削除できます。',
+              : SkoLanguageController.tr("自分が送信したメッセージだけ削除できます。"),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(SkoLanguageController.isEnglish ? 'Delete' : '削除する'),
+            child: CompanyLogoText113(
+              SkoLanguageController.isEnglish
+                  ? 'Delete'
+                  : SkoLanguageController.tr("削除する"),
+            ),
           ),
         ],
       ),
@@ -1273,15 +1331,16 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${SkoLanguageController.tr('削除できませんでした')}: $error'),
+          content: CompanyLogoText113('${SkoLanguageController.tr('削除できませんでした')}: $error'),
         ),
       );
     }
   }
 
   Future<void> _openFriendManagement() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const ChatFriendsPage()));
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ChatFriendsPage()));
     if (!mounted) return;
     await _load();
   }
@@ -1297,7 +1356,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           existingGroups: [
             for (final group in _groups)
               if (group['group_type'] == 'direct' &&
-                  (group['direct_other_user_id']?.toString() ?? '').isNotEmpty &&
+                  (group['direct_other_user_id']?.toString() ?? '')
+                      .isNotEmpty &&
                   group['direct_other_user_id'] != _repository?.currentUserId)
                 group,
           ],
@@ -1335,8 +1395,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         ),
       ),
     );
-    bool valid() => mounted && groupId == _selectedGroupId &&
-        actor == _repository?.currentUserId && epoch == _dispatchEpoch;
+    bool valid() =>
+        mounted &&
+        groupId == _selectedGroupId &&
+        actor == _repository?.currentUserId &&
+        epoch == _dispatchEpoch;
     if (!valid() || id == null || !_scrollController.hasClients) {
       return;
     }
@@ -1350,7 +1413,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       final target = _messageKeys[id]?.currentContext;
       if (target != null && target.mounted) {
         await Scrollable.ensureVisible(
-          target, alignment: 0.5, duration: const Duration(milliseconds: 200),
+          target,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 200),
         );
         return;
       }
@@ -1358,17 +1423,23 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         return;
       }
       final position = _scrollController.position;
-      final next = (position.pixels + position.viewportDimension * 0.8)
-          .clamp(0.0, position.maxScrollExtent);
+      final next = (position.pixels + position.viewportDimension * 0.8).clamp(
+        0.0,
+        position.maxScrollExtent,
+      );
       if (next <= position.pixels) {
         break;
       }
       _scrollController.jumpTo(next);
     }
     if (mounted && valid()) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('該当メッセージは削除または更新されました。再検索してください。'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("該当メッセージは削除または更新されました。再検索してください。"),
+          ),
+        ),
+      );
     }
   }
 
@@ -1391,7 +1462,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(SkoLanguageController.tr('会社を確認できませんでした。'))),
+            SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('会社を確認できませんでした。'))),
           );
         }
         return;
@@ -1424,7 +1495,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           if (mounted && repository.currentUserId == actor) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: CompanyLogoText113(
                   SkoLanguageController.tr(
                     'LINEトークを追加できませんでした。権限と連携先を再確認してください。',
                   ),
@@ -1440,7 +1511,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+              content: CompanyLogoText113(
                 SkoLanguageController.tr(
                   'LINEトークを追加できませんでした。権限と連携先を再確認してください。',
                 ),
@@ -1453,105 +1524,221 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     }
     var busy = false;
     String? error;
-    await showDialog<void>(
+    await showTaskPage<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, update) => LineReleaseOverlay(guardLine: selectedLine != null, child: AlertDialog(
-          title: Text(
-            SkoLanguageController.tr(create ? 'グループチャット作成' : 'グループ設定'),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (create)
-                  TextField(
-                    controller: controller,
-                    enabled: !busy && createdId == null,
-                    decoration: const InputDecoration(
-                      labelText: 'グループ名',
-                      border: OutlineInputBorder(),
+        builder: (context, update) => LineReleaseOverlay(
+          guardLine: selectedLine != null,
+          child: TaskPage(
+            title: CompanyLogoText113(
+              SkoLanguageController.tr(create ? 'グループチャット作成' : 'グループ設定'),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (create)
+                    TextField(
+                      controller: controller,
+                      enabled: !busy && createdId == null,
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("グループ名"),
+                        border: OutlineInputBorder(),
+                      ),
                     ),
+                  const SizedBox(height: 12),
+                  CircleAvatar(
+                    radius: 40,
+                    child: photo != null
+                        ? ClipOval(
+                            child: Image.memory(
+                              photo!,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : !create && selected?['avatar_url'] != null
+                        ? ClipOval(
+                            child: Image.network(
+                              selected!['avatar_url'].toString(),
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                                  const Icon(Icons.groups_outlined, size: 36),
+                            ),
+                          )
+                        : const Icon(Icons.groups_outlined, size: 36),
                   ),
-                const SizedBox(height: 12),
-                CircleAvatar(
-                  radius: 40,
-                  child: photo != null
-                      ? ClipOval(
-                          child: Image.memory(
-                            photo!,
-                            width: 80,
-                            height: 80,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : !create && selected?['avatar_url'] != null
-                      ? ClipOval(
-                          child: Image.network(
-                            selected!['avatar_url'].toString(),
-                            width: 80,
-                            height: 80,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.groups_outlined, size: 36),
-                          ),
-                        )
-                      : const Icon(Icons.groups_outlined, size: 36),
-                ),
-                TextButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final picked = await ImagePicker().pickImage(
-                            source: ImageSource.gallery,
-                            maxWidth: 1200,
-                            imageQuality: 85,
-                          );
-                          if (picked == null) return;
-                          final bytes = await picked.readAsBytes();
-                          if (!dialogContext.mounted ||
-                              repository.currentUserId != actor) {
-                            return;
-                          }
-                          update(() {
-                            photo = bytes;
-                            error = null;
-                          });
-                        },
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: Text(SkoLanguageController.tr('写真を変更')),
-                ),
-                if (_lineAvailable && !create)
-                  OutlinedButton.icon(
+                  TextButton.icon(
                     onPressed: busy
                         ? null
                         : () async {
-                            Navigator.pop(dialogContext);
-                            await _addLineToSelectedGroup();
-                          },
-                    icon: const Icon(Icons.add_link),
-                    label: Text(SkoLanguageController.tr('LINEトークを追加')),
-                  ),
-                if (_lineAvailable && create)
-                  OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            final source = await Navigator.of(dialogContext)
-                                .push<Map<String, dynamic>>(
-                                  MaterialPageRoute(
-                                    builder: (_) => LineJoinedGroupsPage(
-                                      selectOnly: true,
-                                      newGroupCompanyId: creationCompanyId,
-                                    ),
-                                  ),
-                                );
+                            final picked = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                              maxWidth: 1200,
+                              imageQuality: 85,
+                            );
+                            if (picked == null) return;
+                            final bytes = await picked.readAsBytes();
                             if (!dialogContext.mounted ||
-                                repository.currentUserId != actor ||
-                                source == null) {
+                                repository.currentUserId != actor) {
                               return;
                             }
-                            try {
+                            update(() {
+                              photo = bytes;
+                              error = null;
+                            });
+                          },
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: CompanyLogoText113(SkoLanguageController.tr('写真を変更')),
+                  ),
+                  if (_lineAvailable && !create)
+                    OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              Navigator.pop(dialogContext);
+                              await _addLineToSelectedGroup();
+                            },
+                      icon: const Icon(Icons.add_link),
+                      label: CompanyLogoText113(SkoLanguageController.tr('LINEトークを追加')),
+                    ),
+                  if (_lineAvailable && create)
+                    OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final source = await Navigator.of(dialogContext)
+                                  .push<Map<String, dynamic>>(
+                                    MaterialPageRoute(
+                                      builder: (_) => LineJoinedGroupsPage(
+                                        selectOnly: true,
+                                        newGroupCompanyId: creationCompanyId,
+                                      ),
+                                    ),
+                                  );
+                              if (!dialogContext.mounted ||
+                                  repository.currentUserId != actor ||
+                                  source == null) {
+                                return;
+                              }
+                              try {
+                                final companyName = await repository
+                                    .lineLinkCompanyName(
+                                      creationCompanyId: creationCompanyId,
+                                    );
+                                if (!dialogContext.mounted ||
+                                    repository.currentUserId != actor) {
+                                  return;
+                                }
+                                final confirm = await showDialog<bool>(
+                                  context: dialogContext,
+                                  builder: (context) => AlertDialog(
+                                    title: CompanyLogoText113(
+                                      SkoLanguageController.tr(
+                                        'LINEトークを追加しますか？',
+                                      ),
+                                    ),
+                                    content: CompanyLogoText113(
+                                      '$companyName\n${controller.text.trim()}\n${source['display_name'] ?? SkoLanguageController.tr('グループ名未取得')}',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, false),
+                                        child: CompanyLogoText113(
+                                          SkoLanguageController.tr("戻る"),
+                                        ),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, true),
+                                        child: CompanyLogoText113(
+                                          SkoLanguageController.tr('追加'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirm == true &&
+                                    dialogContext.mounted &&
+                                    repository.currentUserId == actor) {
+                                  update(() {
+                                    selectedLine = source;
+                                    lineLinked = false;
+                                    lineConfirmed = true;
+                                  });
+                                }
+                              } catch (_) {
+                                if (dialogContext.mounted) {
+                                  update(() => error = '会社を確認できませんでした。');
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.add_link),
+                      label: CompanyLogoText113(
+                        selectedLine?['display_name']?.toString() ??
+                            SkoLanguageController.tr('LINEトークを追加'),
+                      ),
+                    ),
+                  if (error != null)
+                    CompanyLogoText113(
+                      SkoLanguageController.tr(error!),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.pop(dialogContext),
+                child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
+              ),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        if (create && controller.text.trim().isEmpty) return;
+                        if (!create && photo == null) return;
+                        update(() {
+                          busy = true;
+                          error = null;
+                        });
+                        try {
+                          if (repository.currentUserId != actor) {
+                            throw StateError('ログイン状態が変わりました。');
+                          }
+                          if (create &&
+                              ((await repository.membership()).companyId !=
+                                      creationCompanyId ||
+                                  repository.currentUserId != actor)) {
+                            throw StateError('会社を確認できませんでした。');
+                          }
+                          if (create && selectedLine != null && !lineLinked) {
+                            final sources = await repository
+                                .loadJoinedLineGroups(
+                                  newGroupCompanyId: creationCompanyId,
+                                );
+                            final matches = sources.where(
+                              (source) =>
+                                  source['id'] == selectedLine!['id'] &&
+                                  source['joined'] == true &&
+                                  source['can_select'] == true,
+                            );
+                            if (repository.currentUserId != actor ||
+                                matches.length != 1) {
+                              throw StateError(
+                                'LINE source or session changed',
+                              );
+                            }
+                            selectedLine = Map<String, dynamic>.from(
+                              matches.single,
+                            );
+                            if (!lineConfirmed) {
                               final companyName = await repository
                                   .lineLinkCompanyName(
                                     creationCompanyId: creationCompanyId,
@@ -1563,199 +1750,98 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               final confirm = await showDialog<bool>(
                                 context: dialogContext,
                                 builder: (context) => AlertDialog(
-                                  title: Text(
+                                  title: CompanyLogoText113(
                                     SkoLanguageController.tr('LINEトークを追加しますか？'),
                                   ),
-                                  content: Text(
-                                    '$companyName\n${controller.text.trim()}\n${source['display_name'] ?? SkoLanguageController.tr('グループ名未取得')}',
+                                  content: CompanyLogoText113(
+                                    '$companyName\n${controller.text.trim()}\n${selectedLine!['display_name'] ?? SkoLanguageController.tr('グループ名未取得')}',
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(context, false),
-                                      child: const Text('戻る'),
+                                      child: CompanyLogoText113(
+                                        SkoLanguageController.tr("戻る"),
+                                      ),
                                     ),
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(context, true),
-                                      child: Text(
+                                      child: CompanyLogoText113(
                                         SkoLanguageController.tr('追加'),
                                       ),
                                     ),
                                   ],
                                 ),
                               );
-                              if (confirm == true &&
-                                  dialogContext.mounted &&
-                                  repository.currentUserId == actor) {
-                                update(() {
-                                  selectedLine = source;
-                                  lineLinked = false;
-                                  lineConfirmed = true;
-                                });
+                              if (confirm != true) {
+                                update(() => busy = false);
+                                return;
                               }
-                            } catch (_) {
-                              if (dialogContext.mounted) {
-                                update(() => error = '会社を確認できませんでした。');
+                              if (repository.currentUserId != actor) {
+                                throw StateError('Session changed');
                               }
+                              lineConfirmed = true;
                             }
-                          },
-                    icon: const Icon(Icons.add_link),
-                    label: Text(
-                      selectedLine?['display_name']?.toString() ??
-                          SkoLanguageController.tr('LINEトークを追加'),
-                    ),
-                  ),
-                if (error != null)
-                  Text(
-                    SkoLanguageController.tr(error!),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: busy ? null : () => Navigator.pop(dialogContext),
-              child: const Text('戻る'),
-            ),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      if (create && controller.text.trim().isEmpty) return;
-                      if (!create && photo == null) return;
-                      update(() {
-                        busy = true;
-                        error = null;
-                      });
-                      try {
-                        if (repository.currentUserId != actor) {
-                          throw StateError('ログイン状態が変わりました。');
-                        }
-                        if (create &&
-                            ((await repository.membership()).companyId !=
-                                    creationCompanyId ||
-                                repository.currentUserId != actor)) {
-                          throw StateError('会社を確認できませんでした。');
-                        }
-                        if (create && selectedLine != null && !lineLinked) {
-                          final sources = await repository.loadJoinedLineGroups(
-                            newGroupCompanyId: creationCompanyId,
-                          );
-                          final matches = sources.where(
-                            (source) =>
-                                source['id'] == selectedLine!['id'] &&
-                                source['joined'] == true &&
-                                source['can_select'] == true,
-                          );
-                          if (repository.currentUserId != actor ||
-                              matches.length != 1) {
-                            throw StateError('LINE source or session changed');
                           }
-                          selectedLine = Map<String, dynamic>.from(
-                            matches.single,
-                          );
-                          if (!lineConfirmed) {
-                            final companyName = await repository
-                                .lineLinkCompanyName(
-                                  creationCompanyId: creationCompanyId,
-                                );
-                            if (!dialogContext.mounted ||
-                                repository.currentUserId != actor) {
-                              return;
+                          if (create && createdId == null) {
+                            if (selectedLine != null) {
+                              createdId = await repository
+                                  .createSharedLineGroup(
+                                    directoryId: selectedLine!['id'].toString(),
+                                    name: controller.text,
+                                    companyId: creationCompanyId!,
+                                  );
+                              lineLinked = true;
+                            } else {
+                              createdId = await repository.createCustomGroup(
+                                controller.text,
+                              );
                             }
-                            final confirm = await showDialog<bool>(
-                              context: dialogContext,
-                              builder: (context) => AlertDialog(
-                                title: Text(
-                                  SkoLanguageController.tr('LINEトークを追加しますか？'),
-                                ),
-                                content: Text(
-                                  '$companyName\n${controller.text.trim()}\n${selectedLine!['display_name'] ?? SkoLanguageController.tr('グループ名未取得')}',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, false),
-                                    child: const Text('戻る'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, true),
-                                    child: Text(SkoLanguageController.tr('追加')),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (confirm != true) {
-                              update(() => busy = false);
-                              return;
-                            }
-                            if (repository.currentUserId != actor) {
-                              throw StateError('Session changed');
-                            }
-                            lineConfirmed = true;
                           }
-                        }
-                        if (create && createdId == null) {
-                          if (selectedLine != null) {
-                            createdId = await repository.createSharedLineGroup(
-                              directoryId: selectedLine!['id'].toString(),
-                              name: controller.text,
-                              companyId: creationCompanyId!,
+                          if (repository.currentUserId != actor) {
+                            throw StateError('ログイン状態が変わりました。');
+                          }
+                          final id = create
+                              ? createdId!
+                              : selected!['id'].toString();
+                          // A factory may reuse an existing canonical group. Its
+                          // name/photo/members must survive; photos remain editable
+                          // through that group's settings after it is opened.
+                          if (photo != null &&
+                              !(create && selectedLine != null)) {
+                            await repository.saveCustomGroupPhoto(id, photo!);
+                          }
+                          if (repository.currentUserId != actor) {
+                            throw StateError('ログイン状態が変わりました。');
+                          }
+                          if (create && selectedLine != null && !lineLinked) {
+                            await repository.linkLineSource(
+                              id,
+                              selectedLine!['id'].toString(),
                             );
                             lineLinked = true;
-                          } else {
-                            createdId = await repository.createCustomGroup(
-                              controller.text,
-                            );
+                          }
+                          if (!dialogContext.mounted) return;
+                          Navigator.pop(dialogContext);
+                          await _load();
+                          if (mounted && repository.currentUserId == actor) {
+                            await _selectGroup(id);
+                          }
+                        } catch (_) {
+                          if (dialogContext.mounted) {
+                            update(() {
+                              busy = false;
+                              error = '保存できませんでした。選択内容を保持して再試行できます。';
+                            });
                           }
                         }
-                        if (repository.currentUserId != actor) {
-                          throw StateError('ログイン状態が変わりました。');
-                        }
-                        final id = create
-                            ? createdId!
-                            : selected!['id'].toString();
-                        // A factory may reuse an existing canonical group. Its
-                        // name/photo/members must survive; photos remain editable
-                        // through that group's settings after it is opened.
-                        if (photo != null &&
-                            !(create && selectedLine != null)) {
-                          await repository.saveCustomGroupPhoto(id, photo!);
-                        }
-                        if (repository.currentUserId != actor) {
-                          throw StateError('ログイン状態が変わりました。');
-                        }
-                        if (create && selectedLine != null && !lineLinked) {
-                          await repository.linkLineSource(
-                            id,
-                            selectedLine!['id'].toString(),
-                          );
-                          lineLinked = true;
-                        }
-                        if (!dialogContext.mounted) return;
-                        Navigator.pop(dialogContext);
-                        await _load();
-                        if (mounted && repository.currentUserId == actor) {
-                          await _selectGroup(id);
-                        }
-                      } catch (_) {
-                        if (dialogContext.mounted) {
-                          update(() {
-                            busy = false;
-                            error = '保存できませんでした。選択内容を保持して再試行できます。';
-                          });
-                        }
-                      }
-                    },
-              child: Text(SkoLanguageController.tr(create ? '作成' : '保存')),
-            ),
-          ],
-        )),
+                      },
+                child: CompanyLogoText113(SkoLanguageController.tr(create ? '作成' : '保存')),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     controller.dispose();
@@ -1799,12 +1885,20 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         friendUserId: friendUserId,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('グループ招待の承認通知を送りました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("グループ招待の承認通知を送りました"))),
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('友達を招待できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("友達を招待できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     }
   }
 
@@ -1853,9 +1947,15 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           _dispatchEpoch != epoch) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('グループ招待を処理できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("グループ招待を処理できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     } finally {
       if (identical(_respondingInvites[inviteId], operation)) {
         if (mounted) {
@@ -1874,16 +1974,16 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('グループから脱退しますか？'),
-        content: const Text('最後の1名が脱退した場合、このグループは削除されます。'),
+        title: CompanyLogoText113(SkoLanguageController.tr("グループから脱退しますか？")),
+        content: CompanyLogoText113(SkoLanguageController.tr("最後の1名が脱退した場合、このグループは削除されます。")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('脱退'),
+            child: CompanyLogoText113(SkoLanguageController.tr("脱退")),
           ),
         ],
       ),
@@ -1934,24 +2034,26 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         }
       }
       if (!mounted) return;
-      await showModalBottomSheet<void>(
+      await showTaskPage<void>(
         context: context,
-        showDragHandle: true,
-        builder: (sheetContext) => LineReleaseOverlay(guardLine: lineSources.isNotEmpty, child: SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+        pageTitle: SkoLanguageController.tr('参加メンバー'),
+        useRootNavigator: false,
+        builder: (sheetContext) => LineReleaseOverlay(
+          guardLine: lineSources.isNotEmpty,
+          child: TaskPageFrame(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: Text(
+                  child: CompanyLogoText113(
                     '${SkoLanguageController.tr('参加メンバー')}  ${members.length}${SkoLanguageController.isEnglish ? '' : '人'}',
                     style: Theme.of(sheetContext).textTheme.titleLarge
                         ?.copyWith(fontWeight: FontWeight.w900),
                   ),
                 ),
-                if (_lineAvailable && customGroup &&
+                if (_lineAvailable &&
+                    customGroup &&
                     selectedGroup?['can_edit_group_photo'] == true)
                   Padding(
                     padding: const EdgeInsets.all(12),
@@ -1961,7 +2063,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                         _addLineToSelectedGroup();
                       },
                       icon: const Icon(Icons.add_link),
-                      label: Text(SkoLanguageController.tr('LINEトークを追加')),
+                      label: CompanyLogoText113(SkoLanguageController.tr('LINEトークを追加')),
                     ),
                   ),
                 if (customGroup)
@@ -1976,7 +2078,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               _inviteFriendToSelectedGroup();
                             },
                             icon: const Icon(Icons.person_add_alt_1_outlined),
-                            label: const Text('友達招待'),
+                            label: CompanyLogoText113(SkoLanguageController.tr("友達招待")),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1987,7 +2089,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               _leaveSelectedGroup();
                             },
                             icon: const Icon(Icons.logout),
-                            label: const Text('脱退'),
+                            label: CompanyLogoText113(SkoLanguageController.tr("脱退")),
                           ),
                         ),
                       ],
@@ -1997,7 +2099,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                 Expanded(
                   child: members.isEmpty && lineSources.isEmpty
                       ? Center(
-                          child: Text(SkoLanguageController.tr('参加メンバーはいません')),
+                          child: CompanyLogoText113(SkoLanguageController.tr('参加メンバーはいません')),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.all(10),
@@ -2009,11 +2111,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               final source = lineSources[index];
                               return ListTile(
                                 leading: const Icon(Icons.link),
-                                title: Text(
+                                title: CompanyLogoText113(
                                   source['display_name']?.toString() ??
                                       SkoLanguageController.tr('グループ名未取得'),
                                 ),
-                                subtitle: Text(
+                                subtitle: CompanyLogoText113(
                                   SkoLanguageController.tr('LINEトーク'),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
@@ -2053,16 +2155,16 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                     ? const Icon(Icons.person)
                                     : null,
                               ),
-                              title: Text(
+                              title: CompanyLogoText113(
                                 member['display_name']?.toString() ??
                                     SkoLanguageController.tr('メンバー'),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              subtitle: Text(
+                              subtitle: CompanyLogoText113(
                                 customGroup && !isMe
-                                    ? '長押しで追放'
+                                    ? SkoLanguageController.tr("長押しで追放")
                                     : member['company_name']?.toString() ?? '',
                               ),
                               onLongPress: !customGroup || isMe
@@ -2071,11 +2173,17 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                       final confirmed = await showDialog<bool>(
                                         context: sheetContext,
                                         builder: (dialogContext) => AlertDialog(
-                                          title: const Text('このメンバーを追放しますか？'),
-                                          content: Text(
+                                          title: CompanyLogoText113(
+                                            SkoLanguageController.tr(
+                                              "このメンバーを追放しますか？",
+                                            ),
+                                          ),
+                                          content: CompanyLogoText113(
                                             member['display_name']
                                                     ?.toString() ??
-                                                'メンバー',
+                                                SkoLanguageController.tr(
+                                                  "メンバー",
+                                                ),
                                           ),
                                           actions: [
                                             TextButton(
@@ -2083,14 +2191,18 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                                 dialogContext,
                                                 false,
                                               ),
-                                              child: const Text('戻る'),
+                                              child: CompanyLogoText113(
+                                                SkoLanguageController.tr("戻る"),
+                                              ),
                                             ),
                                             FilledButton(
                                               onPressed: () => Navigator.pop(
                                                 dialogContext,
                                                 true,
                                               ),
-                                              child: const Text('追放'),
+                                              child: CompanyLogoText113(
+                                                SkoLanguageController.tr("追放"),
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -2110,14 +2222,18 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                         }
                                       } catch (error) {
                                         if (!mounted) return;
-                                        ScaffoldMessenger.of(this.context)
-                                            .showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'メンバーを追放できませんでした: $error',
-                                                ),
+                                        ScaffoldMessenger.of(
+                                          this.context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: CompanyLogoText113(
+                                              SkoLanguageController.trParams(
+                                                "メンバーを追放できませんでした: {value0}",
+                                                {"value0": error},
                                               ),
-                                            );
+                                            ),
+                                          ),
+                                        );
                                       }
                                     },
                             );
@@ -2127,13 +2243,13 @@ class _ChatCloudPageState extends State<ChatCloudPage>
               ],
             ),
           ),
-        )),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: CompanyLogoText113(
             '${SkoLanguageController.tr('参加メンバーを読み込めませんでした')}: $error',
           ),
         ),
@@ -2245,6 +2361,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final selected = _selectedGroup;
     final wallpaperPath = selected == null
         ? null
@@ -2287,8 +2404,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             icon: const Icon(Icons.arrow_back_ios_new),
                           ),
                     title: selected == null
-                        ? const Text(
-                            'チャット',
+                        ? CompanyLogoText113(
+                            SkoLanguageController.tr("チャット"),
                             style: TextStyle(fontWeight: FontWeight.w900),
                           )
                         : InkWell(
@@ -2303,7 +2420,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Flexible(
-                                    child: Text(
+                                    child: CompanyLogoText113(
                                       selected['display_name']?.toString() ??
                                           SkoLanguageController.tr('チャット'),
                                       overflow: TextOverflow.ellipsis,
@@ -2320,17 +2437,21 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           ),
                     actions: [
                       if (selected?['group_type'] == 'direct')
-                        IconButton(tooltip: '読み込み済みトーク内検索', onPressed: _searchDirectConversation, icon: const Icon(Icons.search)),
-                      IconButton(
-                          tooltip: SkoLanguageController.tr('再読み込み'),
-                          onPressed: _loading ? null : _loadGroupsOnly,
-                          icon: const Icon(Icons.refresh),
+                        IconButton(
+                          tooltip: SkoLanguageController.tr("読み込み済みトーク内検索"),
+                          onPressed: _searchDirectConversation,
+                          icon: const Icon(Icons.search),
                         ),
+                      IconButton(
+                        tooltip: SkoLanguageController.tr('再読み込み'),
+                        onPressed: _loading ? null : _loadGroupsOnly,
+                        icon: const Icon(Icons.refresh),
+                      ),
                       TextButton.icon(
                         onPressed: _openFriendsForChat,
                         icon: const Icon(Icons.people_outline),
-                        label: const Text(
-                          '友達一覧',
+                        label: CompanyLogoText113(
+                          SkoLanguageController.tr("友達一覧"),
                           style: TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),
@@ -2345,7 +2466,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           tooltip: SkoLanguageController.tr('トーク機能'),
                           onSelected: (value) {
                             if (value == 'group_settings') _editGroupPhoto();
-                            if (value == 'delete_group') _deleteCustomGroup(selected);
+                            if (value == 'delete_group')
+                              _deleteCustomGroup(selected);
                             if (value == 'line_sender') _editLineSender();
                             if (value == 'add_line') _addLineToSelectedGroup();
                             if (value == 'notes') _openNotes();
@@ -2354,24 +2476,36 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             if (value == 'appearance') _openAppearance();
                           },
                           itemBuilder: (_) => [
-                            if (_isCustomGroup(selected) && selected['can_delete_group'] == true)
-                              PopupMenuItem(value: 'delete_group', enabled: !_deletingGroup,
-                                child: ListTile(leading: const Icon(Icons.delete_outline),
-                                  title: Text(SkoLanguageController.isEnglish ? 'Delete group' : 'グループを削除'))),
-                            if (_lineAvailable && selected['line_origin'] != null)
+                            if (_isCustomGroup(selected) &&
+                                selected['can_delete_group'] == true)
+                              PopupMenuItem(
+                                value: 'delete_group',
+                                enabled: !_deletingGroup,
+                                child: ListTile(
+                                  leading: const Icon(Icons.delete_outline),
+                                  title: CompanyLogoText113(
+                                    SkoLanguageController.isEnglish
+                                        ? 'Delete group'
+                                        : SkoLanguageController.tr("グループを削除"),
+                                  ),
+                                ),
+                              ),
+                            if (_lineAvailable &&
+                                selected['line_origin'] != null)
                               PopupMenuItem(
                                 value: 'line_sender',
-                                child: Text(
+                                child: CompanyLogoText113(
                                   SkoLanguageController.tr('LINE送信名'),
                                 ),
                               ),
-                            if (_lineAvailable && _isCustomGroup(selected) &&
+                            if (_lineAvailable &&
+                                _isCustomGroup(selected) &&
                                 selected['can_edit_group_photo'] == true)
                               PopupMenuItem(
                                 value: 'add_line',
                                 child: ListTile(
                                   leading: const Icon(Icons.add_link),
-                                  title: Text(
+                                  title: CompanyLogoText113(
                                     SkoLanguageController.tr('LINEトークを追加'),
                                   ),
                                 ),
@@ -2381,7 +2515,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                 value: 'group_settings',
                                 child: ListTile(
                                   leading: const Icon(Icons.settings_outlined),
-                                  title: Text(
+                                  title: CompanyLogoText113(
                                     SkoLanguageController.tr('グループ設定'),
                                   ),
                                 ),
@@ -2390,21 +2524,21 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               value: 'notes',
                               child: ListTile(
                                 leading: Icon(Icons.sticky_note_2_outlined),
-                                title: Text(SkoLanguageController.tr('ノート')),
+                                title: CompanyLogoText113(SkoLanguageController.tr('ノート')),
                               ),
                             ),
                             PopupMenuItem(
                               value: 'albums',
                               child: ListTile(
                                 leading: Icon(Icons.photo_album_outlined),
-                                title: Text(SkoLanguageController.tr('アルバム')),
+                                title: CompanyLogoText113(SkoLanguageController.tr('アルバム')),
                               ),
                             ),
                             PopupMenuItem(
                               value: 'appearance',
                               child: ListTile(
                                 leading: Icon(Icons.wallpaper_outlined),
-                                title: Text(SkoLanguageController.tr('背景・透明度')),
+                                title: CompanyLogoText113(SkoLanguageController.tr('背景・透明度')),
                               ),
                             ),
                             if (selected['group_type'] == 'direct')
@@ -2412,7 +2546,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                 value: 'block',
                                 child: ListTile(
                                   leading: const Icon(Icons.block_outlined),
-                                  title: Text(
+                                  title: CompanyLogoText113(
                                     _blockedUserIds.contains(
                                           selected['direct_other_user_id']
                                               ?.toString(),
@@ -2435,13 +2569,15 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           _tabs(),
                           Divider(
                             height: 1,
-                            color: Theme.of(context).dividerColor
-                                .withValues(alpha: _appearance.headerAlpha),
+                            color: Theme.of(context).dividerColor.withValues(
+                              alpha: _appearance.headerAlpha,
+                            ),
                           ),
                         ],
                         Expanded(
                           child: switch (_tab) {
-                            _ChatTab.all => _selectedGroupId == null
+                            _ChatTab.all =>
+                              _selectedGroupId == null
                                   ? _groupList(
                                       _allGroups,
                                       emptyText: SkoLanguageController.tr(
@@ -2469,7 +2605,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                         '現場トークはまだありません',
                                       ),
                                     ),
-                            _ChatTab.groups => _selectedGroupId != null &&
+                            _ChatTab.groups =>
+                              _selectedGroupId != null &&
                                       _isCustomGroup(selected)
                                   ? _conversationView()
                                   : _groupWorkspace(),
@@ -2506,8 +2643,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
 
     return Container(
       width: double.infinity,
-      color: Theme.of(context).colorScheme.surface
-          .withValues(alpha: _appearance.headerAlpha),
+      color: Theme.of(
+        context,
+      ).colorScheme.surface.withValues(alpha: _appearance.headerAlpha),
       padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
       child: Row(
         children: [
@@ -2545,8 +2683,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
+              CompanyLogoText113(
+                SkoLanguageController.tr(label),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,
@@ -2573,7 +2711,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
   Widget _conversationView() {
     if (_selectedGroupId == null) {
       return Center(
-        child: Text(
+        child: CompanyLogoText113(
           SkoLanguageController.tr('トークを選択してください'),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -2595,13 +2733,15 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                   vertical: 8,
                 ),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.archive_outlined, size: 18),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        'この現場は終了済みです。履歴は閲覧できますが、新しいメッセージは送信できません。',
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr(
+                          "この現場は終了済みです。履歴は閲覧できますが、新しいメッセージは送信できません。",
+                        ),
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -2611,8 +2751,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(10),
-                child: Text(
-                  _error!,
+                child: CompanyLogoText113(
+                  SkoLanguageController.trError(_error!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -2624,8 +2764,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                   child: FilledButton.tonalIcon(
                     onPressed: _inviteFriendToSelectedGroup,
                     icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text(
-                      '友達を招待',
+                    label: CompanyLogoText113(
+                      SkoLanguageController.tr("友達を招待"),
                       style: TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
@@ -2634,7 +2774,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             Expanded(
               child: _messages.isEmpty
                   ? Center(
-                      child: Text(SkoLanguageController.tr('まだメッセージはありません')),
+                      child: CompanyLogoText113(SkoLanguageController.tr('まだメッセージはありません')),
                     )
                   : NotificationListener<ScrollUpdateNotification>(
                       onNotification: (notification) {
@@ -2692,12 +2832,12 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                   children: [
                                     if (_lineDispatchPreviews[delivery.key] !=
                                         null)
-                                      Text(
+                                      CompanyLogoText113(
                                         _lineDispatchPreviews[delivery.key]!,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                    Text(
+                                    CompanyLogoText113(
                                       SkoLanguageController.tr(
                                         delivery.value.state == 'accepted'
                                             ? 'LINE受付済み（配信確認はLINE側で）'
@@ -2722,7 +2862,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                           delivery.value.groupId,
                                           delivery.key,
                                         ),
-                                  child: Text(
+                                  child: CompanyLogoText113(
                                     SkoLanguageController.tr('LINE再試行'),
                                   ),
                                 ),
@@ -2737,8 +2877,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
               Container(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface
-                      .withValues(alpha: _appearance.footerAlpha),
+                  color: Theme.of(context).colorScheme.surface.withValues(
+                    alpha: _appearance.footerAlpha,
+                  ),
                   border: Border(
                     top: BorderSide(color: Theme.of(context).dividerColor),
                   ),
@@ -2802,8 +2943,8 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             child: FilledButton.icon(
               onPressed: _createCustomGroup,
               icon: const Icon(Icons.group_add_outlined),
-              label: const Text(
-                'グループチャット作成',
+              label: CompanyLogoText113(
+                SkoLanguageController.tr("グループチャット作成"),
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -2813,9 +2954,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             !_loading &&
             _pendingGroupInvites.isEmpty)
           ListTile(
-            title: Text(SkoLanguageController.tr(
-              '対象の招待は完了済み、または閲覧できません。',
-            )),
+            title: CompanyLogoText113(SkoLanguageController.tr('対象の招待は完了済み、または閲覧できません。')),
           ),
         if (_pendingGroupInvites.isNotEmpty)
           Padding(
@@ -2823,25 +2962,33 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             child: Card(
               child: Column(
                 children: [
-                  const ListTile(
+                  ListTile(
                     leading: Icon(Icons.mark_email_unread_outlined),
-                    title: Text(
-                      'グループ招待',
+                    title: CompanyLogoText113(
+                      SkoLanguageController.tr("グループ招待"),
                       style: TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
                   for (final invite in _pendingGroupInvites)
                     ListTile(
-                      title: Text(invite['group_name']?.toString() ?? 'グループ'),
-                      subtitle: Text(
-                        '${invite['inviter_name']?.toString() ?? 'SKOユーザー'}さんから招待',
+                      title: CompanyLogoText113(
+                        invite['group_name']?.toString() ??
+                            SkoLanguageController.tr("グループ"),
+                      ),
+                      subtitle: CompanyLogoText113(
+                        SkoLanguageController.trParams("{value0}さんから招待", {
+                          "value0":
+                              invite['inviter_name']?.toString() ??
+                              SkoLanguageController.tr("SKOユーザー"),
+                        }),
                       ),
                       trailing: Wrap(
                         spacing: 4,
                         children: [
                           IconButton(
-                            tooltip: '拒否',
-                            onPressed: _respondingInvites.containsKey(invite['id'])
+                            tooltip: SkoLanguageController.tr("拒否"),
+                            onPressed:
+                                _respondingInvites.containsKey(invite['id'])
                                 ? null
                                 : () => _respondGroupInvite(
                                     invite,
@@ -2852,8 +2999,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             icon: const Icon(Icons.close),
                           ),
                           IconButton(
-                            tooltip: '承認',
-                            onPressed: _respondingInvites.containsKey(invite['id'])
+                            tooltip: SkoLanguageController.tr("承認"),
+                            onPressed:
+                                _respondingInvites.containsKey(invite['id'])
                                 ? null
                                 : () => _respondGroupInvite(
                                     invite,
@@ -2894,17 +3042,35 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('個別トークを一覧から削除しますか？'),
-            content: const Text('自分のこの端末の一覧から外します。相手の一覧・友達関係・メッセージは削除しません。友達から再開できます。'),
+            title: CompanyLogoText113(SkoLanguageController.tr("個別トークを一覧から削除しますか？")),
+            content: CompanyLogoText113(
+              SkoLanguageController.tr(
+                "自分のこの端末の一覧から外します。相手の一覧・友達関係・メッセージは削除しません。友達から再開できます。",
+              ),
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('戻る')),
-              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('削除')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: CompanyLogoText113(SkoLanguageController.tr("削除")),
+              ),
             ],
           ),
         );
-        if (!mounted || confirmed != true || _repository?.currentUserId != actor || _dispatchEpoch != epoch) return false;
+        if (!mounted ||
+            confirmed != true ||
+            _repository?.currentUserId != actor ||
+            _dispatchEpoch != epoch)
+          return false;
         setState(() => _hiddenGroupIds.add(groupId));
-        await _saveListPreference('hidden', _hiddenGroupIds, expectedActor: actor);
+        await _saveListPreference(
+          'hidden',
+          _hiddenGroupIds,
+          expectedActor: actor,
+        );
         return false;
       }
       await _showCustomGroupLeftActions(group);
@@ -2920,28 +3086,48 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final repository = _repository;
     final actor = repository?.currentUserId;
     final id = group['id']?.toString();
-    if (_deletingGroup || repository == null || actor == null || id == null ||
-        !_isCustomGroup(group) || group['can_delete_group'] != true) {
+    if (_deletingGroup ||
+        repository == null ||
+        actor == null ||
+        id == null ||
+        !_isCustomGroup(group) ||
+        group['can_delete_group'] != true) {
       return;
     }
     setState(() => _deletingGroup = true);
     try {
-      final confirmed = await confirmChatGroupDeletion(context,
-        name: group['display_name']?.toString() ?? group['name']?.toString() ?? '',
-        lineLinked: group['line_origin'] != null || group['line_binding_present'] == true);
+      final confirmed = await confirmChatGroupDeletion(
+        context,
+        name:
+            group['display_name']?.toString() ??
+            group['name']?.toString() ??
+            '',
+        lineLinked:
+            group['line_origin'] != null ||
+            group['line_binding_present'] == true,
+      );
       if (!mounted || !confirmed || repository.currentUserId != actor) return;
       await repository.deleteCustomGroup(id);
       if (!mounted || repository.currentUserId != actor) return;
       if (_selectedGroupId == id) await _closeConversation();
       if (!mounted) return;
       await _load();
-      if (mounted && widget.initialGroupId == id && Navigator.of(context).canPop()) {
+      if (mounted &&
+          widget.initialGroupId == id &&
+          Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
     } catch (error) {
       if (mounted && repository.currentUserId == actor) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('グループを削除できませんでした: $error')));
+          SnackBar(
+            content: CompanyLogoText113(
+              SkoLanguageController.trParams("グループを削除できませんでした: {value0}", {
+                "value0": error,
+              }),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _deletingGroup = false);
@@ -2959,23 +3145,23 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           children: [
             ListTile(
               leading: const Icon(Icons.visibility_off_outlined),
-              title: const Text('非表示'),
+              title: CompanyLogoText113(SkoLanguageController.tr("非表示")),
               onTap: () => Navigator.pop(sheetContext, 'hide'),
             ),
             if (group['can_delete_group'] == true)
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline,
-                color: Theme.of(sheetContext).colorScheme.error,
-              ),
-              title: Text(
-                '削除',
-                style: TextStyle(
+              ListTile(
+                leading: Icon(
+                  Icons.delete_outline,
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
+                title: CompanyLogoText113(
+                  SkoLanguageController.tr("削除"),
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'delete'),
               ),
-              onTap: () => Navigator.pop(sheetContext, 'delete'),
-            ),
           ],
         ),
       ),
@@ -3005,7 +3191,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           children: [
             ListTile(
               leading: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
-              title: Text(pinned ? 'ピン留めを解除' : '上位にピン留め'),
+              title: CompanyLogoText113(
+                pinned
+                    ? SkoLanguageController.tr("ピン留めを解除")
+                    : SkoLanguageController.tr("上位にピン留め"),
+              ),
               onTap: () => Navigator.pop(sheetContext, 'pin'),
             ),
             ListTile(
@@ -3014,14 +3204,22 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                     ? Icons.notifications_off_outlined
                     : Icons.notifications_active_outlined,
               ),
-              title: Text(muted ? '通知音をON' : '通知音をOFF'),
+              title: CompanyLogoText113(
+                muted
+                    ? SkoLanguageController.tr("通知音をON")
+                    : SkoLanguageController.tr("通知音をOFF"),
+              ),
               onTap: () => Navigator.pop(sheetContext, 'sound'),
             ),
           ],
         ),
       ),
     );
-    if (!mounted || action == null || _repository?.currentUserId != actor || _dispatchEpoch != epoch) return;
+    if (!mounted ||
+        action == null ||
+        _repository?.currentUserId != actor ||
+        _dispatchEpoch != epoch)
+      return;
     if (action == 'pin') {
       setState(() {
         if (pinned) {
@@ -3030,7 +3228,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           _pinnedGroupIds.add(groupId);
         }
       });
-      await _saveListPreference('pinned', _pinnedGroupIds, expectedActor: actor);
+      await _saveListPreference(
+        'pinned',
+        _pinnedGroupIds,
+        expectedActor: actor,
+      );
     } else if (action == 'sound') {
       setState(() {
         if (muted) {
@@ -3049,7 +3251,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     bool enableGroupActions = false,
   }) {
     if (groups.isEmpty) {
-      return Center(child: Text(emptyText));
+      return Center(child: CompanyLogoText113(emptyText));
     }
 
     return ListView.separated(
@@ -3170,6 +3372,7 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final senderUserId = message['sender_user_id']?.toString();
     final origin = message['origin']?.toString() ?? 'sk_works';
     final own =
@@ -3204,7 +3407,7 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!own)
-              Text(
+              CompanyLogoText113(
                 sender,
                 style: const TextStyle(
                   fontSize: 11,
@@ -3228,7 +3431,8 @@ class _MessageBubble extends StatelessWidget {
                     reloadOnOpen: true,
                     loadBytes: () async {
                       final source = repository!;
-                      if (currentUserId == null || currentUserId != source.currentUserId) {
+                      if (currentUserId == null ||
+                          currentUserId != source.currentUserId) {
                         throw StateError('Session changed');
                       }
                       return source.downloadAttachment(
@@ -3251,7 +3455,7 @@ class _MessageBubble extends StatelessWidget {
                       const Icon(Icons.insert_drive_file_outlined),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(
+                        child: CompanyLogoText113(
                           attachment['original_filename']?.toString() ??
                               SkoLanguageController.tr('ファイル'),
                           overflow: TextOverflow.ellipsis,
@@ -3262,7 +3466,7 @@ class _MessageBubble extends StatelessWidget {
                 ),
               const SizedBox(height: 6),
             ],
-            Text(message['body']?.toString() ?? ''),
+            CompanyLogoText113(message['body']?.toString() ?? ''),
           ],
         ),
       ),
@@ -3270,7 +3474,7 @@ class _MessageBubble extends StatelessWidget {
 
     final timeWidget = Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Text(time, style: Theme.of(context).textTheme.labelSmall),
+      child: CompanyLogoText113(time, style: Theme.of(context).textTheme.labelSmall),
     );
 
     return GestureDetector(
@@ -3305,5 +3509,3 @@ class _MessageBubble extends StatelessWidget {
     return '${two(parsed.hour)}:${two(parsed.minute)}';
   }
 }
-
-

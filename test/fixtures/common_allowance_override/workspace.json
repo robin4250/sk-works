@@ -1,0 +1,272 @@
+{
+  "month": "2021-06-01",
+  "frozen": false,
+  "history": [
+    {
+      "mode": "override",
+      "name": "Replacement source",
+      "unit": "day",
+      "section": "earning",
+      "rate_yen": 750,
+      "revision": 9,
+      "source_id": "00000000-0000-0000-0000-000000000201",
+      "starts_on": "2021-07-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:29.049765+09:00",
+      "legacy_slot": 1,
+      "operation_id": "00000000-0000-0000-0000-000000001040",
+      "source_origin": "company_legacy"
+    },
+    {
+      "mode": "override",
+      "name": "Renamed",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": 333,
+      "revision": 8,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2021-08-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:29.04328+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001030",
+      "source_origin": "company_common"
+    },
+    {
+      "mode": "inherit",
+      "name": "Legacy company allowance",
+      "unit": "day",
+      "section": "earning",
+      "rate_yen": null,
+      "revision": 7,
+      "source_id": "00000000-0000-0000-0000-000000000200",
+      "starts_on": "2021-07-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:29.039172+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001022",
+      "source_origin": "company_legacy"
+    },
+    {
+      "mode": "override",
+      "name": "Legacy company allowance",
+      "unit": "day",
+      "section": "earning",
+      "rate_yen": 700,
+      "revision": 6,
+      "source_id": "00000000-0000-0000-0000-000000000200",
+      "starts_on": "2021-06-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:29.024264+09:00",
+      "legacy_slot": 1,
+      "operation_id": "00000000-0000-0000-0000-000000001020",
+      "source_origin": "company_legacy"
+    },
+    {
+      "mode": "override",
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": 650,
+      "revision": 5,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2020-10-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:29.008478+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001010",
+      "source_origin": "company_common"
+    },
+    {
+      "mode": "override",
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": 710,
+      "revision": 4,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2021-05-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:28.999218+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001051",
+      "source_origin": "company_common"
+    },
+    {
+      "mode": "inherit",
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": null,
+      "revision": 3,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2021-03-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:28.976681+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001003",
+      "source_origin": "company_common"
+    },
+    {
+      "mode": "override",
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": 0,
+      "revision": 2,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2021-01-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:28.967629+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001002",
+      "source_origin": "company_common"
+    },
+    {
+      "mode": "override",
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "section": "earning",
+      "rate_yen": 700,
+      "revision": 1,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "starts_on": "2020-11-01",
+      "worker_id": "00000000-0000-0000-0000-000000000020",
+      "company_id": "00000000-0000-0000-0000-000000000001",
+      "created_at": "2026-11-21T18:22:28.952603+09:00",
+      "legacy_slot": null,
+      "operation_id": "00000000-0000-0000-0000-000000001001",
+      "source_origin": "company_common"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Synthetic allowance",
+      "unit": "month",
+      "active": {
+        "mode": "override",
+        "rate_yen": 710,
+        "revision": 4,
+        "starts_on": "2021-05-01",
+        "legacy_slot": null
+      },
+      "section": "earning",
+      "available": false,
+      "source_id": "00000000-0000-0000-0000-000000000100",
+      "company_rates": [
+        500
+      ],
+      "source_origin": "company_common"
+    },
+    {
+      "name": "Legacy company allowance",
+      "unit": "day",
+      "active": {
+        "mode": "override",
+        "rate_yen": 700,
+        "revision": 6,
+        "starts_on": "2021-06-01",
+        "legacy_slot": 1
+      },
+      "section": "earning",
+      "available": true,
+      "source_id": "00000000-0000-0000-0000-000000000200",
+      "company_rates": [
+        500
+      ],
+      "source_origin": "company_legacy"
+    }
+  ],
+  "can_edit": true,
+  "revision": 9,
+  "worker_id": "00000000-0000-0000-0000-000000000020",
+  "company_id": "00000000-0000-0000-0000-000000000001",
+  "legacy_slots": [
+    {
+      "name": "Legacy company allowance",
+      "slot": 1,
+      "rate_yen": 1000.25
+    },
+    {
+      "name": null,
+      "slot": 2,
+      "rate_yen": 0.0
+    },
+    {
+      "name": null,
+      "slot": 3,
+      "rate_yen": 0.0
+    }
+  ],
+  "source_snapshot": {
+    "month": "2021-06-01",
+    "frozen": false,
+    "sources": [
+      {
+        "name": "Synthetic allowance",
+        "unit": "month",
+        "active": {
+          "mode": "override",
+          "rate_yen": 710,
+          "revision": 4,
+          "starts_on": "2021-05-01",
+          "legacy_slot": null
+        },
+        "section": "earning",
+        "available": false,
+        "source_id": "00000000-0000-0000-0000-000000000100",
+        "company_rates": [
+          500
+        ],
+        "source_origin": "company_common"
+      },
+      {
+        "name": "Legacy company allowance",
+        "unit": "day",
+        "active": {
+          "mode": "override",
+          "rate_yen": 700,
+          "revision": 6,
+          "starts_on": "2021-06-01",
+          "legacy_slot": 1
+        },
+        "section": "earning",
+        "available": true,
+        "source_id": "00000000-0000-0000-0000-000000000200",
+        "company_rates": [
+          500
+        ],
+        "source_origin": "company_legacy"
+      }
+    ],
+    "revision": 9,
+    "worker_id": "00000000-0000-0000-0000-000000000020",
+    "company_id": "00000000-0000-0000-0000-000000000001",
+    "legacy_slots": [
+      {
+        "name": "Legacy company allowance",
+        "slot": 1,
+        "rate_yen": 1000.25
+      },
+      {
+        "name": null,
+        "slot": 2,
+        "rate_yen": 0.0
+      },
+      {
+        "name": null,
+        "slot": 3,
+        "rate_yen": 0.0
+      }
+    ]
+  },
+  "contract_version": 1
+}

@@ -68,8 +68,9 @@ class PaidLeaveRepository {
 
   Future<PaidLeaveSummary> loadSummary() async {
     final raw = await _client.rpc('paid_leave_my_summary');
-    final value =
-        raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+    final value = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     return PaidLeaveSummary(
       grantedDays: _number(value['granted_days']),
       usedDays: _number(value['used_days']),
@@ -101,19 +102,14 @@ class PaidLeaveRepository {
     required Iterable<DateTime> dates,
     String? reason,
   }) async {
-    final normalized = dates
-        .map((date) => _dbDate(date))
-        .toSet()
-        .toList(growable: false)
-      ..sort();
+    final normalized =
+        dates.map((date) => _dbDate(date)).toSet().toList(growable: false)
+          ..sort();
     Object? raw;
     try {
       raw = await _client.rpc(
         'submit_paid_leave_request',
-        params: {
-          'p_dates': normalized,
-          'p_reason': reason?.trim(),
-        },
+        params: {'p_dates': normalized, 'p_reason': reason?.trim()},
       );
     } on PostgrestException catch (error) {
       throw StateError(_paidLeaveErrorMessage(error.message));
@@ -127,19 +123,14 @@ class PaidLeaveRepository {
     required Iterable<DateTime> dates,
     String? reason,
   }) async {
-    final normalized = dates
-        .map((date) => _dbDate(date))
-        .toSet()
-        .toList(growable: false)
-      ..sort();
+    final normalized =
+        dates.map((date) => _dbDate(date)).toSet().toList(growable: false)
+          ..sort();
     Object? raw;
     try {
       raw = await _client.rpc(
         'submit_retrospective_paid_leave_request',
-        params: {
-          'p_dates': normalized,
-          'p_reason': reason?.trim(),
-        },
+        params: {'p_dates': normalized, 'p_reason': reason?.trim()},
       );
     } on PostgrestException catch (error) {
       throw StateError(_paidLeaveErrorMessage(error.message));
@@ -159,8 +150,7 @@ class PaidLeaveRepository {
         if (item is Map)
           PaidLeaveApprovalBatch(
             batchId: item['batch_id']?.toString() ?? '',
-            requestedByName:
-                item['requested_by_name']?.toString() ?? 'SKOユーザー',
+            requestedByName: item['requested_by_name']?.toString() ?? 'SKOユーザー',
             dateCount: (item['date_count'] as num?)?.toInt() ?? 0,
             firstDate: DateTime.parse(item['first_date'].toString()),
             lastDate: DateTime.parse(item['last_date'].toString()),
@@ -170,7 +160,9 @@ class PaidLeaveRepository {
   }
 
   /// Reads exactly the notification's batch using existing SELECT RLS.
-  Future<List<PaidLeaveApprovalBatch>> loadApprovalTarget(String batchId) async {
+  Future<List<PaidLeaveApprovalBatch>> loadApprovalTarget(
+    String batchId,
+  ) async {
     final rows = await _client
         .from('paid_leave_requests')
         .select('batch_id,leave_date,status,reason,workers(name)')
@@ -191,16 +183,17 @@ class PaidLeaveRepository {
       PaidLeaveApprovalBatch(
         batchId: batchId,
         requestedByName: worker is Map
-            ? worker['name']?.toString() ?? 'SKOユーザー' : 'SKOユーザー',
+            ? worker['name']?.toString() ?? 'SKOユーザー'
+            : 'SKOユーザー',
         dateCount: rows.length,
         firstDate: DateTime.parse(rows.first['leave_date'].toString()),
         lastDate: DateTime.parse(rows.last['leave_date'].toString()),
         reason: rows.first['reason']?.toString() ?? '',
         status: status,
         canDecide: canDecide && status == 'pending',
-        leaveDates: List.unmodifiable(rows.map(
-          (row) => DateTime.parse(row['leave_date'].toString()),
-        )),
+        leaveDates: List.unmodifiable(
+          rows.map((row) => DateTime.parse(row['leave_date'].toString())),
+        ),
       ),
     ];
   }

@@ -6,7 +6,8 @@ bool residentTaxUsesGeneralSave(ResidentTaxCapability capability) =>
     capability == ResidentTaxCapability.legacy;
 
 Future<ResidentTaxCapability> readResidentTaxCapability(
-    Future<dynamic> Function() readVersion) async {
+  Future<dynamic> Function() readVersion,
+) async {
   try {
     final version = await readVersion();
     return version is int && version == 1

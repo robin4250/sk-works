@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -46,25 +47,32 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
     WidgetsBinding.instance.addObserver(this);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _suspended = lifecycle != null && lifecycle != AppLifecycleState.resumed;
-    _actor = widget.initialActor ??
+    _actor =
+        widget.initialActor ??
         (SupabaseBackend.isInitialized
             ? SupabaseBackend.client.auth.currentUser?.id
             : null);
     _revoked = _actor == null;
-    final changes = widget.actorChanges ??
+    final changes =
+        widget.actorChanges ??
         (SupabaseBackend.isInitialized
-            ? SupabaseBackend.client.auth.onAuthStateChange
-                .map((event) => event.session?.user.id)
+            ? SupabaseBackend.client.auth.onAuthStateChange.map(
+                (event) => event.session?.user.id,
+              )
             : const Stream<String?>.empty());
-    _subscription = changes.listen((actor) {
-      if (_revoked || !mounted) return;
-      if (actor != _actor) {
-        _revoke();
-      } else if (!_suspended) {
-        // Token refresh can follow permission changes: request authorization again.
-        _load();
-      }
-    }, onError: (Object error) => _revoke(), onDone: _revoke);
+    _subscription = changes.listen(
+      (actor) {
+        if (_revoked || !mounted) return;
+        if (actor != _actor) {
+          _revoke();
+        } else if (!_suspended) {
+          // Token refresh can follow permission changes: request authorization again.
+          _load();
+        }
+      },
+      onError: (Object error) => _revoke(),
+      onDone: _revoke,
+    );
     if (!_revoked && !_suspended) _load();
   }
 
@@ -76,8 +84,10 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
     _bytes = null;
     if (previous != null) {
       // Remove this preview's decoded cache only; never flush other app images.
-      PaintingBinding.instance.imageCache
-          .evict(MemoryImage(previous), includeLive: true);
+      PaintingBinding.instance.imageCache.evict(
+        MemoryImage(previous),
+        includeLive: true,
+      );
     }
   }
 
@@ -89,7 +99,8 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
     });
   }
 
-  bool get _sameActor => widget.actorChanges != null ||
+  bool get _sameActor =>
+      widget.actorChanges != null ||
       (SupabaseBackend.isInitialized &&
           SupabaseBackend.client.auth.currentUser?.id == _actor);
 
@@ -113,13 +124,15 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
       });
     });
     try {
-      final bytes = await (widget.bytesLoader?.call(widget.objectPath) ??
-          downloadAuthenticatedStorageObject(
-            SupabaseBackend.client,
-            bucket: 'expense-receipts',
-            path: widget.objectPath,
-          ));
-      if (!mounted || generation != _generation || _revoked || _suspended) return;
+      final bytes =
+          await (widget.bytesLoader?.call(widget.objectPath) ??
+              downloadAuthenticatedStorageObject(
+                SupabaseBackend.client,
+                bucket: 'expense-receipts',
+                path: widget.objectPath,
+              ));
+      if (!mounted || generation != _generation || _revoked || _suspended)
+        return;
       if (!_sameActor) {
         _revoke();
         return;
@@ -165,23 +178,27 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_revoked || _suspended) {
-      return const Text('本人確認が必要です。領収書を開き直してください。');
+      return Text(SkoLanguageController.tr("本人確認が必要です。領収書を開き直してください。"));
     }
     if (_failed) {
-      return const Text('領収書の写真を取得できません。開き直して確認してください。');
+      return Text(SkoLanguageController.tr("領収書の写真を取得できません。開き直して確認してください。"));
     }
     final bytes = _bytes;
     if (bytes == null) {
       return const Padding(
-        padding: EdgeInsets.all(12), child: CircularProgressIndicator());
+        padding: EdgeInsets.all(12),
+        child: CircularProgressIndicator(),
+      );
     }
-    return widget.imageBuilder?.call(bytes) ?? Image.memory(
-      bytes,
-      height: 220,
-      fit: BoxFit.contain,
-      errorBuilder: (_, error, stack) =>
-          const Text('領収書の写真を表示できません。'),
-    );
+    return widget.imageBuilder?.call(bytes) ??
+        Image.memory(
+          bytes,
+          height: 220,
+          fit: BoxFit.contain,
+          errorBuilder: (_, error, stack) =>
+              Text(SkoLanguageController.tr("領収書の写真を表示できません。")),
+        );
   }
 }

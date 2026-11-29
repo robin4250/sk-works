@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
 import 'package:flutter/material.dart';
@@ -50,12 +51,15 @@ class _QualificationRecognitionReviewPageState
         ? null
         : widget.candidate.qualificationCandidates.first;
     _selectedMasterId = first?.masterId;
-    _qualificationName =
-        TextEditingController(text: first?.canonicalName ?? '');
-    _personName =
-        TextEditingController(text: widget.candidate.personName ?? '');
-    _certificateNumber =
-        TextEditingController(text: widget.candidate.certificateNumber ?? '');
+    _qualificationName = TextEditingController(
+      text: first?.canonicalName ?? '',
+    );
+    _personName = TextEditingController(
+      text: widget.candidate.personName ?? '',
+    );
+    _certificateNumber = TextEditingController(
+      text: widget.candidate.certificateNumber ?? '',
+    );
     _expiresAt = widget.candidate.expiresAt;
   }
 
@@ -69,19 +73,22 @@ class _QualificationRecognitionReviewPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final candidates = widget.candidate.qualificationCandidates;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('資格証の読み取り内容を確認')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("資格証の読み取り内容を確認"))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  '画像から読み取った内容は候補です。登録前に必ず資格名・氏名・期限等を確認してください。',
+                  SkoLanguageController.tr(
+                    "画像から読み取った内容は候補です。登録前に必ず資格名・氏名・期限等を確認してください。",
+                  ),
                 ),
               ),
             ),
@@ -89,8 +96,8 @@ class _QualificationRecognitionReviewPageState
             if (candidates.isNotEmpty) ...[
               DropdownButtonFormField<String>(
                 initialValue: _selectedMasterId,
-                decoration: const InputDecoration(
-                  labelText: '資格マスター候補',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("資格マスター候補"),
                   prefixIcon: Icon(Icons.badge_outlined),
                 ),
                 items: [
@@ -107,8 +114,7 @@ class _QualificationRecognitionReviewPageState
                   setState(() {
                     _selectedMasterId = selectedId;
                     if (selected.isNotEmpty) {
-                      _qualificationName.text =
-                          selected.first.canonicalName;
+                      _qualificationName.text = selected.first.canonicalName;
                     }
                   });
                 },
@@ -117,34 +123,38 @@ class _QualificationRecognitionReviewPageState
             ],
             TextField(
               controller: _qualificationName,
-              decoration: const InputDecoration(
-                labelText: '資格名 *',
-                helperText: '候補がない場合は読み取り結果を修正して入力',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("資格名 *"),
+                helperText: SkoLanguageController.tr("候補がない場合は読み取り結果を修正して入力"),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _personName,
-              decoration: const InputDecoration(labelText: '氏名'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("氏名"),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _certificateNumber,
-              decoration: const InputDecoration(labelText: '証明書番号'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("証明書番号"),
+              ),
             ),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('有効期限'),
+              title: Text(SkoLanguageController.tr("有効期限")),
               subtitle: Text(
-                _expiresAt == null ? '読み取りなし / 設定なし' : _format(_expiresAt!),
+                _expiresAt == null ? SkoLanguageController.tr("読み取りなし / 設定なし") : _format(_expiresAt!),
               ),
               trailing: const Icon(Icons.calendar_month_outlined),
               onTap: _pickExpiry,
             ),
             const SizedBox(height: 18),
             ExpansionTile(
-              title: const Text('読み取り元テキストを確認'),
+              title: Text(SkoLanguageController.tr("読み取り元テキストを確認")),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -161,10 +171,8 @@ class _QualificationRecognitionReviewPageState
         child: FilledButton.icon(
           onPressed: _submit,
           icon: const Icon(Icons.check_circle_outline),
-          label: const Text('この内容で登録へ進む'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
+          label: Text(SkoLanguageController.tr("この内容で登録へ進む")),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
       ),
     );
@@ -187,7 +195,7 @@ class _QualificationRecognitionReviewPageState
     final qualificationName = _qualificationName.text.trim();
     if (qualificationName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('資格名を確認してください')),
+        SnackBar(content: Text(SkoLanguageController.tr("資格名を確認してください"))),
       );
       return;
     }

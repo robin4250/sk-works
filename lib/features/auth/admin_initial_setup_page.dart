@@ -1,3 +1,5 @@
+import '../../international/language_switcher.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../people/company_submitted_documents_page.dart';
@@ -11,10 +13,14 @@ class AdminInitialSetupWizardPage extends StatefulWidget {
     super.key,
     required this.onCompleted,
     required this.onSignOut,
+    this.repositoryForTesting,
   });
 
   final VoidCallback onCompleted;
   final Future<void> Function() onSignOut;
+
+  @visibleForTesting
+  final AdminInitialSetupRepository? repositoryForTesting;
 
   @override
   State<AdminInitialSetupWizardPage> createState() =>
@@ -23,7 +29,8 @@ class AdminInitialSetupWizardPage extends StatefulWidget {
 
 class _AdminInitialSetupWizardPageState
     extends State<AdminInitialSetupWizardPage> {
-  final _repository = AdminInitialSetupRepository.maybeCreate();
+  late final _repository =
+      widget.repositoryForTesting ?? AdminInitialSetupRepository.maybeCreate();
 
   bool _loading = true;
   bool _busy = false;
@@ -66,9 +73,9 @@ class _AdminInitialSetupWizardPageState
   }) async {
     final repository = _repository;
     if (repository == null || _busy) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => page),
-    );
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => page));
     if (!mounted) return;
 
     setState(() => _busy = true);
@@ -102,15 +109,15 @@ class _AdminInitialSetupWizardPageState
                 ),
         ),
         title: Text(
-          '$number. $title',
+          '$number. ${SkoLanguageController.tr(title)}',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        subtitle: Text(body),
+        subtitle: Text(SkoLanguageController.tr(body)),
         trailing: completed
             ? const Icon(Icons.check_circle_outline)
             : FilledButton(
                 onPressed: _busy ? null : onTap,
-                child: Text(actionLabel),
+                child: Text(SkoLanguageController.tr(actionLabel)),
               ),
       ),
     );
@@ -118,17 +125,19 @@ class _AdminInitialSetupWizardPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final state = _state;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'SKO 初期設定',
+        bottom: skoLanguageAppBarBottom(context),
+        title: Text(
+          SkoLanguageController.tr("SKO 初期設定"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           TextButton(
             onPressed: _busy ? null : widget.onSignOut,
-            child: const Text('ログアウト'),
+            child: Text(SkoLanguageController.tr("ログアウト")),
           ),
         ],
       ),
@@ -136,103 +145,104 @@ class _AdminInitialSetupWizardPageState
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null && state == null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: _load,
-                            child: const Text('再試行'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            '管理者の初回設定はこの順番で進めます。'
-                            '現場登録や単価設定は初回必須ではなく、SKO開始後に通常メニューから設定できます。',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                      Text(
+                        SkoLanguageController.trError(_error!),
+                        textAlign: TextAlign.center,
                       ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          _error!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      _stepTile(
-                        number: 1,
-                        title: '個人情報登録',
-                        body: '管理者本人の氏名・電話番号などを登録します。',
-                        completed: state?.personalProfileCompleted == true,
-                      ),
-                      _stepTile(
-                        number: 2,
-                        title: '会社情報登録',
-                        body: '会社名・住所・連絡先などの会社基本情報を登録します。',
-                        completed: state?.companyProfileCompleted == true,
-                      ),
-                      _stepTile(
-                        number: 3,
-                        title: '提出書類登録',
-                        body: '会社として提出・保管する書類を確認・登録します。',
-                        completed: state?.companyDocumentsReviewed == true,
-                        onTap: () => _openAndComplete(
-                          step: 'company_documents',
-                          page: const CompanySubmittedDocumentsPage(),
-                        ),
-                      ),
-                      _stepTile(
-                        number: 4,
-                        title: '資格設定',
-                        body: '会社で使う資格種類・資格情報を確認し、必要な資格を設定します。',
-                        completed:
-                            state?.qualificationSettingsReviewed == true,
-                        onTap: () => _openAndComplete(
-                          step: 'qualification_settings',
-                          page: const QualificationCloudPage(),
-                        ),
-                      ),
-                      _stepTile(
-                        number: 5,
-                        title: '従業員登録',
-                        body: '従業員の名前と携帯電話番号を先に登録します。',
-                        completed:
-                            state?.employeeRegistrationReviewed == true,
-                        onTap: () => _openAndComplete(
-                          step: 'employee_registration',
-                          page: const EmployeeRegistrationPage(),
-                        ),
-                      ),
-                      _stepTile(
-                        number: 6,
-                        title: '初回登録',
-                        body: '登録済み従業員へTestFlightと本人専用の初回ログイン情報を送ります。',
-                        completed:
-                            state?.initialRegistrationReviewed == true,
-                        onTap: () => _openAndComplete(
-                          step: 'initial_registration',
-                          page: const EmployeeInitialRegistrationPage(),
-                        ),
-                        actionLabel: '送信へ',
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _load,
+                        child: Text(SkoLanguageController.tr("再試行")),
                       ),
                     ],
                   ),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        SkoLanguageController.tr(
+                          "管理者の初回設定はこの順番で進めます。現場登録や単価設定は初回必須ではなく、SKO開始後に通常メニューから設定できます。",
+                        ),
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      SkoLanguageController.trError(_error!),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  _stepTile(
+                    number: 1,
+                    title: '個人情報登録',
+                    body: '管理者本人の氏名・電話番号などを登録します。',
+                    completed: state?.personalProfileCompleted == true,
+                  ),
+                  _stepTile(
+                    number: 2,
+                    title: '会社情報登録',
+                    body: '会社名・住所・連絡先などの会社基本情報を登録します。',
+                    completed: state?.companyProfileCompleted == true,
+                  ),
+                  _stepTile(
+                    number: 3,
+                    title: '提出書類登録',
+                    body: '会社として提出・保管する書類を確認・登録します。',
+                    completed: state?.companyDocumentsReviewed == true,
+                    onTap: () => _openAndComplete(
+                      step: 'company_documents',
+                      page: const CompanySubmittedDocumentsPage(),
+                    ),
+                  ),
+                  _stepTile(
+                    number: 4,
+                    title: '資格設定',
+                    body: '会社で使う資格種類・資格情報を確認し、必要な資格を設定します。',
+                    completed: state?.qualificationSettingsReviewed == true,
+                    onTap: () => _openAndComplete(
+                      step: 'qualification_settings',
+                      page: const QualificationCloudPage(),
+                    ),
+                  ),
+                  _stepTile(
+                    number: 5,
+                    title: '従業員登録',
+                    body: '従業員の名前と携帯電話番号を先に登録します。',
+                    completed: state?.employeeRegistrationReviewed == true,
+                    onTap: () => _openAndComplete(
+                      step: 'employee_registration',
+                      page: const EmployeeRegistrationPage(),
+                    ),
+                  ),
+                  _stepTile(
+                    number: 6,
+                    title: '初回登録',
+                    body: '登録済み従業員へ、端末に合った案内と本人専用の初回ログイン情報を送ります。',
+                    completed: state?.initialRegistrationReviewed == true,
+                    onTap: () => _openAndComplete(
+                      step: 'initial_registration',
+                      page: const EmployeeInitialRegistrationPage(),
+                    ),
+                    actionLabel: '送信へ',
+                  ),
+                ],
+              ),
       ),
     );
   }

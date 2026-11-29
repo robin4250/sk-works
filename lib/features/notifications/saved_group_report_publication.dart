@@ -3,7 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Invokes the source-bound server publisher with only the already saved ID.
 /// False means unavailable or no confirmed recipients; it does not mean sent.
 /// Zero is valid for OFF or a durable receipt that already prevented a repeat.
-Future<bool> publishSavedGroupReport(String reportId, {
+Future<bool> publishSavedGroupReport(
+  String reportId, {
   required Future<dynamic> Function(String reportId) invoke,
 }) async {
   if (reportId.isEmpty) throw ArgumentError.value(reportId, 'reportId');
@@ -26,8 +27,11 @@ bool groupReportPublicationEligible({
   required String? routeAssignmentId,
   required Iterable<({String? sourceId, DateTime? clockOutAt})> roster,
 }) {
-  return anchorSourceId != null && siteId != null && routeAssignmentId == null &&
-    roster.isNotEmpty && roster.every((row) => row.sourceId != null && row.clockOutAt != null);
+  return anchorSourceId != null &&
+      siteId != null &&
+      routeAssignmentId == null &&
+      roster.isNotEmpty &&
+      roster.every((row) => row.sourceId != null && row.clockOutAt != null);
 }
 
 /// Used only by explicit registration, never internal signature draft saves.

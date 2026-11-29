@@ -39,10 +39,12 @@ class MasterFeatureAvailability {
       (routeId == null || routeId.trim().isEmpty || routeAssignment);
 
   factory MasterFeatureAvailability.fromJson(Map<String, dynamic> json) {
-    final qrSupported = json['qr_attendance_contract_version'] is int &&
+    final qrSupported =
+        json['qr_attendance_contract_version'] is int &&
         json['qr_attendance_contract_version'] == 1 &&
         json['qr_attendance'] is bool;
-    final tradeSupported = json['trade_documents_master_contract_version'] is int &&
+    final tradeSupported =
+        json['trade_documents_master_contract_version'] is int &&
         json['trade_documents_master_contract_version'] == 1 &&
         json['site_order_documents'] is bool;
     return MasterFeatureAvailability(
@@ -60,4 +62,3 @@ class MasterFeatureAvailability {
     );
   }
 }
-

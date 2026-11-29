@@ -55,7 +55,8 @@ class ExpenseSubmission {
       date:
           '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
       description: description.trim(),
-      amount: yen, receipt: receipt,
+      amount: yen,
+      receipt: receipt,
     );
   }
   factory ExpenseSubmission.decode(String encoded) {
@@ -93,7 +94,11 @@ class ExpenseSubmission {
       date: v['date'],
       description: v['description'],
       amount: v['amount'],
-      receipt: v['receipt'] == null ? null : ExpenseReceiptAttachment.decode(Map<String, dynamic>.from(v['receipt'])),
+      receipt: v['receipt'] == null
+          ? null
+          : ExpenseReceiptAttachment.decode(
+              Map<String, dynamic>.from(v['receipt']),
+            ),
     );
   }
   final String id, actor, company, worker, date, description;
@@ -117,7 +122,9 @@ class ExpenseSubmission {
         row['incurred_on'] != date ||
         row['description'] != description ||
         row['amount_yen'] != amount ||
-        (receipt != null && row['receipt_object_path'] != receipt!.objectPath(company, actor, id))) {
+        (receipt != null &&
+            row['receipt_object_path'] !=
+                receipt!.objectPath(company, actor, id))) {
       throw StateError('申請の照会結果が一致しません。同じ申請の確認が必要です。');
     }
   }
@@ -164,13 +171,22 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
     _check(expected);
     dynamic rows;
     final params = {
-      'p_company': company, 'p_worker': worker,
-      'p_month': '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01',
+      'p_company': company,
+      'p_worker': worker,
+      'p_month':
+          '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01',
     };
-    try { rows = await _client.rpc('expense_personal_receipt_history', params: params); }
-    on PostgrestException catch (error) {
+    try {
+      rows = await _client.rpc(
+        'expense_personal_receipt_history',
+        params: params,
+      );
+    } on PostgrestException catch (error) {
       if (error.code != 'PGRST202') rethrow;
-      rows = await _client.rpc('expense_personal_settlement_history', params: params);
+      rows = await _client.rpc(
+        'expense_personal_settlement_history',
+        params: params,
+      );
     }
     _check(expected);
     return (rows as List).map((v) {
@@ -188,15 +204,24 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
         incurredOn: DateTime.parse(r['incurred_on']),
         submittedAt: DateTime.parse(r['submitted_at']),
         receiptObjectPath: r['receipt_object_path'],
-        reviewedAt: r['reviewed_at'] == null ? null : DateTime.parse(r['reviewed_at']),
-        reviewedBy: r['reviewed_by'], reviewedByName: r['reviewed_by_name'], reviewMemo: r['review_memo'],
+        reviewedAt: r['reviewed_at'] == null
+            ? null
+            : DateTime.parse(r['reviewed_at']),
+        reviewedBy: r['reviewed_by'],
+        reviewedByName: r['reviewed_by_name'],
+        reviewMemo: r['review_memo'],
         description: r['description'],
         amountYen: r['amount_yen'],
         approval: ExpenseApproval.values.byName(r['approval']),
         revision: r['revision'] as int? ?? 1,
         withdrawn: r['withdrawn'] == true,
-        settlement: r['settlement_method'] == null && r['settlement_month'] == null
-          ? null : ExpenseSettlementChoice.decode(r['settlement_method'], r['settlement_month']),
+        settlement:
+            r['settlement_method'] == null && r['settlement_month'] == null
+            ? null
+            : ExpenseSettlementChoice.decode(
+                r['settlement_method'],
+                r['settlement_month'],
+              ),
         allocation: ExpenseAllocation(
           ExpenseCategory.values.byName(r['allocation']),
           counterpartyId: r['counterparty_id'],
@@ -209,9 +234,17 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
   Future<Map<String, dynamic>> reviewHistory(ExpenseClaim claim) async {
     final expected = actor;
     _check(expected);
-    final data = Map<String, dynamic>.from(await _client.rpc('expense_review_flow_history', params: {'p_claim': claim.id}));
+    final data = Map<String, dynamic>.from(
+      await _client.rpc(
+        'expense_review_flow_history',
+        params: {'p_claim': claim.id},
+      ),
+    );
     _check(expected);
-    if (data['claim_id'] != claim.id || data['company_id'] != claim.companyId || data['events'] is! List) throw StateError('履歴の対象が一致しません。');
+    if (data['claim_id'] != claim.id ||
+        data['company_id'] != claim.companyId ||
+        data['events'] is! List)
+      throw StateError('履歴の対象が一致しません。');
     return data;
   }
 
@@ -254,21 +287,36 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
     final expectedPath = photo.objectPath(draft.company, draft.actor, draft.id);
     Future<Map<String, dynamic>> prepare() async {
       _check(draft.actor);
-      final data = Map<String, dynamic>.from(await _client.rpc('expense_prepare_receipt', params: {
-        'p_claim': draft.id, 'p_company': draft.company, 'p_worker': draft.worker,
-        'p_sha256': photo.sha256Hex, 'p_size': photo.size, 'p_mime': photo.mime,
-      }));
+      final data = Map<String, dynamic>.from(
+        await _client.rpc(
+          'expense_prepare_receipt',
+          params: {
+            'p_claim': draft.id,
+            'p_company': draft.company,
+            'p_worker': draft.worker,
+            'p_sha256': photo.sha256Hex,
+            'p_size': photo.size,
+            'p_mime': photo.mime,
+          },
+        ),
+      );
       _check(draft.actor);
-      if (data['claim_id'] != draft.id || data['object_path'] != expectedPath) throw StateError('領収書の保存先が一致しません。');
+      if (data['claim_id'] != draft.id || data['object_path'] != expectedPath)
+        throw StateError('領収書の保存先が一致しません。');
       return data;
     }
+
     final reservation = await prepare();
     final bucket = _client.storage.from('expense-receipts');
     if (reservation['uploaded'] != true) {
       final bytes = await photo.verifiedBytes();
       _check(draft.actor);
       try {
-        await bucket.uploadBinary(expectedPath, bytes, fileOptions: FileOptions(contentType: photo.mime, upsert: false));
+        await bucket.uploadBinary(
+          expectedPath,
+          bytes,
+          fileOptions: FileOptions(contentType: photo.mime, upsert: false),
+        );
       } on StorageException {
         final retried = await prepare();
         if (retried['uploaded'] != true) rethrow;
@@ -277,7 +325,8 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
     _check(draft.actor);
     final uploaded = await bucket.download(expectedPath);
     _check(draft.actor);
-    if (uploaded.length != photo.size || sha256.convert(uploaded).toString() != photo.sha256Hex) {
+    if (uploaded.length != photo.size ||
+        sha256.convert(uploaded).toString() != photo.sha256Hex) {
       throw StateError('領収書の保存内容が一致しません。');
     }
   }
@@ -297,13 +346,17 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
     _check(draft.actor);
     // A failed lookup must never turn into a new submission.
     var row = await _client.rpc(
-      draft.receipt == null ? 'expense_personal_exact' : 'expense_personal_exact_with_receipt',
+      draft.receipt == null
+          ? 'expense_personal_exact'
+          : 'expense_personal_exact_with_receipt',
       params: {'p_id': draft.id},
     );
     _check(draft.actor);
     if (row == null && draft.receipt != null) await _uploadReceipt(draft);
     row ??= await _client.rpc(
-      draft.receipt == null ? 'expense_personal_submit' : 'expense_personal_submit_with_receipt',
+      draft.receipt == null
+          ? 'expense_personal_submit'
+          : 'expense_personal_submit_with_receipt',
       params: {
         'p_id': draft.id,
         'p_company': draft.company,

@@ -6,7 +6,8 @@ import '../../data/supabase_backend.dart';
 
 class CompanyDocumentExchangeRepository {
   CompanyDocumentExchangeRepository._(this._client);
-  @visibleForTesting CompanyDocumentExchangeRepository.forTesting(this._client);
+  @visibleForTesting
+  CompanyDocumentExchangeRepository.forTesting(this._client);
 
   final SupabaseClient _client;
 
@@ -20,10 +21,7 @@ class CompanyDocumentExchangeRepository {
   Future<Map<String, dynamic>> issueReceiveCode() async {
     final value = await _client.rpc(
       'company_document_exchange',
-      params: {
-        'p_action': 'issue',
-        'p_data': <String, dynamic>{},
-      },
+      params: {'p_action': 'issue', 'p_data': <String, dynamic>{}},
     );
     return Map<String, dynamic>.from(value as Map);
   }
@@ -42,10 +40,7 @@ class CompanyDocumentExchangeRepository {
   Future<List<Map<String, dynamic>>> listDeliveries() async {
     final value = await _client.rpc(
       'company_document_exchange',
-      params: {
-        'p_action': 'list',
-        'p_data': <String, dynamic>{},
-      },
+      params: {'p_action': 'list', 'p_data': <String, dynamic>{}},
     );
     return [
       for (final item in value as List<dynamic>)
@@ -53,7 +48,9 @@ class CompanyDocumentExchangeRepository {
     ];
   }
 
-  Future<List<Map<String, dynamic>>> listDeliveryItems(String deliveryId) async {
+  Future<List<Map<String, dynamic>>> listDeliveryItems(
+    String deliveryId,
+  ) async {
     final value = await _client.rpc(
       'company_document_exchange',
       params: {
@@ -96,10 +93,7 @@ class CompanyDocumentExchangeRepository {
     final values = await Future.wait([
       _client.rpc(
         'company_document_exchange',
-        params: {
-          'p_action': 'sources',
-          'p_data': <String, dynamic>{},
-        },
+        params: {'p_action': 'sources', 'p_data': <String, dynamic>{}},
       ),
       _client.rpc('company_signature_sources'),
     ]);
@@ -107,9 +101,7 @@ class CompanyDocumentExchangeRepository {
     for (final value in values) {
       if (value is! List) continue;
       result.addAll(
-        value.whereType<Map>().map(
-              (item) => Map<String, dynamic>.from(item),
-            ),
+        value.whereType<Map>().map((item) => Map<String, dynamic>.from(item)),
       );
     }
     return result;
@@ -135,11 +127,18 @@ class CompanyDocumentExchangeRepository {
     final item = items.singleWhere((row) => row['id'] == itemId);
     final bucket = item['bucket'];
     final path = item['path'];
-    if (bucket is! String || bucket.isEmpty || path is! String || path.isEmpty ||
+    if (bucket is! String ||
+        bucket.isEmpty ||
+        path is! String ||
+        path.isEmpty ||
         _client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('書類の閲覧権限を確認できません。');
     }
-    return downloadAuthenticatedStorageObject(_client, bucket: bucket, path: path);
+    return downloadAuthenticatedStorageObject(
+      _client,
+      bucket: bucket,
+      path: path,
+    );
   }
 
   Future<Map<String, dynamic>> loadConnectionInbox() async {
@@ -155,10 +154,7 @@ class CompanyDocumentExchangeRepository {
   }) async {
     await _client.rpc(
       'respond_company_connection',
-      params: {
-        'p_connection_id': connectionId,
-        'p_accept': accept,
-      },
+      params: {'p_connection_id': connectionId, 'p_accept': accept},
     );
   }
 
@@ -166,24 +162,34 @@ class CompanyDocumentExchangeRepository {
     final session = _client.auth.currentSession;
     if (session == null) throw StateError('ログイン状態を確認してください。');
     final token = session.accessToken;
-    final workerId = await _client.rpc(
-      'resolve_partner_allowance_worker', params: {'p_item_id': itemId},
-    ).setHeader('Authorization', 'Bearer $token');
+    final workerId = await _client
+        .rpc('resolve_partner_allowance_worker', params: {'p_item_id': itemId})
+        .setHeader('Authorization', 'Bearer $token');
     if (workerId is! String) throw StateError('給与対象を確認できません。');
-    final worker = await _client.from('workers').select('company_id')
-        .eq('id', workerId).single()
+    final worker = await _client
+        .from('workers')
+        .select('company_id')
+        .eq('id', workerId)
+        .single()
         .setHeader('Authorization', 'Bearer $token');
     final companyId = worker['company_id'];
-    final company = await _client.from('companies')
+    final company = await _client
+        .from('companies')
         .select('id, name, postal_code, address, phone')
-        .eq('id', companyId).single()
+        .eq('id', companyId)
+        .single()
         .setHeader('Authorization', 'Bearer $token');
-    final profile = await _client.rpc(
-      'read_partner_company_profile', params: {'p_company_id': companyId},
-    ).setHeader('Authorization', 'Bearer $token');
+    final profile = await _client
+        .rpc(
+          'read_partner_company_profile',
+          params: {'p_company_id': companyId},
+        )
+        .setHeader('Authorization', 'Bearer $token');
     if (_client.auth.currentSession?.accessToken != token ||
-        profile is! Map || profile['company_id'] != companyId ||
-        profile['profile'] is! Map || profile['profile']['name'] != company['name']) {
+        profile is! Map ||
+        profile['company_id'] != companyId ||
+        profile['profile'] is! Map ||
+        profile['profile']['name'] != company['name']) {
       throw StateError('発行元の会社情報を確認できません。');
     }
     return {
@@ -219,15 +225,20 @@ class CompanyDocumentExchangeRepository {
   }
 
   Future<void> approvePartnerEmploymentContract(
-    String itemId, int revision, DateTime month,
+    String itemId,
+    int revision,
+    DateTime month,
   ) async {
     final year = month.year.toString().padLeft(4, '0');
     final number = month.month.toString().padLeft(2, '0');
-    await _client.rpc('approve_partner_employment_contract', params: {
-      'p_item_id': itemId,
-      'p_revision': revision,
-      'p_month': '$year-$number-01',
-    });
+    await _client.rpc(
+      'approve_partner_employment_contract',
+      params: {
+        'p_item_id': itemId,
+        'p_revision': revision,
+        'p_month': '$year-$number-01',
+      },
+    );
   }
 
   Future<Map<String, DateTime>> loadSavedDeliveryState() async {
@@ -246,8 +257,9 @@ class CompanyDocumentExchangeRepository {
   }
 
   Future<void> saveDeliveryItems(Iterable<String> itemKeys) async {
-    final keys =
-        itemKeys.where((key) => key.isNotEmpty).toList(growable: false);
+    final keys = itemKeys
+        .where((key) => key.isNotEmpty)
+        .toList(growable: false);
     if (keys.isEmpty) return;
     await _client.rpc(
       'save_company_delivery_items',
@@ -318,16 +330,16 @@ class CompanyDocumentExchangeRepository {
         .toList(growable: false);
     if (personnelWorkerIds.isNotEmpty) {
       try {
-      await beforeWrite?.call();
-      await _client.rpc(
-        'append_employee_personnel_details',
-        params: {
-          'p_delivery_id': deliveryId,
-          'p_worker_ids': personnelWorkerIds,
-        },
-      );
-      } catch(error) {
-        if(beforeWrite==null)rethrow;
+        await beforeWrite?.call();
+        await _client.rpc(
+          'append_employee_personnel_details',
+          params: {
+            'p_delivery_id': deliveryId,
+            'p_worker_ids': personnelWorkerIds,
+          },
+        );
+      } catch (error) {
+        if (beforeWrite == null) rethrow;
         throw StateError('基本データは送信済みですが、個人情報の追加を完了できませんでした。再送せず送信履歴を確認してください。');
       }
     }

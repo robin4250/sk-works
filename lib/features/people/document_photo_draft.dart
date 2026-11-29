@@ -2,7 +2,7 @@
 /// No storage writes happen until a separate persistence operation succeeds.
 class DocumentPhotoDraft<T> {
   DocumentPhotoDraft([Iterable<T> initial = const []])
-      : _photos = List<T>.of(initial);
+    : _photos = List<T>.of(initial);
 
   final List<T> _photos;
   List<T> get photos => List<T>.unmodifiable(_photos);
@@ -20,8 +20,7 @@ class DocumentPhotoDraft<T> {
 
   /// Keep the user's explicit front/back/extra ordering.
   void move(int from, int to) {
-    if (from < 0 || from >= _photos.length ||
-        to < 0 || to >= _photos.length) {
+    if (from < 0 || from >= _photos.length || to < 0 || to >= _photos.length) {
       throw RangeError('Invalid photo position.');
     }
     if (from == to) return;

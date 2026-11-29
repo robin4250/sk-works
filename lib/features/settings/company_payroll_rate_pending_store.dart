@@ -16,10 +16,12 @@ abstract class PayrollRatePendingStore {
 
 /// Flushes recovery records before the RPC is sent; one actor/company owns each file.
 class FilePayrollRatePendingStore implements PayrollRatePendingStore {
-  FilePayrollRatePendingStore({String? Function()? actorId,
-    Future<Directory> Function()? directory})
-      : _actorId = actorId ?? (() => SupabaseBackend.client.auth.currentUser?.id),
-        _directory = directory ?? getApplicationSupportDirectory;
+  FilePayrollRatePendingStore({
+    String? Function()? actorId,
+    Future<Directory> Function()? directory,
+  }) : _actorId =
+           actorId ?? (() => SupabaseBackend.client.auth.currentUser?.id),
+       _directory = directory ?? getApplicationSupportDirectory;
   final String? Function() _actorId;
   final Future<Directory> Function() _directory;
   String? _boundActor;
@@ -34,7 +36,9 @@ class FilePayrollRatePendingStore implements PayrollRatePendingStore {
     RandomAccessFile? nativeLock;
     try {
       final record = await _file(key);
-      nativeLock = await File('${record.path}.lock').open(mode: FileMode.append);
+      nativeLock = await File(
+        '${record.path}.lock',
+      ).open(mode: FileMode.append);
       await nativeLock.lock(FileLock.exclusive);
       return await action();
     } finally {
@@ -48,8 +52,11 @@ class FilePayrollRatePendingStore implements PayrollRatePendingStore {
   }
 
   Map<String, dynamic> _value(PayrollRatePendingWrite pending) => {
-    'company_id': pending.companyId, 'expected_version': pending.expectedVersion,
-    'value': pending.value, 'item_id': pending.itemId, 'origin': pending.origin,
+    'company_id': pending.companyId,
+    'expected_version': pending.expectedVersion,
+    'value': pending.value,
+    'item_id': pending.itemId,
+    'origin': pending.origin,
   };
 
   String _key(String companyId) {
@@ -69,16 +76,20 @@ class FilePayrollRatePendingStore implements PayrollRatePendingStore {
 
   PayrollRatePendingWrite _decode(String raw, String companyId) {
     final value = payrollRateObject(jsonDecode(raw));
-    if (value['company_id'] != companyId || value['expected_version'] is! int ||
+    if (value['company_id'] != companyId ||
+        value['expected_version'] is! int ||
         (value['expected_version'] as int) < 0 ||
         (value['item_id'] != null && value['item_id'] is! String) ||
         (value['origin'] != null && value['origin'] is! String)) {
       throw const FormatException('保存結果の確認情報を読み込めません');
     }
-    return PayrollRatePendingWrite(companyId: companyId,
+    return PayrollRatePendingWrite(
+      companyId: companyId,
       expectedVersion: value['expected_version'] as int,
-      value: payrollRateObject(value['value']), itemId: value['item_id'] as String?,
-      origin: value['origin'] as String?);
+      value: payrollRateObject(value['value']),
+      itemId: value['item_id'] as String?,
+      origin: value['origin'] as String?,
+    );
   }
 
   Future<File> _recordFile(String key, String companyId) async {
@@ -129,7 +140,8 @@ class FilePayrollRatePendingStore implements PayrollRatePendingStore {
       final file = await _recordFile(key, companyId);
       if (!await file.exists()) throw StateError('確認対象の保存結果がありません');
       final raw = jsonDecode(await file.readAsString());
-      if (key != _key(companyId) || !payrollRateValuesEqual(raw, _value(expected))) {
+      if (key != _key(companyId) ||
+          !payrollRateValuesEqual(raw, _value(expected))) {
         throw StateError('確認対象の保存結果が変わりました');
       }
       await file.delete();

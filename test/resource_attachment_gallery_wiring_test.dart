@@ -176,6 +176,11 @@ class _Qualifications
   }
 
   @override
+  Future<Uint8List> downloadOwnQualificationThumbnail({
+    required String qualificationId,
+    required String storagePath,
+  }) async => _png;
+  @override
   Future<Uint8List> downloadOwnQualificationPhoto({
     required String qualificationId,
     required String storagePath,
@@ -194,6 +199,8 @@ class _Certificates implements QualificationCertificateRepository {
   String? get currentUserId => qualificationUiActorId;
   @override
   Future<bool> canManageCertificates() async => false;
+  @override
+  Future<Uint8List> downloadThumbnail(String storagePath) async => _png;
   @override
   Future<Uint8List> downloadAttachment(String storagePath) async => _png;
   @override
@@ -246,6 +253,8 @@ class _ManagedDocuments extends WorkerDocumentRepository {
     'statuses': _statuses,
     'exemptions': [],
   };
+  @override
+  Future<Uint8List> downloadThumbnail(String path) async => _png;
   @override
   Future<Uint8List> downloadAttachment(String path) async => _png;
   @override
@@ -345,7 +354,7 @@ Future<void> verifyLiveTitles(
   );
   await tester.tap(
     find.byWidgetPredicate(
-      (widget) => widget is IconButton && widget.tooltip == '閉じる',
+      (widget) => widget is IconButton && widget.tooltip == '戻る',
     ),
   );
   await settle(tester);

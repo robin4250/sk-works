@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../daily_reports/signature_capture_page.dart';
@@ -5,9 +6,10 @@ import 'attendance_correction_repository.dart';
 import 'paid_leave_correction_page.dart';
 
 @visibleForTesting
-Widget attendanceCorrectionEditorForTesting({required AttendanceCorrectionEntry entry,
-  required Map<String, dynamic> proposed}) =>
-    _AttendanceCorrectionEditPage(entry: entry, proposed: proposed);
+Widget attendanceCorrectionEditorForTesting({
+  required AttendanceCorrectionEntry entry,
+  required Map<String, dynamic> proposed,
+}) => _AttendanceCorrectionEditPage(entry: entry, proposed: proposed);
 
 class BulkAttendanceCorrectionPage extends StatefulWidget {
   const BulkAttendanceCorrectionPage({super.key});
@@ -127,6 +129,7 @@ class _BulkAttendanceCorrectionPageState
       _proposedById[entry.id] = saved;
     });
   }
+
   Future<void> _submit() async {
     final repository = _repository;
     if (repository == null || _saving) return;
@@ -148,9 +151,7 @@ class _BulkAttendanceCorrectionPageState
     }
 
     final signature = await Navigator.of(context).push<SignatureResult>(
-      MaterialPageRoute(
-        builder: (_) => const SignatureCapturePage(),
-      ),
+      MaterialPageRoute(builder: (_) => const SignatureCapturePage()),
     );
     if (signature == null || !mounted) return;
 
@@ -177,9 +178,9 @@ class _BulkAttendanceCorrectionPageState
   }
 
   void _show(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr(message))));
   }
 
   String _summary(AttendanceCorrectionEntry entry) {
@@ -209,14 +210,21 @@ class _BulkAttendanceCorrectionPageState
       _numberText(entry.nightHours),
       _numberText(proposed['nightHours']),
     );
-    add('手当', entry.allowanceNames.join('・'), ((proposed['allowanceNames'] as List<dynamic>? ?? const []).join('・')));
+    add(
+      '手当',
+      entry.allowanceNames.join('・'),
+      ((proposed['allowanceNames'] as List<dynamic>? ?? const []).join('・')),
+    );
     add('備考', entry.notes, proposed['notes']);
 
-    return changes.isEmpty ? '「修正」ボタンから内容を入力してください' : '変更済み：${changes.join(' / ')}';
+    return changes.isEmpty
+        ? '「修正」ボタンから内容を入力してください'
+        : '変更済み：${changes.join(' / ')}';
   }
 
   static String _numberText(Object? value) {
-    final number = (value as num?)?.toDouble() ??
+    final number =
+        (value as num?)?.toDouble() ??
         double.tryParse(value?.toString() ?? '') ??
         0;
     if (number == number.roundToDouble()) return number.toInt().toString();
@@ -228,6 +236,7 @@ class _BulkAttendanceCorrectionPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final selectedCount = _entries
         .where((entry) => _selectedIds.contains(entry.id))
         .length;
@@ -238,8 +247,8 @@ class _BulkAttendanceCorrectionPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '勤務修正',
+        title: Text(
+          SkoLanguageController.tr("勤務修正"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: const [],
@@ -256,10 +265,12 @@ class _BulkAttendanceCorrectionPageState
               : const Icon(Icons.draw_outlined),
           label: Text(
             _saving
-                ? '申請中…'
+                ? SkoLanguageController.tr("申請中…")
                 : selectedChanged > 0
-                    ? '④ 最後にまとめてサイン（変更 $selectedChanged件）'
-                    : '④ 修正内容を入力するとサインへ進めます',
+                ? SkoLanguageController.trParams("④ 最後にまとめてサイン（変更 {value0}件）", {
+                    "value0": selectedChanged,
+                  })
+                : SkoLanguageController.tr("④ 修正内容を入力するとサインへ進めます"),
           ),
         ),
       ),
@@ -274,16 +285,18 @@ class _BulkAttendanceCorrectionPageState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        '勤務修正の進め方',
+                      Text(
+                        SkoLanguageController.tr("勤務修正の進め方"),
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 15,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        '① 月を選ぶ  →  ② 修正したい日を選ぶ  →  ③「修正」から内容を直す  →  ④ 最後にまとめてサイン',
+                      Text(
+                        SkoLanguageController.tr(
+                          "① 月を選ぶ  →  ② 修正したい日を選ぶ  →  ③「修正」から内容を直す  →  ④ 最後にまとめてサイン",
+                        ),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           height: 1.45,
@@ -292,10 +305,19 @@ class _BulkAttendanceCorrectionPageState
                       const SizedBox(height: 8),
                       Text(
                         selectedCount == 0
-                            ? 'まず下の一覧から修正したい日を選んでください'
+                            ? SkoLanguageController.tr("まず下の一覧から修正したい日を選んでください")
                             : selectedChanged == 0
-                                ? '$selectedCount件選択中です。「修正」ボタンから内容を入力してください'
-                                : '$selectedCount件選択中 / $selectedChanged件変更済み。下の「まとめてサイン」へ進めます',
+                            ? SkoLanguageController.trParams(
+                                "{value0}件選択中です。「修正」ボタンから内容を入力してください",
+                                {"value0": selectedCount},
+                              )
+                            : SkoLanguageController.trParams(
+                                "{value0}件選択中 / {value1}件変更済み。下の「まとめてサイン」へ進めます",
+                                {
+                                  "value0": selectedCount,
+                                  "value1": selectedChanged,
+                                },
+                              ),
                         style: TextStyle(
                           color: selectedChanged > 0
                               ? Theme.of(context).colorScheme.primary
@@ -325,15 +347,18 @@ class _BulkAttendanceCorrectionPageState
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  '$count日の有給勤務修正を申請しました',
+                                  SkoLanguageController.trParams(
+                                    "{value0}日の有給勤務修正を申請しました",
+                                    {"value0": count},
+                                  ),
                                 ),
                               ),
                             );
                           }
                         },
                   icon: const Icon(Icons.event_repeat_outlined),
-                  label: const Text(
-                    '休み → 有給',
+                  label: Text(
+                    SkoLanguageController.tr("休み → 有給"),
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -344,21 +369,24 @@ class _BulkAttendanceCorrectionPageState
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: '前の月',
+                    tooltip: SkoLanguageController.tr("前の月"),
                     onPressed: _loading ? null : () => _changeMonth(-1),
                     icon: const Icon(Icons.chevron_left),
                   ),
                   Expanded(
                     child: Text(
-                      '${_month.year}年${_month.month}月',
+                      SkoLanguageController.trParams("{value0}年{value1}月", {
+                        "value0": _month.year,
+                        "value1": _month.month,
+                      }),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                   IconButton(
-                    tooltip: '次の月',
+                    tooltip: SkoLanguageController.tr("次の月"),
                     onPressed: _loading ? null : () => _changeMonth(1),
                     icon: const Icon(Icons.chevron_right),
                   ),
@@ -370,94 +398,86 @@ class _BulkAttendanceCorrectionPageState
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              SkoLanguageController.tr(_error!),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: _load,
+                              icon: const Icon(Icons.refresh),
+                              label: Text(SkoLanguageController.tr("再読み込み")),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : _entries.isEmpty
+                  ? Center(
+                      child: Text(SkoLanguageController.tr("この月の勤怠データはありません")),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+                      itemCount: _entries.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final entry = _entries[index];
+                        final selected = _selectedIds.contains(entry.id);
+                        final changed = _isChanged(entry);
+
+                        return Card(
+                          child: CheckboxListTile(
+                            value: selected,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              '${entry.date}  ${entry.workerName}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(_error!, textAlign: TextAlign.center),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: _load,
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('再読み込み'),
+                                Text(entry.siteName),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _summary(entry),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: changed
+                                        ? FontWeight.w800
+                                        : FontWeight.normal,
+                                    color: changed
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        )
-                      : _entries.isEmpty
-                          ? const Center(
-                              child: Text('この月の勤怠データはありません'),
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                12,
-                                10,
-                                12,
-                                24,
-                              ),
-                              itemCount: _entries.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 6),
-                              itemBuilder: (context, index) {
-                                final entry = _entries[index];
-                                final selected =
-                                    _selectedIds.contains(entry.id);
-                                final changed = _isChanged(entry);
-
-                                return Card(
-                                  child: CheckboxListTile(
-                                    value: selected,
-                                    controlAffinity:
-                                        ListTileControlAffinity.leading,
-                                    title: Text(
-                                      '${entry.date}  ${entry.workerName}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    subtitle: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(entry.siteName),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          _summary(entry),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: changed
-                                                ? FontWeight.w800
-                                                : FontWeight.normal,
-                                            color: changed
-                                                ? Theme.of(context)
-                                                    .colorScheme
-                                                    .primary
-                                                : null,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    secondary: FilledButton.tonalIcon(
-                                      onPressed: () => _edit(entry),
-                                      icon: const Icon(Icons.edit_outlined),
-                                      label: const Text('修正'),
-                                    ),
-                                    onChanged: (value) {
-                                      setState(() {
-                                        if (value == true) {
-                                          _selectedIds.add(entry.id);
-                                        } else {
-                                          _selectedIds.remove(entry.id);
-                                        }
-                                      });
-                                    },
-                                  ),
-                                );
-                              },
+                            secondary: FilledButton.tonalIcon(
+                              onPressed: () => _edit(entry),
+                              icon: const Icon(Icons.edit_outlined),
+                              label: Text(SkoLanguageController.tr("修正")),
                             ),
+                            onChanged: (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedIds.add(entry.id);
+                                } else {
+                                  _selectedIds.remove(entry.id);
+                                }
+                              });
+                            },
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -496,11 +516,14 @@ class _AttendanceCorrectionEditPageState
     final proposed = widget.proposed;
     _site = TextEditingController(text: proposed['siteName']?.toString() ?? '');
     _manDays = TextEditingController(text: _numberText(proposed['manDays']));
-    _overtime = TextEditingController(text: _numberText(proposed['overtimeHours']));
+    _overtime = TextEditingController(
+      text: _numberText(proposed['overtimeHours']),
+    );
     _early = TextEditingController(text: _numberText(proposed['earlyHours']));
     _night = TextEditingController(text: _numberText(proposed['nightHours']));
     _notes = TextEditingController(text: proposed['notes']?.toString() ?? '');
-    for (final value in (proposed['allowanceNames'] as List<dynamic>? ?? const [])) {
+    for (final value
+        in (proposed['allowanceNames'] as List<dynamic>? ?? const [])) {
       final text = value?.toString().trim() ?? '';
       if (text.isNotEmpty) _allowances.add(TextEditingController(text: text));
     }
@@ -526,12 +549,16 @@ class _AttendanceCorrectionEditPageState
     final parsedEarly = double.tryParse(_early.text.trim());
     final parsedNight = double.tryParse(_night.text.trim());
     if (_site.text.trim().isEmpty ||
-        parsedManDays == null || parsedManDays < 0 ||
-        parsedOvertime == null || parsedOvertime < 0 ||
-        parsedEarly == null || parsedEarly < 0 ||
-        parsedNight == null || parsedNight < 0) {
+        parsedManDays == null ||
+        parsedManDays < 0 ||
+        parsedOvertime == null ||
+        parsedOvertime < 0 ||
+        parsedEarly == null ||
+        parsedEarly < 0 ||
+        parsedNight == null ||
+        parsedNight < 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('入力内容を確認してください')),
+        SnackBar(content: Text(SkoLanguageController.tr("入力内容を確認してください"))),
       );
       return;
     }
@@ -548,7 +575,8 @@ class _AttendanceCorrectionEditPageState
       'nightHours': parsedNight,
       // This editor does not expose the legacy amount. Preserve it when only
       // hours, names or notes are edited instead of silently clearing money.
-      'allowanceYen': widget.proposed['allowanceYen'] ?? widget.entry.allowanceYen,
+      'allowanceYen':
+          widget.proposed['allowanceYen'] ?? widget.entry.allowanceYen,
       'allowanceNames': allowanceNames,
       'notes': _notes.text.trim(),
     });
@@ -556,16 +584,20 @@ class _AttendanceCorrectionEditPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('勤務修正入力', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: Text(
+          SkoLanguageController.tr("勤務修正入力"),
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: FilledButton.icon(
           onPressed: _save,
           icon: const Icon(Icons.save_outlined),
-          label: const Text('修正内容を保存'),
+          label: Text(SkoLanguageController.tr("修正内容を保存")),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
       ),
@@ -573,7 +605,10 @@ class _AttendanceCorrectionEditPageState
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(
-            16, 12, 16, MediaQuery.viewInsetsOf(context).bottom + 28,
+            16,
+            12,
+            16,
+            MediaQuery.viewInsetsOf(context).bottom + 28,
           ),
           children: [
             Card(
@@ -582,9 +617,18 @@ class _AttendanceCorrectionEditPageState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.entry.date, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                    Text(
+                      widget.entry.date,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(widget.entry.workerName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(
+                      widget.entry.workerName,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ],
                 ),
               ),
@@ -593,10 +637,13 @@ class _AttendanceCorrectionEditPageState
             TextField(
               controller: _site,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: '現場',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("現場"),
                 border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 16,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -610,21 +657,25 @@ class _AttendanceCorrectionEditPageState
             const SizedBox(height: 16),
             Row(
               children: [
-                const Expanded(
-                  child: Text('手当', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                Expanded(
+                  child: Text(
+                    SkoLanguageController.tr("手当"),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
                 ),
                 FilledButton.tonalIcon(
-                  onPressed: () => setState(() => _allowances.add(TextEditingController())),
+                  onPressed: () =>
+                      setState(() => _allowances.add(TextEditingController())),
                   icon: const Icon(Icons.add),
-                  label: const Text('手当を追加'),
+                  label: Text(SkoLanguageController.tr("手当を追加")),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             if (_allowances.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('手当なし'),
+                child: Text(SkoLanguageController.tr("手当なし")),
               )
             else
               for (var i = 0; i < _allowances.length; i++) ...[
@@ -635,17 +686,24 @@ class _AttendanceCorrectionEditPageState
                         controller: _allowances[i],
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: '手当${i + 1}',
-                          hintText: '例：PC、職長、夜間作業',
+                          labelText: SkoLanguageController.trParams(
+                            "手当{value0}",
+                            {"value0": i + 1},
+                          ),
+                          hintText: SkoLanguageController.tr("例：PC、職長、夜間作業"),
                           border: const OutlineInputBorder(),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 16,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     IconButton(
-                      tooltip: 'この手当を削除',
-                      onPressed: () => setState(() => _allowances.removeAt(i).dispose()),
+                      tooltip: SkoLanguageController.tr("この手当を削除"),
+                      onPressed: () =>
+                          setState(() => _allowances.removeAt(i).dispose()),
                       icon: const Icon(Icons.remove_circle_outline),
                     ),
                   ],
@@ -658,8 +716,8 @@ class _AttendanceCorrectionEditPageState
               minLines: 3,
               maxLines: 6,
               textInputAction: TextInputAction.newline,
-              decoration: const InputDecoration(
-                labelText: '備考',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("備考"),
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.all(14),
@@ -681,19 +739,26 @@ class _AttendanceCorrectionEditPageState
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: SkoLanguageController.tr(label),
         suffixText: suffix,
         border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 16,
+        ),
       ),
     );
   }
 
   static String _numberText(Object? value) {
-    final number = (value as num?)?.toDouble() ??
+    final number =
+        (value as num?)?.toDouble() ??
         double.tryParse(value?.toString() ?? '') ??
         0;
     if (number == number.roundToDouble()) return number.toInt().toString();
-    return number.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    return number
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
   }
 }

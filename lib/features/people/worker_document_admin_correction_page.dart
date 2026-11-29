@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -84,7 +85,11 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
       } else if (result == 'cancelled' || result == null) {
         // Reopen from a freshly loaded snapshot before making another command.
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('前の変更は反映されていません。書類を開き直してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr("前の変更は反映されていません。書類を開き直してください。"),
+            ),
+          ),
         );
         Navigator.of(context).pop(true);
       } else {
@@ -115,18 +120,21 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('本人の書類を管理訂正'),
+        title: Text(SkoLanguageController.tr("本人の書類を管理訂正")),
         content: Text(
-          '${widget.documentName}\n理由：${_reason.text.trim()}\n原本と変更履歴を残して保存します。原本確認は解除されます。',
+          SkoLanguageController.trParams(
+            "{value0}\n理由：{value1}\n原本と変更履歴を残して保存します。原本確認は解除されます。",
+            {"value0": widget.documentName, "value1": _reason.text.trim()},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('入力に戻る'),
+            child: Text(SkoLanguageController.tr("入力に戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('変更を保存'),
+            child: Text(SkoLanguageController.tr("変更を保存")),
           ),
         ],
       ),
@@ -183,7 +191,7 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('本人書類の管理訂正')),
+    appBar: AppBar(title: Text(SkoLanguageController.tr("本人書類の管理訂正"))),
     body: GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: ListView(
@@ -202,15 +210,15 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
           const SizedBox(height: 12),
           Text(
             widget.recoveryOnly
-                ? '前の変更結果だけを確認します。新しい変更は送信しません。'
-                : '期限・備考・登録済み写真の並び順や除外を変更します。新しい写真の追加には対応していません。',
+                ? SkoLanguageController.tr("前の変更結果だけを確認します。新しい変更は送信しません。")
+                : SkoLanguageController.tr("期限・備考・登録済み写真の並び順や除外を変更します。新しい写真の追加には対応していません。"),
           ),
           if (!_available && !_pending)
-            const Text('管理訂正は現在利用できません。原本は変更していません。'),
+            Text(SkoLanguageController.tr("管理訂正は現在利用できません。原本は変更していません。")),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(_error!),
+              child: Text(SkoLanguageController.trError(_error!)),
             ),
           if (!widget.recoveryOnly)
             TextField(
@@ -218,8 +226,8 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
               enabled: _available && !_pending && !_busy,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              decoration: const InputDecoration(
-                labelText: '期限（YYYY-MM-DD／空欄可）',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("期限（YYYY-MM-DD／空欄可）"),
               ),
             ),
           if (!widget.recoveryOnly)
@@ -229,7 +237,9 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
               maxLength: 4000,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              decoration: const InputDecoration(labelText: '備考'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("備考"),
+              ),
             ),
           if (!widget.recoveryOnly)
             TextField(
@@ -238,16 +248,22 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
               maxLength: 1000,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              decoration: const InputDecoration(labelText: '変更理由（必須）'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("変更理由（必須）"),
+              ),
             ),
           for (var i = 0; !widget.recoveryOnly && i < _paths.length; i++)
             ListTile(
-              title: Text('登録済み写真 ${i + 1}'),
+              title: Text(
+                SkoLanguageController.trParams("登録済み写真 {value0}", {
+                  "value0": i + 1,
+                }),
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: '前へ',
+                    tooltip: SkoLanguageController.tr("前へ"),
                     icon: const Icon(Icons.arrow_upward),
                     onPressed: !_available || _busy || _pending || i == 0
                         ? null
@@ -257,7 +273,7 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
                           }),
                   ),
                   IconButton(
-                    tooltip: '今回の表示から除外（原本保持）',
+                    tooltip: SkoLanguageController.tr("今回の表示から除外（原本保持）"),
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: !_available || _busy || _pending
                         ? null
@@ -270,12 +286,12 @@ class _CorrectionState extends State<WorkerDocumentAdminCorrectionPage> {
           if (_pending)
             FilledButton(
               onPressed: _busy ? null : _recover,
-              child: const Text('前の変更結果を確認'),
+              child: Text(SkoLanguageController.tr("前の変更結果を確認")),
             )
           else
             FilledButton(
               onPressed: _available && !_busy ? _save : null,
-              child: const Text('変更を保存'),
+              child: Text(SkoLanguageController.tr("変更を保存")),
             ),
         ],
       ),

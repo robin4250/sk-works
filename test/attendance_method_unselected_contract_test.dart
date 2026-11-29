@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,17 +15,17 @@ void main() {
       'lib/features/attendance/attendance_verification_repository.dart',
     ).readAsStringSync();
 
-    expect(selection, contains("String _mode = 'none';"));
-    expect(selection, contains("value: 'none'"));
-    expect(selection, contains("Text('未選択')"));
-    expect(selection, contains("出勤方法を選択してください"));
+    expect(selection, source_match.code("String _mode = 'none';"));
+    expect(selection, source_match.code("value: 'none'"));
+    expect(selection, source_match.code("Text(SkoLanguageController.tr('未選択'))"));
+    expect(selection, source_match.code("出勤方法を選択してください"));
 
-    expect(verification, contains("String _mode = 'none';"));
-    expect(verification, contains("value: 'none'"));
-    expect(verification, contains("出勤方法を選択してください"));
+    expect(verification, source_match.code("String _mode = 'none';"));
+    expect(verification, source_match.code("value: 'none'"));
+    expect(verification, source_match.code("出勤方法を選択してください"));
 
-    expect(repository, contains("this.verificationMode = 'none'"));
-    expect(repository, contains("'none' => '未選択'"));
-    expect(repository, contains("scheduledToday ? 'gps_auto' : 'none'"));
+    expect(repository, source_match.code("this.verificationMode = 'none'"));
+    expect(repository, source_match.literal("none' => '未選択"));
+    expect(repository, source_match.code("scheduledToday ? 'gps_auto' : 'none'"));
   });
 }

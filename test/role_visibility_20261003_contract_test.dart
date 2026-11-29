@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,9 +9,9 @@ void main() {
     final home =
         File('lib/features/home/friendly_home_content.dart').readAsStringSync();
 
-    expect(app, contains("label: SkoLanguageController.tr('本日の勤怠報告')"));
-    expect(app, contains("label: SkoLanguageController.tr('本日の出勤')"));
-    expect(home, contains("SkoLanguageController.tr('本日の勤怠報告')"));
+    expect(app, source_match.code("label: SkoLanguageController.tr('本日の勤怠報告')"));
+    expect(app, source_match.code("label: SkoLanguageController.tr('本日の出勤')"));
+    expect(home, source_match.code("SkoLanguageController.tr('本日の勤怠報告')"));
     expect(
       home,
       isNot(
@@ -19,7 +20,7 @@ void main() {
         ),
       ),
     );
-    expect(app, isNot(contains("if (!_identity.can('can_manage_attendance'))")));
+    expect(app, isNot(source_match.code("if (!_identity.can('can_manage_attendance'))")));
   });
 
   test('all roles retain personal attendance and sites footer while module and management guards remain', () {
@@ -30,27 +31,27 @@ void main() {
     expect(footerStart, greaterThanOrEqualTo(0));
     expect(footerEnd, greaterThan(footerStart));
     final footer = app.substring(footerStart, footerEnd).replaceAll(RegExp(r'\s+'), '').replaceAll(',]', ']');
-    expect(footer, contains('finalpageIndexes=<int>[0,1,2,3,4];'));
-    expect(footer, isNot(contains('_isViewer')));
+    expect(footer, source_match.code('finalpageIndexes=<int>[0,1,2,3,4];'));
+    expect(footer, isNot(source_match.code('_isViewer')));
     for (final label in ['出勤表', '現場', 'チャット']) {
-      expect(footer, contains("label:SkoLanguageController.tr('$label')"));
+      expect(footer, source_match.code("label:SkoLanguageController.tr('$label')"));
     }
-    expect(compact, contains("_moduleEnabled('attendance')?WorkerAttendanceSheetPage(isActive:_selectedIndex==1):_ModuleDisabledPage(label:SkoLanguageController.tr('出勤表'))"));
-    expect(compact, contains("_moduleEnabled('sites')?constSiteCloudPage():_ModuleDisabledPage(label:SkoLanguageController.tr('現場'))"));
-    expect(compact, contains("_identity.can('can_manage_attendance')?constAttendanceCloudPage():constWorkerAttendanceSheetPage()"));
-    expect(compact, contains("if(_moduleEnabled('sites')&&_identity.can('can_view_admin_site_data'))"));
-    expect(compact, contains('ChatCloudPage(viewerOnlyFriends:_isViewer'));
+    expect(compact, source_match.code("_moduleEnabled('attendance')?WorkerAttendanceSheetPage(isActive:_selectedIndex==1):_ModuleDisabledPage(label:SkoLanguageController.tr('出勤表'))"));
+    expect(compact, source_match.code("_moduleEnabled('sites')?constSiteCloudPage():_ModuleDisabledPage(label:SkoLanguageController.tr('現場'))"));
+    expect(compact, source_match.code("_identity.can('can_manage_attendance')?constAttendanceCloudPage():constWorkerAttendanceSheetPage()"));
+    expect(compact, source_match.code("if(_moduleEnabled('sites')&&_identity.can('can_view_card_admin_sites'))"));
+    expect(compact, source_match.code('ChatCloudPage(viewerOnlyFriends:_isViewer'));
   });
 
   test('viewer chat is limited to registered direct friends', () {
     final chat =
         File('lib/features/chat/chat_cloud_page.dart').readAsStringSync();
 
-    expect(chat, contains('this.viewerOnlyFriends = false'));
-    expect(chat, contains('if (widget.viewerOnlyFriends)'));
-    expect(chat, contains("workspace['friends']"));
-    expect(chat, contains("group['group_type']?.toString() != 'direct'"));
-    expect(chat, contains("friendIds.contains(otherUserId)"));
+    expect(chat, source_match.code('this.viewerOnlyFriends = false'));
+    expect(chat, source_match.code('if (widget.viewerOnlyFriends)'));
+    expect(chat, source_match.code("workspace['friends']"));
+    expect(chat, source_match.code("group['group_type']?.toString() != 'direct'"));
+    expect(chat, source_match.code("friendIds.contains(otherUserId)"));
   });
 
   test('sub-admin classified features require administrator checkboxes', () {
@@ -62,20 +63,20 @@ void main() {
       'lib/features/settings/company_module_settings_page.dart',
     ).readAsStringSync();
 
-    expect(repo, contains('subAdminHomeKeys'));
+    expect(repo, source_match.code('subAdminHomeKeys'));
     expect(repo, contains(r"static String _subAdminKey(String key) => 'subadmin_home:$key'"));
-    expect(repo, contains('loadSubAdminHomeStates'));
-    expect(repo, contains('setSubAdminHomeEnabled'));
-    expect(page, contains("'既存のサブ管理者共通表示設定（保管中）'"));
-    expect(page, contains('CheckboxListTile'));
-    expect(page, contains('onChanged: null'));
-    expect(page, isNot(contains('repository.setSubAdminHomeEnabled')));
+    expect(repo, source_match.code('loadSubAdminHomeStates'));
+    expect(repo, source_match.code('setSubAdminHomeEnabled'));
+    expect(page, source_match.literal('既存のサブ管理者共通表示設定（保管中）'));
+    expect(page, source_match.code('CheckboxListTile'));
+    expect(page, source_match.code('onChanged: null'));
+    expect(page, isNot(source_match.code('repository.setSubAdminHomeEnabled')));
     expect(
       app,
-      contains(
+      source_match.code(
         'CompanyModuleSettingsRepository.subAdminHomeKeys.contains(item.key)',
       ),
     );
-    expect(app, contains('_subAdminFeatureEnabled(item.key)'));
+    expect(app, source_match.code('_subAdminFeatureEnabled(item.key)'));
   });
 }

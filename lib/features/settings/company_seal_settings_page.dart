@@ -1,3 +1,5 @@
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
 import 'dart:typed_data';
 
 import '../../domain/company_seal_design.dart';
@@ -218,7 +220,7 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
           pageFormat: PdfPageFormat.a4,
           build: (_) => pw.Column(
             children: [
-              pw.Text(
+              CompanyLogoPdf113.text(
                 settings.name,
                 style: pw.TextStyle(font: font, fontSize: 14),
               ),
@@ -230,7 +232,7 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
                   for (final size in [32.0, 42.0, 55.0])
                     pw.Column(
                       children: [
-                        pw.Text('${size.toInt()} pt'),
+                        CompanyLogoPdf113.text('${size.toInt()} pt'),
                         pw.SizedBox(height: 8),
                         CompanySealPdf.build(
                           settings.name,
@@ -276,6 +278,7 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
   }
 
   Future<void> _saveStyle() async {
+    await CompanyLogo113.ensureLoaded();
     final settings = _styleSettings;
     if (_busy ||
         settings == null ||
@@ -398,7 +401,10 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
         children: [
           Text(SkoLanguageController.tr('会社共通。請求書・給与明細・支払証明書に反映します。')),
           const SizedBox(height: 12),
-          if (_busy) const LinearProgressIndicator(key: ValueKey('company-seal-style-loading')),
+          if (_busy)
+            const LinearProgressIndicator(
+              key: ValueKey('company-seal-style-loading'),
+            ),
           if (_enabled != null)
             SwitchListTile(
               title: Text(SkoLanguageController.tr('会社角印を表示')),
@@ -406,10 +412,11 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
               onChanged: _busy ? null : _save,
             ),
           Text(SkoLanguageController.tr('OFFでも確認印・承認印と承認履歴は残ります。')),
-          if (_companyContext != null) CompanySealPngUploader(
-            key: ValueKey('company-seal-png:${_companyContext!.companyId}'),
-            company: _companyContext!,
-          ),
+          if (_companyContext != null)
+            CompanySealPngUploader(
+              key: ValueKey('company-seal-png:${_companyContext!.companyId}'),
+              company: _companyContext!,
+            ),
           if (_styleSettings != null) ...[
             const SizedBox(height: 20),
             Text(_styleSettings!.name),
@@ -432,7 +439,11 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
                 for (final style in _styleSettings!.pngStyles)
                   DropdownMenuItem(
                     value: style,
-                    child: Text(CompanySealDesign.designs[style]!.label),
+                    child: Text(
+                      SkoLanguageController.tr(
+                        CompanySealDesign.designs[style]!.label,
+                      ),
+                    ),
                   ),
                 DropdownMenuItem(
                   value: CompanySealPdf.legacyStyle,
@@ -540,4 +551,3 @@ class _CompanySealSettingsPageState extends State<CompanySealSettingsPage> {
     );
   }
 }
-

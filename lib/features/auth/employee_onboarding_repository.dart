@@ -41,8 +41,10 @@ class EmployeeOnboardingRepository {
   }) async {
     request.check();
     try {
-      final value = await _client.rpc('employee_onboarding_photo_capability')
-          .setHeader('Authorization', request.authorization).retry(enabled: false);
+      final value = await _client
+          .rpc('employee_onboarding_photo_capability')
+          .setHeader('Authorization', request.authorization)
+          .retry(enabled: false);
       request.check();
       return EmployeeOnboardingPhotoCapability.parse(value);
     } on PostgrestException catch (error) {
@@ -61,20 +63,24 @@ class EmployeeOnboardingRepository {
   }) async {
     request?.check();
     final safeExt = filename.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
-    final folder = [request?.userId ?? _userId, if (claimedInviteId != null) claimedInviteId].join('/');
+    final folder = [
+      request?.userId ?? _userId,
+      if (claimedInviteId != null) claimedInviteId,
+    ].join('/');
     final path =
         '$folder/$kind-${DateTime.now().microsecondsSinceEpoch}.$safeExt';
     final storage = _client.storage.from(bucket);
-    if (request != null) storage.setHeader('Authorization', request.authorization);
+    if (request != null)
+      storage.setHeader('Authorization', request.authorization);
     await storage.uploadBinary(
-          path,
-          bytes,
-          retryAttempts: request == null ? null : 0,
-          fileOptions: FileOptions(
-            contentType: safeExt == 'png' ? 'image/png' : 'image/jpeg',
-            upsert: false,
-          ),
-        );
+      path,
+      bytes,
+      retryAttempts: request == null ? null : 0,
+      fileOptions: FileOptions(
+        contentType: safeExt == 'png' ? 'image/png' : 'image/jpeg',
+        upsert: false,
+      ),
+    );
     request?.check();
     return path;
   }
@@ -93,8 +99,8 @@ class EmployeeOnboardingRepository {
     required String emergencyPhone,
     required String emergencyAddress,
     required String portraitPath,
-    required String myNumberFrontPath,
-    required String myNumberBackPath,
+    String? myNumberFrontPath,
+    String? myNumberBackPath,
     EmployeeOnboardingRequest? request,
   }) async {
     request?.check();
@@ -116,7 +122,9 @@ class EmployeeOnboardingRepository {
     if (request == null) {
       await call;
     } else {
-      await call.setHeader('Authorization', request.authorization).retry(enabled: false);
+      await call
+          .setHeader('Authorization', request.authorization)
+          .retry(enabled: false);
       request.check();
     }
   }
@@ -128,9 +136,13 @@ class EmployeeOnboardingRepository {
     required EmployeeOnboardingRequest request,
   }) async {
     request.check();
-    await _client.rpc('save_employee_onboarding_profile_without_photos',
-      params: fields.map((key, value) => MapEntry('p_$key', value.trim())),
-    ).setHeader('Authorization', request.authorization).retry(enabled: false);
+    await _client
+        .rpc(
+          'save_employee_onboarding_profile_without_photos',
+          params: fields.map((key, value) => MapEntry('p_$key', value.trim())),
+        )
+        .setHeader('Authorization', request.authorization)
+        .retry(enabled: false);
     request.check();
   }
 
@@ -143,16 +155,20 @@ class EmployeeOnboardingRepository {
     required EmployeeOnboardingRequest request,
   }) async {
     request.check();
-    final result = await _client.rpc(
-      'submit_claimed_employee_profile',
-      params: {
-        'p_invite_id': inviteId,
-        'p_portrait_path': portraitPath,
-        'p_my_number_front_path': myNumberFrontPath,
-        'p_my_number_back_path': myNumberBackPath,
-        for (final entry in fields.entries) 'p_${entry.key}': entry.value.trim(),
-      },
-    ).setHeader('Authorization', request.authorization).retry(enabled: false);
+    final result = await _client
+        .rpc(
+          'submit_claimed_employee_profile',
+          params: {
+            'p_invite_id': inviteId,
+            'p_portrait_path': portraitPath,
+            'p_my_number_front_path': myNumberFrontPath,
+            'p_my_number_back_path': myNumberBackPath,
+            for (final entry in fields.entries)
+              'p_${entry.key}': entry.value.trim(),
+          },
+        )
+        .setHeader('Authorization', request.authorization)
+        .retry(enabled: false);
     request.check();
     if (result != inviteId) {
       throw StateError('招待に紐づくプロフィールの保存を確認できません。');
@@ -165,8 +181,7 @@ class EmployeeOnboardingRepository {
   }
 
   Future<List<Map<String, dynamic>>> loadPendingApprovals() async {
-    final value =
-        await _client.rpc('pending_employee_onboarding_review_rows');
+    final value = await _client.rpc('pending_employee_onboarding_review_rows');
     if (value is! List) return const [];
     return value
         .map<Map<String, dynamic>>(
@@ -186,7 +201,6 @@ class EmployeeOnboardingRepository {
       downloadAuthenticatedStorageObject(_client, bucket: bucket, path: path);
 }
 
-
 class EmployeeOnboardingRequest {
   EmployeeOnboardingRequest._(this.userId, this._token, this._isActive);
   final String userId;
@@ -202,12 +216,16 @@ class EmployeeOnboardingRequest {
 }
 
 class EmployeeOnboardingPhotoCapability {
-  const EmployeeOnboardingPhotoCapability._(this.hasExistingImages, this.photoUploadAllowed);
+  const EmployeeOnboardingPhotoCapability._(
+    this.hasExistingImages,
+    this.photoUploadAllowed,
+  );
   final bool hasExistingImages;
   final bool photoUploadAllowed;
 
   static EmployeeOnboardingPhotoCapability parse(dynamic value) {
-    if (value is! Map || value.length != 2 ||
+    if (value is! Map ||
+        value.length != 2 ||
         value['has_existing_images'] is! bool ||
         value['photo_upload_allowed'] is! bool) {
       throw const FormatException('写真登録の状態を確認できませんでした。');

@@ -1,0 +1,98 @@
+{
+  "items": [
+    {
+      "id": "b56dcb96-2221-4732-ac94-a64d263e5814",
+      "path": "ordinary",
+      "state": "accepted",
+      "issued": true,
+      "linked": true,
+      "received": true,
+      "company_name": "Synthetic accepted company",
+      "initial_setup": {
+        "reason": "",
+        "complete": true
+      },
+      "trade_company_id": "28f1ab73-15a4-4731-9a70-af345f237c50",
+      "relationship_role": "subcontractor"
+    },
+    {
+      "id": "ac49e114-f1aa-46ad-b95a-c1a92075c5b1",
+      "path": "ordinary",
+      "state": "expired",
+      "issued": true,
+      "linked": false,
+      "received": false,
+      "company_name": "Synthetic expired company",
+      "initial_setup": {
+        "reason": "recipient_not_received",
+        "complete": null
+      },
+      "trade_company_id": "13c878e1-f48c-4e69-b4c6-9e95f1736e4d",
+      "relationship_role": "subcontractor"
+    },
+    {
+      "id": "d3aa10ca-7fb1-4c2b-9310-3065ff643958",
+      "path": "ordinary",
+      "state": "pending",
+      "issued": true,
+      "linked": false,
+      "received": false,
+      "company_name": "Synthetic pending company",
+      "initial_setup": {
+        "reason": "recipient_not_received",
+        "complete": null
+      },
+      "trade_company_id": "2115a82e-db48-4302-930d-18dd9abd37b0",
+      "relationship_role": "subcontractor"
+    },
+    {
+      "id": "7584e0a8-91a5-4ae4-b54d-d2d8ce6cc5ff",
+      "path": "prepared",
+      "state": "awaiting_owner",
+      "issued": true,
+      "linked": true,
+      "received": false,
+      "company_name": "Synthetic prepared company 1",
+      "initial_setup": {
+        "reason": "recipient_not_received",
+        "complete": null
+      },
+      "trade_company_id": "153c006b-0e2d-439b-84c1-1f4ad1bdd4c2",
+      "relationship_role": "subcontractor"
+    },
+    {
+      "id": "e229c09e-402c-4390-8e20-a3fecbcd77bc",
+      "path": "prepared",
+      "state": "awaiting_owner",
+      "issued": true,
+      "linked": true,
+      "received": false,
+      "company_name": "Synthetic prepared company 2",
+      "initial_setup": {
+        "reason": "recipient_not_received",
+        "complete": null
+      },
+      "trade_company_id": "22150542-1df5-47ae-a5f9-af062e317e69",
+      "relationship_role": "subcontractor"
+    },
+    {
+      "id": "cc7a29ec-2145-4db5-a5f4-2710753b02c1",
+      "path": "prepared",
+      "state": "awaiting_owner",
+      "issued": true,
+      "linked": true,
+      "received": false,
+      "company_name": "Synthetic prepared company 3",
+      "initial_setup": {
+        "reason": "recipient_not_received",
+        "complete": null
+      },
+      "trade_company_id": "1c29355f-0c76-48df-a1c4-5655fabe756d",
+      "relationship_role": "subcontractor"
+    }
+  ],
+  "actor_id": "6c8969a0-235e-4e76-9cf2-117930e07c6f",
+  "truncated": false,
+  "company_id": "0f117273-0a06-4a2f-85ec-720a3c9f4cf4",
+  "contract_version": 1
+}

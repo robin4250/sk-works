@@ -1,3 +1,6 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../companies/shared_company_repository75.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
@@ -5,14 +8,65 @@ import '../../international/language_controller.dart';
 import 'today_attendance_repository.dart';
 
 class TodayAttendancePage extends StatefulWidget {
-  const TodayAttendancePage({super.key});
+  const TodayAttendancePage({
+    super.key,
+    this.companyId,
+    this.companyName,
+    this.allowShared = false,
+    this.repository,
+    this.sharedRepository,
+  });
+  final String? companyId, companyName;
+  final bool allowShared;
+  final TodayAttendanceRepository? repository;
+  final SharedCompanyRepository75? sharedRepository;
 
   @override
   State<TodayAttendancePage> createState() => _TodayAttendancePageState();
 }
 
-class _TodayAttendancePageState extends State<TodayAttendancePage> {
-  final _repository = TodayAttendanceRepository.maybeCreate();
+class _TodayAttendancePageState extends State<TodayAttendancePage>
+    with WidgetsBindingObserver {
+  int _sharedReadEpoch = 0;
+  late final _repository =
+      widget.repository ?? TodayAttendanceRepository.maybeCreate();
+  late final _sharing = widget.allowShared
+      ? (widget.sharedRepository ??
+            SharedCompanyRepository75.maybeCreate(companyId: widget.companyId))
+      : null;
+  SharedCompanyToday75? _sharedToday;
+  String? _sharedError;
+  bool _sharedLoading = false;
+  Future<void> _loadShared() async {
+    if (!widget.allowShared || _sharing == null) return;
+    setState(() {
+      _sharedLoading = true;
+      _sharedToday = null;
+      _sharedError = null;
+    });
+    final epoch = ++_sharedReadEpoch;
+    try {
+      final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+      final value = await _sharing.today(
+        DateTime(now.year, now.month, now.day),
+      );
+      if (mounted && epoch == _sharedReadEpoch) {
+        setState(() => _sharedToday = value);
+      }
+    } catch (error) {
+      if (mounted && epoch == _sharedReadEpoch) {
+        setState(
+          () => _sharedError = SkoLanguageController.isEnglish
+              ? 'Shared attendance could not be verified. Check sharing settings or permissions and reload.'
+              : '共有会社の出勤を確認できません。共有設定・権限を確認して再読み込みしてください。',
+        );
+      }
+    } finally {
+      if (mounted && epoch == _sharedReadEpoch) {
+        setState(() => _sharedLoading = false);
+      }
+    }
+  }
 
   TodayAttendanceSnapshot? _snapshot;
   bool _loading = true;
@@ -22,7 +76,22 @@ class _TodayAttendancePageState extends State<TodayAttendancePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _loadShared();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _sharedReadEpoch++;
+    if (mounted) setState(() => _sharedToday = null);
+    if (state == AppLifecycleState.resumed && widget.allowShared) _loadShared();
   }
 
   Future<void> _load() async {
@@ -31,7 +100,9 @@ class _TodayAttendancePageState extends State<TodayAttendancePage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = SkoLanguageController.isEnglish ? 'Could not verify cloud connection.' : 'クラウド接続を確認できません。';
+        _error = SkoLanguageController.isEnglish
+            ? 'Could not verify cloud connection.'
+            : 'クラウド接続を確認できません。';
       });
       return;
     }
@@ -57,25 +128,318 @@ class _TodayAttendancePageState extends State<TodayAttendancePage> {
     }
   }
 
+  String _time(DateTime? time) => time == null
+      ? (SkoLanguageController.isEnglish ? 'Not recorded' : '未記録')
+      : '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  String _category(String? v) => switch (v) {
+    'day' => SkoLanguageController.isEnglish ? 'Day' : '日勤',
+    'night' => SkoLanguageController.isEnglish ? 'Night' : '夜勤',
+    'holiday' => SkoLanguageController.isEnglish ? 'Holiday' : '休日',
+    'holiday_night' =>
+      SkoLanguageController.isEnglish ? 'Holiday night' : '休日夜勤',
+    _ => SkoLanguageController.isEnglish ? 'Not recorded' : '未記録',
+  };
+  List<Widget> _normalCards(List<TodayAttendanceRecord> records) {
+    final groups = <String, List<TodayAttendanceRecord>>{};
+    for (final r in records) {
+      final company = r.isPartner
+          ? r.companyLabel
+          : (widget.companyName ?? r.companyLabel);
+      final key = '${r.siteName ?? '現場未設定'} / $company';
+      groups.putIfAbsent(key, () => []).add(r);
+    }
+    return [
+      for (final entry in groups.entries)
+        Card(
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            title: CompanyLogoText113(entry.key),
+            subtitle: CompanyLogoText113(
+              SkoLanguageController.isEnglish
+                  ? 'Tap a name for today’s work details'
+                  : '氏名をタップすると本日の勤務詳細',
+            ),
+            children: [
+              for (final r in entry.value)
+                _AttendanceCard(record: r, onTap: () => _normalDetail(r)),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _normalDetail(TodayAttendanceRecord record) async {
+    final day = DateTime.now();
+    final future =
+        _repository?.loadWorkDetails(record.workerId, day) ??
+        Future.value(<Map<String, dynamic>>[]);
+    await showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? 'Work details' : '勤務詳細',
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CompanyLogoText113(
+                  '${day.year}/${day.month}/${day.day}  ${record.workerName}',
+                  style: Theme.of(c).textTheme.titleLarge,
+                ),
+                CompanyLogoText113(
+                  '${record.isPartner ? record.companyLabel : (widget.companyName ?? record.companyLabel)} / ${record.siteName ?? '現場未設定'}',
+                ),
+                CompanyLogoText113(
+                  '${SkoLanguageController.isEnglish ? 'In' : '出勤'} ${_time(record.clockInAt)} / ${SkoLanguageController.isEnglish ? 'Out' : '退勤'} ${_time(record.clockOutAt)}',
+                ),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: future,
+                  builder: (c, s) {
+                    if (s.connectionState != ConnectionState.done) {
+                      return const LinearProgressIndicator();
+                    }
+                    if (s.hasError) {
+                      return CompanyLogoText113(
+                        SkoLanguageController.isEnglish
+                            ? 'Work details are unavailable with your current permission.'
+                            : '現在の権限で勤務詳細を確認できません。',
+                      );
+                    }
+                    final rows = s.data ?? [];
+                    if (rows.isEmpty) {
+                      return CompanyLogoText113(
+                        SkoLanguageController.isEnglish
+                            ? 'Work quantities and shift type have not been verified.'
+                            : '勤務区分・人工・残業・早出の確定記録は確認できません。',
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final row in rows)
+                          ListTile(
+                            title: CompanyLogoText113(
+                              '${(row['sites'] as Map?)?['name'] ?? record.siteName ?? '現場未設定'} / ${_category(row['work_category'] as String?)}',
+                            ),
+                            subtitle: CompanyLogoText113(
+                              '${row['base_man_days'] ?? '未記録'} ${SkoLanguageController.isEnglish ? 'person-days' : '人工'} / ${SkoLanguageController.isEnglish ? 'Regular' : '通常'} ${row['regular_hours'] ?? '未記録'}h / ${SkoLanguageController.isEnglish ? 'OT' : '残業'} ${row['overtime_hours'] ?? '未記録'}h / ${SkoLanguageController.isEnglish ? 'Early' : '早出'} ${row['early_hours'] ?? '未記録'}h',
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _sharedCards() {
+    if (_sharedLoading) return [const LinearProgressIndicator()];
+    if (_sharedError != null) return [CompanyLogoText113(_sharedError!)];
+    final value = _sharedToday;
+    if (value == null || value.groups.isEmpty) {
+      return [
+        CompanyLogoText113(
+          SkoLanguageController.isEnglish
+              ? 'No allowed shared-company attendance today.'
+              : '本日の許可された共有会社の出勤はありません。',
+        ),
+      ];
+    }
+    return [
+      CompanyLogoText113(
+        SkoLanguageController.isEnglish
+            ? 'Shared records are separate and excluded from your company/subcontractor totals.'
+            : '共有会社の記録は別枠です。自社・下請けの合計には加算しません。',
+      ),
+      if (value.truncated)
+        CompanyLogoText113(
+          SkoLanguageController.isEnglish
+              ? 'Record limit reached. Narrow sharing targets.'
+              : '表示上限に達しました。共有対象を絞ってください。',
+        ),
+      for (final g in value.groups) ...[
+        ..._sharedClockCards(g, value.workDate),
+        ..._sharedCompanyCards(g, value.workDate),
+      ],
+    ];
+  }
+
+  List<Widget> _sharedClockCards(Map<String, dynamic> group, String day) {
+    final rows = (group['current_attendance'] as List? ?? [])
+        .cast<Map<String, dynamic>>();
+    if (rows.isEmpty) return [];
+    String text(String ja, String en) =>
+        SkoLanguageController.isEnglish ? en : ja;
+    String time(Object? v) {
+      final d = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+      return d == null
+          ? text('未記録', 'Not recorded')
+          : '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    }
+
+    return [
+      Card(
+        child: ExpansionTile(
+          initiallyExpanded: true,
+          title: CompanyLogoText113(
+            '${group['company_name']} / ${text('打刻状況', 'Check-in status')}',
+          ),
+          subtitle: CompanyLogoText113(
+            text(
+              '登録済みの出勤記録とは別表示です。人工・残業・早出は未確定で、合計に加算しません。',
+              'Separate from recorded attendance. Quantities and overtime are unconfirmed and excluded from totals.',
+            ),
+          ),
+          children: [
+            for (final row in rows)
+              ListTile(
+                title: CompanyLogoText113('${row['worker_name']} / ${row['site_name']}'),
+                subtitle: CompanyLogoText113(
+                  '${row['event_type'] == 'clock_in' ? text('勤務中', 'Working') : text('退勤済み', 'Clocked out')} / ${row['work_category'] == null ? text('日夜未設定', 'Shift unspecified') : _category(row['work_category'] as String)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showTaskSheetPage<void>(
+                  pageTitle: SkoLanguageController.isEnglish
+                      ? "Work details"
+                      : "勤務詳細",
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (c) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CompanyLogoText113(
+                            '${group['company_name']} / ${row['site_name']}',
+                            style: Theme.of(c).textTheme.titleMedium,
+                          ),
+                          CompanyLogoText113(row['worker_name'] as String),
+                          CompanyLogoText113(day),
+                          CompanyLogoText113(
+                            '${text('出勤', 'Clock in')}: ${time(row['clock_in_at'])} / ${text('退勤', 'Clock out')}: ${time(row['clock_out_at'])}',
+                          ),
+                          CompanyLogoText113(
+                            text(
+                              '人工・残業・早出：未確定',
+                              'Quantity / overtime / early hours: unconfirmed',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _sharedCompanyCards(Map<String, dynamic> group, String date) {
+    final sites = <String, List<Map<String, dynamic>>>{};
+    for (final row
+        in (group['attendance'] as List).cast<Map<String, dynamic>>()) {
+      sites.putIfAbsent(row['site_id'] as String, () => []).add(row);
+    }
+    return [
+      for (final rows in sites.values)
+        Card(
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            title: CompanyLogoText113(
+              '${rows.first['site_name']} / ${group['company_name']}',
+            ),
+            subtitle: CompanyLogoText113(
+              SkoLanguageController.isEnglish ? 'Shared company' : '共有会社',
+            ),
+            children: [
+              for (final row in rows)
+                ListTile(
+                  title: CompanyLogoText113(row['worker_name'] as String),
+                  subtitle: CompanyLogoText113(
+                    '${_category(row['work_category'] as String)} / ${row['base_man_days']} ${SkoLanguageController.isEnglish ? 'person-days' : '人工'}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _sharedDetails(group, row, date),
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _sharedDetails(
+    Map<String, dynamic> group,
+    Map<String, dynamic> row,
+    String date,
+  ) => showTaskSheetPage<void>(
+    pageTitle: SkoLanguageController.isEnglish
+        ? "Shared work details"
+        : "共有された勤務詳細",
+    context: context,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CompanyLogoText113(
+              '$date / ${group['company_name']}',
+              style: Theme.of(c).textTheme.titleMedium,
+            ),
+            CompanyLogoText113('${row['site_name']} / ${row['worker_name']}'),
+            CompanyLogoText113(
+              '${_category(row['work_category'] as String)} / ${row['base_man_days']} ${SkoLanguageController.isEnglish ? 'person-days' : '人工'}',
+            ),
+            CompanyLogoText113(
+              '${SkoLanguageController.isEnglish ? 'Regular' : '通常'} ${row['regular_hours']}h / ${SkoLanguageController.isEnglish ? 'OT' : '残業'} ${row['overtime_hours']}h / ${SkoLanguageController.isEnglish ? 'Early' : '早出'} ${row['early_hours']}h',
+            ),
+            CompanyLogoText113(
+              SkoLanguageController.isEnglish
+                  ? 'Clock-in/out times are not part of shared data.'
+                  : '出退勤の時刻は共有情報に含まれていません。',
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     final own = snapshot?.ownCompany ?? const <TodayAttendanceRecord>[];
-    final partner =
-        snapshot?.subcontractors ?? const <TodayAttendanceRecord>[];
+    final partner = snapshot?.subcontractors ?? const <TodayAttendanceRecord>[];
     final selected = _tabIndex == 0 ? own : partner;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          SkoLanguageController.isEnglish ? "Today's Attendance" : '本日の出勤',
+        title: CompanyLogoText113(
+          SkoLanguageController.isEnglish
+              ? "Today's Attendance"
+              : SkoLanguageController.tr("本日の出勤"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           const SkoNotificationBell(),
           IconButton(
             tooltip: SkoLanguageController.isEnglish ? 'Reload' : '再読み込み',
-            onPressed: _loading ? null : _load,
+            onPressed: _loading
+                ? null
+                : () {
+                    _load();
+                    _loadShared();
+                  },
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -84,101 +448,133 @@ class _TodayAttendancePageState extends State<TodayAttendancePage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? _ErrorState(message: _error!, onRetry: _load)
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
-                      children: [
-                        _SummaryRow(
-                          total: snapshot?.records.length ?? 0,
-                          working: snapshot?.records
-                                  .where((record) => record.isWorking)
-                                  .length ??
-                              0,
-                          clockedOut: snapshot?.records
-                                  .where(
-                                    (record) =>
-                                        record.lastEventType == 'clock_out',
-                                  )
-                                  .length ??
-                              0,
-                        ),
-                        const SizedBox(height: 12),
-                        SegmentedButton<int>(
-                          segments: [
-                            ButtonSegment(
-                              value: 0,
-                              icon: const Icon(Icons.business_outlined),
-                              label: Text(SkoLanguageController.isEnglish ? 'My Company ${own.length}' : '自社 ${own.length}'),
-                            ),
-                            ButtonSegment(
-                              value: 1,
-                              icon: const Icon(Icons.handshake_outlined),
-                              label: Text(SkoLanguageController.isEnglish ? 'Subcontractors ${partner.length}' : '下請け ${partner.length}'),
-                            ),
-                          ],
-                          selected: {_tabIndex},
-                          onSelectionChanged: (values) {
-                            if (values.isEmpty) return;
-                            setState(() => _tabIndex = values.first);
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        if (selected.isEmpty)
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(22),
-                              child: Center(
-                                child: Text(
-                                  SkoLanguageController.isEnglish ? 'No attendance records for today yet.' : '本日の出勤記録はまだありません',
-                                  style: const TextStyle(fontWeight: FontWeight.w800),
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          for (final record in selected) ...[
-                            _AttendanceCard(record: record),
-                            const SizedBox(height: 8),
-                          ],
-                        const SizedBox(height: 16),
-                        const Divider(),
-                        const SizedBox(height: 6),
-                        Text(
-                          SkoLanguageController.isEnglish ? 'Past Month' : '過去1か月',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          SkoLanguageController.isEnglish ? 'Starts with yesterday and continues backward in time. The first week is expanded, and you can scroll through one month.' : '昨日を先頭に、下へ向かって古い日付順です。最初の1週間分から、そのまま1か月分までスクロールできます。',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        const SizedBox(height: 10),
-                        for (final day in snapshot?.history ??
-                            const <TodayAttendanceHistoryDay>[]) ...[
-                          _HistoryDayCard(
-                            day: day,
-                            partnerTab: _tabIndex == 1,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      ],
+            ? _ErrorState(message: _error!, onRetry: _load)
+            : RefreshIndicator(
+                onRefresh: () async {
+                  await Future.wait([_load(), _loadShared()]);
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+                  children: [
+                    _SummaryRow(
+                      total: snapshot?.records.length ?? 0,
+                      working:
+                          snapshot?.records
+                              .where((record) => record.isWorking)
+                              .length ??
+                          0,
+                      clockedOut:
+                          snapshot?.records
+                              .where(
+                                (record) => record.lastEventType == 'clock_out',
+                              )
+                              .length ??
+                          0,
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    SegmentedButton<int>(
+                      segments: [
+                        ButtonSegment(
+                          value: 0,
+                          icon: const Icon(Icons.business_outlined),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.isEnglish
+                                ? 'My Company ${own.length}'
+                                : SkoLanguageController.trParams(
+                                    "自社 {value0}",
+                                    {"value0": own.length},
+                                  ),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          icon: const Icon(Icons.handshake_outlined),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.isEnglish
+                                ? 'Subcontractors ${partner.length}'
+                                : SkoLanguageController.trParams(
+                                    "下請け {value0}",
+                                    {"value0": partner.length},
+                                  ),
+                          ),
+                        ),
+                        if (widget.allowShared)
+                          ButtonSegment(
+                            value: 2,
+                            icon: const Icon(Icons.share_outlined),
+                            label: CompanyLogoText113(
+                              SkoLanguageController.isEnglish
+                                  ? 'Shared ${_sharedToday?.groups.length ?? 0} companies'
+                                  : '共有会社 ${_sharedToday?.groups.length ?? 0}社',
+                            ),
+                          ),
+                      ],
+                      selected: {_tabIndex},
+                      onSelectionChanged: (values) {
+                        if (values.isEmpty) return;
+                        setState(() => _tabIndex = values.first);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (_tabIndex == 2)
+                      ..._sharedCards()
+                    else if (selected.isEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(22),
+                          child: Center(
+                            child: CompanyLogoText113(
+                              SkoLanguageController.isEnglish
+                                  ? 'No attendance records for today yet.'
+                                  : SkoLanguageController.tr("本日の出勤記録はまだありません"),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      ..._normalCards(selected),
+                    if (_tabIndex != 2) ...[
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      const SizedBox(height: 6),
+                      CompanyLogoText113(
+                        SkoLanguageController.isEnglish
+                            ? 'Past Month'
+                            : SkoLanguageController.tr("過去1か月"),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 4),
+                      CompanyLogoText113(
+                        SkoLanguageController.isEnglish
+                            ? 'Starts with yesterday and continues backward in time. The first week is expanded, and you can scroll through one month.'
+                            : SkoLanguageController.tr(
+                                "昨日を先頭に、下へ向かって古い日付順です。最初の1週間分から、そのまま1か月分までスクロールできます。",
+                              ),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final day
+                          in snapshot?.history ??
+                              const <TodayAttendanceHistoryDay>[]) ...[
+                        _HistoryDayCard(day: day, partnerTab: _tabIndex == 1),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
       ),
     );
   }
 }
 
 class _HistoryDayCard extends StatelessWidget {
-  const _HistoryDayCard({
-    required this.day,
-    required this.partnerTab,
-  });
+  const _HistoryDayCard({required this.day, required this.partnerTab});
 
   final TodayAttendanceHistoryDay day;
   final bool partnerTab;
@@ -191,12 +587,16 @@ class _HistoryDayCard extends StatelessWidget {
         initiallyExpanded: _isWithinFirstWeek(day.date),
         tilePadding: const EdgeInsets.symmetric(horizontal: 14),
         childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-        title: Text(
+        title: CompanyLogoText113(
           _dateLabel(day.date),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        subtitle: Text(
-          records.isEmpty ? (SkoLanguageController.isEnglish ? 'No records' : '記録なし') : (SkoLanguageController.isEnglish ? '${records.length} working' : '出勤 ${records.length}人'),
+        subtitle: CompanyLogoText113(
+          records.isEmpty
+              ? (SkoLanguageController.isEnglish ? 'No records' : '記録なし')
+              : (SkoLanguageController.isEnglish
+                    ? '${records.length} working'
+                    : '出勤 ${records.length}人'),
         ),
         children: records.isEmpty
             ? [
@@ -204,15 +604,18 @@ class _HistoryDayCard extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(8, 2, 8, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(SkoLanguageController.isEnglish ? 'No attendance records for this date.' : 'この日の出勤記録はありません'),
+                    child: CompanyLogoText113(
+                      SkoLanguageController.isEnglish
+                          ? 'No attendance records for this date.'
+                          : SkoLanguageController.tr("この日の出勤記録はありません"),
+                    ),
                   ),
                 ),
               ]
             : [
                 for (var i = 0; i < records.length; i++) ...[
                   _HistoryAttendanceRow(record: records[i]),
-                  if (i != records.length - 1)
-                    const Divider(height: 1),
+                  if (i != records.length - 1) const Divider(height: 1),
                 ],
               ],
       ),
@@ -243,20 +646,29 @@ class _HistoryAttendanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return ListTile(
       dense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: const Icon(Icons.history),
-      title: Text(
+      title: CompanyLogoText113(
         record.workerName,
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
-      subtitle: Text(
+      subtitle: CompanyLogoText113(
         [
-          if (record.isPartner) record.companyLabel,
-          record.siteName ?? (SkoLanguageController.isEnglish ? 'Site not set' : '現場未設定'),
-          SkoLanguageController.isEnglish ? 'In ${_time(record.clockInAt)}' : '出 ${_time(record.clockInAt)}',
-          SkoLanguageController.isEnglish ? 'Out ${_time(record.clockOutAt)}' : '退 ${_time(record.clockOutAt)}',
+          if (record.isPartner)
+            record.partnerCompanyName?.trim().isNotEmpty == true
+                ? record.companyLabel
+                : SkoLanguageController.tr(record.companyLabel),
+          record.siteName ??
+              (SkoLanguageController.isEnglish ? 'Site not set' : '現場未設定'),
+          SkoLanguageController.isEnglish
+              ? 'In ${_time(record.clockInAt)}'
+              : '出 ${_time(record.clockInAt)}',
+          SkoLanguageController.isEnglish
+              ? 'Out ${_time(record.clockOutAt)}'
+              : '退 ${_time(record.clockOutAt)}',
         ].join(' / '),
       ),
     );
@@ -268,6 +680,7 @@ class _HistoryAttendanceRow extends StatelessWidget {
     return '${two(value.hour)}:${two(value.minute)}';
   }
 }
+
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
     required this.total,
@@ -283,11 +696,26 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _SummaryTile(label: SkoLanguageController.isEnglish ? 'Total' : '合計', value: total)),
+        Expanded(
+          child: _SummaryTile(
+            label: SkoLanguageController.isEnglish ? 'Total' : '合計',
+            value: total,
+          ),
+        ),
         const SizedBox(width: 8),
-        Expanded(child: _SummaryTile(label: SkoLanguageController.isEnglish ? 'Working' : '出勤中', value: working)),
+        Expanded(
+          child: _SummaryTile(
+            label: SkoLanguageController.isEnglish ? 'Working' : '出勤中',
+            value: working,
+          ),
+        ),
         const SizedBox(width: 8),
-        Expanded(child: _SummaryTile(label: SkoLanguageController.isEnglish ? 'Clocked Out' : '退勤済', value: clockedOut)),
+        Expanded(
+          child: _SummaryTile(
+            label: SkoLanguageController.isEnglish ? 'Clocked Out' : '退勤済',
+            value: clockedOut,
+          ),
+        ),
       ],
     );
   }
@@ -306,19 +734,20 @@ class _SummaryTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         child: Column(
           children: [
-            Text(
-              SkoLanguageController.isEnglish ? '$value people' : '$value人',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+            CompanyLogoText113(
+              SkoLanguageController.isEnglish
+                  ? '$value people'
+                  : SkoLanguageController.trParams("{value0}人", {
+                      "value0": value,
+                    }),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+            CompanyLogoText113(
+              SkoLanguageController.tr(label),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -328,35 +757,47 @@ class _SummaryTile extends StatelessWidget {
 }
 
 class _AttendanceCard extends StatelessWidget {
-  const _AttendanceCard({required this.record});
+  const _AttendanceCard({required this.record, this.onTap});
+  final VoidCallback? onTap;
 
   final TodayAttendanceRecord record;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final scheme = Theme.of(context).colorScheme;
     final working = record.isWorking;
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor:
-              working ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+          backgroundColor: working
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerHigh,
           child: Icon(
             working ? Icons.login : Icons.logout,
             color: working ? scheme.onPrimaryContainer : scheme.onSurface,
           ),
         ),
-        title: Text(
+        title: CompanyLogoText113(
           record.workerName,
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        subtitle: Text(
+        subtitle: CompanyLogoText113(
           [
-            if (record.isPartner) record.companyLabel,
-            record.siteName ?? (SkoLanguageController.isEnglish ? 'Site not set' : '現場未設定'),
-            SkoLanguageController.isEnglish ? 'In ${_time(record.clockInAt)}' : '出 ${_time(record.clockInAt)}',
-            SkoLanguageController.isEnglish ? 'Out ${_time(record.clockOutAt)}' : '退 ${_time(record.clockOutAt)}',
+            if (record.isPartner)
+              record.partnerCompanyName?.trim().isNotEmpty == true
+                  ? record.companyLabel
+                  : SkoLanguageController.tr(record.companyLabel),
+            record.siteName ??
+                (SkoLanguageController.isEnglish ? 'Site not set' : '現場未設定'),
+            SkoLanguageController.isEnglish
+                ? 'In ${_time(record.clockInAt)}'
+                : '出 ${_time(record.clockInAt)}',
+            SkoLanguageController.isEnglish
+                ? 'Out ${_time(record.clockOutAt)}'
+                : '退 ${_time(record.clockOutAt)}',
           ].join(' / '),
         ),
         trailing: Container(
@@ -365,8 +806,10 @@ class _AttendanceCard extends StatelessWidget {
             color: working ? scheme.primary : scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(99),
           ),
-          child: Text(
-            working ? (SkoLanguageController.isEnglish ? 'Working' : '出勤中') : (SkoLanguageController.isEnglish ? 'Clocked Out' : '退勤済'),
+          child: CompanyLogoText113(
+            working
+                ? (SkoLanguageController.isEnglish ? 'Working' : '出勤中')
+                : (SkoLanguageController.isEnglish ? 'Clocked Out' : '退勤済'),
             style: TextStyle(
               color: working ? scheme.onPrimary : scheme.onSurfaceVariant,
               fontWeight: FontWeight.w900,
@@ -401,17 +844,26 @@ class _ErrorState extends StatelessWidget {
           children: [
             const Icon(Icons.cloud_off_outlined, size: 42),
             const SizedBox(height: 12),
-            Text(
-              SkoLanguageController.isEnglish ? "Could not load today's attendance" : '本日の出勤を読み込めませんでした',
+            CompanyLogoText113(
+              SkoLanguageController.isEnglish
+                  ? "Could not load today's attendance"
+                  : SkoLanguageController.tr("本日の出勤を読み込めませんでした"),
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
+            CompanyLogoText113(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: Text(SkoLanguageController.isEnglish ? 'Retry' : '再試行'),
+              label: CompanyLogoText113(
+                SkoLanguageController.isEnglish
+                    ? 'Retry'
+                    : SkoLanguageController.tr("再試行"),
+              ),
             ),
           ],
         ),

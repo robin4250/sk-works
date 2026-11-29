@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,15 +9,15 @@ void main() {
       'lib/features/auth/secondary_protected_page.dart',
     ).readAsStringSync();
 
-    expect(source, contains('if (_biometricAvailable && _entryAccess?.requiredByServer != true) ...['));
+    expect(source, source_match.code('if (_biometricAvailable && _entryAccess?.requiredByServer != true) ...['));
     expect(
       source,
-      isNot(contains('if (_biometricEnabled && _biometricAvailable) ...[')),
+      isNot(source_match.code('if (_biometricEnabled && _biometricAvailable) ...[')),
     );
     expect(source, contains(r"'sko_secondary_biometric_enabled_$userId'"));
-    expect(source, contains('_biometricEnabled = true;'));
-    expect(source, contains('!kIsWeb && await _localAuth.isDeviceSupported()'));
-    expect(source, contains('Face ID / Touch IDで開く'));
+    expect(source, source_match.code('_biometricEnabled = true;'));
+    expect(source, source_match.code('!kIsWeb && await _localAuth.isDeviceSupported()'));
+    expect(source, source_match.code('Face ID / Touch IDで開く'));
   });
 }
 

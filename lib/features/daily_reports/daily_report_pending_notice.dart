@@ -21,7 +21,9 @@ class DailyReportPendingNotice extends StatelessWidget {
         leading: Icon(Icons.pending_actions_outlined),
         title: Text(SkoLanguageController.tr('打刻済み・日報未確定')),
         subtitle: Text(
-          SkoLanguageController.tr('打刻と日報の確定は別の状態です。内容を確認し、報告者・責任者のサインで日報を確定してください。'),
+          SkoLanguageController.tr(
+            '打刻と日報の確定は別の状態です。内容を確認し、報告者・責任者のサインで日報を確定してください。',
+          ),
         ),
       ),
     );

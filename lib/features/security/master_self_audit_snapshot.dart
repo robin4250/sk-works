@@ -39,8 +39,10 @@ class MasterSelfAuditSnapshot {
     'cutoff_jst':
         '${cutoff.toUtc().add(const Duration(hours: 9)).toIso8601String().replaceFirst('Z', '')}+09:00',
     'limit_per_source': 100,
-    'explanation_ja': '本人にひも付いたサーバー実記録のみ。マスター操作とSupabase Authのデータベース保存分は別の記録元。不正アクセスの確定・全失敗や全アクセスの網羅ではありません。0件は安全・未発生を意味しません。本文・連絡先・IP・端末名・生IDは含みません。取得基準日時以前の各最新100件です。',
-    'explanation_en': 'Only server records attributed to this master account. Master operations and Supabase Auth database audit are separate sources. These do not establish intrusion or cover all failures or requests. Zero events does not prove safety or absence. Bodies, contacts, IPs, device names and raw IDs are excluded. Latest 100 events per source at or before the fixed cutoff.',
+    'explanation_ja':
+        '本人にひも付いたサーバー実記録のみ。マスター操作とSupabase Authのデータベース保存分は別の記録元。不正アクセスの確定・全失敗や全アクセスの網羅ではありません。0件は安全・未発生を意味しません。本文・連絡先・IP・端末名・生IDは含みません。取得基準日時以前の各最新100件です。',
+    'explanation_en':
+        'Only server records attributed to this master account. Master operations and Supabase Auth database audit are separate sources. These do not establish intrusion or cover all failures or requests. Zero events does not prove safety or absence. Bodies, contacts, IPs, device names and raw IDs are excluded. Latest 100 events per source at or before the fixed cutoff.',
     'sources': [
       _source('server_master_operation_audit', operations),
       _source('supabase_auth_database_audit', authentication),

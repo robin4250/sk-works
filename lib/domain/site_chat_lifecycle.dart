@@ -8,8 +8,7 @@ class SiteChatLifecycle {
   static bool shouldAutoJoinOnAttendance({
     required bool attendanceRecorded,
     required bool alreadyMember,
-  }) =>
-      attendanceRecorded && !alreadyMember;
+  }) => attendanceRecorded && !alreadyMember;
 
   /// Company managers may enter for operational oversight without attendance.
   static bool canManagerEnterWithoutAttendance(String role) =>

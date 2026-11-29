@@ -10,6 +10,7 @@ bool notificationTargetIsValid(String? actionKey, String? actionId) {
     'qualification_photo_request',
     'daily_report_edit_request',
     'employee_onboarding_approval',
+    'shared_company_request',
     'checkout_report_registration',
     'site_information_request',
     'site_information_request_result',

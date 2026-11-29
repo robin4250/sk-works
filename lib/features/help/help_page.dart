@@ -1,4 +1,5 @@
 import '../../international/language_controller.dart';
+import '../../widgets/deferred_details.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
@@ -8,11 +9,7 @@ import 'menu_help_catalog.dart';
 import 'manual_library_page.dart';
 
 class HelpPage extends StatelessWidget {
-  const HelpPage({
-    super.key,
-    required this.role,
-    this.visibleFeatureKeys,
-  });
+  const HelpPage({super.key, required this.role, this.visibleFeatureKeys});
 
   final ManualRole role;
   final Set<String>? visibleFeatureKeys;
@@ -46,16 +43,20 @@ class HelpPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      SkoLanguageController.trParams('{role}用の使い方', {'role': SkoLanguageController.tr(roleLabel)}),
+                      SkoLanguageController.trParams('{role}用の使い方', {
+                        'role': SkoLanguageController.tr(roleLabel),
+                      }),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                     Text('SKO v${ManualVersion.appVersion}'),
                     Text(SkoLanguageController.tr(ManualVersion.revisionLabel)),
                     SizedBox(height: 8),
                     Text(
-                      SkoLanguageController.tr('ボタンの場所、操作手順、サポートが出るタイミングまで説明します。A4 PDFで印刷・共有もできます。'),
+                      SkoLanguageController.tr(
+                        'ボタンの場所、操作手順、サポートが出るタイミングまで説明します。A4 PDFで印刷・共有もできます。',
+                      ),
                     ),
                     SizedBox(height: 14),
                     FilledButton.icon(
@@ -87,29 +88,29 @@ class HelpPage extends StatelessWidget {
       ),
     );
   }
-  IconData _iconFor(String key) => switch (key) {
-        'attendance' => Icons.calendar_month_outlined,
-        'daily_report' => Icons.description_outlined,
-        'chat' => Icons.chat_bubble_outline,
-        'site_register' || 'admin_sites' => Icons.business_outlined,
-        'people' || 'employee_register' => Icons.groups_2_outlined,
-        'payroll' || 'payroll_settings' || 'payroll_adjustments' =>
-          Icons.payments_outlined,
-        'qualifications' => Icons.badge_outlined,
-        'documents' || 'company_documents' => Icons.fact_check_outlined,
-        'company_deliveries' => Icons.folder_shared_outlined,
-        'invoices' => Icons.receipt_long_outlined,
-        'vehicle_routes' => Icons.route_outlined,
-        'profile' => Icons.account_circle_outlined,
-        'notes' => Icons.sticky_note_2_outlined,
-        'albums' => Icons.photo_album_outlined,
-        'approvals' || 'employee_onboarding_approvals' =>
-          Icons.approval_outlined,
-        'today_line' => Icons.today_outlined,
-        'settings' => Icons.settings_outlined,
-        _ => Icons.help_outline,
-      };
 
+  IconData _iconFor(String key) => switch (key) {
+    'attendance' => Icons.calendar_month_outlined,
+    'daily_report' => Icons.description_outlined,
+    'chat' => Icons.chat_bubble_outline,
+    'site_register' || 'admin_sites' => Icons.business_outlined,
+    'people' || 'employee_register' => Icons.groups_2_outlined,
+    'payroll' ||
+    'payroll_settings' ||
+    'payroll_adjustments' => Icons.payments_outlined,
+    'qualifications' => Icons.badge_outlined,
+    'documents' || 'company_documents' => Icons.fact_check_outlined,
+    'company_deliveries' => Icons.folder_shared_outlined,
+    'invoices' => Icons.receipt_long_outlined,
+    'vehicle_routes' => Icons.route_outlined,
+    'profile' => Icons.account_circle_outlined,
+    'notes' => Icons.sticky_note_2_outlined,
+    'albums' => Icons.photo_album_outlined,
+    'approvals' || 'employee_onboarding_approvals' => Icons.approval_outlined,
+    'today_line' => Icons.today_outlined,
+    'settings' => Icons.settings_outlined,
+    _ => Icons.help_outline,
+  };
 }
 
 class _HelpTile extends StatelessWidget {
@@ -131,42 +132,34 @@ class _HelpTile extends StatelessWidget {
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: DeferredDetails(
+        leading: Icon(icon),
+        title: Text(
+          SkoLanguageController.tr(title),
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+        subtitle: Text(
+          SkoLanguageController.tr(body),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CircleAvatar(child: Icon(icon)),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    SkoLanguageController.tr(title),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(SkoLanguageController.tr(body)),
-                  SizedBox(height: 8),
-                  Text(
-                    SkoLanguageController.tr(destination),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    SkoLanguageController.trParams('利用権限：{access}', {'access': SkoLanguageController.tr(access)}),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ),
+            Text(SkoLanguageController.tr(body)),
+            const SizedBox(height: 8),
+            Text(
+              SkoLanguageController.tr(destination),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              SkoLanguageController.trParams('利用権限：{access}', {
+                'access': SkoLanguageController.tr(access),
+              }),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),

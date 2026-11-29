@@ -60,23 +60,72 @@ void main() {
       if (scenario == 'tied') {
         rows.setAll(0, [rows[1], rows[0]]);
       }
+      const actor = '89000000-0000-0000-0000-000000000001',
+          company = '89000000-0000-0000-0000-000000000002';
       final requests = <String>[];
+      final paths = <String>[];
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
         requests.add(request.method);
+        paths.add(request.uri.path);
         Object? response;
         switch (request.uri.path) {
+          case '/auth/v1/token':
+            // SDK transport fixture only; this is not an authorization proof.
+            String encode(Object value) => base64Url
+                .encode(utf8.encode(jsonEncode(value)))
+                .replaceAll('=', '');
+            response = {
+              'access_token':
+                  '${encode({'alg': 'none'})}.${encode({'sub': actor, 'role': 'authenticated', 'session_id': '89000000-0000-0000-0000-000000000003', 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.transport-fixture',
+              'refresh_token': 'opaque-http-fixture-refresh',
+              'token_type': 'bearer',
+              'expires_in': 3600,
+              'user': {
+                'id': actor,
+                'aud': 'authenticated',
+                'app_metadata': {},
+                'user_metadata': {},
+                'created_at': '2026-11-01T00:00:00Z',
+              },
+            };
+          case '/rest/v1/company_members':
+            response = [
+              {'company_id': company},
+            ];
+          case '/rest/v1/rpc/my_vehicle_route_selection61':
+            response = {
+              'contract_version': 2,
+              'company_id': company,
+              'user_id': actor,
+              'selection': {
+                'route_assignment_id': 'route',
+                'route_assignments': {'route_name': '江戸川→東京海上→愛宕'},
+              },
+            };
+          case '/rest/v1/rpc/vehicle_route_operational_workspace61':
+            response = {
+              'contract_version': 2,
+              'company_id': company,
+              'user_id': actor,
+              'personal_selection': true,
+              'access': 'read',
+              'vehicles': [],
+              'routes': [
+                {
+                  'id': 'route',
+                  'route_name': '江戸川→東京海上→愛宕',
+                  'is_active': true,
+                  'route_stops': [],
+                },
+              ],
+            };
           case '/rest/v1/rpc/my_attendance_selection_workspace':
             response = {
               'selection': {'mode': 'manual'},
             };
           case '/rest/v1/rpc/ensure_current_user_worker':
             response = 'worker';
-          case '/rest/v1/work_vehicle_route_selections':
-            response = {
-              'route_assignment_id': 'route',
-              'route_assignments': {'route_name': '江戸川→東京海上→愛宕'},
-            };
           case '/rest/v1/attendance_verifications':
             expect(request.uri.queryParameters['worker_id'], 'eq.worker');
             response = rows;
@@ -94,8 +143,15 @@ void main() {
         authOptions: const AuthClientOptions(autoRefreshToken: false),
       );
       try {
-        final status = await AttendanceVerificationRepository.forTesting(client)
-            .loadHomeAttendanceStatus();
+        await client.auth.signInWithPassword(
+          email: 'fixture@example.test',
+          password: 'fixture',
+        );
+        requests.clear();
+        paths.clear();
+        final status = await AttendanceVerificationRepository.forTesting(
+          client,
+        ).loadHomeAttendanceStatus();
         if (scenario == 'other_open') {
           expect(status.phase, HomeAttendancePhase.working);
           expect(status.openShifts.single.id, 'other');
@@ -107,7 +163,16 @@ void main() {
           expect(status.clockOut, end);
         }
         expect(status.selectedRouteId, 'route');
-        expect(requests, ['POST', 'POST', 'GET', 'GET']);
+        expect(paths, [
+          '/rest/v1/rpc/my_attendance_selection_workspace',
+          '/rest/v1/rpc/ensure_current_user_worker',
+          '/rest/v1/company_members',
+          '/rest/v1/rpc/my_vehicle_route_selection61',
+          '/rest/v1/attendance_verifications',
+          '/rest/v1/company_members',
+          '/rest/v1/rpc/vehicle_route_operational_workspace61',
+        ]);
+        expect(requests, ['POST', 'POST', 'GET', 'POST', 'GET', 'GET', 'POST']);
       } finally {
         await client.dispose();
         await server.close(force: true);

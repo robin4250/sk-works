@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../international/language_controller.dart';
 
 /// This status is the device permission, never an app sound preference or a
 /// promise that an attendance event has been delivered.
@@ -91,8 +92,12 @@ class _NotificationSettingsButtonState extends State<NotificationSettingsButton>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('通知設定を開けませんでした。iPhoneの「設定」からSKOの通知許可を確認してください。'),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr(
+                '通知設定を開けませんでした。iPhoneの「設定」からSKOの通知許可を確認してください。',
+              ),
+            ),
           ),
         );
       }
@@ -106,6 +111,7 @@ class _NotificationSettingsButtonState extends State<NotificationSettingsButton>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final colors = Theme.of(context).colorScheme;
     final enabled =
         !_loading && _permission == OsNotificationPermission.enabled;
@@ -118,7 +124,9 @@ class _NotificationSettingsButtonState extends State<NotificationSettingsButton>
             OsNotificationPermission.unknown => '通知 確認不可',
           };
     return Tooltip(
-      message: '端末の通知許可を確認し、SKOのOS通知設定を開きます。アプリの通知音設定とは別です。',
+      message: SkoLanguageController.tr(
+        '端末の通知許可を確認し、SKOのOS通知設定を開きます。アプリの通知音設定とは別です。',
+      ),
       child: OutlinedButton.icon(
         onPressed: _opening ? null : _open,
         style: OutlinedButton.styleFrom(
@@ -136,7 +144,7 @@ class _NotificationSettingsButtonState extends State<NotificationSettingsButton>
               : Icons.notifications_off_outlined,
           size: 18,
         ),
-        label: Text(label),
+        label: Text(SkoLanguageController.tr(label)),
       ),
     );
   }

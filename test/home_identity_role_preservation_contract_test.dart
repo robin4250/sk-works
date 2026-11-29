@@ -1,24 +1,27 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('home identity preserves membership role when enrichment fails', () {
-    final source =
-        File('lib/features/home/home_membership_repository.dart').readAsStringSync();
+    final source = File(
+      'lib/features/home/home_membership_repository.dart',
+    ).readAsStringSync();
 
-    final roleRead = source.indexOf(
-      "final role = rows.first['role']?.toString() ?? 'viewer';",
+    final code = source_match.normalizedCode(source);
+    int codeIndex(String fragment) =>
+        code.indexOf(source_match.normalizedCode(fragment));
+    final roleRead = codeIndex(
+      "final rawRole = rows.first['role']?.toString() ?? 'viewer';",
     );
-    final featureRpc = source.indexOf(
+    final featureRpc = codeIndex(
       "await _client.rpc('current_feature_permissions')",
     );
-    final payrollRpc = source.indexOf(
+    final payrollRpc = codeIndex(
       "await _client.rpc('current_payroll_adjustment_permissions')",
     );
-    final returnIdentity = source.indexOf(
-      'return HomeIdentity(\n      role: role,',
-    );
+    final returnIdentity = codeIndex('return HomeIdentity(\n      role: role,');
 
     expect(roleRead, greaterThanOrEqualTo(0));
     expect(featureRpc, greaterThan(roleRead));
@@ -28,15 +31,21 @@ void main() {
 
     expect(
       source,
-      contains('optional home\n    // enrichment must never downgrade'),
+      source_match.code(
+        'optional home\n    // enrichment must never downgrade',
+      ),
     );
     expect(
       source,
-      contains('Feature permission enrichment must not erase the membership role.'),
+      source_match.code(
+        'Feature permission enrichment must not erase the membership role.',
+      ),
     );
     expect(
       source,
-      contains('Payroll permission enrichment must not erase the membership role.'),
+      source_match.code(
+        'Payroll permission enrichment must not erase the membership role.',
+      ),
     );
   });
 }

@@ -8,6 +8,7 @@ class AttendanceShiftContext {
     required this.workDate,
     required this.clockIn,
     required this.verificationMode,
+    this.workCategory = 'day',
     this.siteId,
     this.routeId,
     this.vehicleId,
@@ -21,6 +22,7 @@ class AttendanceShiftContext {
   final DateTime workDate;
   final DateTime clockIn;
   final String verificationMode;
+  final String workCategory;
   final String? siteId;
   final String? routeId;
   final String? vehicleId;
@@ -29,22 +31,33 @@ class AttendanceShiftContext {
   final String? vehicleName;
 
   static AttendanceShiftContext? fromRow(Map<String, dynamic> row) {
-    final confirmed = DateTime.tryParse(row['confirmed_at']?.toString() ?? '')?.toLocal();
+    final confirmed = DateTime.tryParse(
+      row['confirmed_at']?.toString() ?? '',
+    )?.toLocal();
     final id = row['id']?.toString() ?? '';
     final workerId = row['worker_id']?.toString() ?? '';
-    if (row['event_type'] != 'clock_in' || confirmed == null || id.isEmpty || workerId.isEmpty) {
+    if (row['event_type'] != 'clock_in' ||
+        confirmed == null ||
+        id.isEmpty ||
+        workerId.isEmpty) {
       return null;
     }
     String? joinedName(String key, String field) {
       final join = row[key];
       return join is Map ? join[field]?.toString() : null;
     }
+
     return AttendanceShiftContext(
       id: id,
       workerId: workerId,
-      workDate: attendanceEventWorkDate(confirmed, row['daily_reports'], workDate: row['work_date']),
+      workDate: attendanceEventWorkDate(
+        confirmed,
+        row['daily_reports'],
+        workDate: row['work_date'],
+      ),
       clockIn: confirmed,
       verificationMode: row['verification_mode']?.toString() ?? 'manual',
+      workCategory: row['work_category']?.toString() ?? 'day',
       siteId: row['site_id']?.toString(),
       routeId: row['route_assignment_id']?.toString(),
       vehicleId: row['vehicle_id']?.toString(),
@@ -64,11 +77,15 @@ List<AttendanceShiftContext> openAttendanceShifts(
   required DateTime now,
 }) {
   final previousDay = DateTime(now.year, now.month, now.day - 1);
-  final relevant = rows.where((row) => row['worker_id']?.toString() == workerId).toList();
+  final relevant = rows
+      .where((row) => row['worker_id']?.toString() == workerId)
+      .toList();
   final closedIds = <String>{};
   DateTime? legacyEnd;
   for (final row in relevant) {
-    final time = DateTime.tryParse(row['confirmed_at']?.toString() ?? '')?.toLocal();
+    final time = DateTime.tryParse(
+      row['confirmed_at']?.toString() ?? '',
+    )?.toLocal();
     if (time == null || time.isAfter(now) || row['event_type'] != 'clock_out') {
       continue;
     }
@@ -82,7 +99,9 @@ List<AttendanceShiftContext> openAttendanceShifts(
   final starts = <String, AttendanceShiftContext>{};
   for (final row in relevant) {
     final start = AttendanceShiftContext.fromRow(row);
-    if (start == null || closedIds.contains(start.id) || start.clockIn.isAfter(now) ||
+    if (start == null ||
+        closedIds.contains(start.id) ||
+        start.clockIn.isAfter(now) ||
         start.clockIn.isBefore(previousDay) ||
         (legacyEnd != null && !start.clockIn.isAfter(legacyEnd))) {
       continue;

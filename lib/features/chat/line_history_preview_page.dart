@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'line_release_access.dart';
 import 'package:flutter/material.dart';
 
@@ -10,17 +11,20 @@ class LineHistoryPreviewPage extends StatelessWidget {
   const LineHistoryPreviewPage({super.key});
 
   @override
-  Widget build(BuildContext context) => LineReleaseBoundary(builder: (_) => _LineHistoryPreviewPageContent());
+  Widget build(BuildContext context) =>
+      LineReleaseBoundary(builder: (_) => _LineHistoryPreviewPageContent());
 }
 
 class _LineHistoryPreviewPageContent extends StatefulWidget {
   const _LineHistoryPreviewPageContent();
 
   @override
-  State<_LineHistoryPreviewPageContent> createState() => _LineHistoryPreviewPageState();
+  State<_LineHistoryPreviewPageContent> createState() =>
+      _LineHistoryPreviewPageState();
 }
 
-class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent> {
+class _LineHistoryPreviewPageState
+    extends State<_LineHistoryPreviewPageContent> {
   final _controller = TextEditingController();
   final _parser = const LineHistoryParser();
   final _attendanceParser = const LineAttendanceCandidateParser();
@@ -41,6 +45,7 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final result = _result;
     final messages = result?.messages ?? const <LineHistoryMessage>[];
     final summary = result == null
@@ -53,12 +58,11 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
         ? null
         : _attendanceValidator.validate(attendanceCandidates);
     final uniqueAttendanceCandidates =
-        attendanceValidation?.uniqueCandidates ?? const <LineAttendanceCandidate>[];
+        attendanceValidation?.uniqueCandidates ??
+        const <LineAttendanceCandidate>[];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('LINE履歴プレビュー'),
-      ),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("LINE履歴プレビュー"))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -70,14 +74,16 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '書き出したLINEトークを確認',
+                      SkoLanguageController.tr("書き出したLINEトークを確認"),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'ここでは解析結果を表示するだけです。SKOのデータベースには保存・変更・削除しません。',
+                    Text(
+                      SkoLanguageController.tr(
+                        "ここでは解析結果を表示するだけです。SKOのデータベースには保存・変更・削除しません。",
+                      ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
@@ -85,19 +91,25 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                       minLines: 10,
                       maxLines: 18,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'LINEの書き出しテキストを貼り付け',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr(
+                          "LINEの書き出しテキストを貼り付け",
+                        ),
                         alignLabelWithHint: true,
-                        hintText: '2026/09/01\n08:10\t山田\tおはようございます…',
+                        hintText: SkoLanguageController.tr(
+                          "2026/09/01\n08:10\t山田\tおはようございます…",
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: _controller.text.trim().isEmpty ? null : _preview,
+                        onPressed: _controller.text.trim().isEmpty
+                            ? null
+                            : _preview,
                         icon: const Icon(Icons.preview_outlined),
-                        label: const Text('解析して確認'),
+                        label: Text(SkoLanguageController.tr("解析して確認")),
                       ),
                     ),
                   ],
@@ -128,19 +140,15 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                             label: '解析対象外',
                             value: '${result.ignoredLineCount}行',
                           ),
-                          _Metric(
-                            label: '期間',
-                            value: _formatRange(summary),
-                          ),
+                          _Metric(label: '期間', value: _formatRange(summary)),
                         ],
                       ),
                       if (summary.messageCountBySender.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(
-                          '送信者別メッセージ数',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          SkoLanguageController.tr("送信者別メッセージ数"),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -150,13 +158,25 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                             for (final entry
                                 in summary.messageCountBySender.entries.take(8))
                               Chip(
-                                label: Text('${entry.key} ${entry.value}件'),
+                                label: Text(
+                                  SkoLanguageController.trParams(
+                                    "{value0} {value1}件",
+                                    {
+                                      "value0": entry.key,
+                                      "value1": entry.value,
+                                    },
+                                  ),
+                                ),
                               ),
                           ],
                         ),
                         if (summary.participantCount > 8) ...[
                           const SizedBox(height: 8),
-                          Text('ほか ${summary.participantCount - 8} 人'),
+                          Text(
+                            SkoLanguageController.trParams("ほか {value0} 人", {
+                              "value0": summary.participantCount - 8,
+                            }),
+                          ),
                         ],
                       ],
                     ],
@@ -165,10 +185,10 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
               ),
               const SizedBox(height: 16),
               Text(
-                '出勤候補（確認用）',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                SkoLanguageController.tr("出勤候補（確認用）"),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               Card(
@@ -177,12 +197,14 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '日付・現場・作業員が明確な記載だけを候補表示します。ここから出勤実績を自動確定することはありません。',
+                      Text(
+                        SkoLanguageController.tr(
+                          "日付・現場・作業員が明確な記載だけを候補表示します。ここから出勤実績を自動確定することはありません。",
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (uniqueAttendanceCandidates.isEmpty)
-                        const Text('明確な出勤候補は検出されませんでした。')
+                        Text(SkoLanguageController.tr("明確な出勤候補は検出されませんでした。"))
                       else ...[
                         Wrap(
                           spacing: 16,
@@ -194,11 +216,13 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                             ),
                             _Metric(
                               label: '重複除外',
-                              value: '${attendanceValidation?.duplicateCount ?? 0}件',
+                              value:
+                                  '${attendanceValidation?.duplicateCount ?? 0}件',
                             ),
                             _Metric(
                               label: '要確認',
-                              value: '${attendanceValidation?.conflicts.length ?? 0}件',
+                              value:
+                                  '${attendanceValidation?.conflicts.length ?? 0}件',
                             ),
                           ],
                         ),
@@ -206,7 +230,9 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                             attendanceValidation.conflicts.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           Text(
-                            '同じ作業員が同日に複数現場へ入っている候補があります。正式登録前に確認してください。',
+                            SkoLanguageController.tr(
+                              "同じ作業員が同日に複数現場へ入っている候補があります。正式登録前に確認してください。",
+                            ),
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).colorScheme.error,
@@ -225,7 +251,9 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                             ),
                         ],
                         const SizedBox(height: 12),
-                        for (final candidate in uniqueAttendanceCandidates.take(30))
+                        for (final candidate in uniqueAttendanceCandidates.take(
+                          30,
+                        ))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Text(
@@ -235,7 +263,13 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                           ),
                         if (uniqueAttendanceCandidates.length > 30)
                           Text(
-                            'ほか ${uniqueAttendanceCandidates.length - 30} 件あります。',
+                            SkoLanguageController.trParams(
+                              "ほか {value0} 件あります。",
+                              {
+                                "value0":
+                                    uniqueAttendanceCandidates.length - 30,
+                              },
+                            ),
                           ),
                       ],
                     ],
@@ -244,17 +278,21 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
               ),
               const SizedBox(height: 16),
               Text(
-                '先頭20件',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                SkoLanguageController.tr("先頭20件"),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               if (messages.isEmpty)
-                const Card(
+                Card(
                   child: Padding(
                     padding: EdgeInsets.all(18),
-                    child: Text('メッセージを解析できませんでした。LINEの書き出し形式を確認してください。'),
+                    child: Text(
+                      SkoLanguageController.tr(
+                        "メッセージを解析できませんでした。LINEの書き出し形式を確認してください。",
+                      ),
+                    ),
                   ),
                 )
               else
@@ -280,7 +318,10 @@ class _LineHistoryPreviewPageState extends State<_LineHistoryPreviewPageContent>
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'ほか ${messages.length - 20} 件あります。現段階では確認用のため先頭20件だけ表示します。',
+                    SkoLanguageController.trParams(
+                      "ほか {value0} 件あります。現段階では確認用のため先頭20件だけ表示します。",
+                      {"value0": messages.length - 20},
+                    ),
                   ),
                 ),
             ],
@@ -318,16 +359,17 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(SkoLanguageController.tr(label), style: Theme.of(context).textTheme.bodySmall),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
       ],
     );

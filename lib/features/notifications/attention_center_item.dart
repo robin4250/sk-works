@@ -1,5 +1,12 @@
 /// Unified attention data. Reading a message never completes its business task.
-enum AttentionCenterState { pending, completed, rejected, cancelled, unknown, information }
+enum AttentionCenterState {
+  pending,
+  completed,
+  rejected,
+  cancelled,
+  unknown,
+  information,
+}
 
 class AttentionCenterItem {
   const AttentionCenterItem({
@@ -33,12 +40,15 @@ class AttentionCenterItem {
   final String? targetName;
   final DateTime? targetDate;
   final DateTime? createdAt;
+
   /// Only an actual source deadline; callers must not invent one.
   final DateTime? deadline;
   final bool read;
   final bool actionable;
+
   /// Prefer authoritative current task evidence over historical messages.
   final int evidenceRank;
+
   /// Both fields must come explicitly from the payroll task payload.
   final String? payrollReviewerId;
   final String? payrollMonth;
@@ -47,10 +57,14 @@ class AttentionCenterItem {
 
   String get deduplicationKey {
     String part(String value) => '${value.length}:$value';
-    if (metadata['resident_tax_reminder'] == true && actionKey == 'payroll_settings') {
+    if (metadata['resident_tax_reminder'] == true &&
+        actionKey == 'payroll_settings') {
       final year = metadata['tax_year'];
       // Never merge different years, or guess a year from untrusted body text.
-      if (year is int && year >= 2000 && year <= 9999 && (actionId?.isNotEmpty ?? false)) {
+      if (year is int &&
+          year >= 2000 &&
+          year <= 9999 &&
+          (actionId?.isNotEmpty ?? false)) {
         return 'resident-tax:${part(actionId!)}:$year';
       }
       return 'source:${part(source)}:${part(id)}';
@@ -69,22 +83,31 @@ class AttentionCenterItem {
 }
 
 class AttentionCenterSnapshot {
-  AttentionCenterSnapshot(Iterable<AttentionCenterItem> items, {required DateTime now})
-      : items = _normalize(items, now);
+  AttentionCenterSnapshot(
+    Iterable<AttentionCenterItem> items, {
+    required DateTime now,
+  }) : items = _normalize(items, now);
 
   final List<AttentionCenterItem> items;
   int get unresolvedCount => items.where((item) => item.needsAction).length;
   bool get hasUnresolved => unresolvedCount > 0;
 }
 
-List<AttentionCenterItem> _normalize(Iterable<AttentionCenterItem> raw, DateTime now) {
+List<AttentionCenterItem> _normalize(
+  Iterable<AttentionCenterItem> raw,
+  DateTime now,
+) {
   final byKey = <String, AttentionCenterItem>{};
   for (final item in raw) {
     final key = item.deduplicationKey;
     final existing = byKey[key];
-    if (existing == null || item.evidenceRank > existing.evidenceRank ||
+    if (existing == null ||
+        item.evidenceRank > existing.evidenceRank ||
         (item.evidenceRank == existing.evidenceRank &&
-            (item.createdAt?.isAfter(existing.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)) ?? false))) {
+            (item.createdAt?.isAfter(
+                  existing.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+                ) ??
+                false))) {
       byKey[key] = item;
     }
   }
@@ -103,13 +126,17 @@ List<AttentionCenterItem> _normalize(Iterable<AttentionCenterItem> raw, DateTime
     }
     return 4;
   }
+
   final result = byKey.values.toList();
   result.sort((a, b) {
     final group = category(a).compareTo(category(b));
     if (group != 0) {
       return group;
     }
-    if (a.needsAction && b.needsAction && a.deadline != null && b.deadline != null) {
+    if (a.needsAction &&
+        b.needsAction &&
+        a.deadline != null &&
+        b.deadline != null) {
       final due = a.deadline!.compareTo(b.deadline!);
       if (due != 0) {
         return due;

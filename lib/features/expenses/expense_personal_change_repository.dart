@@ -6,8 +6,12 @@ import 'expense_claim.dart';
 import 'expense_submission_repository.dart';
 
 class ExpensePersonalChange {
-  ExpensePersonalChange(this.actor, this.company, this.worker, Map<String, dynamic> parameters)
-    : parameters = Map.unmodifiable(parameters);
+  ExpensePersonalChange(
+    this.actor,
+    this.company,
+    this.worker,
+    Map<String, dynamic> parameters,
+  ) : parameters = Map.unmodifiable(parameters);
   factory ExpensePersonalChange.create(
     String actor,
     ExpenseClaim claim, {

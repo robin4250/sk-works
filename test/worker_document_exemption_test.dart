@@ -6,6 +6,8 @@ import 'package:sk_works/features/people/worker_document_page.dart';
 import 'package:sk_works/features/people/worker_document_repository.dart';
 import 'package:sk_works/features/tutorial/tutorial_evidence_repository.dart';
 import 'package:sk_works/features/shared/resource_registration_card.dart';
+import 'package:sk_works/international/language_controller.dart';
+import 'package:sk_works/international/language_pack_registry.dart';
 
 class _Repository extends WorkerDocumentRepository {
   _Repository(super.client) : super.forTesting();
@@ -15,6 +17,7 @@ class _Repository extends WorkerDocumentRepository {
   int writes = 0;
   Map<String, dynamic>? exemption;
   bool bankFixture = false;
+  bool licenseFixture = false;
   final status = <String, dynamic>{'id': 'saved', 'worker_id': 'worker',
     'requirement_id': 'requirement', 'status': 'submitted',
     'attachment_path': 'retained/original.pdf'};
@@ -29,7 +32,7 @@ class _Repository extends WorkerDocumentRepository {
   @override
   Future<Map<String, List<Map<String, dynamic>>>> loadAll({bool includeHiddenRequirements = false}) async => {
     'workers': [{'id': 'worker', 'company_id': 'company', 'name': '対象社員', 'status': 'active'}],
-    'requirements': [{'id': 'requirement', 'name': bankFixture ? '銀行口座情報' : '本人書類', 'scope': 'internal',
+    'requirements': [{'id': 'requirement', 'name': licenseFixture ? '運転免許証' : bankFixture ? '銀行口座情報' : '本人書類', 'scope': 'internal',
       'is_required': true, 'is_active': true, 'expiry_required': false}],
     'bank_account_metadata': [if (bankFixture) {'worker_id': 'worker', 'company_id': 'company', 'updated_at': '2026-10-31T00:00:00Z'}],
     'statuses': [if (!bankFixture) Map.of(status)], 'exemptions': [if (exemption != null) Map.of(exemption!)],
@@ -144,4 +147,25 @@ void main() {
     await open(tester);
     expect(find.text('この社員の提出を免除'), findsNothing);
   });
+  for (final language in ['ja', 'en']) {
+    testWidgets('manager sees self-reported license absence distinctly: $language', (tester) async {
+      final original = SkoLanguageController.pack.value;
+      addTearDown(() => SkoLanguageController.pack.value = original);
+      SkoLanguageController.pack.value = LanguagePackRegistry.resolve(language);
+      repo.licenseFixture = true;
+      repo.status.remove('attachment_path');
+      repo.exemption = {'worker_id': 'worker', 'requirement_id': 'requirement',
+        'active': true, 'version': 1, 'reason': ownDriverLicenseNotHeldReason};
+      await open(tester);
+      final card = tester.widget<ResourceRegistrationCard>(find.byKey(
+        const ValueKey('managed-document:admin:worker:requirement')));
+      expect(card.statusLabel, '未所持');
+      expect(card.registered, true);
+      expect(card.detailLabel, contains(language == 'en' ? 'Self-reported: not held' : '本人申告：未所持'));
+      expect(card.detailLabel, isNot(contains('提出済み')));
+      expect(find.text(language == 'en' ? 'Not held' : '未所持'), findsOneWidget);
+      expect(repo.writes, 0);
+      expect(repo.status.containsKey('attachment_path'), false);
+    });
+  }
 }

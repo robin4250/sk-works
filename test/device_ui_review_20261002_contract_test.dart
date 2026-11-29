@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:sk_works/features/home/home_card_metrics.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,12 +21,15 @@ void main() {
     expect(home, contains("'要対応'"));
   });
 
-  test('three and four column home buttons are not vertically elongated', () {
-    final home =
-        File('lib/features/home/friendly_home_content.dart').readAsStringSync();
-
-    expect(home, contains('3 => 1.12'));
-    expect(home, contains('_ => 1.05'));
+  test('three-column cards stay compact and four-column cards stay square', () {
+    for (final width in [288.0, 358.0, 1280.0]) {
+      final three = HomeCardMetrics(availableWidth: width, columns: 3, textScaler: TextScaler.noScaling);
+      expect(three.height, lessThanOrEqualTo(three.tileWidth * 1.25));
+      for (final scale in [1.0, 1.6]) {
+        final four = HomeCardMetrics(availableWidth: width, columns: 4, textScaler: TextScaler.linear(scale));
+        expect(four.height, four.tileWidth);
+      }
+    }
   });
 
   test('daily report uses the same home shortcut grid as management items', () {
@@ -57,10 +62,16 @@ void main() {
     expect(app, contains('SkoGlobalScrollChrome'));
     expect(app, contains('valueListenable: _homeChromeVisible'));
     expect(app, isNot(contains('_chromeListener')));
-    expect(app, contains("height: chromeVisible ? 88 : 0"));
+    expect(app, isNot(contains('if (!chromeVisible) return const SizedBox.shrink()')));
+    expect(app, contains('return SkoStableScrollChrome('));
+    expect(app, contains('visible: chromeVisible'));
+    expect(app, contains('child: NavigationBar('));
 
     expect(chrome, contains('NotificationListener<ScrollNotification>'));
-    expect(chrome, contains('toolbarHeight: visible ? kToolbarHeight : 0'));
+    expect(chrome, contains('class SkoStableScrollChrome'));
+    expect(chrome, contains('ExcludeSemantics('));
+    expect(chrome, contains('IgnorePointer('));
+    expect(chrome, contains('opacity: visible ? 1 : 0'));
     // Scroll thresholds and inertial updates are verified through actual
     // notifications in sko_scroll_chrome_direction_test and widget drags.
   });
@@ -99,7 +110,8 @@ void main() {
     expect(page, contains("'最新の打刻位置'"));
     expect(repository, contains("final legacyCustomers = rows('customers')"));
     expect(repository, contains("final legacyPartners = rows('partners')"));
-    expect(repository, contains("rpc('trade_company_workspace')"));
+    expect(repository, contains("TradePurposeSelectors61("));
+    expect(repository, contains("read('trade_company_map_contacts61')"));
     expect(repository, contains("customers: customers"));
     expect(repository, contains("partners: partners"));
     expect(migration, contains("'customers',v_customers"));

@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,14 +14,14 @@ void main() {
       'supabase/migrations/20261004111520_confirm_payroll_review_month.sql',
     );
 
-    expect(foundation, contains('payroll_statement_reviews'));
-    expect(foundation, contains('checked_revision=ps.revision'));
-    expect(foundation, contains('confirmed_revision=ps.revision'));
-    expect(foundation, contains('review_confirmed'));
-    expect(confirmation, contains('r.checked_revision=ps.revision'));
+    expect(foundation, source_match.code('payroll_statement_reviews'));
+    expect(foundation, source_match.code('checked_revision=ps.revision'));
+    expect(foundation, source_match.code('confirmed_revision=ps.revision'));
+    expect(foundation, source_match.code('review_confirmed'));
+    expect(confirmation, source_match.code('r.checked_revision=ps.revision'));
     expect(
       confirmation,
-      contains('全従業員の給与明細を確認してから確定してください'),
+      source_match.code('全従業員の給与明細を確認してから確定してください'),
     );
   });
 
@@ -28,11 +29,11 @@ void main() {
     final sql = read(
       'supabase/migrations/20261004110609_add_payroll_review_confirmation.sql',
     );
-    expect(sql, contains('payroll_manager_worker_visibility'));
-    expect(sql, contains('visible_to_manager'));
-    expect(sql, contains("role_text='manager'"));
-    expect(sql, contains("role_text not in ('owner','admin')"));
-    expect(sql, contains('set_payroll_manager_worker_visibility'));
+    expect(sql, source_match.code('payroll_manager_worker_visibility'));
+    expect(sql, source_match.code('visible_to_manager'));
+    expect(sql, source_match.code("role_text='manager'"));
+    expect(sql, source_match.code("role_text not in ('owner','admin')"));
+    expect(sql, source_match.code('set_payroll_manager_worker_visibility'));
   });
 
   test('payroll list persists checks and final month confirmation', () {
@@ -40,17 +41,17 @@ void main() {
         read('lib/features/payroll/payroll_review_repository.dart');
     final page = read('lib/features/payroll/payroll_review_page.dart');
 
-    expect(repository, contains("'payroll_review_workspace'"));
-    expect(repository, contains("'set_payroll_review_check'"));
-    expect(repository, contains("'confirm_payroll_review_month'"));
-    expect(repository, contains("'set_payroll_manager_worker_visibility'"));
-    expect(page, contains("'給料一覧'"));
-    expect(page, contains("'サブ管理者に見せない従業員'"));
-    expect(page, contains('value: !worker.visibleToManager'));
-    expect(page, contains('visible: !hidden'));
-    expect(page, contains("'確認済み'"));
-    expect(page, contains("'未確認'"));
-    expect(page, contains("'確認を登録'"));
-    expect(page, contains('PayrollStatementPreviewPage'));
+    expect(repository, source_match.literal('payroll_review_workspace'));
+    expect(repository, source_match.literal('set_payroll_review_check'));
+    expect(repository, source_match.literal('confirm_payroll_review_month'));
+    expect(repository, source_match.literal('set_payroll_manager_worker_visibility'));
+    expect(page, source_match.literal('給料一覧'));
+    expect(page, source_match.literal('サブ管理者に見せない従業員'));
+    expect(page, source_match.code('value: !worker.visibleToManager'));
+    expect(page, source_match.code('visible: !hidden'));
+    expect(page, source_match.literal('確認済み'));
+    expect(page, source_match.literal('未確認'));
+    expect(page, source_match.literal('確認を登録'));
+    expect(page, source_match.code('PayrollStatementPreviewPage'));
   });
 }

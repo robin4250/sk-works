@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -84,18 +85,20 @@ class _TrafficHomeCardState extends State<TrafficHomeCard> {
     final loader =
         widget.routeLoader ?? TrafficRouteRepository.maybeCreate()?.load;
     if (scope == null || !scope.valid || loader == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('所属会社とログイン状態を確認してください。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(SkoLanguageController.tr("所属会社とログイン状態を確認してください。")),
+        ),
+      );
       return;
     }
     _open(() => loader(scope, target), sameTab: true);
   }
 
   void _help() {
-    showDialog<void>(
+    showTaskPage<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => TaskPage(
         title: Text(SkoLanguageController.tr('交通案内')),
         content: Text(
           SkoLanguageController.tr(
@@ -105,7 +108,7 @@ class _TrafficHomeCardState extends State<TrafficHomeCard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(SkoLanguageController.tr('閉じる')),
+            child: Text(SkoLanguageController.tr('戻る')),
           ),
         ],
       ),
@@ -120,7 +123,7 @@ class _TrafficHomeCardState extends State<TrafficHomeCard> {
     Widget tile(String id, String label, Widget icon, VoidCallback? open) =>
         Tooltip(
           message: SkoLanguageController.tr(label),
-      triggerMode: TooltipTriggerMode.manual,
+          triggerMode: TooltipTriggerMode.manual,
           child: TextButton(
             key: ValueKey('traffic-$id'),
             onPressed: _opening ? null : open,
@@ -133,7 +136,10 @@ class _TrafficHomeCardState extends State<TrafficHomeCard> {
                   child: Text(
                     SkoLanguageController.tr(label),
                     maxLines: 2,
-                    style: TextStyle(fontSize: 10, height: trafficLabelLineHeight(context)),
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: trafficLabelLineHeight(context),
+                    ),
                   ),
                 ),
               ],

@@ -20,7 +20,7 @@ void main() {
     expect(pack.format('単価の参照元：{source}', {'source': '株式会社テスト'}),
         'Rate source: 株式会社テスト');
     expect(pack.format('保存できませんでした: {error}', {'error': '{source} 日本語エラー'}),
-        'Could not save: {source} 日本語エラー');
+        'Could not save. {source} 日本語エラー');
     expect(pack.format('未知の文言：{value}', {'value': '123円'}), '未知の文言：123円');
   });
 

@@ -47,14 +47,20 @@ class ChatAppearanceStore {
     }
     return ChatAppearance(
       wallpaperPath: prefs.getString(_key(groupId, 'wallpaper')),
-      backgroundOpacity:
-          (prefs.getInt(_key(groupId, 'background')) ?? 100).clamp(1, 100),
-      headerOpacity:
-          (prefs.getInt(_key(groupId, 'header')) ?? 80).clamp(1, 100),
-      footerOpacity:
-          (prefs.getInt(_key(groupId, 'footer')) ?? 80).clamp(1, 100),
-      bubbleOpacity:
-          (prefs.getInt(_key(groupId, 'bubble')) ?? 80).clamp(1, 100),
+      backgroundOpacity: (prefs.getInt(_key(groupId, 'background')) ?? 100)
+          .clamp(1, 100),
+      headerOpacity: (prefs.getInt(_key(groupId, 'header')) ?? 80).clamp(
+        1,
+        100,
+      ),
+      footerOpacity: (prefs.getInt(_key(groupId, 'footer')) ?? 80).clamp(
+        1,
+        100,
+      ),
+      bubbleOpacity: (prefs.getInt(_key(groupId, 'bubble')) ?? 80).clamp(
+        1,
+        100,
+      ),
     );
   }
 

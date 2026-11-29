@@ -1,3 +1,14 @@
+import 'branding/company_logo_text113.dart';
+import 'widgets/task_page.dart';
+import 'features/home/lazy_home_tabs108.dart';
+import 'features/attendance/attendance_worker_list_page.dart';
+import 'features/approvals/approval_pending_badge.dart';
+import 'features/home/home_viewer_policy71.dart';
+import 'features/shared/trade_documents_hub_page.dart';
+import 'features/payroll/common_allowance_entry_access.dart';
+import 'international/feature_display_label.dart';
+import 'features/auth/invitation_launch_context.dart';
+import 'international/language_switcher.dart';
 import 'features/attendance/checkout_report_gate.dart';
 import 'features/auth/authenticated_navigation_boundary.dart';
 import 'features/payroll/company_common_allowance_entry_page.dart';
@@ -5,12 +16,12 @@ import 'features/chat/line_release_access.dart';
 import 'features/referrals/app_referral_page.dart';
 import 'features/referrals/app_referral_repository.dart';
 import 'features/settings/master_feature_controls_repository.dart';
-import 'features/shared/trade_documents_hub_page.dart';
+import 'features/shared/trade_document_card_page.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,8 +59,12 @@ import 'features/help/floating_help_controller.dart';
 import 'features/help/floating_help_overlay.dart';
 import 'features/help/manual_content.dart';
 import 'features/home/friendly_home_content.dart';
+import 'features/home/invoice_payments_access.dart';
+import 'features/home/invoice_payments_page.dart';
+import 'features/home/home_card_metrics.dart';
 import 'features/home/home_route_action_state.dart';
 import 'features/home/employee_resources_page.dart';
+import 'features/people/employee_resource_card_page.dart';
 import 'features/attendance/route_journey_capture_repository.dart';
 import 'features/home/home_attention_repository.dart';
 import 'features/home/attendance_update_badge_repository.dart';
@@ -68,6 +83,7 @@ import 'features/invoices/invoice_cloud_page.dart';
 import 'features/invoices/invoice_page.dart';
 import 'features/notes/notes_cloud_page.dart';
 import 'features/notifications/notification_bell.dart';
+import 'features/notifications/sko_announcements.dart';
 import 'features/notifications/notifications_page.dart';
 import 'features/tutorial/tutorial_home_card.dart';
 import 'features/tutorial/tutorial_page.dart';
@@ -75,13 +91,16 @@ import 'features/operations/vehicle_route_page.dart';
 import 'features/operations/vehicle_route_selection_page.dart';
 import 'features/payroll/individual_payroll_settings_page.dart';
 import 'features/payroll/payroll_adjustment_page.dart';
+import 'features/payroll/payroll_adjustment_entry_access60.dart';
 import 'features/payroll/payroll_adjustment_repository.dart';
 import 'features/payroll/payroll_review_page.dart';
+import 'features/payroll/basis_earnings88/company_basis_page88.dart';
 import 'features/payroll/payroll_statements_page.dart';
 import 'features/payroll/payment_certificates_page.dart';
+import 'features/people/member_permission_page.dart';
+import 'features/people/member_card_permission.dart';
 import 'features/people/company_submitted_documents_page.dart';
 import 'features/people/company_delivery_inbox_page.dart';
-import 'features/people/employee_registration_page.dart';
 import 'features/people/employee_initial_registration_page.dart';
 import 'features/people/people_cloud_page.dart';
 import 'features/people/people_page.dart';
@@ -97,6 +116,7 @@ import 'features/settings/rollout_readiness_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/settings/company_registration_page.dart';
 import 'features/sites/admin_site_financial_page.dart';
+import 'features/sites/admin_site_entry_access60.dart';
 import 'features/sites/site_cloud_page.dart';
 import 'features/sites/site_map_page.dart';
 import 'features/sites/site_page.dart';
@@ -108,47 +128,70 @@ class SkWorksApp extends StatelessWidget {
     super.key,
     this.allowLocalFallback = false,
     this.companyInvitation,
+    this.invitationHeading,
+    this.invitationSender,
+    this.invitationKind,
+    this.employeeInvitationOnly = false,
+    this.invitationLifecycle,
   });
 
   /// Development/test-only escape hatch for the legacy local prototype.
   /// Production launches must fail closed when Supabase is unavailable.
   final bool allowLocalFallback;
   final ({String code, String title})? companyInvitation;
+  final String? invitationHeading;
+  final String? invitationSender;
+  final String? invitationKind;
+  final bool employeeInvitationOnly;
+  final InvitationGuideLifecycle? invitationLifecycle;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return ValueListenableBuilder(
       valueListenable: SkoLanguageController.pack,
       builder: (context, language, _) {
         return ValueListenableBuilder<SkoPalette>(
           valueListenable: SkoThemeController.palette,
           builder: (context, palette, _) {
-            return AuthenticatedNavigationBoundary(child: CheckoutReportBackBoundary(child: MaterialApp(
-              navigatorKey: SkoScrollChromeController.navigatorKey,
-              debugShowCheckedModeBanner: false,
-              title: ProductBrand.displayName,
-              locale: Locale(language.languageCode),
-              supportedLocales: const [Locale('ja'), Locale('en')],
-              localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              theme: SkoTheme.light(palette),
-              builder: (context, child) => CheckoutReportGate(child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  SkoGlobalScrollChrome(
-                    child: child ?? const SizedBox.shrink(),
+            return AuthenticatedNavigationBoundary(
+              child: CheckoutReportBackBoundary(
+                child: MaterialApp(
+                  navigatorKey: SkoScrollChromeController.navigatorKey,
+                  debugShowCheckedModeBanner: false,
+                  title: ProductBrand.displayName,
+                  locale: Locale(language.languageCode),
+                  supportedLocales: const [Locale('ja'), Locale('en')],
+                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                  theme: SkoTheme.light(palette),
+                  builder: (context, child) => CheckoutReportGate(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        SkoGlobalScrollChrome(
+                          child: child ?? const SizedBox.shrink(),
+                        ),
+                        const FloatingHelpOverlay(),
+                      ],
+                    ),
                   ),
-                  const FloatingHelpOverlay(),
-                ],
-              )),
-              home: SupabaseBackend.isInitialized
-                  ? SupabaseAuthGate(
-                      companyInvitation: companyInvitation,
-                      homeBuilder: (onSignOut) => HomePage(onSignOut: onSignOut),
-                    )
-                  : allowLocalFallback
+                  home: SupabaseBackend.isInitialized
+                      ? SupabaseAuthGate(
+                          companyInvitation: companyInvitation,
+                          invitationHeading: invitationHeading,
+                          invitationSender: invitationSender,
+                          invitationKind: invitationKind,
+                          employeeInvitationOnly: employeeInvitationOnly,
+                          invitationLifecycle: invitationLifecycle,
+                          homeBuilder: (onSignOut) =>
+                              HomePage(onSignOut: onSignOut),
+                        )
+                      : allowLocalFallback
                       ? const HomePage()
                       : const _BackendUnavailableScreen(),
-            )));
+                ),
+              ),
+            );
           },
         );
       },
@@ -185,23 +228,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _friendHomeActor;
   bool _friendHomeVisible = true;
   String? get _currentHomeActor => SupabaseBackend.isInitialized
-      ? SupabaseBackend.client.auth.currentUser?.id : 'local';
+      ? SupabaseBackend.client.auth.currentUser?.id
+      : 'local';
   bool _homeActionHidden(String key) => key == 'friends'
       ? _friendHomeActor != _currentHomeActor || !_friendHomeVisible
       : _hiddenHomeActionKeys.contains(key);
   Map<String, bool> _subAdminHomeStates = const {};
   Map<String, int> _usage = const {};
-  int _homeGridColumns = 2;
+  int _homeGridColumns = 3;
   List<String> _homeActionOrder = const [];
   Set<String> _hiddenHomeActionKeys = <String>{};
   Map<String, String> _homeLabelOverrides = const {};
   HomeAppearance _homeAppearance = const HomeAppearance();
+  String? _identityActor;
+  int _identityRequestGeneration = 0;
   HomeIdentity _identity = const HomeIdentity(
     role: 'viewer',
     companyName: 'SKO',
     displayName: 'ユーザー',
   );
   int _tutorialRefreshToken = 0;
+  int _homeCardsRefreshToken = 0;
   int _homeDocumentAttentionGeneration = 0;
   String? _tutorialCompanyId;
   String? _tutorialUserId;
@@ -212,6 +259,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _syncHomeChrome() {
     _homeChromeVisible.value = SkoScrollChromeController.visible.value;
   }
+
   String _payrollAdjustmentLabel = '給与調整';
   RequiredDocumentAttention _requiredDocumentAttention =
       const RequiredDocumentAttention(
@@ -225,20 +273,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _homeAttendanceGeneration = 0;
   AttendanceBadgeSnapshot? _attendanceBadge;
   bool _attendanceBadgeUnavailable = false;
+  bool _attendanceBadgeLoading = false;
   int _attendanceBadgeGeneration = 0;
   bool _attendanceBadgeOpening = false;
   AttendanceBadgeScope? get _attendanceBadgeScope {
     final actor = SupabaseBackend.isInitialized
-        ? SupabaseBackend.client.auth.currentUser?.id : null;
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     final company = _tutorialCompanyId;
-    if (actor == null || actor != _tutorialUserId || company == null) return null;
-    return AttendanceBadgeScope(actor, company, attendanceBadgeJstDate(DateTime.now()));
+    if (actor == null || actor != _tutorialUserId || company == null) {
+      return null;
+    }
+    return AttendanceBadgeScope(
+      actor,
+      company,
+      attendanceBadgeJstDate(DateTime.now()),
+    );
   }
+
   int? get _attendanceBadgeCount {
     final scope = _attendanceBadgeScope;
     final snapshot = _attendanceBadge;
     return scope != null && snapshot != null && snapshot.scope.same(scope)
-        ? snapshot.count : null;
+        ? snapshot.count
+        : null;
   }
 
   Future<void> _loadAttendanceUpdateBadge() async {
@@ -250,33 +308,46 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         setState(() {
           _attendanceBadge = null;
           _attendanceBadgeUnavailable = true;
+          _attendanceBadgeLoading = false;
         });
       }
       return;
     }
     bool current() {
       final value = _attendanceBadgeScope;
-      return mounted && request == _attendanceBadgeGeneration &&
-          value != null && value.same(scope);
+      return mounted &&
+          request == _attendanceBadgeGeneration &&
+          value != null &&
+          value.same(scope);
     }
+
+    if (mounted) setState(() => _attendanceBadgeLoading = true);
     try {
       final snapshot = await repository.load(scope);
       if (!current()) return;
       setState(() {
         _attendanceBadge = snapshot;
         _attendanceBadgeUnavailable = false;
+        _attendanceBadgeLoading = false;
       });
     } catch (_) {
       if (!current()) return;
-      setState(() => _attendanceBadgeUnavailable = true);
+      setState(() {
+        _attendanceBadgeUnavailable = true;
+        _attendanceBadgeLoading = false;
+      });
     }
   }
 
   Future<void> _acknowledgeAttendanceBadge(
-      AttendanceBadgeSnapshot? snapshot, DateTime openedAt) async {
+    AttendanceBadgeSnapshot? snapshot,
+    DateTime openedAt,
+  ) async {
     final scope = _attendanceBadgeScope;
     final repository = AttendanceUpdateBadgeRepository.maybeCreate();
-    if (snapshot == null || scope == null || !snapshot.scope.same(scope) ||
+    if (snapshot == null ||
+        scope == null ||
+        !snapshot.scope.same(scope) ||
         repository == null) {
       return;
     }
@@ -294,7 +365,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   bool _homeOptionalClockInAllowed = false;
-  TrafficAvailability _homeTrafficAvailability = TrafficAvailability.unavailable;
+  TrafficAvailability _homeTrafficAvailability =
+      TrafficAvailability.unavailable;
   List<String> _homePendingRouteSourceIds = const [];
   bool _homeHasPendingRouteReports = false;
   final _weatherViewState = ValueNotifier<WeatherForecastViewData>(
@@ -304,10 +376,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _weatherSnapshotActor;
 
   final _lineRelease = LineReleaseAccess.maybeCreate();
-  void _lineReleaseChanged() { if (mounted) setState(() {}); }
+  void _lineReleaseChanged() {
+    if (mounted) setState(() {});
+  }
 
   bool get _isAdmin => _identity.isAdmin;
-  bool get _isViewer => _identity.role == 'viewer';
+  bool get _isViewer => _identity.isViewer;
+  bool get _canOpenApprovals =>
+      _identity.isAdmin ||
+      (_identity.isSubAdmin &&
+          (_identity.canReviewEmployeeOnboarding ||
+              _identity.can('can_approve_daily_report_edits')));
+  bool get _canOpenIndividualPayrollSettings =>
+      _identity.isAdmin ||
+      _identity.can('can_view_individual_payroll_settings');
 
   @override
   void initState() {
@@ -335,13 +417,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Future<void>? _homeLoad;
+  Future<void>? _resumeLoad;
+  String? _lastResumeActor;
+  final _resumeClock = Stopwatch()..start();
+  Duration? _lastResume;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || !mounted) return;
-    // The gateway owns the registered region's calendar, including day changes.
-    _loadWeatherLocation();
-    _loadAttendanceUpdateBadge();
-    _refreshRequiredDocumentScope();
+    if (state != AppLifecycleState.resumed ||
+        !mounted ||
+        _homeLoad != null ||
+        _resumeLoad != null) {
+      return;
+    }
+    final actor = _currentHomeActor;
+    final lastResume = _lastResume;
+    if (lastResume != null &&
+        actor == _lastResumeActor &&
+        _resumeClock.elapsed - lastResume < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastResumeActor = actor;
+    _lastResume = _resumeClock.elapsed;
+    _resumeLoad = _refreshRequiredDocumentScope().whenComplete(
+      () => _resumeLoad = null,
+    );
   }
 
   Future<void> _refreshRequiredDocumentScope() async {
@@ -350,9 +451,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _loadHomeData() async {
+    final pending = _homeLoad;
+    if (pending != null) return pending;
+    final resumed = _resumeLoad;
+    if (resumed != null) await resumed;
+    if (!mounted) return;
+    return _homeLoad ??= _fetchHomeData().whenComplete(() => _homeLoad = null);
+  }
+
+  Future<void> _fetchHomeData() async {
+    _lastResumeActor = _currentHomeActor;
+    _lastResume = _resumeClock.elapsed;
     await Future.wait([
       _loadModuleSettings(),
-      _loadIdentity(),
+      () async {
+        await _loadIdentity();
+        await _loadRequiredDocumentAttention();
+      }(),
       _loadUsage(),
       _loadHomeLayout(),
       _loadHomeAppearance(),
@@ -360,7 +475,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _loadPayrollAdjustmentAccess(),
       _syncLanguage(),
     ]);
-    await Future.wait([_loadRequiredDocumentAttention(), _loadWeatherLocation(), _loadAttendanceUpdateBadge()]);
   }
 
   Future<void> _loadWeatherLocation() async {
@@ -368,17 +482,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final previous = _weatherViewState.value;
     final previousActor = _weatherSnapshotActor;
     final now = DateTime.now();
-    final baseDate = previous.baseDate ?? DateTime(now.year, now.month, now.day);
-    final actor = SupabaseBackend.isInitialized ? SupabaseBackend.client.auth.currentUser?.id : null;
+    final baseDate =
+        previous.baseDate ?? DateTime(now.year, now.month, now.day);
+    final actor = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     final repository = HomeWeatherLocationRepository.maybeCreate();
-    bool current() => mounted && generation == _homeWeatherGeneration &&
-        SupabaseBackend.isInitialized && SupabaseBackend.client.auth.currentUser?.id == actor;
+    bool current() =>
+        mounted &&
+        generation == _homeWeatherGeneration &&
+        SupabaseBackend.isInitialized &&
+        SupabaseBackend.client.auth.currentUser?.id == actor;
     if (!mounted) return;
-    _weatherViewState.value = WeatherForecastViewData(loading: true,
-      selectedDay: previous.selectedDay, baseDate: baseDate);
+    _weatherViewState.value = WeatherForecastViewData(
+      loading: true,
+      selectedDay: previous.selectedDay,
+      baseDate: baseDate,
+    );
     if (repository == null) {
-      _weatherViewState.value = WeatherForecastViewData(addressFailed: true,
-        selectedDay: previous.selectedDay, baseDate: baseDate);
+      _weatherViewState.value = WeatherForecastViewData(
+        addressFailed: true,
+        selectedDay: previous.selectedDay,
+        baseDate: baseDate,
+      );
       return;
     }
     try {
@@ -394,7 +520,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           WeatherAddressKind.unavailable => '地域未設定',
         }),
         companyAddressMissing: result.companyAddressMissing,
-        selectedDay: latest.selectedDay, baseDate: latest.baseDate,
+        selectedDay: latest.selectedDay,
+        baseDate: latest.baseDate,
         loading: result.selection.kind != WeatherAddressKind.unavailable,
       );
       if (result.selection.kind == WeatherAddressKind.unavailable) {
@@ -402,36 +529,47 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
       final requestedDay = latest.selectedDay;
       try {
-        final forecast = await WeatherForecastGateway(SupabaseBackend.client).fetchDay(requestedDay);
+        final forecast = await WeatherForecastGateway(
+          SupabaseBackend.client,
+        ).fetchDay(requestedDay);
         if (!current()) return;
         _weatherSnapshotActor = actor;
         _weatherViewState.value = WeatherForecastViewData(
-          snapshot: forecast.snapshot, attribution: forecast.attribution,
+          snapshot: forecast.snapshot,
+          attribution: forecast.attribution,
           radarUri: forecast.radarUri,
           locationLabel: result.selection.address,
           regionLabel: forecast.snapshot.locationLabel,
-          selectedDay: requestedDay, baseDate: forecast.baseDate,
+          selectedDay: requestedDay,
+          baseDate: forecast.baseDate,
         );
       } catch (_) {
         if (!current()) return;
         final pending = _weatherViewState.value;
-        final keepPrevious = previousActor == actor &&
+        final keepPrevious =
+            previousActor == actor &&
             previous.locationLabel == pending.locationLabel &&
-            previous.selectedDay == pending.selectedDay && previous.forecast != null;
+            previous.selectedDay == pending.selectedDay &&
+            previous.forecast != null;
         _weatherViewState.value = WeatherForecastViewData(
-          failed: true, locationLabel: pending.locationLabel,
+          failed: true,
+          locationLabel: pending.locationLabel,
           regionLabel: pending.regionLabel,
           snapshot: keepPrevious ? previous.snapshot : null,
           attribution: keepPrevious ? previous.attribution : const {},
           radarUri: keepPrevious ? previous.radarUri : null,
-          selectedDay: pending.selectedDay, baseDate: pending.baseDate,
+          selectedDay: pending.selectedDay,
+          baseDate: pending.baseDate,
         );
       }
     } catch (_) {
       if (!current()) return;
       final latest = _weatherViewState.value;
-      _weatherViewState.value = WeatherForecastViewData(addressFailed: true,
-        selectedDay: latest.selectedDay, baseDate: latest.baseDate);
+      _weatherViewState.value = WeatherForecastViewData(
+        addressFailed: true,
+        selectedDay: latest.selectedDay,
+        baseDate: latest.baseDate,
+      );
     }
   }
 
@@ -439,16 +577,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (day < 0 || day > 2) return;
     final previous = _weatherViewState.value;
     _weatherViewState.value = WeatherForecastViewData(
-      selectedDay: day, baseDate: previous.baseDate, locationLabel: previous.locationLabel, regionLabel: previous.regionLabel,
-      addressFailed: previous.addressFailed, companyAddressMissing: previous.companyAddressMissing,
+      selectedDay: day,
+      baseDate: previous.baseDate,
+      locationLabel: previous.locationLabel,
+      regionLabel: previous.regionLabel,
+      addressFailed: previous.addressFailed,
+      companyAddressMissing: previous.companyAddressMissing,
       loading: true,
     );
     _loadWeatherLocation();
   }
 
   Future<void> _openWeatherReference(Uri uri) async {
-    if (uri.scheme != 'https' || uri.userInfo.isNotEmpty ||
-        !{'weather.yahoo.co.jp', 'weatherkit.apple.com', 'openweathermap.org'}.contains(uri.host)) {
+    if (uri.scheme != 'https' ||
+        uri.userInfo.isNotEmpty ||
+        !{
+          'weather.yahoo.co.jp',
+          'weatherkit.apple.com',
+          'openweathermap.org',
+        }.contains(uri.host)) {
       return;
     }
     var opened = false;
@@ -458,9 +605,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       opened = false;
     }
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        SkoLanguageController.tr('外部サービスを開けませんでした。もう一度お試しください。'),
-      )));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('外部サービスを開けませんでした。もう一度お試しください。'),
+          ),
+        ),
+      );
     }
   }
 
@@ -471,14 +622,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     _openWeatherReference(data.radarUri!);
   }
-
-  Widget _weatherHomeCard() => WeatherForecastHomeCard(
-    state: _weatherViewState,
-    onRefresh: _loadWeatherLocation,
-    onSelectDay: _selectWeatherDay,
-    onOpenRadar: _openWeatherRadar,
-    onOpenAttribution: _openWeatherReference,
-  );
 
   Future<void> _syncLanguage() async {
     try {
@@ -497,9 +640,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _openHomeAppearanceSettings() async {
     final value = await Navigator.of(context).push<HomeAppearance>(
       MaterialPageRoute(
-        builder: (_) => HomeAppearanceSettingsPage(
-          initial: _homeAppearance,
-        ),
+        builder: (_) => HomeAppearanceSettingsPage(initial: _homeAppearance),
       ),
     );
     if (!mounted) return;
@@ -510,13 +651,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   TrafficShortcutScope? get _trafficShortcutScope {
     final actor = SupabaseBackend.isInitialized
-        ? SupabaseBackend.client.auth.currentUser?.id : null;
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     final company = _tutorialCompanyId;
-    if (actor == null || actor != _tutorialUserId || company == null) return null;
+    if (actor == null || actor != _tutorialUserId || company == null) {
+      return null;
+    }
     return TrafficShortcutScope(actorId: actor, companyId: company);
   }
 
   Future<void> _loadIdentity() async {
+    final request = ++_identityRequestGeneration;
+    final requestedActor = _currentHomeActor;
     final repository = _membershipRepository;
     if (repository == null) {
       if (!mounted) return;
@@ -532,29 +678,73 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     try {
       final identity = await repository.loadIdentity();
-      if (!mounted) return;
+      if (!mounted ||
+          request != _identityRequestGeneration ||
+          requestedActor != _currentHomeActor) {
+        return;
+      }
       final companyId = identity.companyId;
       final userId = SupabaseBackend.isInitialized
-          ? SupabaseBackend.client.auth.currentUser?.id : null;
-      if (!mounted) return;
+          ? SupabaseBackend.client.auth.currentUser?.id
+          : null;
+      if (!mounted ||
+          request != _identityRequestGeneration ||
+          requestedActor != _currentHomeActor) {
+        return;
+      }
       setState(() {
         if (_tutorialUserId != userId || _tutorialCompanyId != companyId) {
           _homeDocumentAttentionGeneration++;
-          _requiredDocumentAttention = const RequiredDocumentAttention(missingCount: 0,
-            missingNames: [], needsLicense: false, needsQualification: false, documentEvidenceUnavailable: true);
+          _requiredDocumentAttention = const RequiredDocumentAttention(
+            missingCount: 0,
+            missingNames: [],
+            needsLicense: false,
+            needsQualification: false,
+            documentEvidenceUnavailable: true,
+          );
         }
         _identity = identity;
+        if (identity.isViewer &&
+            !homeFooterPageIndexes(
+              identity,
+              chatEnabled: _moduleEnabled('chat'),
+              attendanceEnabled: _moduleEnabled('attendance'),
+            ).contains(_selectedIndex)) {
+          _selectedIndex = 0;
+        }
+        _identityActor = requestedActor;
         _tutorialUserId = userId;
         _tutorialCompanyId = companyId;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted ||
+          request != _identityRequestGeneration ||
+          requestedActor != _currentHomeActor) {
+        return;
+      }
       setState(() {
-        _tutorialCompanyId = null; _tutorialUserId = null;
+        _tutorialCompanyId = null;
+        _tutorialUserId = null;
         _homeDocumentAttentionGeneration++;
-        _requiredDocumentAttention = const RequiredDocumentAttention(missingCount: 0,
-          missingNames: [], needsLicense: false, needsQualification: false, documentEvidenceUnavailable: true);
-        _identity = const HomeIdentity(role: 'viewer', companyName: 'SKO', displayName: 'ユーザー');
+        _requiredDocumentAttention = const RequiredDocumentAttention(
+          missingCount: 0,
+          missingNames: [],
+          needsLicense: false,
+          needsQualification: false,
+          documentEvidenceUnavailable: true,
+        );
+        // A failed refresh is not evidence that the company/name disappeared.
+        // Preserve display data for this actor only; unknown grants stay closed.
+        final keepDisplay =
+            requestedActor != null && _identityActor == requestedActor;
+        _identity = HomeIdentity(
+          role: 'unknown',
+          companyName: keepDisplay ? _identity.companyName : 'SKO',
+          displayName: keepDisplay ? _identity.displayName : 'ユーザー',
+          companyId: keepDisplay ? _identity.companyId : null,
+          permissions: const {},
+        );
+        if (!keepDisplay) _identityActor = null;
       });
     }
   }
@@ -566,16 +756,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final actor = _tutorialUserId;
     if (repository == null || company == null || actor == null) {
       if (mounted && repository != null) {
-        setState(() => _requiredDocumentAttention = const RequiredDocumentAttention(
-          missingCount: 0, missingNames: [], needsLicense: false, needsQualification: false,
-          documentEvidenceUnavailable: true));
+        setState(
+          () => _requiredDocumentAttention = const RequiredDocumentAttention(
+            missingCount: 0,
+            missingNames: [],
+            needsLicense: false,
+            needsQualification: false,
+            documentEvidenceUnavailable: true,
+          ),
+        );
       }
       return;
     }
     try {
-      final value = await repository.loadRequiredDocumentAttention(companyId: company,
-        currentCompany: () => _tutorialCompanyId);
-      if (!mounted || request != _homeDocumentAttentionGeneration || company != _tutorialCompanyId || actor != _tutorialUserId) return;
+      final value = await repository.loadRequiredDocumentAttention(
+        companyId: company,
+        currentCompany: () => _tutorialCompanyId,
+        includeRequiredDocuments: !_isViewer,
+      );
+      if (!mounted ||
+          request != _homeDocumentAttentionGeneration ||
+          company != _tutorialCompanyId ||
+          actor != _tutorialUserId) {
+        return;
+      }
       setState(() {
         _requiredDocumentAttention = value;
         _tutorialRefreshToken++;
@@ -589,16 +793,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // Bind all responses to the account that initiated the request, including
     // the first attendance read, before any asynchronous work starts.
     final requestActor = SupabaseBackend.isInitialized
-        ? SupabaseBackend.client.auth.currentUser?.id : null;
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     final generation = ++_homeAttendanceGeneration;
-    bool acceptsResponse() => mounted &&
+    bool acceptsResponse() =>
+        mounted &&
         generation == _homeAttendanceGeneration &&
         requestActor != null &&
         SupabaseBackend.isInitialized &&
         SupabaseBackend.client.auth.currentUser?.id == requestActor;
     if (mounted) {
       setState(() {
-        _homeAttendanceStatus = const HomeAttendanceStatus(phase: HomeAttendancePhase.unknown);
+        _homeAttendanceStatus = const HomeAttendanceStatus(
+          phase: HomeAttendancePhase.unknown,
+        );
         _homeOptionalClockInAllowed = false;
         _homeTrafficAvailability = TrafficAvailability.unavailable;
         _homeRouteActionState = HomeRouteActionState.unavailable;
@@ -609,9 +817,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final masterFlags = requestActor == null
         ? Future<MasterFeatureAvailability?>.value(null)
         : loadTrafficMasterFlags(
-            fetch: () => MasterFeatureControlsRepository.loadForClient(SupabaseBackend.client),
+            fetch: () => MasterFeatureControlsRepository.loadForClient(
+              SupabaseBackend.client,
+            ),
             isCurrent: acceptsResponse,
-            onLoaded: (availability) => setState(() => _homeTrafficAvailability = availability),
+            onLoaded: (availability) =>
+                setState(() => _homeTrafficAvailability = availability),
           );
     final repository = _attendanceVerificationRepository;
     if (repository == null || requestActor == null) {
@@ -625,8 +836,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       try {
         final pending = await routeRepository.allPending();
         if (!acceptsResponse()) return;
-        setState(() => _homePendingRouteSourceIds =
-            pending.map((row) => row.sourceId).toSet().toList());
+        setState(
+          () => _homePendingRouteSourceIds = pending
+              .map((row) => row.sourceId)
+              .toSet()
+              .toList(),
+        );
         capturesLoaded = true;
       } catch (_) {
         // Optional recovery must not prevent the ordinary attendance read.
@@ -651,28 +866,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final value = await repository.loadHomeAttendanceStatus();
       if (!acceptsResponse()) return;
       setState(() => _homeAttendanceStatus = value);
-      var optionalAllowed = (value.selectedVehicleId?.trim().isEmpty ?? true) &&
+      var optionalAllowed =
+          (value.selectedVehicleId?.trim().isEmpty ?? true) &&
           (value.selectedRouteId?.trim().isEmpty ?? true);
       if (!optionalAllowed && value.phase != HomeAttendancePhase.working) {
         final flags = await masterFlags;
         if (!acceptsResponse()) return;
-        optionalAllowed = flags?.permitsClockIn(
-          vehicleId: value.selectedVehicleId, routeId: value.selectedRouteId,
-        ) ?? false;
+        optionalAllowed =
+            flags?.permitsClockIn(
+              vehicleId: value.selectedVehicleId,
+              routeId: value.selectedRouteId,
+            ) ??
+            false;
       }
       setState(() => _homeOptionalClockInAllowed = optionalAllowed);
 
-      if (!recoveryLoaded || routeRepository == null ||
+      if (!recoveryLoaded ||
+          routeRepository == null ||
           routeRepository.userId != requestActor ||
-          value.phase != HomeAttendancePhase.working || value.openShifts.length != 1 || value.openShifts.single.routeId == null) {
+          value.phase != HomeAttendancePhase.working ||
+          value.openShifts.length != 1 ||
+          value.openShifts.single.routeId == null) {
         return;
       }
       final shift = value.openShifts.single;
       final workspace = await routeRepository.workspace(shift.id);
       if (!acceptsResponse()) return;
-      setState(() => _homeRouteActionState = _homePendingRouteSourceIds.isNotEmpty
-          ? HomeRouteActionState.unavailable
-          : homeRouteActionState(workspace, shift.id));
+      setState(
+        () => _homeRouteActionState = _homePendingRouteSourceIds.isNotEmpty
+            ? HomeRouteActionState.unavailable
+            : homeRouteActionState(workspace, shift.id),
+      );
     } catch (_) {
       // Unknown or stale route state never enables an arrival/move action.
     }
@@ -694,14 +918,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final repository = _moduleSettingsRepository;
     if (repository == null) return;
     try {
-      final values = await Future.wait([
-        repository.loadOptionalModuleStates(),
-        repository.loadSubAdminHomeStates(),
-      ]);
+      final values = await repository.loadHomeStates();
       if (!mounted) return;
       setState(() {
-        _moduleStates = Map<String, bool>.from(values[0]);
-        _subAdminHomeStates = Map<String, bool>.from(values[1]);
+        _moduleStates = values.optional;
+        _subAdminHomeStates = values.subAdmin;
       });
     } catch (_) {
       // Keep modules visible if settings cannot be loaded.
@@ -729,11 +950,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _loadHomeLayout() async {
     final actor = _currentHomeActor;
     final prefs = await SharedPreferences.getInstance();
-    final friendVisible = actor != null &&
+    final friendVisible =
+        actor != null &&
         (prefs.getBool('sko_friend_home_visible_$actor') ?? true);
-    final columns = (prefs.getInt('sko_home_grid_columns') ?? 2).clamp(1, 4);
-    final order = prefs.getStringList('sko_home_action_order') ?? const <String>[];
-    final hidden = prefs.getStringList('sko_home_hidden_actions') ?? const <String>[];
+    final columns = (prefs.getInt('sko_home_grid_columns') ?? 3).clamp(1, 4);
+    var order =
+        prefs.getStringList('sko_home_action_order') ?? const <String>[];
+    var hidden =
+        prefs.getStringList('sko_home_hidden_actions') ?? const <String>[];
+    if (!(prefs.getBool('sko_invoice_payments_layout_v1') ?? false)) {
+      final originalOrder = List<String>.from(order);
+      order = migrateInvoicePaymentsOrder(order);
+      hidden = migrateInvoicePaymentsHidden(hidden.toSet()).toList();
+      // Keep the previous order and individual hidden/label keys for rollback.
+      if (originalOrder.any(invoicePaymentsLegacyKeys.contains)) {
+        await prefs.setStringList(
+          'sko_home_action_order_before_invoice_payments',
+          originalOrder,
+        );
+      }
+      await prefs.setStringList('sko_home_action_order', order);
+      await prefs.setStringList('sko_home_hidden_actions', hidden);
+      await prefs.setBool('sko_invoice_payments_layout_v1', true);
+    }
     final labelOverrides = <String, String>{};
     for (final key in prefs.getKeys()) {
       const prefix = 'sko_home_label_override_';
@@ -801,40 +1040,55 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _editHomeLabel(_MenuAction item) async {
     final current = _homeLabelOverrides[item.key] ?? item.label;
     final parts = current.split('\n');
-    final first = TextEditingController(text: parts.isNotEmpty ? parts.first : item.label);
-    final second = TextEditingController(text: parts.length > 1 ? parts.sublist(1).join(' ') : '');
-    final result = await showDialog<String>(
+    final first = TextEditingController(
+      text: parts.isNotEmpty ? parts.first : item.label,
+    );
+    final second = TextEditingController(
+      text: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+    );
+    final result = await showTaskPage<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('2行表示時の改行位置'),
+      builder: (dialogContext) => TaskPage(
+        title: CompanyLogoText113(SkoLanguageController.tr("2行表示時の改行位置")),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(item.label, style: const TextStyle(fontWeight: FontWeight.w900)),
+            CompanyLogoText113(
+              item.label,
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: first,
               maxLines: 1,
-              decoration: const InputDecoration(labelText: '1行目'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("1行目"),
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: second,
               maxLines: 1,
-              decoration: const InputDecoration(labelText: '2行目（不要なら空欄）'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("2行目（不要なら空欄）"),
+              ),
             ),
             const SizedBox(height: 8),
-            const Text('1行で収まる時は1行表示のままです。2行表示が必要な時だけ、この改行位置を使います。'),
+            CompanyLogoText113(
+              SkoLanguageController.tr(
+                "1行で収まる時は1行表示のままです。2行表示が必要な時だけ、この改行位置を使います。",
+              ),
+            ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(''),
-            child: const Text('標準に戻す'),
+            child: CompanyLogoText113(SkoLanguageController.tr("標準に戻す")),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('キャンセル'),
+            child: CompanyLogoText113(SkoLanguageController.tr("キャンセル")),
           ),
           FilledButton(
             onPressed: () {
@@ -846,7 +1100,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ].join('\n');
               Navigator.of(dialogContext).pop(value);
             },
-            child: const Text('保存'),
+            child: CompanyLogoText113(SkoLanguageController.tr("保存")),
           ),
         ],
       ),
@@ -865,8 +1119,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         newIndex > items.length) {
       return;
     }
-    final ordered = reorderHomeMenuActions(_homeActionOrder,
-      items.map((item) => item.key).toList(), oldIndex, newIndex);
+    final ordered = reorderHomeMenuActions(
+      _homeActionOrder,
+      items.map((item) => item.key).toList(),
+      oldIndex,
+      newIndex,
+    );
     setState(() => _homeActionOrder = ordered);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('sko_home_action_order', ordered);
@@ -912,7 +1170,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'footer_sites' || 'site_register' || 'site_map' => 'sites',
       'chat' => 'chat',
       'friends' => 'chat',
-      'clock_in' || 'clock_out' || 'attendance_verify' || 'workplace_select' || 'attendance_method_vehicle' => 'attendance',
+      'clock_in' ||
+      'clock_out' ||
+      'attendance_verify' ||
+      'workplace_select' ||
+      'attendance_method_vehicle' => 'attendance',
       'daily_report' || 'approvals' => 'daily_report',
       'employee_register' ||
       'initial_registration' ||
@@ -927,7 +1189,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'qualification_register' ||
       'employee_qualifications' ||
       'qualifications' => 'qualifications',
-      'documents' || 'document_register' => 'documents',
+      'documents' || 'document_register' || 'document_settings' => 'documents',
       'vehicle_routes' => 'vehicle_routes',
       'settings' || 'appearance' || 'rollout' => 'settings',
       'invoices' => 'invoice',
@@ -937,7 +1199,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final featureKey = switch (key) {
       'clock_in' => 'clock_in',
       'clock_out' => 'clock_out',
-      'attendance' || 'attendance_list' || 'attendance_verify' || 'workplace_select' || 'attendance_method_vehicle' => 'attendance',
+      'attendance' ||
+      'attendance_list' ||
+      'attendance_verify' ||
+      'workplace_select' ||
+      'attendance_method_vehicle' => 'attendance',
       'daily_report' || 'approvals' => 'daily_report',
       'payroll' || 'payroll_adjustments' => 'payroll',
       'invoices' => 'invoice',
@@ -948,9 +1214,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'qualification_register' ||
       'employee_qualifications' ||
       'qualifications' => 'qualifications',
-      'documents' => 'documents',
-      'company_deliveries' || 'trade_companies' || 'subcontractors' =>
-        'company_connection',
+      'documents' || 'document_settings' => 'documents',
+      'company_deliveries' ||
+      'trade_companies' ||
+      'subcontractors' => 'company_connection',
       'company_documents' => 'documents',
       _ => null,
     };
@@ -972,7 +1239,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   bool _subAdminFeatureEnabled(String key) {
+    if (const {
+      'invoices',
+      'payment_certificates',
+      'payment_certificate_settings',
+    }.contains(key)) {
+      return _identity.companyId != null &&
+          _identity.can('can_view_card_invoice_payments');
+    }
     if (!_identity.isSubAdmin) return true;
+    if (knownMemberCardKeys.contains(key)) {
+      return _identity.can('can_view_card_$key');
+    }
     if (!CompanyModuleSettingsRepository.subAdminHomeKeys.contains(key)) {
       return true;
     }
@@ -981,32 +1259,97 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _pageFor(legacy.ModuleDefinition module) {
     return switch (module.storageKey) {
-      'people' => SupabaseBackend.isInitialized
-          ? const PeopleCloudPage()
-          : const PeoplePage(),
-      'qualifications' => SupabaseBackend.isInitialized
-          ? const QualificationCloudPage()
-          : const QualificationPage(),
-      'sites' => SupabaseBackend.isInitialized
-          ? const SiteCloudPage()
-          : const SitePage(),
-      'attendance' => SupabaseBackend.isInitialized
-          ? (_identity.can('can_manage_attendance')
-              ? const AttendanceCloudPage()
-              : const WorkerAttendanceSheetPage())
-          : const AttendancePage(),
-      'invoices' => SupabaseBackend.isInitialized
-          ? const SecondaryProtectedPage(
-              title: '請求書',
-              child: InvoiceCloudPage(),
-            )
-          : const InvoicePage(),
+      'people' =>
+        SupabaseBackend.isInitialized
+            ? const PeopleCloudPage()
+            : const PeoplePage(),
+      'qualifications' =>
+        SupabaseBackend.isInitialized
+            ? const QualificationCloudPage()
+            : const QualificationPage(),
+      'sites' =>
+        SupabaseBackend.isInitialized
+            ? const SiteCloudPage()
+            : const SitePage(),
+      'attendance' =>
+        SupabaseBackend.isInitialized
+            ? (_identity.can('can_manage_attendance')
+                  ? const AttendanceCloudPage()
+                  : const WorkerAttendanceSheetPage())
+            : const AttendancePage(),
+      'invoices' =>
+        SupabaseBackend.isInitialized
+            ? SecondaryProtectedPage(
+                title: '請求書',
+                child:
+                    _identity.routeForCard('invoice_payments') ==
+                        HomeCardRoute.unavailable
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CompanyLogoText113(
+                              SkoLanguageController.tr(
+                                '状態を確認できません。再読み込みしてください。',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _loadIdentity,
+                              child: CompanyLogoText113(SkoLanguageController.tr('再読み込み')),
+                            ),
+                          ],
+                        ),
+                      )
+                    : InvoiceCloudPage(
+                        companyId:
+                            _identity.routeForCard('invoice_payments') ==
+                                HomeCardRoute.legacyOwner
+                            ? null
+                            : _identity.companyId,
+                      ),
+              )
+            : const InvoicePage(),
       'settings' => const SettingsPage(),
       _ => legacy.ModulePage(module: module),
     };
   }
 
+  String? _compatibilityCard(String key) => switch (key) {
+    'employee_resources' => 'employee_resources',
+    'employee_register' || 'initial_registration' => 'employee_register',
+    'payroll_review' => 'payroll_review',
+    'invoices' ||
+    'payment_certificates' ||
+    'payment_certificate_settings' => 'invoice_payments',
+    'trade_companies' ||
+    'subcontractors' ||
+    'company_deliveries' => 'trade_companies',
+    'trade_documents' => 'trade_documents',
+    'company_documents' => 'company_documents',
+    'vehicle_routes' => 'vehicle_routes',
+    'company_common_allowances' => 'company_common_allowances',
+    _ => null,
+  };
+
   Future<void> _openHomeAction(String key) async {
+    if (!viewerHomeActionVisible(_identity, key)) return;
+    final compatibilityCard = _compatibilityCard(key);
+    final cardRoute = compatibilityCard == null
+        ? null
+        : _identity.routeForCard(compatibilityCard);
+    if (cardRoute == HomeCardRoute.unavailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr('状態を確認できません。再読み込みしてください。')),
+          action: SnackBarAction(
+            label: SkoLanguageController.tr('再読み込み'),
+            onPressed: _loadIdentity,
+          ),
+        ),
+      );
+      return;
+    }
+    final legacyOwnerCard = cardRoute == HomeCardRoute.legacyOwner;
     FloatingHelpController.setContext(
       featureKey: key,
       currentRole: ManualContent.fromMembershipRole(_identity.role),
@@ -1017,11 +1360,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     if (const {
           'attendance_management',
+          'document_settings',
           'payment_certificate_settings',
           'site_map',
           'approvals',
         }.contains(key) &&
         !_nestedActionKeys.contains(key)) {
+      return;
+    }
+
+    if (key == invoicePaymentsActionKey && _invoicePaymentsChildKeys.isEmpty) {
+      return;
+    }
+    if (invoicePaymentsLegacyKeys.contains(key) &&
+        !_invoicePaymentsChildKeys.contains(key)) {
       return;
     }
 
@@ -1032,13 +1384,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final actor = _currentHomeActor;
       if (actor == null || actor != _tutorialUserId) return;
       try {
-        final states = await _moduleSettingsRepository?.loadOptionalModuleStates();
+        final states = await _moduleSettingsRepository
+            ?.loadOptionalModuleStates();
         if (!mounted || actor != _currentHomeActor || states == null) return;
         setState(() => _moduleStates = states);
       } catch (_) {
         if (mounted && actor == _currentHomeActor) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('チャットの利用設定を確認できません。再度お試しください。')),
+            SnackBar(
+              content: CompanyLogoText113(
+                SkoLanguageController.tr("チャットの利用設定を確認できません。再度お試しください。"),
+              ),
+            ),
           );
         }
         return;
@@ -1054,71 +1411,100 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'workplace_select' ||
       'attendance_verify' ||
       'clock_in' ||
-      'clock_out' =>
-        'attendance',
-      'footer_sites' || 'site_register' || 'site_map' || 'admin_sites' || 'sites' => 'sites',
+      'clock_out' => 'attendance',
+      'footer_sites' ||
+      'site_register' ||
+      'site_map' ||
+      'admin_sites' ||
+      'sites' => 'sites',
       'chat' => 'chat',
       'friends' => 'chat',
       'invoices' => 'invoices',
-      'qualifications' || 'qualification_certificates' || 'qualification_register' || 'employee_qualifications' => 'qualifications',
-      'documents' || 'document_register' => 'documents',
+      'qualifications' ||
+      'qualification_certificates' ||
+      'qualification_register' ||
+      'employee_qualifications' => 'qualifications',
+      'documents' || 'document_register' || 'document_settings' => 'documents',
       'notes' => 'notes',
       'albums' => 'albums',
       'today_line' || 'line_history' => 'line_bridge',
-      'vehicle_routes' || 'vehicle_select' || 'route_select' => 'vehicle_routes',
+      'vehicle_routes' ||
+      'vehicle_select' ||
+      'route_select' => 'vehicle_routes',
       _ => null,
     };
     if (requiredModule != null && !_moduleEnabled(requiredModule)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr('この機能は会社設定でOFFになっています'))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr('この機能は会社設定でOFFになっています')),
+        ),
       );
       return;
     }
 
     if (key == 'people' && !_identity.isManagement && !_isViewer) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr('社員情報は管理者・閲覧者・サブ管理者が閲覧できます'))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr('社員情報は管理者・閲覧者・サブ管理者が閲覧できます')),
+        ),
       );
       return;
     }
 
     if (key == 'company_modules') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('利用機能のON／OFFはMaster側に保管しています')),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("利用機能のON／OFFはMaster側に保管しています"),
+          ),
+        ),
       );
       return;
     }
 
-    if (key == 'company_documents' && !_isAdmin) {
+    if (key == 'company_documents' &&
+        !_identity.can('can_view_card_company_documents')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr('この機能は管理者のみ利用できます'))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.isEnglish
+                ? 'You do not have access to this card.'
+                : 'このカードを開く権限がありません。',
+          ),
+        ),
       );
       return;
     }
-    if ((key == 'company_deliveries' || key == 'company_delivery_inbox' || key == 'trade_documents') && !_identity.isManagement) {
+    if ((key == 'company_deliveries' || key == 'company_delivery_inbox') &&
+        !_identity.isManagement) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr('この機能は管理者・サブ管理者のみ利用できます'))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr('この機能は管理者・サブ管理者のみ利用できます')),
+        ),
       );
       return;
     }
 
     final restricted = <String, String>{
       'approvals': 'can_approve_daily_report_edits',
-      'invoices': 'can_view_invoices',
-      'admin_sites': 'can_view_admin_site_data',
+      'invoices': 'can_view_card_invoice_payments',
       // 社員一覧・個人ページは管理者/サブ管理者だけ。
 
-      'payroll_adjustments': 'can_view_payroll_adjustments',
+      'payroll_adjustments': 'can_view_card_payroll_adjustments',
     };
     final permission = restricted[key];
     if (permission != null && !_identity.can(permission)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr('この機能を利用する権限がありません'))),
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('この機能を利用する権限がありません'))),
       );
       return;
     }
 
-    if (!_subAdminFeatureEnabled(key == 'company_delivery_inbox' ? 'company_deliveries' : key)) return;
+    if (!_subAdminFeatureEnabled(
+      key == 'company_delivery_inbox' ? 'company_deliveries' : key,
+    )) {
+      return;
+    }
     _recordCloudUsageForAction(key);
 
     if (key == 'footer_home') {
@@ -1130,9 +1516,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     if (key == 'attendance_list') {
+      if (!_identity.can('can_view_card_attendance_list')) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => attendanceWorkerListDestination(
+            companyName: _identity.companyName,
             onOpenManagement:
                 _nestedActionKeys.contains('attendance_management')
                 ? () => _openHomeAction('attendance_management')
@@ -1145,17 +1533,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (key == 'attendance_today') {
       if (_attendanceBadgeOpening) return;
       _attendanceBadgeOpening = true;
-      final snapshot = _attendanceBadge;
       final openedAt = DateTime.now();
+      final badgeRead = _loadAttendanceUpdateBadge();
       final route = MaterialPageRoute<void>(
-        builder: (_) => const TodayAttendancePage(),
+        builder: (_) => TodayAttendancePage(
+          companyId: _identity.companyId,
+          companyName: _identity.companyName,
+          allowShared: _isAdmin,
+        ),
       );
       try {
         final closed = Navigator.of(context).push(route);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
           // A failed push or a route displaced before its first frame is not an open.
+          await badgeRead;
           if (mounted && route.isCurrent) {
-            _acknowledgeAttendanceBadge(snapshot, openedAt);
+            await _acknowledgeAttendanceBadge(_attendanceBadge, openedAt);
           }
         });
         await closed;
@@ -1178,7 +1571,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           return;
         }
       }
-      if (key == 'friends' && SupabaseBackend.isInitialized &&
+      if (key == 'friends' &&
+          SupabaseBackend.isInitialized &&
           SupabaseBackend.client.auth.currentUser?.id != _tutorialUserId) {
         return;
       }
@@ -1206,26 +1600,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           repository: AppReferralRepository(SupabaseBackend.client),
           onInviteCompany: _isAdmin
               ? () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => CompanyRegistrationPage(client: SupabaseBackend.client),
-                    ),
-                  )
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        CompanyRegistrationPage(client: SupabaseBackend.client),
+                  ),
+                )
               : null,
         );
         break;
       case 'clock_in':
-        page = const AttendanceVerificationPage(
-          initialEventType: 'clock_in',
-        );
+        page = const AttendanceVerificationPage(initialEventType: 'clock_in');
         break;
       case 'clock_out':
-        page = const AttendanceVerificationPage(
-          initialEventType: 'clock_out',
-        );
+        page = const AttendanceVerificationPage(initialEventType: 'clock_out');
         break;
       case 'route_visit_recover':
         final pendingActor = SupabaseBackend.isInitialized
-            ? SupabaseBackend.client.auth.currentUser?.id : null;
+            ? SupabaseBackend.client.auth.currentUser?.id
+            : null;
         final sources = List<String>.from(_homePendingRouteSourceIds);
         if (sources.isEmpty) return;
         final pendingSource = sources.length == 1
@@ -1233,12 +1625,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : await showDialog<String>(
                 context: context,
                 builder: (context) => SimpleDialog(
-                  title: const Text('再開する勤務を選択'),
+                  title: CompanyLogoText113(SkoLanguageController.tr("再開する勤務を選択")),
                   children: [
                     for (var index = 0; index < sources.length; index++)
                       SimpleDialogOption(
                         onPressed: () => Navigator.pop(context, sources[index]),
-                        child: Text('保留中の勤務 ${index + 1}'),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.trParams("保留中の勤務 {value0}", {
+                            "value0": index + 1,
+                          }),
+                        ),
                       ),
                   ],
                 ),
@@ -1258,12 +1654,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'route_visit_move':
         final shifts = _homeAttendanceStatus.openShifts;
         if (shifts.length != 1 || shifts.single.routeId == null) return;
-        if (key == 'route_visit_arrive' && _homeRouteActionState != HomeRouteActionState.arrive) return;
-        if (key == 'route_visit_move' && _homeRouteActionState != HomeRouteActionState.move) return;
-        setState(() => _homeRouteActionState = HomeRouteActionState.unavailable);
+        if (key == 'route_visit_arrive' &&
+            _homeRouteActionState != HomeRouteActionState.arrive) {
+          return;
+        }
+        if (key == 'route_visit_move' &&
+            _homeRouteActionState != HomeRouteActionState.move) {
+          return;
+        }
+        setState(
+          () => _homeRouteActionState = HomeRouteActionState.unavailable,
+        );
         page = RouteJourneyCapturePage(
           sourceId: shifts.single.id,
-          initialAction: key == 'route_visit_arrive' ? 'arrive' : key == 'route_visit_move' ? 'move' : null,
+          initialAction: key == 'route_visit_arrive'
+              ? 'arrive'
+              : key == 'route_visit_move'
+              ? 'move'
+              : null,
         );
         break;
       case 'attendance_verify':
@@ -1273,8 +1681,53 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'workplace_select':
         page = const WorkDestinationSelectionPage();
         break;
+      case 'invoice_payments':
+        page = InvoicePaymentsPage(
+          availableKeys: _invoicePaymentsChildKeys,
+          onOpen: (childKey) async {
+            if (!mounted || !_invoicePaymentsChildKeys.contains(childKey)) {
+              return;
+            }
+            await _openHomeAction(childKey);
+          },
+        );
+        break;
       case 'employee_resources':
-        page = EmployeeResourcesPage(availableKeys: _employeeResourceKeys, onOpen: _openHomeAction);
+        if (!_identity.can('can_view_card_employee_resources') ||
+            _identity.companyId == null) {
+          return;
+        }
+        if (legacyOwnerCard) {
+          final resourceCompanyId = _identity.companyId!;
+          page = EmployeeResourcesPage(
+            availableKeys: _employeeResourceKeys,
+            onOpen: _openHomeAction,
+            onOpenCardAccess: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      EmployeeResourceCardPage(companyId: resourceCompanyId),
+                ),
+              );
+            },
+          );
+          break;
+        }
+        page = EmployeeResourceCardPage(
+          companyId: _identity.companyId!,
+          onOpenAdministration: _isAdmin
+              ? () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EmployeeResourcesPage(
+                        availableKeys: _employeeResourceKeys,
+                        onOpen: _openHomeAction,
+                      ),
+                    ),
+                  );
+                }
+              : null,
+        );
         break;
       case 'daily_report':
         page = const DailyReportMonthPage();
@@ -1284,9 +1737,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         break;
       case 'company_common_allowances':
         if (!_nestedActionKeys.contains('company_common_allowances')) return;
-        page = const SecondaryProtectedPage(
+        if (_identity.companyId == null) return;
+        page = SecondaryProtectedPage(
           title: '社内共通手当',
-          child: CompanyCommonAllowanceEntryPage(),
+          child: CompanyCommonAllowanceEntryPage(
+            companyId: _identity.companyId,
+            legacyOwner: legacyOwnerCard,
+          ),
         );
         break;
       case 'company_tax_rates':
@@ -1305,10 +1762,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         break;
       case 'employee_register':
       case 'initial_registration':
-        page = _isAdmin ? const EmployeeInitialRegistrationPage() : const EmployeeRegistrationPage();
+        if (!_identity.can('can_view_card_employee_register') ||
+            _identity.companyId == null) {
+          return;
+        }
+        page = EmployeeInitialRegistrationPage(companyId: _identity.companyId);
         break;
       case 'approvals':
-        page = const ApprovalsHubPage();
+        page = ApprovalsHubPage(identity: _identity);
         break;
       case 'payroll':
         page = const SecondaryProtectedPage(
@@ -1317,29 +1778,91 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         );
         break;
       case 'payroll_settings':
-        page = const SecondaryProtectedPage(
+        if (!_canOpenIndividualPayrollSettings) return;
+        final commonOverrideCompany = _identity.companyId;
+        if (!SupabaseBackend.isInitialized) return;
+        final commonOverrideEntry = CommonAllowanceEntryAccess(
+          SupabaseBackend.client,
+          commonOverrideCompany,
+        );
+        page = SecondaryProtectedPage(
           title: '個別給与設定',
-          child: IndividualPayrollSettingsPage(),
+          entryAccess: () => commonOverrideEntry,
+          child: IndividualPayrollSettingsPage(
+            commonOverrideAccess: commonOverrideEntry,
+          ),
         );
         break;
       case 'payroll_adjustments':
+        if (!SupabaseBackend.isInitialized ||
+            _identity.companyId == null ||
+            !_identity.can('can_view_card_payroll_adjustments')) {
+          return;
+        }
+        final adjustmentEntry = PayrollAdjustmentEntryAccess(
+          SupabaseBackend.client,
+          _identity.companyId,
+        );
         page = SecondaryProtectedPage(
-          title: _payrollAdjustmentLabel,
-          child: const PayrollAdjustmentPage(),
+          entryAccess: () => adjustmentEntry,
+          title: featureDisplayLabel(
+            _payrollAdjustmentLabel,
+            defaultLabel: '給与調整',
+          ),
+          child: PayrollAdjustmentPage(entryAccess: adjustmentEntry),
         );
         break;
       case 'payroll_review':
+        if (!_identity.can('can_view_card_payroll_review') ||
+            _identity.companyId == null) {
+          return;
+        }
+        final basisCompanyId88 = _identity.companyId;
         page = SecondaryProtectedPage(
           title: '給料一覧',
-          child: PayrollReviewPage(onOpenSettings: (_identity.isAdmin || _isViewer) ? () => _openHomeAction('payroll_settings') : null,
-            onOpenTaxRates: (_identity.isAdmin || _isViewer) ? () => _openHomeAction('company_tax_rates') : null,
-            onOpenCommonAllowances: (_identity.isAdmin || _isViewer) ? () => _openHomeAction('company_common_allowances') : null),
+          child: PayrollReviewPage(
+            companyId: legacyOwnerCard ? null : _identity.companyId,
+            onOpenBasisEarnings:
+                basisCompanyId88 == null || !_canOpenIndividualPayrollSettings
+                ? null
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          CompanyBasisEntryPage88(companyId: basisCompanyId88),
+                    ),
+                  ),
+            onOpenSettings: _canOpenIndividualPayrollSettings
+                ? () => _openHomeAction('payroll_settings')
+                : null,
+            onOpenTaxRates: _identity.can('can_view_company_tax_rates')
+                ? () => _openHomeAction('company_tax_rates')
+                : null,
+            onOpenCommonAllowances:
+                _identity.can('can_view_card_company_common_allowances')
+                ? () => _openHomeAction('company_common_allowances')
+                : null,
+          ),
+        );
+        break;
+      case 'invoices':
+        if (!_invoicePaymentsChildKeys.contains('invoices')) {
+          return;
+        }
+        page = SecondaryProtectedPage(
+          title: '請求書',
+          child: InvoiceCloudPage(
+            companyId: legacyOwnerCard ? null : _identity.companyId,
+          ),
         );
         break;
       case 'payment_certificates':
+        if (!_invoicePaymentsChildKeys.contains('payment_certificates')) {
+          return;
+        }
         page = SecondaryProtectedPage(
           title: '支払証明書',
           child: PaymentCertificatesPage(
+            companyId: legacyOwnerCard ? null : _identity.companyId,
             onOpenSettings:
                 _nestedActionKeys.contains('payment_certificate_settings')
                 ? () => _openHomeAction('payment_certificate_settings')
@@ -1348,28 +1871,47 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         );
         break;
       case 'payment_certificate_settings':
-        page = const SecondaryProtectedPage(
+        if (!_nestedActionKeys.contains('payment_certificate_settings')) {
+          return;
+        }
+        page = SecondaryProtectedPage(
           title: '支払証明書設定',
-          child: PartnerPaymentSettingsPage(),
+          child: PartnerPaymentSettingsPage(
+            companyId: legacyOwnerCard ? null : _identity.companyId,
+          ),
         );
         break;
       case 'traffic_guidance':
         page = Scaffold(
-          appBar: AppBar(title: Text(SkoLanguageController.tr('交通案内'))),
+          appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr('交通案内'))),
           body: Padding(
             padding: const EdgeInsets.all(16),
-            child: Align(alignment: Alignment.topCenter,
-              child: TrafficHomeCard(availability: _homeTrafficAvailability, shortcutScope: _trafficShortcutScope, canEditShortcuts: _isAdmin)),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: TrafficHomeCard(
+                availability: _homeTrafficAvailability,
+                shortcutScope: _trafficShortcutScope,
+                canEditShortcuts: _isAdmin,
+              ),
+            ),
           ),
         );
         break;
       case 'weather_forecast':
-        page = WeatherForecastDetailPage(state: _weatherViewState,
-          onRefresh: _loadWeatherLocation, onSelectDay: _selectWeatherDay,
-          onOpenRadar: _openWeatherRadar, onOpenAttribution: _openWeatherReference);
+        unawaited(_loadWeatherLocation());
+        page = WeatherForecastDetailPage(
+          state: _weatherViewState,
+          onRefresh: _loadWeatherLocation,
+          onSelectDay: _selectWeatherDay,
+          onOpenRadar: _openWeatherRadar,
+          onOpenAttribution: _openWeatherReference,
+        );
         break;
       case 'notifications':
-        page = NotificationsPage(companyId: _tutorialCompanyId, currentCompany: () => _tutorialCompanyId);
+        page = NotificationsPage(
+          companyId: _tutorialCompanyId,
+          currentCompany: () => _tutorialCompanyId,
+        );
         break;
       case 'profile':
         page = ProfilePage(
@@ -1380,9 +1922,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         final userId = _tutorialUserId;
         final companyId = _tutorialCompanyId;
         if (userId == null || companyId == null) return;
-        page = TutorialPage(userId: userId, companyId: companyId,
+        page = TutorialPage(
+          userId: userId,
+          companyId: companyId,
           availableActionKeys: _availableActionKeys,
-          onOpenAction: _openHomeAction);
+          onOpenAction: _openHomeAction,
+        );
         break;
       case 'help':
         page = HelpPage(
@@ -1394,9 +1939,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         page = const AdminSiteMapPage();
         break;
       case 'admin_sites':
+        if (!_identity.can('can_view_card_admin_sites') ||
+            _identity.companyId == null ||
+            !SupabaseBackend.isInitialized) {
+          return;
+        }
+        final siteEntryAccess = AdminSiteEntryAccess(
+          SupabaseBackend.client,
+          _identity.companyId,
+        );
         page = SecondaryProtectedPage(
           title: '現場管理',
+          entryAccess: () => siteEntryAccess,
           child: AdminSiteFinancialPage(
+            entryAccess: siteEntryAccess,
             onOpenMap: _nestedActionKeys.contains('site_map')
                 ? () => _openHomeAction('site_map')
                 : null,
@@ -1412,17 +1968,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'employee_qualifications':
         page = const QualificationCloudPage();
         break;
+      case 'document_settings':
+        if (!_employeeResourceKeys.contains('documents')) return;
+        page = const WorkerDocumentPage(view: WorkerDocumentView.settings);
+        break;
       case 'documents':
         page = const WorkerDocumentPage();
         break;
       case 'document_register':
-        page = const OwnDocumentRegistrationPage();
+        page = OwnDocumentRegistrationPage(
+          companyId: _identity.companyId,
+          onOpenProfile: _availableActionKeys.contains('profile')
+              ? () => _openHomeAction('profile')
+              : null,
+        );
         break;
       case 'company_delivery_inbox':
-        page = const CompanyDeliveryInboxPage();
+        page = CompanyDeliveryInboxPage(companyId: _identity.companyId);
         break;
       case 'company_deliveries':
+        if (!_identity.can('can_view_card_trade_companies') ||
+            _identity.companyId == null) {
+          return;
+        }
         page = TradeCompanyPage(
+          companyId: legacyOwnerCard ? null : _identity.companyId,
+          documentCompanyId: _identity.companyId,
           mode: TradeCompanyPageMode.customer,
           unified: true,
           onOpenDeliveries: () => _openHomeAction('company_delivery_inbox'),
@@ -1430,23 +2001,41 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         break;
       case 'trade_companies':
       case 'subcontractors':
+        if (!_identity.can('can_view_card_trade_companies') ||
+            _identity.companyId == null) {
+          return;
+        }
         page = TradeCompanyPage(
+          companyId: legacyOwnerCard ? null : _identity.companyId,
+          documentCompanyId: _identity.companyId,
           mode: TradeCompanyPageMode.customer,
           unified: true,
           onOpenDeliveries: _subAdminFeatureEnabled('company_deliveries')
-              ? () => _openHomeAction('company_delivery_inbox') : null,
+              ? () => _openHomeAction('company_delivery_inbox')
+              : null,
         );
         break;
       case 'trade_documents':
-        if (!_identity.isManagement) return;
-        page = const SecondaryProtectedPage(
-          title: '注文・請書', child: TradeDocumentsHubPage());
+        if (!_identity.can('can_view_card_trade_documents') ||
+            _identity.companyId == null) {
+          return;
+        }
+        page = SecondaryProtectedPage(
+          title: '書類制作',
+          child: legacyOwnerCard
+              ? const TradeDocumentsHubPage()
+              : TradeDocumentCardPage(companyId: _identity.companyId!),
+        );
         break;
       case 'company_documents':
-        page = const CompanySubmittedDocumentsPage();
+        if (_identity.companyId == null) return;
+        page = CompanySubmittedDocumentsPage.forMember(
+          companyId: _identity.companyId,
+          role: _identity.role,
+        );
         break;
       case 'attendance_management':
-        page = attendanceManagementDestination();
+        page = attendanceManagementDestination(companyId: _identity.companyId);
         break;
       case 'line_talk':
         page = const LineTalkHubPage();
@@ -1467,11 +2056,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         page = const AlbumsCloudPage();
         break;
       case 'vehicle_routes':
-        page = const VehicleRoutePage();
+        if (!_identity.can('can_view_card_vehicle_routes') ||
+            _identity.companyId == null) {
+          return;
+        }
+        page = VehicleRoutePage(
+          companyId: _identity.companyId,
+          legacyOwner: legacyOwnerCard,
+        );
         break;
       case 'appearance':
         await _openHomeAppearanceSettings();
         return;
+      case 'member_permissions':
+        if (!_isAdmin) return;
+        page = MemberPermissionPage(
+          canInviteViewers: true,
+          companyId: _identity.companyId,
+        );
+        break;
       case 'settings':
         page = const SettingsPage();
         break;
@@ -1486,16 +2089,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     if (page == null || !mounted) return;
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => page!),
-    );
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
 
-    if (!mounted) return;
-    if (const {'profile', 'settings', 'company_documents', 'company_modules', 'payroll_adjustments'}.contains(key)) {
+    if (!mounted || key == 'weather_forecast') return;
+    if (key == 'approvals') setState(() => _tutorialRefreshToken++);
+    if (const {
+      'profile',
+      'settings',
+      'company_documents',
+      'company_modules',
+      'payroll_adjustments',
+    }.contains(key)) {
       await _loadIdentity();
     }
     if (!mounted) return;
-    setState(() => _tutorialRefreshToken++);
     await _loadRequiredDocumentAttention();
 
     if (key == 'clock_in' ||
@@ -1511,15 +2118,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         key == 'route_visit_move' ||
         key == 'route_visit_recover') {
       await _loadHomeAttendanceStatus();
-      await _loadWeatherLocation();
     }
-    if (key == 'settings' || key == 'company_documents' || key == 'company_modules') {
+    if (key == 'settings' ||
+        key == 'company_documents' ||
+        key == 'company_modules') {
       await _loadModuleSettings();
       await _loadHomeAttendanceStatus();
-      await _loadWeatherLocation();
-    }
-    if (key == 'profile') {
-      await _loadWeatherLocation();
     }
     if (key == 'payroll_adjustments') {
       await _loadPayrollAdjustmentAccess();
@@ -1527,41 +2131,62 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Set<String> get _employeeResourceKeys => {
-    if ((_identity.isManagement || _isViewer) && _subAdminFeatureEnabled('people')) 'people',
-    if (_identity.isManagement && _moduleEnabled('qualifications') && _subAdminFeatureEnabled('employee_qualifications')) 'employee_qualifications',
-    if (_identity.isManagement && _moduleEnabled('documents') && _subAdminFeatureEnabled('documents')) 'documents',
+    if (_isAdmin && _subAdminFeatureEnabled('people')) 'people',
+    if (_isAdmin &&
+        _moduleEnabled('qualifications') &&
+        _subAdminFeatureEnabled('employee_qualifications'))
+      'employee_qualifications',
+    if (_isAdmin &&
+        _moduleEnabled('documents') &&
+        _subAdminFeatureEnabled('documents'))
+      'documents',
   };
 
+  Set<String> get _invoicePaymentsChildKeys => invoicePaymentsChildKeys(
+    _identity,
+    invoicesModuleEnabled: _moduleEnabled('invoices'),
+  );
+
   Set<String> get _nestedActionKeys => {
-    if (_identity.isAdmin || _isViewer) 'company_tax_rates',
-    if (_identity.isAdmin || _isViewer) 'company_common_allowances',
+    if (_employeeResourceKeys.contains('documents')) 'document_settings',
+    ..._invoicePaymentsChildKeys,
+    if (_identity.can('can_view_company_tax_rates')) 'company_tax_rates',
+    if (_identity.can('can_view_card_company_common_allowances'))
+      'company_common_allowances',
     if (_moduleEnabled('attendance') &&
-        _identity.isManagement &&
-        _identity.can('can_manage_attendance') &&
-        _subAdminFeatureEnabled('attendance_management'))
+        _identity.can('can_view_card_attendance_list') &&
+        _identity.can('can_manage_attendance'))
       'attendance_management',
-    if (_identity.isManagement &&
-        _subAdminFeatureEnabled('payment_certificate_settings'))
-      'payment_certificate_settings',
+    if (_invoicePaymentsChildKeys.isNotEmpty) 'payment_certificate_settings',
     if (_moduleEnabled('sites') &&
         _identity.isManagement &&
         _subAdminFeatureEnabled('site_map'))
       'site_map',
-    if (_identity.can('can_approve_daily_report_edits') &&
-        _subAdminFeatureEnabled('approvals'))
-      'approvals',
+    if (_canOpenApprovals) 'approvals',
   };
 
   Set<String> get _availableActionKeys => {
-    ..._menuItems.map((item) => item.key), ..._employeeResourceKeys,
+    ..._menuItems.map((item) => item.key),
+    ..._employeeResourceKeys,
     ..._nestedActionKeys,
-    if (_isAdmin) 'initial_registration',
-    if (_identity.isAdmin || _isViewer) 'payroll_settings',
-    if (_identity.isManagement && _subAdminFeatureEnabled('company_deliveries')) 'company_deliveries',
+    if (_identity.canReviewEmployeeOnboarding) 'employee_onboarding_approval',
+    if (_identity.can('can_view_card_employee_register'))
+      'initial_registration',
+    if (_canOpenIndividualPayrollSettings) 'payroll_settings',
+    if (_identity.isManagement && _subAdminFeatureEnabled('company_deliveries'))
+      'company_deliveries',
   };
 
   List<_MenuAction> get _menuItems {
     final items = <_MenuAction>[
+      if (_canOpenApprovals)
+        _MenuAction(
+          key: 'approvals',
+          label: SkoLanguageController.tr('承認一覧'),
+          icon: Icons.fact_check_outlined,
+          homeEligible: true,
+          accessLabel: SkoLanguageController.tr('管理者・承認担当者'),
+        ),
       _MenuAction(
         key: 'app_invite',
         label: SkoLanguageController.tr('SKO招待'),
@@ -1577,16 +2202,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
         ),
-      _MenuAction(key: 'traffic_guidance', label: SkoLanguageController.tr('交通案内'),
-        icon: Icons.train_rounded, homeEligible: false,
-        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限')),
-      _MenuAction(key: 'weather_forecast', label: SkoLanguageController.tr('天気予報'),
-        icon: Icons.cloud_outlined, homeEligible: false,
-        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限')),
-      _MenuAction(key: 'expense_claims', label: SkoLanguageController.tr('経費申請'), icon: Icons.receipt_long_outlined, homeEligible: true, accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限')),
-      _MenuAction(key: 'tutorial', label: SkoLanguageController.tr('準備ガイド'),
-        icon: Icons.school_outlined, homeEligible: false,
-        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限')),
+      _MenuAction(
+        key: 'traffic_guidance',
+        label: SkoLanguageController.tr('交通案内'),
+        icon: Icons.train_rounded,
+        homeEligible: false,
+        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
+      ),
+      _MenuAction(
+        key: 'expense_claims',
+        label: SkoLanguageController.tr('経費申請'),
+        icon: Icons.receipt_long_outlined,
+        homeEligible: true,
+        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
+      ),
+      _MenuAction(
+        key: 'tutorial',
+        label: SkoLanguageController.tr('準備ガイド'),
+        icon: Icons.school_outlined,
+        homeEligible: false,
+        accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
+      ),
       if (_moduleEnabled('attendance'))
         _MenuAction(
           key: 'attendance_verify',
@@ -1603,7 +2239,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: false,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
         ),
-      if (_moduleEnabled('attendance'))
+      if (_moduleEnabled('attendance') &&
+          _identity.can('can_view_card_attendance_list'))
         _MenuAction(
           key: 'attendance_list',
           label: SkoLanguageController.tr('出勤表一覧'),
@@ -1618,9 +2255,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         homeEligible: true,
         accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
       ),
-      if (_employeeResourceKeys.isNotEmpty)
-        _MenuAction(key: 'employee_resources', label: SkoLanguageController.tr('社員資格書類'), icon: Icons.folder_shared_outlined, homeEligible: true, accessLabel: SkoLanguageController.tr('管理者・閲覧者・サブ管理者')),
-      if (_identity.isManagement && _moduleEnabled('vehicle_routes'))
+      if (_identity.can('can_view_card_employee_resources'))
+        _MenuAction(
+          key: 'employee_resources',
+          label: SkoLanguageController.tr('社員資格書類'),
+          icon: Icons.folder_shared_outlined,
+          homeEligible: true,
+          accessLabel: SkoLanguageController.tr('管理者・閲覧者・サブ管理者'),
+        ),
+      if (_identity.can('can_view_card_vehicle_routes') &&
+          _moduleEnabled('vehicle_routes'))
         _MenuAction(
           key: 'vehicle_routes',
           label: SkoLanguageController.tr('車両ルート'),
@@ -1628,13 +2272,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
         ),
-      if (_identity.isManagement)
+      if (_identity.can('can_view_card_employee_register'))
         _MenuAction(
           key: 'employee_register',
           label: SkoLanguageController.tr('従業員登録'),
           icon: Icons.person_add_alt_1,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・サブ管理者'),
+          accessLabel: SkoLanguageController.tr('管理者・サブ管理者・閲覧権限'),
         ),
       _MenuAction(
         key: 'payroll',
@@ -1643,14 +2287,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         homeEligible: true,
         accessLabel: SkoLanguageController.tr('本人'),
       ),
-      if (_identity.isManagement || _identity.can('can_view_payroll_adjustments'))
+      if (_identity.can('can_view_card_payroll_adjustments'))
         _MenuAction(
           key: 'payroll_adjustments',
-          label: _payrollAdjustmentLabel,
+          label: featureDisplayLabel(
+            _payrollAdjustmentLabel,
+            defaultLabel: '給与調整',
+          ),
           icon: Icons.price_change_outlined,
           accessLabel: SkoLanguageController.tr('管理者・給与閲覧権限'),
         ),
-      if (_identity.isManagement || _isViewer || _identity.can('can_manage_payroll_adjustments'))
+      if (_identity.can('can_view_card_payroll_review'))
         _MenuAction(
           key: 'payroll_review',
           label: SkoLanguageController.tr('給料一覧'),
@@ -1658,13 +2305,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者・閲覧権限'),
         ),
-      if (_identity.isManagement)
+      if (_invoicePaymentsChildKeys.isNotEmpty)
         _MenuAction(
-          key: 'payment_certificates',
-          label: SkoLanguageController.tr('支払証明書'),
+          key: invoicePaymentsActionKey,
+          label: SkoLanguageController.tr('請求・支払'),
           icon: Icons.receipt_long_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・サブ管理者'),
+          accessLabel: SkoLanguageController.tr('表示中の権限に合わせて案内'),
         ),
       _MenuAction(
         key: 'profile',
@@ -1711,36 +2358,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者・一般・閲覧権限'),
         ),
-      if (_identity.isManagement)
+      if (_identity.can('can_view_card_trade_companies'))
         _MenuAction(
           key: 'trade_companies',
           label: SkoLanguageController.tr('連携会社登録'),
           icon: Icons.business_center_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・サブ管理者'),
+          accessLabel: SkoLanguageController.tr('管理者・サブ管理者・閲覧権限'),
         ),
-      if (_isAdmin)
+      if (_identity.can('can_view_card_company_documents'))
         _MenuAction(
           key: 'company_documents',
           label: SkoLanguageController.tr('会社データ'),
           icon: Icons.business_center_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者'),
+          accessLabel: SkoLanguageController.tr('管理者・サブ管理者・閲覧権限'),
         ),
-      if (_moduleEnabled('invoices') &&
-          (_identity.isManagement || _identity.can('can_view_invoices')))
+
+      if (_identity.can('can_view_card_trade_documents'))
         _MenuAction(
-          key: 'invoices',
-          label: SkoLanguageController.tr('請求書'),
-          icon: Icons.receipt_long_outlined,
+          key: 'trade_documents',
+          label: SkoLanguageController.tr('書類制作'),
+          icon: Icons.description_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・請求書閲覧権限'),
+          accessLabel: SkoLanguageController.tr('管理者・サブ管理者'),
         ),
-      if (_identity.isManagement)
-        _MenuAction(key: 'trade_documents', label: SkoLanguageController.tr('注文・請書'),
-          icon: Icons.description_outlined, homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・サブ管理者')),
-      if (_moduleEnabled('sites') && _identity.can('can_view_admin_site_data'))
+      if (_moduleEnabled('sites') && _identity.can('can_view_card_admin_sites'))
         _MenuAction(
           key: 'admin_sites',
           label: SkoLanguageController.tr('現場管理'),
@@ -1763,6 +2406,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         homeEligible: true,
         accessLabel: SkoLanguageController.tr('本人のみ'),
       ),
+      if (_isAdmin)
+        _MenuAction(
+          key: 'member_permissions',
+          label: SkoLanguageController.tr('権限付与'),
+          icon: Icons.manage_accounts_outlined,
+          homeEligible: true,
+          accessLabel: SkoLanguageController.tr('管理者のみ'),
+        ),
       _MenuAction(
         key: 'settings',
         label: SkoLanguageController.tr('設定'),
@@ -1779,23 +2430,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
     ];
 
+    items.removeWhere((item) => !viewerHomeActionVisible(_identity, item.key));
     if (_identity.isSubAdmin) {
       items.removeWhere(
         (item) =>
-            CompanyModuleSettingsRepository.subAdminHomeKeys.contains(item.key) &&
+            CompanyModuleSettingsRepository.subAdminHomeKeys.contains(
+              item.key,
+            ) &&
+            !(item.key == 'approvals' && _canOpenApprovals) &&
             !_subAdminFeatureEnabled(item.key),
       );
     }
 
-    final defaults = List<_MenuAction>.from(items)..sort((a, b) => a.label.compareTo(b.label));
+    final defaults = List<_MenuAction>.from(items)
+      ..sort((a, b) => a.label.compareTo(b.label));
     final keys = items.map((item) => item.key).toSet();
-    final normalized = normalizeHomeActionOrder(_homeActionOrder, [
+    final normalized = effectiveHomeMenuActionOrder(_homeActionOrder, [
       if (keys.contains('attendance_verify')) 'attendance_verify',
       if (keys.contains('attendance_today')) 'attendance_today',
       ...defaults.map((item) => item.key),
       'home_attention',
     ]);
-    final rank = <String, int>{for (var i = 0; i < normalized.length; i++) normalized[i]: i};
+    final rank = <String, int>{
+      for (var i = 0; i < normalized.length; i++) normalized[i]: i,
+    };
     items.sort((a, b) {
       final ai = rank[a.key] ?? 100000;
       final bi = rank[b.key] ?? 100000;
@@ -1822,139 +2480,168 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-        ),
+        ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
         if (wallpaperPath != null && File(wallpaperPath).existsSync())
           Opacity(
             opacity: _homeAppearance.wallpaperOpacity,
-            child: Image.file(
-              File(wallpaperPath),
-              fit: BoxFit.cover,
-            ),
+            child: Image.file(File(wallpaperPath), fit: BoxFit.cover),
           ),
         ValueListenableBuilder<bool>(
           valueListenable: _homeChromeVisible,
           child: FriendlyHomeContent(
-          identity: _identity,
-          requiredDocumentAttention: _requiredDocumentAttention,
-          weatherCard: _weatherHomeCard(),
-          trafficCard: TrafficHomeCard(key: const ValueKey('home-traffic-card'), availability: _homeTrafficAvailability, shortcutScope: _trafficShortcutScope, canEditShortcuts: _isAdmin),
-          showTrafficGuidance: !_hiddenHomeActionKeys.contains('traffic_guidance'),
-          showWeatherForecast:
-              (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS) &&
-              !_hiddenHomeActionKeys.contains('weather_forecast'),
-          tutorialCard: _tutorialUserId != null && _tutorialCompanyId != null
-              ? TutorialHomeCard(userId: _tutorialUserId!, companyId: _tutorialCompanyId!,
-                  availableActionKeys: _availableActionKeys,
-                  onOpenAction: _openHomeAction, refreshToken: _tutorialRefreshToken)
-              : null,
-          moduleEnabled: _moduleEnabled,
-          gridColumns: _homeGridColumns,
-          actionOrder: _homeActionOrder,
-          visibleHomeKeys: {
-            for (final item in _menuItems)
-              if (!_homeActionHidden(item.key)) item.key,
-          },
-          shortcuts: [
-            for (final item in _homeLayoutItems)
-              HomeShortcut(
-                item.key,
-                item.label,
-                item.icon,
-                twoLineLabel: _homeLabelOverrides[item.key],
-                access: item.access,
-              ),
-          ],
-          showAttendanceReport:
-              !_hiddenHomeActionKeys.contains('attendance_verify'),
-          showTodayAttendance:
-              !_hiddenHomeActionKeys.contains('attendance_today'),
-          attendanceStatus: _homeAttendanceStatus,
-          attendanceUpdateCount: _attendanceBadgeCount,
-          attendanceUpdateUnavailable: _attendanceBadgeUnavailable,
-          optionalClockInAllowed: _homeOptionalClockInAllowed,
-          routeActionState: _homeRouteActionState,
-          hasPendingRouteRecord: _homePendingRouteSourceIds.isNotEmpty,
-          hasPendingRouteReports: _homeHasPendingRouteReports,
-          appearance: bodyAppearance,
-          // Keep scroll geometry stable when the overlay header hides or returns.
-          contentTopInset: MediaQuery.paddingOf(context).top + 72,
-          onOpen: _openHomeAction,
-          onRefresh: _loadHomeData,
-          onReorderAction: _reorderHomeActionByKey,
-        ),
+            announcementCard: SkoAnnouncementCards(
+              home: true,
+              companyId: _tutorialCompanyId,
+              refreshToken: _homeCardsRefreshToken,
+            ),
+            identity: _identity,
+            requiredDocumentAttention: _requiredDocumentAttention,
+            trafficCard: TrafficHomeCard(
+              key: const ValueKey('home-traffic-card'),
+              availability: _homeTrafficAvailability,
+              shortcutScope: _trafficShortcutScope,
+              canEditShortcuts: _isAdmin,
+            ),
+            showWeatherForecast: false,
+            showTrafficGuidance: !_hiddenHomeActionKeys.contains(
+              'traffic_guidance',
+            ),
+            tutorialCard:
+                !_isViewer &&
+                    _tutorialUserId != null &&
+                    _tutorialCompanyId != null
+                ? TutorialHomeCard(
+                    userId: _tutorialUserId!,
+                    companyId: _tutorialCompanyId!,
+                    availableActionKeys: _availableActionKeys,
+                    onOpenAction: _openHomeAction,
+                    refreshToken: _tutorialRefreshToken,
+                  )
+                : null,
+            moduleEnabled: _moduleEnabled,
+            gridColumns: _homeGridColumns,
+            actionOrder: _homeActionOrder,
+            visibleHomeKeys: {
+              for (final item in _menuItems)
+                if (!_homeActionHidden(item.key)) item.key,
+            },
+            shortcuts: [
+              for (final item in _homeLayoutItems)
+                HomeShortcut(
+                  item.key,
+                  item.label,
+                  item.icon,
+                  twoLineLabel: _homeLabelOverrides[item.key],
+                  access: item.access,
+                  decorateIcon: item.key == 'approvals' && _selectedIndex == 0
+                      ? (child) => ApprovalPendingBadge(
+                          key: ValueKey(
+                            'home-approvals:$_tutorialRefreshToken',
+                          ),
+                          identity: _identity,
+                          child: child,
+                        )
+                      : null,
+                ),
+            ],
+            showAttendanceReport:
+                !_isViewer &&
+                !_hiddenHomeActionKeys.contains('attendance_verify'),
+            showTodayAttendance:
+                !_isViewer &&
+                !_hiddenHomeActionKeys.contains('attendance_today'),
+            attendanceStatus: _homeAttendanceStatus,
+            attendanceUpdateCount: _attendanceBadgeCount,
+            attendanceUpdateUnavailable: _attendanceBadgeUnavailable,
+            attendanceUpdateLoading: _attendanceBadgeLoading,
+            onRetryAttendanceUpdate: _loadAttendanceUpdateBadge,
+            optionalClockInAllowed: _homeOptionalClockInAllowed,
+            routeActionState: _homeRouteActionState,
+            hasPendingRouteRecord: _homePendingRouteSourceIds.isNotEmpty,
+            hasPendingRouteReports: _homeHasPendingRouteReports,
+            appearance: bodyAppearance,
+            // Keep scroll geometry stable when the overlay header hides or returns.
+            contentTopInset: MediaQuery.paddingOf(context).top + 72,
+            onOpen: _openHomeAction,
+            onRefresh: () async {
+              setState(() => _homeCardsRefreshToken++);
+              await _loadHomeData();
+            },
+            onReorderAction: _reorderHomeActionByKey,
+          ),
           builder: (context, chromeVisible, child) => Scaffold(
-          extendBodyBehindAppBar: true,
-          backgroundColor: Colors.transparent,
-          appBar: PreferredSize(
-            preferredSize: Size.fromHeight(chromeVisible ? 64 : 0),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(
-                        (_homeAppearance.headerOpacity * 255).round(),
+            extendBodyBehindAppBar: true,
+            backgroundColor: Colors.transparent,
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(64),
+              child: SkoStableScrollChrome(
+                visible: chromeVisible,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(
+                            (_homeAppearance.headerOpacity * 255).round(),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                AppBar(
-                  toolbarHeight: chromeVisible ? 64 : 0,
-                  backgroundColor: Colors.transparent,
-                  forceMaterialTransparency: true,
-                  surfaceTintColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  elevation: 0,
-                  titleSpacing: 12,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _identity.companyName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+                    AppBar(
+                      toolbarHeight: 64,
+                      backgroundColor: Colors.transparent,
+                      forceMaterialTransparency: true,
+                      surfaceTintColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      elevation: 0,
+                      titleSpacing: 12,
+                      title: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CompanyLogoText113(
+                            _identity.companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                          CompanyLogoText113(
+                            '${_identity.displayName}　$dateLabel',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        IconButton(
+                          tooltip: SkoLanguageController.tr('背景・ヘッダー・フッター設定'),
+                          onPressed: _openHomeAppearanceSettings,
+                          icon: const Icon(Icons.wallpaper_outlined),
+                        ),
+                        const SkoNotificationBell(),
+                        if (widget.onSignOut != null)
+                          IconButton(
+                            tooltip: SkoLanguageController.tr('ログアウト'),
+                            onPressed: widget.onSignOut,
+                            icon: const Icon(Icons.logout),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '${_identity.displayName}　$dateLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: SkoLanguageController.tr('背景・ヘッダー・フッター設定'),
-              onPressed: _openHomeAppearanceSettings,
-              icon: const Icon(Icons.wallpaper_outlined),
             ),
-            const SkoNotificationBell(),
-            if (widget.onSignOut != null)
-              IconButton(
-                tooltip: SkoLanguageController.tr('ログアウト'),
-                onPressed: widget.onSignOut,
-                icon: const Icon(Icons.logout),
-              ),
-          ],
-                ),
-              ],
-            ),
+            body: child,
           ),
-          body: child,
-
-      ),
-      ),
+        ),
       ],
     );
   }
@@ -1972,6 +2659,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'document_register',
     };
     const subAdmin = <String>{
+      'invoice_payments',
       'employee_resources',
       'people',
       'company_deliveries',
@@ -1997,6 +2685,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'attendance_list',
     };
     const admin = <String>{
+      'member_permissions',
       'admin_sites',
       'trade_documents',
       'company_modules',
@@ -2028,6 +2717,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _menuPage() {
     final items = _menuItems;
+    final cardMetrics = HomeCardMetrics(
+      availableWidth: MediaQuery.sizeOf(context).width - 24,
+      columns: _homeGridColumns,
+      textScaler: MediaQuery.textScalerOf(context),
+    );
     return ValueListenableBuilder<bool>(
       valueListenable: _homeChromeVisible,
       child: SafeArea(
@@ -2042,7 +2736,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      CompanyLogoText113(
                         SkoLanguageController.tr('ホーム表示・並び順・権限'),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
@@ -2050,18 +2744,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      CompanyLogoText113(
                         SkoLanguageController.isEnglish
-                            ? 'Manage Home and Menu in one list. Toggle visibility, drag to reorder, and choose 1–4 columns. Borders match Home: thick for administrators, double for viewers, single for sub-administrators.'
-                            : 'ホームとメニューを同じ一覧で管理します。管理者メニューに表示される全項目をホームボタンにできます。スイッチで表示ON/OFF、項目を長押しして上下へドラッグ、1〜4列を選択できます。カードの枠はホームと共通で、管理者は太枠、閲覧権限は二重枠、サブ管理者は一本枠です。',
+                            ? "Manage Home and Menu in one list. Any item in the Administrator menu can be shown as a Home button. Toggle visibility, press and hold to drag items up or down, and choose 1–4 columns. Borders match Home: thick for Administrators, double for Viewers and single for Sub-administrators. Invoices & payments also has a double border. Borders indicate categories; the features you can actually use depend on your granted permissions."
+                            : SkoLanguageController.tr(
+                                "ホームとメニューを同じ一覧で管理します。管理者メニューに表示される全項目をホームボタンにできます。スイッチで表示ON/OFF、項目を長押しして上下へドラッグ、1〜4列を選択できます。カードの枠はホームと共通で、管理者は太枠、閲覧権限は二重枠、サブ管理者は一本枠です。請求・支払も二重枠です。枠は区分の目安で、実際に利用できる機能は付与された権限で決まります。",
+                              ),
                       ),
                       const SizedBox(height: 12),
                       SegmentedButton<int>(
                         segments: [
-                          ButtonSegment(value: 1, label: Text(SkoLanguageController.tr('1列'))),
-                          ButtonSegment(value: 2, label: Text(SkoLanguageController.tr('2列'))),
-                          ButtonSegment(value: 3, label: Text(SkoLanguageController.tr('3列'))),
-                          ButtonSegment(value: 4, label: Text(SkoLanguageController.tr('4列'))),
+                          ButtonSegment(
+                            value: 1,
+                            label: CompanyLogoText113(SkoLanguageController.tr('1列')),
+                          ),
+                          ButtonSegment(
+                            value: 2,
+                            label: CompanyLogoText113(SkoLanguageController.tr('2列')),
+                          ),
+                          ButtonSegment(
+                            value: 3,
+                            label: CompanyLogoText113(SkoLanguageController.tr('3列')),
+                          ),
+                          ButtonSegment(
+                            value: 4,
+                            label: CompanyLogoText113(SkoLanguageController.tr('4列')),
+                          ),
                         ],
                         selected: {_homeGridColumns},
                         onSelectionChanged: (values) {
@@ -2073,7 +2781,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       FilledButton.tonalIcon(
                         onPressed: _openHomeAppearanceSettings,
                         icon: const Icon(Icons.wallpaper_outlined),
-                        label: Text(SkoLanguageController.tr('背景・ヘッダー・フッター設定')),
+                        label: CompanyLogoText113(SkoLanguageController.tr('背景・ヘッダー・フッター設定')),
                       ),
                     ],
                   ),
@@ -2089,14 +2797,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             final access = _shortcutAccessForMenuItem(item);
             final doubleBorder =
                 (access == HomeShortcutAccess.viewer ||
-                    item.key == 'payment_certificates') &&
+                    item.key == 'payment_certificates' ||
+                    item.key == invoicePaymentsActionKey) &&
                 item.key != 'employee_resources';
             final borderWidth = access == HomeShortcutAccess.admin
                 ? 4.0
                 : (access == HomeShortcutAccess.subAdmin ||
-                        access == HomeShortcutAccess.viewer || doubleBorder
-                    ? 1.8
-                    : 0.0);
+                          access == HomeShortcutAccess.viewer ||
+                          doubleBorder
+                      ? 1.8
+                      : 0.0);
             return Padding(
               key: ValueKey('menu_${item.key}'),
               padding: const EdgeInsets.only(bottom: 8),
@@ -2111,9 +2821,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       )
                     : null,
                 child: Card(
-                  margin: doubleBorder
-                      ? const EdgeInsets.all(3)
-                      : null,
+                  margin: doubleBorder ? const EdgeInsets.all(3) : null,
                   shape: borderWidth > 0
                       ? RoundedRectangleBorder(
                           side: BorderSide(
@@ -2124,12 +2832,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         )
                       : null,
                   child: ListTile(
-                    leading: const Icon(Icons.drag_handle),
-                    title: Text(
-                      item.label,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    leading: item.key == 'approvals' && _selectedIndex == 4
+                        ? ApprovalPendingBadge(
+                            key: ValueKey(
+                              'menu-approvals:$_tutorialRefreshToken',
+                            ),
+                            identity: _identity,
+                            child: const Icon(Icons.fact_check_outlined),
+                          )
+                        : const Icon(Icons.drag_handle),
+                    title: CompanyLogoText113(item.label, style: cardMetrics.menuLabelStyle),
+                    subtitle: CompanyLogoText113(
+                      '${SkoLanguageController.tr('利用権限')}：${SkoLanguageController.tr(item.accessLabel)}',
                     ),
-                    subtitle: Text('${SkoLanguageController.tr('利用権限')}：${item.accessLabel}'),
                     onTap: () => _openHomeAction(item.key),
                     trailing: Wrap(
                       spacing: 4,
@@ -2137,7 +2852,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       children: [
                         if (item.homeEligible)
                           IconButton(
-                            tooltip: '2行表示時の改行位置',
+                            tooltip: SkoLanguageController.tr("2行表示時の改行位置"),
                             onPressed: () => _editHomeLabel(item),
                             icon: const Icon(Icons.edit_note_outlined),
                           ),
@@ -2156,131 +2871,147 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ),
       builder: (context, chromeVisible, child) => Scaffold(
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(chromeVisible ? kToolbarHeight : 0),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: chromeVisible ? kToolbarHeight : 0,
-          child: chromeVisible
-              ? AppBar(
-                  title: Text(
-                    SkoLanguageController.tr('メニュー'),
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  actions: const [SkoNotificationBell()],
-                )
-              : const SizedBox.shrink(),
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: SkoStableScrollChrome(
+            visible: chromeVisible,
+            child: AppBar(
+              toolbarHeight: kToolbarHeight,
+              title: CompanyLogoText113(
+                SkoLanguageController.tr('メニュー'),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              actions: const [SkoNotificationBell()],
+            ),
+          ),
         ),
-      ),
-      body: child,
-
+        body: child,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final pages = <Widget>[
       _homeDashboard(),
-      _moduleEnabled('attendance')
+      _isViewer
+          ? (_moduleEnabled('attendance') &&
+                    _identity.can('can_view_card_attendance_list')
+                ? AttendanceWorkerListPage(companyName: _identity.companyName)
+                : _ModuleDisabledPage(label: SkoLanguageController.tr('出勤表一覧')))
+          : _moduleEnabled('attendance')
           ? WorkerAttendanceSheetPage(isActive: _selectedIndex == 1)
           : _ModuleDisabledPage(label: SkoLanguageController.tr('出勤表')),
-      _moduleEnabled('sites')
+      !_isViewer && _moduleEnabled('sites')
           ? const SiteCloudPage()
           : _ModuleDisabledPage(label: SkoLanguageController.tr('現場')),
       _moduleEnabled('chat')
-          ? ChatCloudPage(viewerOnlyFriends: _isViewer, friendsRequest: _friendsRequest,
+          ? ChatCloudPage(
+              viewerOnlyFriends: _isViewer,
+              friendsRequest: _friendsRequest,
               onFriendsDismissed: (request) {
                 final previous = _friendsReturnIndex;
-                if (!mounted || request != _friendsRequest || previous == null ||
-                    _friendsReturnActor != _currentHomeActor) { return; }
-                setState(() { _selectedIndex = previous; _friendsReturnIndex = null; });
-              })
+                if (!mounted ||
+                    request != _friendsRequest ||
+                    previous == null ||
+                    _friendsReturnActor != _currentHomeActor) {
+                  return;
+                }
+                setState(() {
+                  _selectedIndex = previous;
+                  _friendsReturnIndex = null;
+                });
+              },
+            )
           : _ModuleDisabledPage(label: SkoLanguageController.tr('チャット')),
       _menuPage(),
     ];
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(
+      body: LazyHomeTabs108(
+        scopeKey: [
+          _currentHomeActor ?? '',
+          _identity.companyId ?? '',
+          _identity.role,
+          for (final key in (_identity.permissions.keys.toList()..sort()))
+            '$key=${_identity.permissions[key]}',
+          for (final key in (_moduleStates.keys.toList()..sort()))
+            '$key=${_moduleStates[key]}',
+        ].join('|'),
         index: _selectedIndex,
         children: [
           for (var i = 0; i < pages.length; i++)
-            HeroMode(
-              enabled: i == _selectedIndex,
-              child: pages[i],
-            ),
+            HeroMode(enabled: i == _selectedIndex, child: pages[i]),
         ],
       ),
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: _homeChromeVisible,
-        builder: (context, chromeVisible, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: chromeVisible ? 88 : 0,
-        child: chromeVisible
-            ? Builder(
-                builder: (context) {
-                  final pageIndexes = <int>[
-                    0,
-                    1,
-                    2,
-                    3,
-                    4,
-                  ];
-                  final destinations = <NavigationDestination>[
-                    NavigationDestination(
-                      icon: const Icon(Icons.home_outlined),
-                      selectedIcon: const Icon(Icons.home),
-                      label: SkoLanguageController.tr('ホーム'),
-                    ),
-                    NavigationDestination(
-                        icon: const Icon(Icons.calendar_month_outlined),
-                        selectedIcon: const Icon(Icons.calendar_month),
-                        label: SkoLanguageController.tr('出勤表'),
-                      ),
-                    NavigationDestination(
-                        icon: const Icon(Icons.business_outlined),
-                        selectedIcon: const Icon(Icons.business),
-                        label: SkoLanguageController.tr('現場'),
-                      ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      selectedIcon: const Icon(Icons.chat_bubble),
-                      label: SkoLanguageController.tr('チャット'),
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.menu),
-                      label: SkoLanguageController.tr('メニュー'),
-                    ),
-                  ];
-                  final selectedPosition = pageIndexes.indexOf(_selectedIndex);
-                  return NavigationBar(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surface
-                        .withValues(alpha: _homeAppearance.footerOpacity),
-                    surfaceTintColor: Colors.transparent,
-                    selectedIndex: selectedPosition >= 0 ? selectedPosition : 0,
-                    onDestinationSelected: (position) {
-                      final pageIndex = pageIndexes[position];
-                      final usageKey = switch (pageIndex) {
-                        0 => 'footer_home',
-                        1 => 'attendance',
-                        2 => 'footer_sites',
-                        3 => 'chat',
-                        _ => null,
-                      };
-                      if (usageKey != null) {
-                        _recordCloudUsageForAction(usageKey);
-                      }
-                      setState(() => _selectedIndex = pageIndex);
-                    },
-                    destinations: destinations,
-                  );
-                },
-              )
-            : const SizedBox.shrink(),
-      ),
+        builder: (context, chromeVisible, _) {
+          // NavigationBar adds the system inset outside its content height.
+          final pageIndexes = homeFooterPageIndexes(
+            _identity,
+            chatEnabled: _moduleEnabled('chat'),
+            attendanceEnabled: _moduleEnabled('attendance'),
+          );
+          final allDestinations = <NavigationDestination>[
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: SkoLanguageController.tr('ホーム'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.calendar_month_outlined),
+              selectedIcon: const Icon(Icons.calendar_month),
+              label: SkoLanguageController.tr(_isViewer ? '出勤表一覧' : '出勤表'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.business_outlined),
+              selectedIcon: const Icon(Icons.business),
+              label: SkoLanguageController.tr('現場'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.chat_bubble_outline),
+              selectedIcon: const Icon(Icons.chat_bubble),
+              label: SkoLanguageController.tr('チャット'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.menu),
+              label: SkoLanguageController.tr('メニュー'),
+            ),
+          ];
+          final destinations = [
+            for (final i in pageIndexes) allDestinations[i],
+          ];
+          final selectedPosition = pageIndexes.indexOf(_selectedIndex);
+          return SkoStableScrollChrome(
+            visible: chromeVisible,
+            child: NavigationBar(
+              height: 88,
+              backgroundColor: Theme.of(context).colorScheme.surface.withValues(
+                alpha: _homeAppearance.footerOpacity,
+              ),
+              surfaceTintColor: Colors.transparent,
+              selectedIndex: selectedPosition >= 0 ? selectedPosition : 0,
+              onDestinationSelected: (position) {
+                final pageIndex = pageIndexes[position];
+                final usageKey = switch (pageIndex) {
+                  0 => 'footer_home',
+                  1 => 'attendance',
+                  2 => 'footer_sites',
+                  3 => 'chat',
+                  _ => null,
+                };
+                if (usageKey != null) {
+                  _recordCloudUsageForAction(usageKey);
+                }
+                setState(() => _selectedIndex = pageIndex);
+              },
+              destinations: destinations,
+            ),
+          );
+        },
       ),
     );
   }
@@ -2316,7 +3047,9 @@ class _BackendUnavailableScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    SkoLanguageController.watch(context);
+    return Scaffold(
+      appBar: AppBar(actions: const [SkoLanguageSwitcher()]),
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -2326,19 +3059,20 @@ class _BackendUnavailableScreen extends StatelessWidget {
               children: [
                 Icon(Icons.lock_outline, size: 52),
                 SizedBox(height: 16),
-                Text(
-                  'SKOを安全に開始できません',
+                CompanyLogoText113(
+                  SkoLanguageController.tr("SKOを安全に開始できません"),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                 ),
                 SizedBox(height: 10),
-                Text(
+                CompanyLogoText113(
                   kIsWeb
-                      ? '認証サーバーの設定を読み込めないため、ログインや管理機能は開いていません。管理者にWEB版の接続設定の確認を依頼し、設定が完了してからページを再読み込みしてください。'
-                      : '認証サーバーの設定を読み込めないため、ログインや管理機能は開いていません。Macの実機準備スクリプトでSupabase設定を確認してから再起動してください。',
+                      ? SkoLanguageController.tr(
+                          "認証サーバーの設定を読み込めないため、ログインや管理機能は開いていません。管理者にWEB版の接続設定の確認を依頼し、設定が完了してからページを再読み込みしてください。",
+                        )
+                      : SkoLanguageController.tr(
+                          "認証サーバーの設定を読み込めないため、ログインや管理機能は開いていません。Macの実機準備スクリプトでSupabase設定を確認してから再起動してください。",
+                        ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -2350,7 +3084,6 @@ class _BackendUnavailableScreen extends StatelessWidget {
   }
 }
 
-
 class _ModuleDisabledPage extends StatelessWidget {
   const _ModuleDisabledPage({required this.label});
 
@@ -2358,6 +3091,7 @@ class _ModuleDisabledPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -2368,8 +3102,10 @@ class _ModuleDisabledPage extends StatelessWidget {
               children: [
                 const Icon(Icons.toggle_off_outlined, size: 52),
                 const SizedBox(height: 12),
-                Text(
-                  '$labelは会社設定でOFFになっています',
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("{value0}は会社設定でOFFになっています", {
+                    "value0": label,
+                  }),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
@@ -2381,5 +3117,3 @@ class _ModuleDisabledPage extends StatelessWidget {
     );
   }
 }
-
-

@@ -17,7 +17,9 @@ Future<List<Uint8List>> collectInvoicePreviewPages(
       pages.add(image);
     }
   } on TimeoutException {
-    throw StateError(SkoLanguageController.tr('PDFの画面表示に時間がかかっています。再試行してください。'));
+    throw StateError(
+      SkoLanguageController.tr('PDFの画面表示に時間がかかっています。再試行してください。'),
+    );
   }
   if (pages.isEmpty) {
     throw StateError(SkoLanguageController.tr('PDFのページを表示できませんでした。再試行してください。'));

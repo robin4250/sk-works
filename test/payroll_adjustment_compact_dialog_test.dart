@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/payroll/payroll_adjustment_page.dart';
 import 'package:sk_works/features/payroll/payroll_adjustment_repository.dart';
@@ -43,7 +44,7 @@ class _Repository implements PayrollAdjustmentRepository {
 
 Finder _field(String label) => find.byWidgetPredicate(
   (widget) => widget is TextField && widget.decoration?.labelText == label);
-Finder _save() => find.descendant(of: find.byType(AlertDialog).last,
+Finder _save() => find.descendant(of: find.byType(TaskPage).last,
   matching: find.widgetWithText(FilledButton, '登録'));
 
 Future<void> _open(WidgetTester tester, _Repository repository, {Size size = const Size(390, 844)}) async {
@@ -72,7 +73,7 @@ void main() {
     final repository = _Repository();
     await _open(tester, repository);
     expect(find.text('給与調整を登録'), findsOneWidget);
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(TaskPage);
     expect(tester.getSize(dialog).width, greaterThanOrEqualTo(350));
     expect(tester.getSize(_field('金額')).height, lessThanOrEqualTo(76));
     expect(MediaQuery.textScalerOf(tester.element(_field('金額'))).scale(10), closeTo(13, 0.01));
@@ -139,7 +140,7 @@ void main() {
     expect(repository.savedTypes, isEmpty);
     tester.view.viewInsets = const FakeViewPadding();
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(AlertDialog).last,
+    await tester.tap(find.descendant(of: find.byType(TaskPage).last,
       matching: find.widgetWithText(FilledButton, '追加')));
     await tester.pumpAndSettle();
     expect(repository.savedTypes, [{'label': '交通費', 'direction': 'deduction', 'isActive': true}]);

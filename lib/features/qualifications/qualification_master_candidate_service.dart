@@ -63,8 +63,9 @@ class QualificationMasterCandidateService {
     ];
 
     result.sort((a, b) {
-      final byExisting =
-          (a.needsNewMaster ? 1 : 0).compareTo(b.needsNewMaster ? 1 : 0);
+      final byExisting = (a.needsNewMaster ? 1 : 0).compareTo(
+        b.needsNewMaster ? 1 : 0,
+      );
       if (byExisting != 0) return byExisting;
       final byCount = b.occurrences.compareTo(a.occurrences);
       if (byCount != 0) return byCount;
@@ -112,10 +113,10 @@ class QualificationMasterCandidateService {
       }
     }
 
-    return buffer
-        .toString()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s　・･:：()（）\-ー_/／.]'), '');
+    return buffer.toString().toLowerCase().replaceAll(
+      RegExp(r'[\s　・･:：()（）\-ー_/／.]'),
+      '',
+    );
   }
 }
 

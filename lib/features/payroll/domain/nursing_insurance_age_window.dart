@@ -4,8 +4,8 @@ import 'company_rate_contract.dart';
 /// Coverage, exemptions and insurer-specific rules must be checked separately.
 class NursingInsuranceAgeWindow {
   NursingInsuranceAgeWindow(PayrollDate birthDate)
-      : startsOnMonth = _attainmentMonth(birthDate, 40),
-        endsBeforeMonth = _attainmentMonth(birthDate, 65);
+    : startsOnMonth = _attainmentMonth(birthDate, 40),
+      endsBeforeMonth = _attainmentMonth(birthDate, 65);
 
   final RateMonth startsOnMonth;
   final RateMonth endsBeforeMonth;

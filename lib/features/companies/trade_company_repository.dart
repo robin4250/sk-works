@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
+import '../../international/language_controller.dart';
 
 enum TradeCompanyPageMode { customer, subcontractor }
 
@@ -111,18 +112,204 @@ class TradeCompanyLinkCandidate {
 }
 
 class TradeCompanyRepository {
-  TradeCompanyRepository._(this._client);
+  TradeCompanyRepository._(this._client, this.companyId);
+  TradeCompanyRepository.forTesting(this._client, {this.companyId});
 
   final SupabaseClient _client;
+  final String? companyId;
+  final Map<String, String> _versions = {};
+  String? _workspaceSession;
+  bool _cardCanEdit = false;
+  bool _cardCanAdminister = false;
+  bool get cardCanEdit => _cardCanEdit;
+  bool get cardCanAdminister => _cardCanAdminister;
 
-  static TradeCompanyRepository? maybeCreate() {
+  StateError _cardError(String ja, String en) =>
+      StateError(SkoLanguageController.isEnglish ? en : ja);
+
+  Future<dynamic> _cardRpc(String name, Map<String, dynamic> params) async {
+    try {
+      return await _client
+          .rpc(name, params: params)
+          .setHeader(
+            'Authorization',
+            'Bearer ${_client.auth.currentSession!.accessToken}',
+          );
+    } on PostgrestException catch (error) {
+      if (error.code == '42501') {
+        throw _cardError(
+          'このカードを操作する権限を確認できません。一覧を開き直してください。',
+          'Your card access could not be verified. Reopen the directory.',
+        );
+      }
+      if (error.code == '40001' || error.code == 'PT409') {
+        throw _cardError(
+          '他の操作で会社情報が変更されました。一覧を再読み込みしてください。',
+          'The company was changed by another operation. Reload the directory.',
+        );
+      }
+      if (error.code == 'P0001' && params['p_operation'] == 'delete') {
+        throw _cardError(
+          'この会社は連携中または使用中のため削除できません。',
+          'This company cannot be deleted while it is linked or in use.',
+        );
+      }
+      if (['22023', '22P02', 'P0001', '23514'].contains(error.code)) {
+        throw _cardError(
+          '入力内容を確認してください。保存は完了していません。',
+          'Check the entered values. The change has not been saved.',
+        );
+      }
+      throw _cardError(
+        '結果を確認できません。一覧を再読み込みして確認してください。',
+        'The result could not be confirmed. Reload the directory to check it.',
+      );
+    } catch (_) {
+      throw _cardError(
+        '結果を確認できません。一覧を再読み込みして確認してください。',
+        'The result could not be confirmed. Reload the directory to check it.',
+      );
+    }
+  }
+
+  static TradeCompanyRepository? maybeCreate({String? companyId}) {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;
     if (client.auth.currentUser == null) return null;
-    return TradeCompanyRepository._(client);
+    return TradeCompanyRepository._(client, companyId);
+  }
+
+  String _session() {
+    final value = _client.auth.currentSession;
+    if (value == null || value.isExpired) {
+      throw _cardError('SKOへのログインが必要です。', 'Sign in to SKO to continue.');
+    }
+    return '${value.user.id}:${value.accessToken}';
+  }
+
+  Future<List<TradeCompanyRecord>> _loadCard() async {
+    _workspaceSession = null;
+    _versions.clear();
+    _cardCanEdit = _cardCanAdminister = false;
+    final session = _session();
+    final raw = await _cardRpc('trade_company_directory61', {
+      'p_company_id': companyId,
+    });
+    if (_session() != session) {
+      throw _cardError(
+        'ログイン状態が変わりました。画面を開き直してください。',
+        'Your sign-in session changed. Reopen this page.',
+      );
+    }
+    final value = raw is List && raw.length == 1 ? raw.single : null;
+    if (value is! Map ||
+        value['company_id'] != companyId ||
+        value['actor_id'] != _client.auth.currentUser!.id ||
+        ![
+          'owner',
+          'admin',
+          'manager',
+          'viewer',
+        ].contains(value['member_role']) ||
+        !['read', 'edit'].contains(value['access']) ||
+        value['items'] is! List) {
+      throw _cardError(
+        '連携会社の権限を確認できません。',
+        'The directory access could not be verified.',
+      );
+    }
+    final rows = <TradeCompanyRecord>[];
+    final versions = <String, String>{};
+    for (final row in value['items'] as List) {
+      if (row is! Map ||
+          row['id'] is! String ||
+          row['version'] is! String ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(row['version'] as String) ||
+          versions.containsKey(row['id'])) {
+        throw _cardError(
+          '連携会社情報を確認できません。',
+          'The company records could not be verified.',
+        );
+      }
+      versions[row['id'] as String] = row['version'] as String;
+      rows.add(TradeCompanyRecord.fromJson(Map<String, dynamic>.from(row)));
+    }
+    _versions.addAll(versions);
+    _workspaceSession = session;
+    _cardCanEdit = value['access'] == 'edit';
+    _cardCanAdminister = ['owner', 'admin'].contains(value['member_role']);
+    return rows;
+  }
+
+  Future<Map<String, dynamic>> _writeCard(
+    String operation,
+    String? id,
+    Map<String, dynamic> values,
+  ) async {
+    final session = _session();
+    if (_workspaceSession != session ||
+        !_cardCanEdit ||
+        (id != null && !_versions.containsKey(id))) {
+      throw _cardError(
+        '連携会社一覧を再読み込みしてください。',
+        'Reload the company directory to continue.',
+      );
+    }
+    final version = id == null ? null : _versions[id];
+    // Unknown outcomes require a fresh server read; never create twice on retry.
+    _workspaceSession = null;
+    final raw = await _cardRpc('write_trade_company_directory61', {
+      'p_company_id': companyId,
+      'p_trade_company_id': id,
+      'p_operation': operation,
+      'p_expected_version': version,
+      'p_values': values,
+    });
+    if (_session() != session) {
+      throw _cardError(
+        'ログイン状態が変わりました。画面を開き直してください。',
+        'Your sign-in session changed. Reopen this page.',
+      );
+    }
+    final value = raw is List && raw.length == 1 ? raw.single : null;
+    if (value is! Map ||
+        value['company_id'] != companyId ||
+        value['actor_id'] != _client.auth.currentUser!.id ||
+        value['id'] is! String ||
+        (id != null && value['id'] != id) ||
+        value['deleted'] != (operation == 'delete')) {
+      throw _cardError(
+        '保存結果を確認できません。一覧を再読み込みしてください。',
+        'The save result could not be verified. Reload the directory.',
+      );
+    }
+    if (operation == 'delete') {
+      if (value['record'] != null) {
+        throw _cardError(
+          '削除結果を確認できません。',
+          'The deletion result could not be verified.',
+        );
+      }
+      _versions.remove(id);
+    } else {
+      final row = value['record'];
+      if (row is! Map ||
+          row['id'] != value['id'] ||
+          row['version'] is! String ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(row['version'] as String)) {
+        throw _cardError(
+          '保存結果を確認できません。一覧を再読み込みしてください。',
+          'The save result could not be verified. Reload the directory.',
+        );
+      }
+      _versions[value['id'] as String] = row['version'] as String;
+    }
+    _workspaceSession = session;
+    return Map<String, dynamic>.from(value);
   }
 
   Future<List<TradeCompanyRecord>> loadAll() async {
+    if (companyId != null) return _loadCard();
     await _client.rpc('sync_trade_company_directory');
     final raw = await _client.rpc('trade_company_contact_workspace');
     if (raw is! List) return const [];
@@ -145,16 +332,23 @@ class TradeCompanyRepository {
   }) async {
     void verifySession() {
       final session = _client.auth.currentSession;
-      if (session == null || session.isExpired || session.accessToken != sessionToken) {
+      if (session == null ||
+          session.isExpired ||
+          session.accessToken != sessionToken) {
         throw StateError('ログイン状態が変わりました。');
       }
     }
 
     verifySession();
-    final value = await _client.rpc('trade_company_site_default', params: {
-      'p_trade_company': tradeCompanyId,
-      if (role != null) 'p_role': role,
-    }).setHeader('Authorization', 'Bearer $sessionToken');
+    final value = await _client
+        .rpc(
+          'trade_company_site_default',
+          params: {
+            'p_trade_company': tradeCompanyId,
+            if (role != null) 'p_role': role,
+          },
+        )
+        .setHeader('Authorization', 'Bearer $sessionToken');
     verifySession();
     return value as String;
   }
@@ -214,6 +408,21 @@ class TradeCompanyRepository {
     String? representativeName,
     String? representativePhone,
   }) async {
+    if (companyId != null) {
+      final result = await _writeCard(id == null ? 'create' : 'contact', id, {
+        'name': name,
+        'trade_role': tradeRole,
+        'postal_code': postalCode,
+        'address': address,
+        'phone': phone,
+        'email': email,
+        'corporate_number': corporateNumber,
+        'notes': notes,
+        'representative_name': representativeName,
+        'representative_phone': representativePhone,
+      });
+      return result['id'] as String;
+    }
     final value = await _client.rpc(
       'save_trade_company_contact',
       params: {
@@ -236,6 +445,9 @@ class TradeCompanyRepository {
   }
 
   Future<bool> deleteCompany(String id) async {
+    if (companyId != null) {
+      return (await _writeCard('delete', id, {}))['deleted'] == true;
+    }
     try {
       final raw = await _client.rpc(
         'delete_trade_company_checked',
@@ -259,6 +471,17 @@ class TradeCompanyRepository {
     required double squareMeterQuantity,
     required int contractAmountYen,
   }) async {
+    if (companyId != null) {
+      await _writeCard('contract', tradeCompanyId, {
+        'contract_method': contractMethod,
+        'daily_rate_yen': dailyRateYen,
+        'monthly_rate_yen': monthlyRateYen,
+        'square_meter_unit_price_yen': squareMeterUnitPriceYen,
+        'square_meter_quantity': squareMeterQuantity,
+        'contract_amount_yen': contractAmountYen,
+      });
+      return;
+    }
     await _client.rpc(
       'save_trade_company_contract',
       params: {

@@ -1,3 +1,4 @@
+import 'package:sk_works/domain/company_document_contact.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -62,12 +63,20 @@ void main() {
       );
       try {
         const names = ['親会社', '株式会社首都圏建設設備保守管理および共同現場工事支援'];
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < 9; i++) {
           final name = i >= 4 ? 'すみだ建設株式会社' : names[i ~/ 2];
           final png = i == 5;
-          final enabled = png || i.isEven;
+          final enabled = i == 6 ? false : png || i.isEven;
           final record = PaymentCertificateRecord(
             id: 'header-$i',
+            documentContacts: png
+                ? const [
+                    CompanyDocumentContact(
+                      label: 'ホームページ',
+                      value: 'https://sumida.cc',
+                    ),
+                  ]
+                : const [],
             companySealSnapshot: png
                 ? CompanySealSnapshot.fromJson({
                     'version': 1,
@@ -81,8 +90,12 @@ void main() {
             payerCompanySealEnabled: enabled,
             payerPostalCode: i >= 4 ? '1300003' : '160-0022',
             payerAddress: i >= 4 ? '東京都墨田区横川1-9-1' : '東京都新宿区新宿1-2-3（検証用）',
-            payerPhone: i >= 4 ? '0336333110' : '03-0000-0011',
-            payerFax: '03-0000-0012',
+            payerPhone: i == 8
+                ? ''
+                : i >= 4
+                ? '0336333110'
+                : '03-0000-0011',
+            payerFax: i == 7 ? '' : '03-0000-0012',
             periodStart: DateTime(2026, 10),
             periodEnd: DateTime(2026, 10, 31),
             grossAmount: 20000,
@@ -116,7 +129,7 @@ spans=[s for b in p.get_text('dict')['blocks'] if 'lines' in b for l in b['lines
 red=[s for s in spans if s['color']==0xff0000]
 lines=[{'text': ''.join(s['text'] for s in l['spans']), 'bbox':l['bbox']} for b in p.get_text('dict')['blocks'] if 'lines' in b for l in b['lines'] if all(s['color']!=0xff0000 for s in l['spans'])]
 images=[list(r) for image in p.get_images() for r in p.get_image_rects(image[0])]
-print(json.dumps({'text':p.get_text(),'red_count':len(red),'lines':lines,'red_boxes':[s['bbox'] for s in red],'image_boxes':images},ensure_ascii=False))''',
+print(json.dumps({'text':p.get_text(),'red_count':len(red),'lines':lines,'red_boxes':[s['bbox'] for s in red],'image_boxes':images,'seal_boxes':[list(d['rect']) for d in p.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['rect'].width>40]},ensure_ascii=False))''',
             '$stem.pdf',
             '$stem.png',
           ]);
@@ -160,14 +173,18 @@ print(json.dumps({'text':p.get_text(),'red_count':len(red),'lines':lines,'red_bo
             ),
             issuerLine(record.payerAddress),
             issuerLine(
-              'TEL${PaymentCertificatePdfService.formatPhone(record.payerPhone)}',
+              [
+                if (record.payerPhone.isNotEmpty)
+                  'TEL${PaymentCertificatePdfService.formatPhone(record.payerPhone)}',
+                if (record.payerFax.isNotEmpty)
+                  'FAX${PaymentCertificatePdfService.formatPhone(record.payerFax)}',
+              ].join(''),
             ),
-            issuerLine('FAX${record.payerFax}'),
           ];
           for (var j = 0; j < contacts.length; j++) {
             final box = (contacts[j]['bbox'] as List).cast<num>();
             final firstBox = (contacts.first['bbox'] as List).cast<num>();
-            expect(box[2].toDouble(), closeTo(firstBox[2].toDouble(), 0.5));
+            expect(box[0].toDouble(), closeTo(firstBox[0].toDouble(), 0.5));
             if (j > 0) {
               final previous = (contacts[j - 1]['bbox'] as List).cast<num>();
               expect(box[1] - previous[1], greaterThan(0));
@@ -180,34 +197,40 @@ print(json.dumps({'text':p.get_text(),'red_count':len(red),'lines':lines,'red_bo
               reason:
                   'Issuer details must stay above the unchanged detail table',
             );
-            if (png) {
-              final image = (report['image_boxes'] as List).single as List;
-              expect(
-                (image[0] as num) - box[2],
-                closeTo(5, 0.5),
-                reason:
-                    'Short company names must use the full shared issuer lane',
-              );
-            }
-            for (final sealBox in [
-              ...(report['red_boxes'] as List).cast<List>(),
-              ...(report['image_boxes'] as List).cast<List>(),
-            ]) {
-              expect(
-                box[2],
-                lessThan((sealBox[0] as num) + 1),
-                reason: 'Contact line must stay outside the seal lane',
-              );
-            }
           }
           if (i >= 4) {
             final nameBox = (issuerLine(name)['bbox'] as List).cast<num>();
             final postalBox = (contacts.first['bbox'] as List).cast<num>();
             expect(
-              nameBox[2].toDouble(),
-              closeTo(postalBox[2].toDouble(), 0.5),
+              nameBox[0].toDouble(),
+              closeTo(postalBox[0].toDouble(), 0.5),
             );
-            expect(postalBox[1] - nameBox[1], inExclusiveRange(0, 16));
+            expect(postalBox[1] - nameBox[1], closeTo(13.032, .5));
+            final issuerEdges = [
+              nameBox[2],
+              for (final row in contacts) (row['bbox'] as List)[2] as num,
+              for (final box in [
+                ...(report['image_boxes'] as List),
+                ...(report['seal_boxes'] as List),
+              ])
+                (box as List)[2] as num,
+            ];
+            expect(
+              issuerEdges.reduce((a, b) => a > b ? a : b),
+              closeTo(595.2756 - 12 * 72 / 25.4, .75),
+            );
+            if (png) {
+              final seal = (report['image_boxes'] as List).single as List;
+              expect(seal[0], lessThan(nameBox[2]));
+              expect(seal[2], greaterThan(nameBox[0]));
+              expect(seal[1], lessThan(nameBox[3]));
+              expect(seal[3], greaterThan(nameBox[1]));
+              expect(
+                (((nameBox[1] + nameBox[3]) / 2) - (seal[1] as num)) /
+                    ((seal[3] as num) - (seal[1] as num)),
+                closeTo(.2, .03),
+              );
+            }
           }
         }
       } finally {

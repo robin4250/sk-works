@@ -1,0 +1,186 @@
+{
+  "sequence": 2,
+  "title": "就業規則同意書",
+  "asset": "assets/employee-forms/original-02-v1.pdf",
+  "source_sha256": "7ec15bb3db1a944927f856557250708a6b8d5e27c5bad666394ffe8046c94914",
+  "pdf_sha256": "f74714c459d984966d85ae0d0eed9519efd8425ded3d066999a5054d42fb8bf3",
+  "fields": [
+    {
+      "id": "original02-agreed_date",
+      "page": 0,
+      "kind": "text",
+      "x": 73,
+      "y": 350,
+      "width": 199,
+      "height": 16,
+      "font_size": 11,
+      "rotation": 0,
+      "text": ""
+    },
+    {
+      "id": "original02-worker_address",
+      "page": 0,
+      "kind": "text",
+      "x": 283,
+      "y": 571,
+      "width": 254,
+      "height": 46,
+      "font_size": 11,
+      "rotation": 0,
+      "text": "",
+      "field": "worker.address"
+    },
+    {
+      "id": "original02-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 309,
+      "y": 666,
+      "width": 206,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original02-worker_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 520,
+      "y": 665,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.seal"
+    }
+  ],
+  "input_slots": [
+    {
+      "key": "agreed_date",
+      "label": "平成 年月日",
+      "kind": "date",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 70,
+      "y": 338,
+      "width": 205,
+      "height": 30,
+      "page": 0,
+      "owner": "employee"
+    },
+    {
+      "key": "worker_address",
+      "label": "住所（2行）",
+      "kind": "text",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 280,
+      "y": 559,
+      "width": 260,
+      "height": 60,
+      "page": 0,
+      "owner": "employee"
+    },
+    {
+      "key": "worker_signature",
+      "label": "氏名 自署",
+      "kind": "signature",
+      "initial_value": null,
+      "signer_role": "employee",
+      "source_blank_or_explicit_variable": true,
+      "x": 306,
+      "y": 663,
+      "width": 212,
+      "height": 21,
+      "page": 0
+    },
+    {
+      "key": "worker_seal",
+      "label": "印",
+      "kind": "seal",
+      "initial_value": null,
+      "source_blank_or_explicit_variable": true,
+      "x": 517,
+      "y": 662,
+      "width": 23,
+      "height": 25,
+      "page": 0
+    }
+  ],
+  "signer_roles": [
+    "employee"
+  ],
+  "guarantor_id_required": false,
+  "reviewed": false,
+  "warnings": [
+    "就業規則本文の正式版が未連携です。仮資料への同意・署名には使用しないでください。原本の2017年4月27日制定の表記は変更していません。"
+  ],
+  "signing_blocked": true,
+  "requires_formal_work_rules": true,
+  "source_constants_not_autofilled": {},
+  "page_geometry": [
+    {
+      "page": 0,
+      "width": 595.2755905511812,
+      "height": 841.8897637795277
+    }
+  ],
+  "reserved_role_fields": [
+    {
+      "id": "original02-worker_signature",
+      "page": 0,
+      "kind": "text",
+      "x": 309,
+      "y": 666,
+      "width": 206,
+      "height": 15,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.signature"
+    },
+    {
+      "id": "original02-worker_seal",
+      "page": 0,
+      "kind": "text",
+      "x": 520,
+      "y": 665,
+      "width": 17,
+      "height": 19,
+      "font_size": 9,
+      "rotation": 0,
+      "text": "",
+      "field": "employee.seal"
+    }
+  ],
+  "applicability_policy": null,
+  "source_constants": {},
+  "policy_draft": {
+    "reviewed": false,
+    "fields": [
+      {
+        "key": "original02-agreed_date",
+        "label": "平成 年月日",
+        "owner": "employee",
+        "kind": "date",
+        "required": false
+      },
+      {
+        "key": "original02-worker_address",
+        "label": "住所（2行）",
+        "owner": "employee",
+        "kind": "text",
+        "required": false,
+        "autofill_source": "worker.address"
+      }
+    ],
+    "signer_roles": [
+      "employee"
+    ],
+    "guarantor_id_required": false,
+    "guardian_id_required": false
+  }
+}

@@ -26,22 +26,10 @@ class MasterOperationsDashboardRepository {
         'get_master_feature_usage_status',
         params: {'p_days': usageDays},
       ),
-      _client.rpc(
-        'get_master_usage_snapshot',
-        params: {'p_days': usageDays},
-      ),
-      _client.rpc(
-        'get_master_usage_snapshot',
-        params: {'p_days': 7},
-      ),
-      _client.rpc(
-        'get_master_usage_snapshot',
-        params: {'p_days': 30},
-      ),
-      _client.rpc(
-        'get_master_usage_snapshot',
-        params: {'p_days': 90},
-      ),
+      _client.rpc('get_master_usage_snapshot', params: {'p_days': usageDays}),
+      _client.rpc('get_master_usage_snapshot', params: {'p_days': 7}),
+      _client.rpc('get_master_usage_snapshot', params: {'p_days': 30}),
+      _client.rpc('get_master_usage_snapshot', params: {'p_days': 90}),
     ]);
     final status = values[0];
     if (status is! Map || status['is_master_admin'] != true) {

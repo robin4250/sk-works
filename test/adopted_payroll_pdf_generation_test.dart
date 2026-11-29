@@ -84,7 +84,8 @@ void main() {
         'SKO会費計算内容': '社内会費',
         '作業着代計算内容': '作業着代',
         '積立金計算内容': '積立金',
-        '備考': '今月もお疲れ様でした。\nご不明な点がございましたら、総務までお問い合わせください。\n安全第一で、引き続きよろしくお願いいたします。',
+        '備考':
+            '今月もお疲れ様でした。\nご不明な点がございましたら、総務までお問い合わせください。\n安全第一で、引き続きよろしくお願いいたします。',
         'bank_name': 'SKO銀行',
         'bank_branch': '東京支店',
         'bank_account_type': '普通',
@@ -116,13 +117,15 @@ void main() {
         'employee_number': '123456',
         'payroll_confirmations': [
           {
-            'name': '確認済甲 太郎',
+            'name': '確認済甲太郎',
+            'stamp_surname': '確認済甲',
             'confirmed_at': '2026-10-31T15:30:00Z',
             'position': 1,
           },
           {'name': '未確認乙 次郎', 'confirmed_at': null, 'position': 2},
           {
-            'name': '確認済丙 三郎',
+            'name': '確認済丙三郎',
+            'stamp_surname': '確認済丙',
             'confirmed_at': '2026-11-01T01:00:00Z',
             'position': 3,
           },
@@ -135,8 +138,9 @@ void main() {
       );
       final confirmationOutput =
           outputDirectory ??
-          (await Directory.systemTemp.createTemp('sko-payroll-confirmations-'))
-              .path;
+          (await Directory.systemTemp.createTemp(
+            'sko-payroll-confirmations-',
+          )).path;
       await Directory(confirmationOutput).create(recursive: true);
       final confirmationFile = File(
         '$confirmationOutput/payroll_confirmation_stamps.pdf',
@@ -172,7 +176,7 @@ void main() {
       expect(confirmationText, isNot(contains('未確認乙')));
       expect(
         confirmationText,
-        contains('26.11.1'),
+        contains('2026.11.01'),
         reason: 'UTC approval timestamp displays its actual Japanese date.',
       );
       final confirmationSpans = (confirmationPage['spans'] as List<dynamic>)
@@ -381,7 +385,8 @@ void main() {
       expect(
         shortTagline['size'] as num,
         greaterThanOrEqualTo(5.4),
-        reason: 'Short company names must not shrink the tagline into unreadable text.',
+        reason:
+            'Short company names must not shrink the tagline into unreadable text.',
       );
       final zeroText = (zeroPage['text'] as String).replaceAll(
         RegExp(r'\s+'),
@@ -394,8 +399,9 @@ void main() {
         isFalse,
       );
       if (outputDirectory != null) {
-        await File('$outputDirectory/payroll_flutter_many_rows.pdf')
-            .writeAsBytes(continued);
+        await File(
+          '$outputDirectory/payroll_flutter_many_rows.pdf',
+        ).writeAsBytes(continued);
       }
     },
     skip: !hasFont

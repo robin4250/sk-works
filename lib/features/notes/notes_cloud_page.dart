@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,7 +25,8 @@ class NotesCloudPage extends StatefulWidget {
 }
 
 class _NotesCloudPageState extends State<NotesCloudPage> {
-  late final _repository = widget.repository ?? NotesCloudRepository.maybeCreate();
+  late final _repository =
+      widget.repository ?? NotesCloudRepository.maybeCreate();
   final _searchController = TextEditingController();
 
   List<Map<String, dynamic>> _groups = [];
@@ -32,7 +35,8 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
   final _groupGuard = CommunicationLoadGuard();
   final _contentGuard = CommunicationLoadGuard();
   StreamSubscription<dynamic>? _authSubscription;
-  String? get _actorId => widget.currentActorId?.call() ??
+  String? get _actorId =>
+      widget.currentActorId?.call() ??
       (SupabaseBackend.isInitialized
           ? SupabaseBackend.client.auth.currentUser?.id
           : null);
@@ -45,7 +49,9 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
     super.initState();
     if (SupabaseBackend.isInitialized) {
       var actor = _actorId;
-      _authSubscription = SupabaseBackend.client.auth.onAuthStateChange.listen((_) {
+      _authSubscription = SupabaseBackend.client.auth.onAuthStateChange.listen((
+        _,
+      ) {
         if (actor == _actorId) return;
         actor = _actorId;
         _groupGuard.invalidate();
@@ -97,12 +103,12 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
       if (!mounted || !_groupGuard.accepts(request, actor, _actorId)) return;
       setState(() {
         _groups = groups;
-        _selectedGroupId = groups.any(
-          (group) => group['id']?.toString() == preferredGroup,
-        )
+        _selectedGroupId =
+            groups.any((group) => group['id']?.toString() == preferredGroup)
             ? preferredGroup
             : (preferredGroup != null || groups.isEmpty
-                ? null : groups.first['id'] as String);
+                  ? null
+                  : groups.first['id'] as String);
         if (preferredGroup != null && _selectedGroupId == null) {
           _error = '指定されたグループを表示できません。参加権限を確認してください。';
         }
@@ -130,8 +136,14 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
     });
     try {
       final notes = await _repository.loadNotes(groupId);
-      if (!mounted || !_contentGuard.accepts(request, actor, _actorId,
-          requestedGroup: groupId, currentGroup: _selectedGroupId)) {
+      if (!mounted ||
+          !_contentGuard.accepts(
+            request,
+            actor,
+            _actorId,
+            requestedGroup: groupId,
+            currentGroup: _selectedGroupId,
+          )) {
         return;
       }
       setState(() {
@@ -139,8 +151,14 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
         _loadingNotes = false;
       });
     } catch (e) {
-      if (!mounted || !_contentGuard.accepts(request, actor, _actorId,
-          requestedGroup: groupId, currentGroup: _selectedGroupId)) {
+      if (!mounted ||
+          !_contentGuard.accepts(
+            request,
+            actor,
+            _actorId,
+            requestedGroup: groupId,
+            currentGroup: _selectedGroupId,
+          )) {
         return;
       }
       setState(() {
@@ -153,6 +171,7 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final query = _searchController.text.trim().toLowerCase();
     final filtered = _notes.where((note) {
       if (query.isEmpty) return true;
@@ -162,13 +181,13 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ノート')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("ノート"))),
       floatingActionButton: _selectedGroupId == null
           ? null
           : FloatingActionButton.extended(
               onPressed: _addNote,
               icon: const Icon(Icons.note_add_outlined),
-              label: const Text('新規ノート'),
+              label: Text(SkoLanguageController.tr("新規ノート")),
             ),
       body: SafeArea(
         child: _loading
@@ -182,14 +201,18 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(18),
-                          child: Text(_error ?? '表示できる参加グループがありません。'),
+                          child: Text(
+                            SkoLanguageController.tr(
+                              _error ?? "表示できる参加グループがありません。",
+                            ),
+                          ),
                         ),
                       )
                     else ...[
                       DropdownButtonFormField<String>(
                         initialValue: _selectedGroupId,
-                        decoration: const InputDecoration(
-                          labelText: 'グループ / 現場',
+                        decoration: InputDecoration(
+                          labelText: SkoLanguageController.tr("グループ / 現場"),
                           prefixIcon: Icon(Icons.groups_outlined),
                         ),
                         items: _groups
@@ -209,8 +232,8 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: _searchController,
-                        decoration: const InputDecoration(
-                          hintText: 'ノートを検索',
+                        decoration: InputDecoration(
+                          hintText: SkoLanguageController.tr("ノートを検索"),
                           prefixIcon: Icon(Icons.search),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -221,7 +244,9 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
                             _error!,
-                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                         ),
                       if (_loadingNotes)
@@ -230,10 +255,12 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                           child: Center(child: CircularProgressIndicator()),
                         )
                       else if (filtered.isEmpty)
-                        const Card(
+                        Card(
                           child: Padding(
                             padding: EdgeInsets.all(18),
-                            child: Text('ノートはまだありません。'),
+                            child: Text(
+                              SkoLanguageController.tr("ノートはまだありません。"),
+                            ),
                           ),
                         )
                       else
@@ -249,9 +276,15 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                                 ),
                                 title: Text(
                                   note['title'].toString(),
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                                subtitle: (note['body'] ?? '').toString().trim().isEmpty
+                                subtitle:
+                                    (note['body'] ?? '')
+                                        .toString()
+                                        .trim()
+                                        .isEmpty
                                     ? null
                                     : Text(
                                         note['body'].toString(),
@@ -277,8 +310,12 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
     final result = await Navigator.of(context).push<_NoteDraft>(
       MaterialPageRoute(builder: (_) => const _NoteFormPage()),
     );
-    if (!mounted || result == null || _repository == null || groupId == null ||
-        actor != _actorId || groupId != _selectedGroupId) {
+    if (!mounted ||
+        result == null ||
+        _repository == null ||
+        groupId == null ||
+        actor != _actorId ||
+        groupId != _selectedGroupId) {
       return;
     }
 
@@ -294,7 +331,13 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
     } catch (e) {
       if (!mounted || actor != _actorId || groupId != _selectedGroupId) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ノートを保存できませんでした: $e')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("ノートを保存できませんでした: {value0}", {
+              "value0": e,
+            }),
+          ),
+        ),
       );
     }
   }
@@ -302,82 +345,101 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
   void _showNote(Map<String, dynamic> note) {
     final actor = _actorId;
     final groupId = _selectedGroupId;
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Note details" : "ノートの詳細",
       context: context,
+      bodyLayout: TaskPageBodyLayout.adaptive,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => StreamBuilder<dynamic>(
         stream: SupabaseBackend.isInitialized
-            ? SupabaseBackend.client.auth.onAuthStateChange : null,
+            ? SupabaseBackend.client.auth.onAuthStateChange
+            : null,
         builder: (_, __) {
           if (actor != _actorId || groupId != _selectedGroupId) {
-            return const SafeArea(child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('利用者またはグループが変更されました。開き直してください。'),
-            ));
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  SkoLanguageController.tr("利用者またはグループが変更されました。開き直してください。"),
+                ),
+              ),
+            );
           }
           return SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            24 + MediaQuery.of(sheetContext).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                24 + MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      note['title'].toString(),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          note['title'].toString(),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: note['is_pinned'] == true
+                            ? SkoLanguageController.tr("ピンを外す")
+                            : SkoLanguageController.tr("ピン留め"),
+                        onPressed: () async {
+                          if (actor != _actorId || groupId != _selectedGroupId)
+                            return;
+                          final next = note['is_pinned'] != true;
+                          Navigator.pop(sheetContext);
+                          await _repository?.setPinned(
+                            note['id'] as String,
+                            next,
+                          );
+                          if (mounted &&
+                              actor == _actorId &&
+                              groupId == _selectedGroupId) {
+                            await _loadNotes();
+                          }
+                        },
+                        icon: Icon(
+                          note['is_pinned'] == true
+                              ? Icons.push_pin
+                              : Icons.push_pin_outlined,
+                        ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: note['is_pinned'] == true ? 'ピンを外す' : 'ピン留め',
+                  const SizedBox(height: 12),
+                  SelectableText(
+                    (note['body'] ?? '').toString().trim().isEmpty
+                        ? SkoLanguageController.tr("本文なし")
+                        : note['body'].toString(),
+                  ),
+                  const SizedBox(height: 20),
+                  OutlinedButton.icon(
                     onPressed: () async {
-                      if (actor != _actorId || groupId != _selectedGroupId) return;
-                      final next = note['is_pinned'] != true;
+                      if (actor != _actorId || groupId != _selectedGroupId)
+                        return;
                       Navigator.pop(sheetContext);
-                      await _repository?.setPinned(note['id'] as String, next);
-                      if (mounted && actor == _actorId && groupId == _selectedGroupId) {
+                      await _repository?.deleteNote(note['id'] as String);
+                      if (mounted &&
+                          actor == _actorId &&
+                          groupId == _selectedGroupId) {
                         await _loadNotes();
                       }
                     },
-                    icon: Icon(
-                      note['is_pinned'] == true
-                          ? Icons.push_pin
-                          : Icons.push_pin_outlined,
-                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(SkoLanguageController.tr("削除")),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              SelectableText((note['body'] ?? '').toString().trim().isEmpty
-                  ? '本文なし'
-                  : note['body'].toString()),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  if (actor != _actorId || groupId != _selectedGroupId) return;
-                  Navigator.pop(sheetContext);
-                  await _repository?.deleteNote(note['id'] as String);
-                  if (mounted && actor == _actorId && groupId == _selectedGroupId) {
-                    await _loadNotes();
-                  }
-                },
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('削除'),
-              ),
-            ],
-          ),
-        ),
-      );
+            ),
+          );
         },
       ),
     );
@@ -414,8 +476,9 @@ class _NoteFormPageState extends State<_NoteFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('新規ノート')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("新規ノート"))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -424,9 +487,11 @@ class _NoteFormPageState extends State<_NoteFormPage> {
             children: [
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'タイトル'),
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("タイトル"),
+                ),
                 validator: (value) => value == null || value.trim().isEmpty
-                    ? 'タイトルを入力してください'
+                    ? SkoLanguageController.tr("タイトルを入力してください")
                     : null,
               ),
               const SizedBox(height: 14),
@@ -434,15 +499,15 @@ class _NoteFormPageState extends State<_NoteFormPage> {
                 controller: _body,
                 minLines: 6,
                 maxLines: 14,
-                decoration: const InputDecoration(
-                  labelText: '本文',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("本文"),
                   alignLabelWithHint: true,
                 ),
               ),
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('重要ノートとしてピン留め'),
+                title: Text(SkoLanguageController.tr("重要ノートとしてピン留め")),
                 value: _isPinned,
                 onChanged: (value) => setState(() => _isPinned = value),
               ),
@@ -450,7 +515,7 @@ class _NoteFormPageState extends State<_NoteFormPage> {
               FilledButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('保存する'),
+                label: Text(SkoLanguageController.tr("保存する")),
               ),
             ],
           ),
@@ -475,8 +540,13 @@ class CommunicationLoadGuard {
   int _generation = 0;
   int invalidate() => ++_generation;
 
-  bool accepts(int generation, String? requestedActor, String? currentActor,
-      {String? requestedGroup, String? currentGroup}) =>
+  bool accepts(
+    int generation,
+    String? requestedActor,
+    String? currentActor, {
+    String? requestedGroup,
+    String? currentGroup,
+  }) =>
       generation == _generation &&
       requestedActor != null &&
       requestedActor == currentActor &&

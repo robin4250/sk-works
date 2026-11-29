@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,7 @@ void main() {
       "'chat' => 'chat'",
       "'company_deliveries' || 'trade_companies' || 'subcontractors' =>\n        'company_connection'",
     ]) {
-      expect(app, contains(action));
+      expect(app, source_match.code(action));
     }
 
     for (final forbidden in <String>[

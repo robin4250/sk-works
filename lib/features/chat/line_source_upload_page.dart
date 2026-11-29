@@ -5,5 +5,6 @@ import 'line_historical_monthly_import_page.dart';
 class LineSourceUploadPage extends StatelessWidget {
   const LineSourceUploadPage({super.key});
   @override
-  Widget build(BuildContext context) => const LineHistoricalMonthlyImportPage.newFile();
+  Widget build(BuildContext context) =>
+      const LineHistoricalMonthlyImportPage.newFile();
 }

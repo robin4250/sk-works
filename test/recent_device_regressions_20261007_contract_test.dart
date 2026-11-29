@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,52 +28,70 @@ void main() {
 
     // Employees registered with name + phone must be management-visible before
     // first-login linkage, and the invite flow must not hide them again.
-    expect(prereg, contains("'active'"));
-    expect(prereg, contains("status='inactive'"));
-    expect(prereg, contains('user_id is null'));
-    expect(invite, contains('status: "active"'));
-    expect(invite, isNot(contains('status: "inactive"')));
+    expect(prereg, source_match.literal('active'));
+    expect(prereg, source_match.code("status='inactive'"));
+    expect(prereg, source_match.code('user_id is null'));
+    expect(invite, source_match.code('status: "active"'));
+    expect(invite, isNot(source_match.code('status: "inactive"')));
 
     // Personnel changes use a configurable 1-3 approver workflow.
-    expect(personnel, contains('worker_personnel_approvers'));
-    expect(personnel, contains('between 1 and 3'));
-    expect(personnel, contains('required_approvals'));
-    expect(personnel, contains('v_count>=v_required'));
+    expect(personnel, source_match.code('worker_personnel_approvers'));
+    expect(personnel, source_match.code('between 1 and 3'));
+    expect(personnel, source_match.code('required_approvals'));
+    expect(personnel, source_match.code('v_count>=v_required'));
 
     // Site information/completion requests must be reachable from 承認待ち.
-    expect(approvalsHub, contains("'現場データの承認待ち'"));
-    expect(approvalsHub, contains('SiteInformationApprovalsPage'));
-    expect(siteApprovals, contains('loadInformationRequests'));
-    expect(siteApprovals, contains('reviewInformationRequest'));
+    expect(approvalsHub, source_match.literal('現場データの承認待ち'));
+    expect(approvalsHub, source_match.code('SiteInformationApprovalsPage'));
+    expect(siteApprovals, source_match.code('loadInformationRequests'));
+    expect(siteApprovals, source_match.code('reviewInformationRequest'));
 
     // Payroll adjustments target an existing payslip period and deductions are
     // rendered both for fixed names and freeform adjustment labels.
     expect(
       payrollTarget,
-      contains('payroll_adjustment_latest_statement_period'),
+      source_match.code('payroll_adjustment_latest_statement_period'),
     );
-    expect(payrollTarget, contains('order by ps.period_end desc'));
-    expect(payrollPdf, contains("MapEntry<String, Object?>('道具代'"));
+    expect(payrollTarget, source_match.code('order by ps.period_end desc'));
+    expect(payrollPdf, source_match.code("MapEntry<String, Object?>('道具代'"));
     expect(
       payrollPdf,
-      contains('final adjustmentDeductions = _customMoneyEntries'),
+      source_match.code('final adjustmentDeductions = _customMoneyEntries'),
     );
-    expect(payrollPdf, contains('...adjustmentDeductions.entries.map('));
+    expect(
+      payrollPdf,
+      source_match.code('...adjustmentDeductions.entries.map('),
+    );
 
     // Invoice zoom must use the same PDF raster in a bounded viewport.
     // A missing viewport height previously made the A4 content vanish.
-    expect(invoicePreview, contains('child: _InvoicePdfZoomView('));
+    // Saved and inline-edited invoices use the same PDF source for every output.
+    expect(invoicePreview, source_match.code('List<InvoiceCalculationResult> get _invoices => widget.invoiceEdits?.value ?? widget.invoices;'));
+    expect(invoicePreview, source_match.code('child: _InvoicePdfZoomView('));
     expect(
       invoicePreview,
-      contains('Printing.raster(widget.pdfBytes, dpi: 120)'),
+      source_match.code('Printing.raster(widget.pdfBytes, dpi: 120)'),
     );
-    expect(invoicePreview, contains('onLayout: (_) async { _actorLease.verify(); return pdfBytes; }'));
-    expect(invoicePreview, contains('bytes: pdfBytes'));
-    expect(invoicePreview, contains('while (rows.length < 35)'));
-    expect(invoicePreview, isNot(contains('child: _ExactInvoiceScreen(')));
     expect(
       invoicePreview,
-      isNot(contains('transformationController: _zoomController')),
+      source_match.code(
+        'onLayout: (_) async { _actorLease.verify(); return widget.cardSession == null ? pdfBytes : InvoicePdfService.buildPdf(_invoices, title: widget.title, cardSession: widget.cardSession); }',
+      ),
+    );
+    expect(
+      invoicePreview,
+      source_match.code(
+        'bytes: widget.cardSession == null ? pdfBytes : await InvoicePdfService.buildPdf(_invoices, title: widget.title, cardSession: widget.cardSession),',
+      ),
+    );
+    expect(invoicePreview, source_match.code('while (rows.length < 35)'));
+    expect(
+      invoicePreview,
+      isNot(source_match.code('child: _ExactInvoiceScreen(')),
+    );
+    expect(
+      invoicePreview,
+      isNot(source_match.code('transformationController: _zoomController')),
     );
   });
 }

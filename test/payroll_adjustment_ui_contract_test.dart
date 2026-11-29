@@ -8,10 +8,10 @@ void main() {
   test('payroll adjustment page stays behind secondary authentication', () {
     final app = read('lib/app_v2.dart');
 
-    expect(app, contains("'payroll_adjustments': 'can_view_payroll_adjustments'"));
+    expect(app, contains("'payroll_adjustments': 'can_view_card_payroll_adjustments'"));
     expect(app, contains("key: 'payroll_adjustments'"));
     expect(app, contains('SecondaryProtectedPage('));
-    expect(app, contains('child: const PayrollAdjustmentPage()'));
+    expect(app, contains('child: PayrollAdjustmentPage(entryAccess: adjustmentEntry)'));
   });
 
   test('payroll adjustment page supports company labels and controlled writes', () {

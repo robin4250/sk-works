@@ -23,13 +23,25 @@ Future<void> reveal(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets('approved unset settlement has a clear authorized setup action', (tester) async {
+  testWidgets('approved unset settlement has a clear authorized setup action', (
+    tester,
+  ) async {
     var calls = 0;
-    await tester.pumpWidget(MaterialApp(home: ExpenseClaimsPage(
-      claims: ExpenseClaims(companyId: 'company', claims: [expenseFixture('approved').approve()]),
-      allowSettlementSetup: true, reviewFlowEnabled: true,
-      onApprove: (_) async { calls++; },
-    )));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExpenseClaimsPage(
+          claims: ExpenseClaims(
+            companyId: 'company',
+            claims: [expenseFixture('approved').approve()],
+          ),
+          allowSettlementSetup: true,
+          reviewFlowEnabled: true,
+          onApprove: (_) async {
+            calls++;
+          },
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await reveal(tester, find.widgetWithText(TextButton, '精算方法を設定'));
     expect(find.text('承認・却下を選ぶ'), findsNothing);
@@ -336,7 +348,7 @@ void main() {
       await tester.tap(find.byTooltip('経費の承認・振り分けのヘルプ'));
       await tester.pumpAndSettle();
       expect(find.textContaining('確定済み帳票は変更しません'), findsOneWidget);
-      await tester.tap(find.text('閉じる'));
+      await tester.tap(find.text('戻る'));
       await tester.pumpAndSettle();
     },
   );

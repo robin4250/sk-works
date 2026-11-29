@@ -22,14 +22,21 @@ void main() {
 
   test('payroll adjustment permissions appear in admin permission UI', () {
     final page = read('lib/features/people/member_permission_page.dart');
-    final repository =
-        read('lib/features/people/member_permission_repository.dart');
+    final catalog = read('lib/features/people/member_card_permission.dart');
+    final repository = read(
+      'lib/features/people/member_permission_repository.dart',
+    );
 
-    expect(page, contains('給与調整を閲覧'));
-    expect(page, contains('給与調整を登録・編集'));
-    expect(page, contains("'can_manage_payroll_adjustments'"));
+    expect(catalog, contains("'payroll_adjustments'"));
+    expect(catalog, contains("'給与調整'"));
+    expect(page, contains('MemberCardAccess.none'));
+    expect(catalog, contains('MemberCardAccess.values'));
+    expect(page, contains('MemberCardAccessSelector('));
+    expect(catalog, contains("read('閲覧のみ', 'Read only')"));
+    expect(catalog, contains("edit('編集OK', 'Can edit')"));
+    expect(repository, contains("'can_manage_payroll_adjustments'"));
     expect(repository, contains('company_payroll_adjustment_permission_rows'));
-    expect(repository, contains('set_payroll_adjustment_permissions'));
+    expect(repository, contains('save_member_card_access'));
   });
 
   test('payroll adjustment page label and writes are audited', () {
@@ -50,8 +57,18 @@ void main() {
       'supabase/migrations/20260929201500_extend_payroll_adjustment_management.sql',
     );
 
-    expect(sql, contains('drop policy if exists "authorized managers manage payroll adjustment types"'));
-    expect(sql, contains('drop policy if exists "authorized managers manage payroll adjustments"'));
+    expect(
+      sql,
+      contains(
+        'drop policy if exists "authorized managers manage payroll adjustment types"',
+      ),
+    );
+    expect(
+      sql,
+      contains(
+        'drop policy if exists "authorized managers manage payroll adjustments"',
+      ),
+    );
     expect(sql, contains('create_payroll_adjustment'));
     expect(sql, contains('cancel_payroll_adjustment'));
     expect(sql, contains('upsert_payroll_adjustment_type'));

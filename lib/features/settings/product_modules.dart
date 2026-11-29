@@ -45,31 +45,11 @@ class ProductModules {
       label: '勤怠・人工',
       description: '勤怠・出退勤確認・人工',
     ),
-    ProductModule(
-      key: 'sites',
-      label: '現場管理',
-      description: '現場・店舗・プロジェクト管理',
-    ),
-    ProductModule(
-      key: 'chat',
-      label: 'チャット',
-      description: '会社・現場グループのチャット',
-    ),
-    ProductModule(
-      key: 'notes',
-      label: 'ノート',
-      description: '会社・現場グループのノート',
-    ),
-    ProductModule(
-      key: 'albums',
-      label: 'アルバム',
-      description: '会社・現場グループの写真管理',
-    ),
-    ProductModule(
-      key: 'invoices',
-      label: '請求管理',
-      description: '請求計算・請求書',
-    ),
+    ProductModule(key: 'sites', label: '現場管理', description: '現場・店舗・プロジェクト管理'),
+    ProductModule(key: 'chat', label: 'チャット', description: '会社・現場グループのチャット'),
+    ProductModule(key: 'notes', label: 'ノート', description: '会社・現場グループのノート'),
+    ProductModule(key: 'albums', label: 'アルバム', description: '会社・現場グループの写真管理'),
+    ProductModule(key: 'invoices', label: '請求管理', description: '請求計算・請求書'),
     ProductModule(
       key: 'line_bridge',
       label: 'LINE連携',

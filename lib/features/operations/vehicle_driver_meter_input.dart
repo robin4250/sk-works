@@ -1,5 +1,8 @@
 class VehicleDriverMeterInput {
-  const VehicleDriverMeterInput({required this.currentKm, this.manualDistanceKm});
+  const VehicleDriverMeterInput({
+    required this.currentKm,
+    this.manualDistanceKm,
+  });
   final double currentKm;
   final double? manualDistanceKm;
 
@@ -32,7 +35,10 @@ class VehicleDriverMeterInput {
       if (manual == null) {
         return null;
       }
-      return VehicleDriverMeterInput(currentKm: current, manualDistanceKm: manual);
+      return VehicleDriverMeterInput(
+        currentKm: current,
+        manualDistanceKm: manual,
+      );
     }
     return VehicleDriverMeterInput(currentKm: current);
   }

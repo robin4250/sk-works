@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -70,18 +71,22 @@ class _EmployeeOnboardingApprovalsPageState
   String _requestedRoleLabel(Map<String, dynamic> row) {
     final role = row['requested_role']?.toString() ?? 'viewer';
     final approver = row['requested_approval_assignee'] == true;
-    if (role == 'manager' && approver) return 'サブ管理者・承認担当者';
-    if (role == 'manager') return 'サブ管理者';
-    return '一般ユーザー';
+    if (role == 'manager' && approver)
+      return SkoLanguageController.tr('サブ管理者・承認担当者');
+    if (role == 'manager') return SkoLanguageController.tr('サブ管理者');
+    if (role == 'reader') return SkoLanguageController.tr('閲覧者');
+    return SkoLanguageController.tr('一般ユーザー');
   }
 
   String _assignmentSummary(Map<String, dynamic> row) {
     final base = _requestedRoleLabel(row);
     final replacement =
         row['replace_approval_assignee_name']?.toString().trim() ?? '';
-    if (row['requested_approval_assignee'] == true &&
-        replacement.isNotEmpty) {
-      return '$base（$replacementさんと入れ替え）';
+    if (row['requested_approval_assignee'] == true && replacement.isNotEmpty) {
+      return SkoLanguageController.trParams('{role}（{name}さんと入れ替え）', {
+        'role': base,
+        'name': replacement,
+      });
     }
     return base;
   }
@@ -94,19 +99,21 @@ class _EmployeeOnboardingApprovalsPageState
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('本登録しますか？'),
+        title: Text(SkoLanguageController.tr("本登録しますか？")),
         content: Text(
-          '${row['name'] ?? '従業員'}さんを'
-          '${_assignmentSummary(row)}として本登録します。',
+          SkoLanguageController.trParams("{value0}さんを{value1}として本登録します。", {
+            "value0": row['name'] ?? SkoLanguageController.tr("従業員"),
+            "value1": _assignmentSummary(row),
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('キャンセル'),
+            child: Text(SkoLanguageController.tr("キャンセル")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('本登録'),
+            child: Text(SkoLanguageController.tr("本登録")),
           ),
         ],
       ),
@@ -117,13 +124,19 @@ class _EmployeeOnboardingApprovalsPageState
       await repository.approve(inviteId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('本登録が完了しました')),
+        SnackBar(content: Text(SkoLanguageController.tr("本登録が完了しました"))),
       );
       await _load();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('本登録できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("本登録できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     }
   }
@@ -138,11 +151,13 @@ class _EmployeeOnboardingApprovalsPageState
           SizedBox(
             width: 105,
             child: Text(
-              label,
+              SkoLanguageController.tr(label),
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
-          Expanded(child: Text(text.isEmpty ? '未入力' : text)),
+          Expanded(
+            child: Text(text.isEmpty ? SkoLanguageController.tr("未入力") : text),
+          ),
         ],
       ),
     );
@@ -153,8 +168,8 @@ class _EmployeeOnboardingApprovalsPageState
     if (repository == null || path == null || path.isEmpty) {
       return ListTile(
         leading: const Icon(Icons.image_not_supported_outlined),
-        title: Text(label),
-        subtitle: const Text('画像なし'),
+        title: Text(SkoLanguageController.tr(label)),
+        subtitle: Text(SkoLanguageController.tr("画像なし")),
       );
     }
 
@@ -164,14 +179,14 @@ class _EmployeeOnboardingApprovalsPageState
         if (snapshot.connectionState != ConnectionState.done) {
           return ListTile(
             leading: const CircularProgressIndicator(),
-            title: Text(label),
+            title: Text(SkoLanguageController.tr(label)),
           );
         }
         if (snapshot.hasError || snapshot.data == null) {
           return ListTile(
             leading: const Icon(Icons.broken_image_outlined),
-            title: Text(label),
-            subtitle: const Text('表示できませんでした'),
+            title: Text(SkoLanguageController.tr(label)),
+            subtitle: Text(SkoLanguageController.tr("表示できませんでした")),
           );
         }
         return Card(
@@ -181,7 +196,7 @@ class _EmployeeOnboardingApprovalsPageState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  label,
+                  SkoLanguageController.tr(label),
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
@@ -192,7 +207,7 @@ class _EmployeeOnboardingApprovalsPageState
                     height: 220,
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) =>
-                        const Text('画像を表示できませんでした'),
+                        Text(SkoLanguageController.tr("画像を表示できませんでした")),
                   ),
                 ),
               ],
@@ -207,7 +222,7 @@ class _EmployeeOnboardingApprovalsPageState
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('本登録内容の確認')),
+          appBar: AppBar(title: Text(SkoLanguageController.tr("本登録内容の確認"))),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -224,10 +239,7 @@ class _EmployeeOnboardingApprovalsPageState
                         _detailLine('血液型', row['blood_type']),
                         _detailLine('家族構成', row['family_composition']),
                         const Divider(),
-                        _detailLine(
-                          '本登録後の役割',
-                          _requestedRoleLabel(row),
-                        ),
+                        _detailLine('本登録後の役割', _requestedRoleLabel(row)),
                         _detailLine(
                           '承認担当者',
                           row['requested_approval_assignee'] == true
@@ -249,10 +261,7 @@ class _EmployeeOnboardingApprovalsPageState
                   ),
                 ),
                 const SizedBox(height: 12),
-                _imagePreview(
-                  '本人写真',
-                  row['portrait_path']?.toString(),
-                ),
+                _imagePreview('本人写真', row['portrait_path']?.toString()),
                 _imagePreview(
                   'マイナンバーカード 表面',
                   row['my_number_front_path']?.toString(),
@@ -268,7 +277,7 @@ class _EmployeeOnboardingApprovalsPageState
                     await _approve(row);
                   },
                   icon: const Icon(Icons.verified_user_outlined),
-                  label: const Text('本登録'),
+                  label: Text(SkoLanguageController.tr("本登録")),
                 ),
               ],
             ),
@@ -280,15 +289,16 @@ class _EmployeeOnboardingApprovalsPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '従業員の本登録承認',
+        title: Text(
+          SkoLanguageController.tr("従業員の本登録承認"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           IconButton(
-            tooltip: '社員個人情報の変更承認',
+            tooltip: SkoLanguageController.tr("社員個人情報の変更承認"),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => const WorkerPersonnelChangeApprovalsPage(),
@@ -299,7 +309,7 @@ class _EmployeeOnboardingApprovalsPageState
           IconButton(
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
           ),
         ],
       ),
@@ -307,61 +317,62 @@ class _EmployeeOnboardingApprovalsPageState
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: _load,
-                            child: const Text('再試行'),
-                          ),
-                        ],
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        SkoLanguageController.trError(_error!),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _load,
+                        child: Text(SkoLanguageController.tr("再試行")),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : _rows.isEmpty
+            ? Center(
+                child: Text(
+                  SkoLanguageController.tr("本登録待ちはありません"),
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(12),
+                itemCount: _rows.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final row = _rows[index];
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.person_add_alt_1),
+                      ),
+                      title: Text(
+                        row['name']?.toString() ??
+                            SkoLanguageController.tr("従業員"),
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      subtitle: Text(
+                        [
+                          row['phone']?.toString() ?? '',
+                          _assignmentSummary(row),
+                        ].where((value) => value.isNotEmpty).join(' / '),
+                      ),
+                      trailing: FilledButton(
+                        onPressed: () => _openDetails(row),
+                        child: Text(SkoLanguageController.tr("確認")),
                       ),
                     ),
-                  )
-                : _rows.isEmpty
-                    ? const Center(
-                        child: Text(
-                          '本登録待ちはありません',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: _rows.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final row = _rows[index];
-                          return Card(
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.person_add_alt_1),
-                              ),
-                              title: Text(
-                                row['name']?.toString() ?? '従業員',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              subtitle: Text(
-                                [
-                                  row['phone']?.toString() ?? '',
-                                  _assignmentSummary(row),
-                                ].where((value) => value.isNotEmpty).join(' / '),
-                              ),
-                              trailing: FilledButton(
-                                onPressed: () => _openDetails(row),
-                                child: const Text('確認'),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                  );
+                },
+              ),
       ),
     );
   }

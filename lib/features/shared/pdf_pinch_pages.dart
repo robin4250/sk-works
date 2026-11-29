@@ -42,11 +42,18 @@ class _PdfPinchPagesState extends State<PdfPinchPages> {
     maxScale: 5,
     child: ListView(
       padding: const EdgeInsets.all(8),
-      children: [for (final page in widget.pages)
-        Padding(padding: const EdgeInsets.only(bottom: 8),
-          child: AspectRatio(aspectRatio: page.aspectRatio,
-            child: ColoredBox(color: Colors.white,
-              child: Image(image: page.image, fit: BoxFit.contain)))),
+      children: [
+        for (final page in widget.pages)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AspectRatio(
+              aspectRatio: page.aspectRatio,
+              child: ColoredBox(
+                color: Colors.white,
+                child: Image(image: page.image, fit: BoxFit.contain),
+              ),
+            ),
+          ),
       ],
     ),
   );

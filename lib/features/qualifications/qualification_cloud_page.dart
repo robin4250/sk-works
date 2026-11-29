@@ -1,3 +1,5 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -111,17 +113,19 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
 
   Widget _sessionChangedPage() => Scaffold(
     appBar: AppBar(
-      title: Text(
-        SkoLanguageController.isEnglish ? 'Session changed' : 'ログイン状態が変わりました',
+      title: CompanyLogoText113(
+        SkoLanguageController.isEnglish
+            ? 'Session changed'
+            : SkoLanguageController.tr("ログイン状態が変わりました"),
       ),
     ),
     body: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
+        child: CompanyLogoText113(
           SkoLanguageController.isEnglish
               ? 'Close this page and reopen it from your current account.'
-              : 'この画面を閉じて、現在のアカウントから開き直してください。',
+              : SkoLanguageController.tr("この画面を閉じて、現在のアカウントから開き直してください。"),
           textAlign: TextAlign.center,
         ),
       ),
@@ -307,8 +311,11 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                 ? '裏面'
                 : '追加写真 ${i - 1}',
             path: path,
+            loadThumbnail: () =>
+                checked(() => repository.downloadThumbnail(path)),
             loadBytes: () => checked(() => repository.downloadAttachment(path)),
-            validateAccess: () => checked(() => repository.validateAttachmentAccess(path)),
+            validateAccess: () =>
+                checked(() => repository.validateAttachmentAccess(path)),
             previewKey: 'qualification:$id:$i',
             recordTitle: titles[row['qualification_master_id']] ?? '資格',
           ),
@@ -384,36 +391,36 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
       resizeToAvoidBottomInset: !_registrationDialogOpen,
       appBar: AppBar(
         toolbarHeight: kToolbarHeight,
-        title: const Text('従業員資格'),
+        title: CompanyLogoText113(SkoLanguageController.tr("従業員資格")),
         actions: [
           IconButton(
-            tooltip: '親会社に送る',
+            tooltip: SkoLanguageController.tr("親会社に送る"),
             onPressed: _loading || _workers.isEmpty
                 ? null
                 : () => _openExport(PersonnelExportOperation.send),
             icon: const Icon(Icons.send_outlined),
           ),
           IconButton(
-            tooltip: '印刷',
+            tooltip: SkoLanguageController.tr("印刷"),
             onPressed: _loading || _workers.isEmpty
                 ? null
                 : () => _openExport(PersonnelExportOperation.print),
             icon: const Icon(Icons.print_outlined),
           ),
           IconButton(
-            tooltip: '資格マスター管理',
+            tooltip: SkoLanguageController.tr("資格マスター管理"),
             onPressed: _loading || !_canManageWorkerQualifications
                 ? null
                 : _manageMasters,
             icon: const Icon(Icons.manage_accounts_outlined),
           ),
           IconButton(
-            tooltip: '資格マスター追加',
+            tooltip: SkoLanguageController.tr("資格マスター追加"),
             onPressed: _loading || !_canManageMaster ? null : _addMaster,
             icon: const Icon(Icons.library_add_outlined),
           ),
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading
                 ? null
                 : () {
@@ -441,9 +448,9 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
               child: TextField(
                 controller: _workerQueryController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.person_search_outlined),
-                  hintText: '従業員名で検索',
+                  hintText: SkoLanguageController.tr("従業員名で検索"),
                 ),
                 onChanged: (value) => setState(() => _workerQuery = value),
               ),
@@ -455,14 +462,17 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                 scrollDirection: Axis.horizontal,
                 children: [
                   ChoiceChip(
-                    label: const Text('全員'),
+                    label: CompanyLogoText113(SkoLanguageController.tr("全員")),
                     selected: _selectedWorkerId == null,
                     onSelected: (_) => _selectGalleryWorker(null),
                   ),
                   const SizedBox(width: 8),
                   for (final worker in filteredWorkers) ...[
                     ChoiceChip(
-                      label: Text(worker['name']?.toString() ?? '名前未登録'),
+                      label: CompanyLogoText113(
+                        worker['name']?.toString() ??
+                            SkoLanguageController.tr("名前未登録"),
+                      ),
                       selected: _selectedWorkerId == worker['id']?.toString(),
                       onSelected: (_) =>
                           _selectGalleryWorker(worker['id']?.toString()),
@@ -476,9 +486,9 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
                 controller: _qualificationQueryController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '資格種類・証明書番号で検索',
+                  hintText: SkoLanguageController.tr("資格種類・証明書番号で検索"),
                 ),
                 onChanged: (value) =>
                     setState(() => _qualificationQuery = value),
@@ -489,13 +499,17 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
               child: Row(
                 children: [
                   FilterChip(
-                    label: const Text('期限切れ・90日以内'),
+                    label: CompanyLogoText113(SkoLanguageController.tr("期限切れ・90日以内")),
                     selected: _showExpiringOnly,
                     onSelected: (value) =>
                         setState(() => _showExpiringOnly = value),
                   ),
                   const Spacer(),
-                  Text('${filtered.length}件'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("{value0}件", {
+                      "value0": filtered.length,
+                    }),
+                  ),
                 ],
               ),
             ),
@@ -631,18 +645,18 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
 
     setState(() => _registrationDialogOpen = true);
     Future<dynamic>? dialogCompleted;
-    final draft = await showDialog<Map<String, dynamic>>(
+    final draft = await showTaskPage<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
         dialogCompleted ??= ModalRoute.of(dialogContext)?.completed;
         return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
+          builder: (context, setDialogState) => TaskPage(
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 24,
             ),
             constraints: const BoxConstraints(maxWidth: 560),
-            title: const Text('資格マスター追加'),
+            title: CompanyLogoText113(SkoLanguageController.tr("資格マスター追加")),
             content: SizedBox(
               width: double.maxFinite,
               child: SingleChildScrollView(
@@ -652,20 +666,37 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     TextField(
                       controller: nameController,
                       autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: '資格・免許・講習名 *',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("資格・免許・講習名 *"),
                       ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: selectedCategory,
-                      decoration: const InputDecoration(labelText: '区分'),
-                      items: const [
-                        DropdownMenuItem(value: '国家資格', child: Text('国家資格')),
-                        DropdownMenuItem(value: '技能講習', child: Text('技能講習')),
-                        DropdownMenuItem(value: '実技講習', child: Text('実技講習')),
-                        DropdownMenuItem(value: '安全教育', child: Text('安全教育')),
-                        DropdownMenuItem(value: '特別教育', child: Text('特別教育')),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("区分"),
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: '国家資格',
+                          child: CompanyLogoText113(SkoLanguageController.tr("国家資格")),
+                        ),
+                        DropdownMenuItem(
+                          value: '技能講習',
+                          child: CompanyLogoText113(SkoLanguageController.tr("技能講習")),
+                        ),
+                        DropdownMenuItem(
+                          value: '実技講習',
+                          child: CompanyLogoText113(SkoLanguageController.tr("実技講習")),
+                        ),
+                        DropdownMenuItem(
+                          value: '安全教育',
+                          child: CompanyLogoText113(SkoLanguageController.tr("安全教育")),
+                        ),
+                        DropdownMenuItem(
+                          value: '特別教育',
+                          child: CompanyLogoText113(SkoLanguageController.tr("特別教育")),
+                        ),
                       ],
                       onChanged: (value) =>
                           setDialogState(() => selectedCategory = value),
@@ -673,18 +704,22 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: issuerController,
-                      decoration: const InputDecoration(labelText: '発行元・実施機関'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("発行元・実施機関"),
+                      ),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('有効期限あり'),
+                      title: CompanyLogoText113(SkoLanguageController.tr("有効期限あり")),
                       value: expiryRequired,
                       onChanged: (value) =>
                           setDialogState(() => expiryRequired = value),
                     ),
                     TextField(
                       controller: notesController,
-                      decoration: const InputDecoration(labelText: '備考'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("備考"),
+                      ),
                       maxLines: 2,
                     ),
                   ],
@@ -694,7 +729,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('キャンセル'),
+                child: CompanyLogoText113(SkoLanguageController.tr("キャンセル")),
               ),
               FilledButton(
                 onPressed: () {
@@ -707,7 +742,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     'notes': notesController.text.trim(),
                   });
                 },
-                child: const Text('追加'),
+                child: CompanyLogoText113(SkoLanguageController.tr("追加")),
               ),
             ],
           ),
@@ -742,14 +777,20 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
       );
       if (!mounted) return;
       setState(() => _masters.add(inserted));
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('資格マスターを追加しました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("資格マスターを追加しました"))),
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('追加できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("追加できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     }
   }
 
@@ -757,15 +798,15 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     final repository = _repository;
     if (repository == null) return;
     if (_masters.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('先に資格マスターを追加してください')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("先に資格マスターを追加してください"))),
+      );
       return;
     }
     if (_workers.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('先に社員・作業員を登録してください')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("先に社員・作業員を登録してください"))),
+      );
       return;
     }
 
@@ -781,18 +822,18 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
 
     setState(() => _registrationDialogOpen = true);
     Future<dynamic>? dialogCompleted;
-    final draft = await showDialog<Map<String, dynamic>>(
+    final draft = await showTaskPage<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
         dialogCompleted ??= ModalRoute.of(dialogContext)?.completed;
         return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
+          builder: (context, setDialogState) => TaskPage(
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 24,
             ),
             constraints: const BoxConstraints(maxWidth: 560),
-            title: const Text('資格登録'),
+            title: CompanyLogoText113(SkoLanguageController.tr("資格登録")),
             content: SizedBox(
               width: double.maxFinite,
               child: SingleChildScrollView(
@@ -802,12 +843,14 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: workerId,
-                      decoration: const InputDecoration(labelText: '保有者'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("保有者"),
+                      ),
                       items: _workers
                           .map(
                             (row) => DropdownMenuItem<String>(
                               value: row['id']?.toString(),
-                              child: Text(row['name']?.toString() ?? ''),
+                              child: CompanyLogoText113(row['name']?.toString() ?? ''),
                             ),
                           )
                           .toList(),
@@ -818,12 +861,14 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: masterId,
-                      decoration: const InputDecoration(labelText: '資格・免許・講習'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("資格・免許・講習"),
+                      ),
                       items: _masters
                           .map(
                             (row) => DropdownMenuItem<String>(
                               value: row['id']?.toString(),
-                              child: Text(row['name']?.toString() ?? ''),
+                              child: CompanyLogoText113(row['name']?.toString() ?? ''),
                             ),
                           )
                           .toList(),
@@ -833,12 +878,16 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: certificateController,
-                      decoration: const InputDecoration(labelText: '証明書番号'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("証明書番号"),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: issuerController,
-                      decoration: const InputDecoration(labelText: '発行元'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("発行元"),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _DateRow(
@@ -867,7 +916,9 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: notesController,
-                      decoration: const InputDecoration(labelText: '備考'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("備考"),
+                      ),
                       maxLines: 2,
                     ),
                   ],
@@ -877,7 +928,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('キャンセル'),
+                child: CompanyLogoText113(SkoLanguageController.tr("キャンセル")),
               ),
               FilledButton(
                 onPressed: workerId == null || masterId == null
@@ -891,7 +942,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                         'expiresAt': expiresAt,
                         'notes': notesController.text.trim(),
                       }),
-                child: const Text('登録'),
+                child: CompanyLogoText113(SkoLanguageController.tr("登録")),
               ),
             ],
           ),
@@ -930,14 +981,20 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
       );
       if (!mounted) return;
       setState(() => _qualifications.insert(0, inserted));
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('資格をクラウドに登録しました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("資格をクラウドに登録しました"))),
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('登録できませんでした: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("登録できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
+      );
     }
   }
 
@@ -962,16 +1019,16 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('資格区分を変更'),
+        title: CompanyLogoText113(SkoLanguageController.tr("資格区分を変更")),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 24),
-            child: Text('同じ資格を持つ全員の区分に反映されます。'),
+            child: CompanyLogoText113(SkoLanguageController.tr("同じ資格を持つ全員の区分に反映されます。")),
           ),
           for (final category in const ['国家資格', '技能講習', '実技講習', '安全教育', '特別教育'])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, category),
-              child: Text(category),
+              child: CompanyLogoText113(category),
             ),
         ],
       ),
@@ -982,14 +1039,14 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('資格区分を更新しました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("資格区分を更新しました"))),
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('資格区分を更新できませんでした')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("資格区分を更新できませんでした"))),
+      );
     }
   }
 
@@ -998,24 +1055,29 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('資格マスター管理'),
+        title: CompanyLogoText113(SkoLanguageController.tr("資格マスター管理")),
         children: [
           for (final master in _masters)
             ListTile(
-              title: Text(master['name']?.toString() ?? '資格'),
-              subtitle: Text(master['category']?.toString() ?? '区分未設定'),
+              title: CompanyLogoText113(
+                master['name']?.toString() ?? SkoLanguageController.tr("資格"),
+              ),
+              subtitle: CompanyLogoText113(
+                master['category']?.toString() ??
+                    SkoLanguageController.tr("区分未設定"),
+              ),
               trailing: Wrap(
                 children: [
                   IconButton(
-                    tooltip: '区分を変更',
+                    tooltip: SkoLanguageController.tr("区分を変更"),
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () {
                       Navigator.pop(dialogContext);
                       _changeMasterCategory(master);
                     },
                   ),
-                  const IconButton(
-                    tooltip: '削除は準備中',
+                  IconButton(
+                    tooltip: SkoLanguageController.tr("削除は準備中"),
                     icon: Icon(Icons.delete_outline),
                     onPressed: null,
                   ),
@@ -1033,7 +1095,10 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     Map<String, dynamic>? worker,
     String status,
   ) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish
+          ? "Qualification details"
+          : "資格の詳細",
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -1044,41 +1109,74 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  master?['name']?.toString() ?? '資格',
+                CompanyLogoText113(
+                  master?['name']?.toString() ?? SkoLanguageController.tr("資格"),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
-                Text('保有者: ${worker?['name'] ?? '不明'}'),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("保有者: {value0}", {
+                    "value0": worker?['name'] ?? SkoLanguageController.tr("不明"),
+                  }),
+                ),
                 if ((master?['category']?.toString() ?? '').isNotEmpty)
-                  Text('分類: ${master?['category']}'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("分類: {value0}", {
+                      "value0": master?['category'],
+                    }),
+                  ),
                 if (_canManageWorkerQualifications && master != null)
                   TextButton(
                     onPressed: () {
                       Navigator.pop(sheetContext);
                       _changeMasterCategory(master);
                     },
-                    child: const Text('資格区分を変更'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("資格区分を変更")),
                   ),
                 if (_canManageWorkerQualifications && master != null)
-                  const Text('資格マスターの削除は準備中です。'),
+                  CompanyLogoText113(SkoLanguageController.tr("資格マスターの削除は準備中です。")),
                 if ((row['issuer']?.toString() ?? '').isNotEmpty)
-                  Text('発行元: ${row['issuer']}'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("発行元: {value0}", {
+                      "value0": row['issuer'],
+                    }),
+                  ),
                 if ((row['certificate_number']?.toString() ?? '').isNotEmpty)
-                  Text('証明書番号: ${row['certificate_number']}'),
-                if (row['issued_at'] != null) Text('取得日: ${row['issued_at']}'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("証明書番号: {value0}", {
+                      "value0": row['certificate_number'],
+                    }),
+                  ),
+                if (row['issued_at'] != null)
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("取得日: {value0}", {
+                      "value0": row['issued_at'],
+                    }),
+                  ),
                 if (row['expires_at'] != null)
-                  Text('有効期限: ${row['expires_at']}'),
-                Text('状態: $status'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("有効期限: {value0}", {
+                      "value0": row['expires_at'],
+                    }),
+                  ),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("状態: {value0}", {
+                    "value0": status,
+                  }),
+                ),
                 if ((row['notes']?.toString() ?? '').isNotEmpty)
-                  Text('備考: ${row['notes']}'),
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams("備考: {value0}", {
+                      "value0": row['notes'],
+                    }),
+                  ),
                 if ((row['attachment_path']?.toString() ?? '').isNotEmpty)
-                  const Text('証明書画像: 登録済み'),
+                  CompanyLogoText113(SkoLanguageController.tr("証明書画像: 登録済み")),
                 for (final label in DataDateLabels.labels(
                   createdAt: row['created_at'],
                   updatedAt: row['updated_at'],
                 ))
-                  Text(label),
+                  CompanyLogoText113(SkoLanguageController.tr(label)),
                 const SizedBox(height: 16),
                 if (_canManageWorkerQualifications && _canEditCertificates)
                   OutlinedButton.icon(
@@ -1096,7 +1194,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                       if (mounted) await _load();
                     },
                     icon: const Icon(Icons.edit_outlined),
-                    label: Text(SkoLanguageController.tr('資格証を確認')),
+                    label: CompanyLogoText113(SkoLanguageController.tr('資格証を確認')),
                   ),
                 if (QualificationCloudRepository.ownPhotoAttachments(
                   row,
@@ -1122,7 +1220,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                             const [],
                       );
                     },
-                    child: const Text('すべての添付を確認'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("すべての添付を確認")),
                   ),
                 if (_canManageWorkerQualifications)
                   OutlinedButton.icon(
@@ -1131,7 +1229,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
                       await _delete(row['id']?.toString() ?? '');
                     },
                     icon: const Icon(Icons.info_outline),
-                    label: Text(SkoLanguageController.tr('登録後の変更について')),
+                    label: CompanyLogoText113(SkoLanguageController.tr('登録後の変更について')),
                   ),
               ],
             ),
@@ -1147,7 +1245,7 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     if (!mounted || id.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: CompanyLogoText113(
           SkoLanguageController.tr(registeredQualificationChangeNotice),
         ),
       ),
@@ -1163,12 +1261,15 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
       DateTime(value.year, value.month, value.day);
 
   String _expiryLabel(DateTime? expiry, DateTime now) {
-    if (expiry == null) return '期限なし';
+    if (expiry == null) return SkoLanguageController.tr("期限なし");
     final today = _dateOnly(now);
     final end = _dateOnly(expiry);
-    if (end.isBefore(today)) return '期限切れ';
-    if (!end.isAfter(today.add(const Duration(days: 90)))) return '90日以内に期限';
-    return '期限 ${_formatDate(end)}';
+    if (end.isBefore(today)) return SkoLanguageController.tr("期限切れ");
+    if (!end.isAfter(today.add(const Duration(days: 90))))
+      return SkoLanguageController.tr("90日以内に期限");
+    return SkoLanguageController.trParams("期限 {value0}", {
+      "value0": _formatDate(end),
+    });
   }
 
   String _formatDate(DateTime value) {
@@ -1191,13 +1292,14 @@ class _DateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final text = value == null
-        ? '未設定'
+        ? SkoLanguageController.tr('未設定')
         : '${value!.year}/${value!.month.toString().padLeft(2, '0')}/${value!.day.toString().padLeft(2, '0')}';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      subtitle: Text(text),
+      title: CompanyLogoText113(SkoLanguageController.tr(label)),
+      subtitle: CompanyLogoText113(text),
       trailing: const Icon(Icons.calendar_month_outlined),
       onTap: onTap,
     );
@@ -1219,6 +1321,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1227,14 +1330,14 @@ class _EmptyState extends StatelessWidget {
           children: [
             const Icon(Icons.badge_outlined, size: 48),
             const SizedBox(height: 12),
-            const Text('資格登録はまだありません'),
+            CompanyLogoText113(SkoLanguageController.tr("資格登録はまだありません")),
             const SizedBox(height: 8),
-            Text(
+            CompanyLogoText113(
               !hasMaster
-                  ? '最初に資格マスターを追加してください。'
+                  ? SkoLanguageController.tr("最初に資格マスターを追加してください。")
                   : !hasWorker
-                  ? '社員・作業員を登録すると資格を紐づけられます。'
-                  : '資格登録ボタンから保有資格を追加できます。',
+                  ? SkoLanguageController.tr("社員・作業員を登録すると資格を紐づけられます。")
+                  : SkoLanguageController.tr("資格登録ボタンから保有資格を追加できます。"),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1242,13 +1345,13 @@ class _EmptyState extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onAddMaster,
                 icon: const Icon(Icons.library_add_outlined),
-                label: const Text('資格マスター追加'),
+                label: CompanyLogoText113(SkoLanguageController.tr("資格マスター追加")),
               )
             else if (hasWorker && onAddQualification != null)
               FilledButton.icon(
                 onPressed: onAddQualification,
                 icon: const Icon(Icons.add_card),
-                label: const Text('資格登録'),
+                label: CompanyLogoText113(SkoLanguageController.tr("資格登録")),
               ),
           ],
         ),
@@ -1265,6 +1368,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1273,14 +1377,17 @@ class _ErrorState extends StatelessWidget {
           children: [
             const Icon(Icons.cloud_off_outlined, size: 42),
             const SizedBox(height: 12),
-            const Text('クラウドデータを読み込めませんでした'),
+            CompanyLogoText113(SkoLanguageController.tr("クラウドデータを読み込めませんでした")),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
+            CompanyLogoText113(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('再試行'),
+              label: CompanyLogoText113(SkoLanguageController.tr("再試行")),
             ),
           ],
         ),
@@ -1314,6 +1421,9 @@ ResourceAttachment _qualificationAttachment({
     previewKey: previewKey,
     recordTitle: title,
     known: known,
+    loadThumbnail: registered
+        ? () => checked<Uint8List>(() => repository.downloadThumbnail(path!))
+        : null,
     loadBytes: registered
         ? () => checked<Uint8List>(() => repository.downloadAttachment(path!))
         : null,

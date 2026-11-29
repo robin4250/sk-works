@@ -15,7 +15,7 @@ void main() {
       final requests = <Uri>[];
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
-        await request.drain<void>();
+        final body = await utf8.decoder.bind(request).join();
         requests.add(request.uri);
         request.response.headers.contentType = ContentType.json;
         if (request.uri.path.endsWith('site_directory_rows_v2')) {
@@ -27,9 +27,12 @@ void main() {
             ]),
           );
         } else {
-          expect(request.uri.queryParameters['id'], 'eq.selected-route');
-          expect(request.uri.queryParameters['select'], 'responsible_name');
-          request.response.write(jsonEncode({'responsible_name': 'ルート登録責任者'}));
+          expect(
+            request.uri.path,
+            endsWith('/rpc/employee_route_responsible_name'),
+          );
+          expect(jsonDecode(body), {'p_route_id': 'selected-route'});
+          request.response.write(jsonEncode('ルート登録責任者'));
         }
         await request.response.close();
       });

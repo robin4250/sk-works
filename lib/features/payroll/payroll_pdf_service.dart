@@ -1,6 +1,9 @@
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
+import '../shared/company_document_contacts_pdf.dart';
+import '../../domain/company_document_contact.dart';
 import 'employment_contract_layout.dart';
 import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
 import '../expenses/expense_document_repository.dart';
 import 'payroll_recorded_income_tax_evidence.dart';
 import '../expenses/expense_detail_pdf.dart';
@@ -30,25 +33,40 @@ class PayrollPdfService {
     pw.Font? boldFont,
     PayrollEmploymentContractPage? employmentContract,
   }) async {
-    if (employmentContract != null &&
-        !employmentContract.matches(statement)) {
+    await CompanyLogo113.ensureLoaded();
+    if (employmentContract != null && !employmentContract.matches(statement)) {
       throw StateError('確定済みの給与明細に対応する雇用契約書を確認できません。');
     }
     void checkOwnBank() {
-      if(statement.isDraft && statement.ownDraftBankPurpose && statement.ownDraftBankAdmission?.permits(statement.id,statement.revision)!=true) {
+      if (statement.isDraft &&
+          statement.ownDraftBankPurpose &&
+          statement.ownDraftBankAdmission?.permits(
+                statement.id,
+                statement.revision,
+              ) !=
+              true) {
         throw StateError('個人口座を確認できません。給与金額は保持しています。');
       }
     }
+
     checkOwnBank();
     if (statement.detail['tax_calculation'] is Map &&
         (statement.detail['tax_calculation'] as Map)['blocked'] == true) {
       throw StateError('税計算の条件を確認してください。未計算の明細は出力できません。');
     }
-    final expenses = expenseDetails ?? await ExpenseDocumentRepository.load(ExpenseDocument.payroll, statement.id, statement.periodEnd, revision: statement.revision);
+    final expenses =
+        expenseDetails ??
+        await ExpenseDocumentRepository.load(
+          ExpenseDocument.payroll,
+          statement.id,
+          statement.periodEnd,
+          revision: statement.revision,
+        );
     final regular = regularFont ?? await PdfGoogleFonts.notoSansJPRegular();
     final bold = boldFont ?? await PdfGoogleFonts.notoSansJPBold();
     final seal = CompanySealSnapshot.fromJson(
-        statement.detail['company_seal_snapshot']);
+      statement.detail['company_seal_snapshot'],
+    );
     final sealFont = statement.detail['company_seal_enabled'] == false
         ? regular
         : await CompanySealPdf.loadStyleFont(seal.style);
@@ -57,13 +75,25 @@ class PayrollPdfService {
     );
 
     final sourceDetail = statement.managementBankHidden
-        ? {...sanitizeOwnDraftBank(statement.detail), 'bank_account': <String,dynamic>{}}
+        ? {
+            ...sanitizeOwnDraftBank(statement.detail),
+            'bank_account': <String, dynamic>{},
+          }
         : statement.isDraft && statement.ownDraftBankPurpose
-        ? {...sanitizeOwnDraftBank(statement.detail), 'bank_account': statement.ownDraftBankAdmission!.bankFor(statement.id,statement.revision)}
+        ? {
+            ...sanitizeOwnDraftBank(statement.detail),
+            'bank_account': statement.ownDraftBankAdmission!.bankFor(
+              statement.id,
+              statement.revision,
+            ),
+          }
         : statement.detail;
-    final detail = detailWithRecordedPayrollInsurance(sourceDetail,
-      month: '${statement.periodStart.year.toString().padLeft(4, '0')}-'
-          '${statement.periodStart.month.toString().padLeft(2, '0')}-01');
+    final detail = detailWithRecordedPayrollInsurance(
+      sourceDetail,
+      month:
+          '${statement.periodStart.year.toString().padLeft(4, '0')}-'
+          '${statement.periodStart.month.toString().padLeft(2, '0')}-01',
+    );
     final earnings = _pick(detail, const ['基本給', '残業手当', '交通費', '出勤に基づく支給額']);
     final deductions = _pick(detail, const [
       '健康保険料',
@@ -100,27 +130,34 @@ class PayrollPdfService {
       ...adjustmentEarnings.entries,
     ];
     final originalEarningEntries = _mergeMoneyEntries([
-      ..._withoutConfiguredAliases(legacyEarnings, configuredEarnings,
-        independentUnits: _unitBaseMoney(detail, section: 'earning')),
+      ..._withoutConfiguredAliases(
+        legacyEarnings,
+        configuredEarnings,
+        independentUnits: _unitBaseMoney(detail, section: 'earning'),
+      ),
       ...configuredEarnings.entries,
     ]);
 
     final transfer = payrollPositionTransfer(detail, originalEarningEntries);
     final earningEntries = transfer?.entries ?? originalEarningEntries;
-    final transferRequested = detail['position_transfer_snapshot'] is Map &&
+    final transferRequested =
+        detail['position_transfer_snapshot'] is Map &&
         (detail['position_transfer_snapshot'] as Map)['enabled'] == true;
-    final displayDetail = transfer == null ? <String, dynamic>{
-      ...detail,
-      if (transferRequested && !validNonDailyPayrollPositionTransferSnapshot(detail))
-        '_position_transfer_invalid': true,
-    } : <String, dynamic>{
-      ...detail,
-      '_position_transfer_reallocated': transfer.rate == null,
-      '_position_transfer_targets': transfer.reallocatedNames,
-      '_position_transfer_rate': transfer.rate,
-      '_position_transfer_days': transfer.days,
-      '_position_transfer_average': transfer.isAverage,
-    };
+    final displayDetail = transfer == null
+        ? <String, dynamic>{
+            ...detail,
+            if (transferRequested &&
+                !validNonDailyPayrollPositionTransferSnapshot(detail))
+              '_position_transfer_invalid': true,
+          }
+        : <String, dynamic>{
+            ...detail,
+            '_position_transfer_reallocated': transfer.rate == null,
+            '_position_transfer_targets': transfer.reallocatedNames,
+            '_position_transfer_rate': transfer.rate,
+            '_position_transfer_days': transfer.days,
+            '_position_transfer_average': transfer.isAverage,
+          };
 
     final legacyDeductions = <MapEntry<String, Object?>>[
       MapEntry<String, Object?>(
@@ -138,8 +175,11 @@ class PayrollPdfService {
       ),
     ];
     final deductionEntries = _mergeMoneyEntries([
-      ..._withoutConfiguredAliases(legacyDeductions, configuredDeductions,
-        independentUnits: _unitBaseMoney(detail, section: 'deduction')),
+      ..._withoutConfiguredAliases(
+        legacyDeductions,
+        configuredDeductions,
+        independentUnits: _unitBaseMoney(detail, section: 'deduction'),
+      ),
       ...configuredDeductions.entries,
     ]);
 
@@ -172,7 +212,14 @@ class PayrollPdfService {
         employmentContract.appendTo(document);
       }
       if (pageIndex == 0 && expenses != null) {
-        ExpenseDetailPdf.append(document, claims:expenses.claims.forMonth(statement.periodEnd), kind:ExpenseDocument.payroll, subjectId:expenses.subjectId, regularFont:regular, boldFont:bold);
+        ExpenseDetailPdf.append(
+          document,
+          claims: expenses.claims.forMonth(statement.periodEnd),
+          kind: ExpenseDocument.payroll,
+          subjectId: expenses.subjectId,
+          regularFont: regular,
+          boldFont: bold,
+        );
       }
     }
 
@@ -183,14 +230,15 @@ class PayrollPdfService {
 
   static Future<bool> printStatement(PayrollStatementRecord statement) {
     return Printing.layoutPdf(
-      name: '${statement.monthLabel}_${statement.workerName}_給与明細.pdf',
+      name:
+          '${statement.monthLabel}_${statement.workerName}_${statement.documentLabel}.pdf',
       format: PdfPageFormat.a4,
       onLayout: (_) => buildPdf(statement),
     );
   }
 
   static String buildTextSnapshot(PayrollStatementRecord statement) =>
-      '給与明細書\n${statement.companyName}\n${statement.workerName}\n'
+      '${statement.documentTitle}\n${statement.companyName}\n${statement.workerName}\n'
       '${statement.monthLabel}\n給与形態 ${_payTypeLabel(statement.detail)}\n${statement.reviewConfirmed ? '確認済み' : '未確認'}\n'
       '総支給額 ${statement.grossPay == 0 ? '' : _yen(statement.grossPay)}\n'
       '総控除額 ${statement.deductions == 0 ? '' : _yen(statement.deductions)}\n'
@@ -221,7 +269,7 @@ class PayrollPdfService {
       double size = 8,
       PdfColor? color,
       bool bold = false,
-    }) => pw.Text(
+    }) => CompanyLogoPdf113.text(
       value,
       style: pw.TextStyle(
         fontSize: size,
@@ -245,14 +293,22 @@ class PayrollPdfService {
       borderRadius: pw.BorderRadius.circular(radius),
     );
     final light = PdfColor.fromHex('#83CBEA');
-    final companyText = text(seal.registeredName(statement.companyName), size: 10, bold: true);
+    final companyText = text(
+      seal.registeredName(statement.companyName),
+      size: 10,
+      bold: true,
+    );
     final savedBankBasis = detail['personal_bank_basis'];
-    final companyBankCaption = statement.isDraft || statement.managementBankHidden || savedBankBasis is! Map
-        ? null : switch(savedBankBasis['source_kind']) {
-          'company_worker_unlinked_v1' => '会社登録の口座',
-          'company_worker_inactive_v1' => '会社保管の\n精算口座',
-          _ => null,
-        };
+    final companyBankCaption =
+        statement.isDraft ||
+            statement.managementBankHidden ||
+            savedBankBasis is! Map
+        ? null
+        : switch (savedBankBasis['source_kind']) {
+            'company_worker_unlinked_v1' => '会社登録の口座',
+            'company_worker_inactive_v1' => '会社保管の\n精算口座',
+            _ => null,
+          };
     final bank = detail['bank_account'] is Map
         ? Map<String, dynamic>.from(detail['bank_account'] as Map)
         : detail;
@@ -280,10 +336,17 @@ class PayrollPdfService {
     ];
     final remarks = _first(detail, const ['備考', 'remarks', 'notes']);
     final leaveAllocation = _monthlyPaidLeaveAllocationNote(detail);
-    final evidenceMonth = '${statement.periodStart.year.toString().padLeft(4, '0')}-${statement.periodStart.month.toString().padLeft(2, '0')}-01';
-    final insuranceEvidence = PayrollInsuranceCalculationEvidence.fromDetail(detail, month: evidenceMonth);
-    final incomeEvidence = recordedPayrollIncomeTaxEvidence(detail, month: evidenceMonth,
-        displayedAmount: (_asNumber(detail['所得税']) ?? 0).abs());
+    final evidenceMonth =
+        '${statement.periodStart.year.toString().padLeft(4, '0')}-${statement.periodStart.month.toString().padLeft(2, '0')}-01';
+    final insuranceEvidence = PayrollInsuranceCalculationEvidence.fromDetail(
+      detail,
+      month: evidenceMonth,
+    );
+    final incomeEvidence = recordedPayrollIncomeTaxEvidence(
+      detail,
+      month: evidenceMonth,
+      displayedAmount: (_asNumber(detail['所得税']) ?? 0).abs(),
+    );
     final payType = _payTypeLabel(detail);
     return pw.Container(
       width: 559.275590551,
@@ -291,6 +354,22 @@ class PayrollPdfService {
       decoration: box(PdfColor.fromHex('#A8B8C8')),
       child: pw.Stack(
         children: [
+          if (CompanyDocumentContact.parse(
+            detail['company_document_contacts'],
+          ).isNotEmpty)
+            at(
+              20,
+              789.9,
+              400,
+              15,
+              CompanyDocumentContactsPdf.build(
+                CompanyDocumentContact.parse(
+                  detail['company_document_contacts'],
+                ),
+                fontSize: 5.5,
+                rowHeight: 7.5,
+              ),
+            ),
           if (pageCount > 1)
             at(
               450,
@@ -320,7 +399,8 @@ class PayrollPdfService {
                       : CompanySealPdf.build(
                           seal.registeredName(statement.companyName),
                           style: seal.style,
-                          companyId: seal.companyId, uploadedPng: seal.uploadedPng,
+                          companyId: seal.companyId,
+                          uploadedPng: seal.uploadedPng,
                           size: 32,
                           font: sealFont,
                           fallbackFont: fallbackFont,
@@ -339,7 +419,9 @@ class PayrollPdfService {
                 final nameWidth =
                     fallbackFont
                         .getFont(context)
-                        .stringMetrics(seal.registeredName(statement.companyName))
+                        .stringMetrics(
+                          seal.registeredName(statement.companyName),
+                        )
                         .width *
                     10;
                 final availableWidth = (nameWidth - 4)
@@ -385,7 +467,7 @@ class PayrollPdfService {
             30,
             pw.Center(
               child: text(
-                '給 与 明 細 書',
+                statement.isPartnerAllowance ? '手 当 明 細 書' : '給 与 明 細 書',
                 size: 19,
                 color: PdfColor.fromHex('#073A76'),
               ),
@@ -399,7 +481,9 @@ class PayrollPdfService {
             13,
             pw.Center(
               child: text(
-                'S A L A R Y   S T A T E M E N T',
+                statement.isPartnerAllowance
+                    ? 'A L L O W A N C E   S T A T E M E N T'
+                    : 'S A L A R Y   S T A T E M E N T',
                 size: 5.6,
                 color: blue,
               ),
@@ -463,7 +547,7 @@ class PayrollPdfService {
                   pw.Positioned(
                     left: 0,
                     top: 2.8,
-                    child: pw.Text(
+                    child: CompanyLogoPdf113.text(
                       payType.split('').join(' '),
                       style: const pw.TextStyle(
                         fontSize: 16,
@@ -648,16 +732,31 @@ class PayrollPdfService {
             ),
           ),
           if (leaveAllocation.isNotEmpty)
-            at(20, 655, width, 14,
+            at(
+              20,
+              655,
+              width,
+              14,
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 10),
                 child: text(leaveAllocation, size: 7),
               ),
             ),
-          if (pageIndex == 0 && (!insuranceEvidence.isEmpty || incomeEvidence.calculationLines.isNotEmpty))
-            at(20, leaveAllocation.isEmpty ? 655 : 672, width,
+          if (pageIndex == 0 &&
+              (!insuranceEvidence.isEmpty ||
+                  incomeEvidence.calculationLines.isNotEmpty))
+            at(
+              20,
+              leaveAllocation.isEmpty ? 655 : 672,
+              width,
               leaveAllocation.isEmpty ? 68 : 55,
-              _insuranceEvidenceBox(insuranceEvidence, blue, paleBlue, incomeEvidence.calculationLines)),
+              _insuranceEvidenceBox(
+                insuranceEvidence,
+                blue,
+                paleBlue,
+                incomeEvidence.calculationLines,
+              ),
+            ),
           at(
             20,
             731.88976378,
@@ -689,14 +788,31 @@ class PayrollPdfService {
                 children: [
                   companyBankCaption == null
                       ? text('振込先', size: 8.5)
-                      : pw.SizedBox(width: 36, child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [text('振込先', size: 8.5), pw.SizedBox(height: 2), text(companyBankCaption, size: 4.5)],
-                        )),
+                      : pw.SizedBox(
+                          width: 36,
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
+                              text('振込先', size: 8.5),
+                              pw.SizedBox(height: 2),
+                              text(companyBankCaption, size: 4.5),
+                            ],
+                          ),
+                        ),
                   pw.SizedBox(width: 20),
                   pw.Expanded(
                     child: bankFields.every((field) => field[1].isEmpty)
-                        ? text(statement.managementBankHidden ? '管理者向けでは口座を表示しません' : companyBankCaption != null ? '会社の口座情報は未登録' : '未登録', size: 9, color: statement.managementBankHidden ? PdfColors.black : PdfColors.red)
+                        ? text(
+                            statement.managementBankHidden
+                                ? '管理者向けでは口座を表示しません'
+                                : companyBankCaption != null
+                                ? '会社の口座情報は未登録'
+                                : '未登録',
+                            size: 9,
+                            color: statement.managementBankHidden
+                                ? PdfColors.black
+                                : PdfColors.red,
+                          )
                         : pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
                             children: [
@@ -735,13 +851,13 @@ class PayrollPdfService {
             color: accent,
             borderRadius: pw.BorderRadius.circular(4),
           ),
-          child: pw.Text(
+          child: CompanyLogoPdf113.text(
             number,
             style: const pw.TextStyle(fontSize: 14, color: PdfColors.white),
           ),
         ),
         pw.SizedBox(width: 12),
-        pw.Text(label, style: pw.TextStyle(fontSize: 10.5, color: accent)),
+        CompanyLogoPdf113.text(label, style: pw.TextStyle(fontSize: 10.5, color: accent)),
       ],
     ),
   );
@@ -749,12 +865,29 @@ class PayrollPdfService {
   static pw.Widget _identityText(String label, String value) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
-      pw.Text(label, style: const pw.TextStyle(fontSize: 6)),
+      CompanyLogoPdf113.text(label, style: const pw.TextStyle(fontSize: 6)),
       pw.SizedBox(height: 2),
-      pw.Text(
-        value,
-        style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-      ),
+      if (value.isNotEmpty)
+        pw.Expanded(
+          child: pw.LayoutBuilder(
+            builder: (context, constraints) => pw.FittedBox(
+              fit: pw.BoxFit.scaleDown,
+              alignment: pw.Alignment.topLeft,
+              child: pw.SizedBox(
+                width:
+                    constraints!.maxWidth *
+                    (label == '氏名' && value.runes.length > 20 ? 2 : 1),
+                child: CompanyLogoPdf113.text(
+                  value,
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
     ],
   );
 
@@ -796,7 +929,7 @@ class PayrollPdfService {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.end,
       children: [
-        pw.Text('確認印', style: pw.TextStyle(fontSize: 7, color: blue)),
+        CompanyLogoPdf113.text('確認印', style: pw.TextStyle(fontSize: 7, color: blue)),
         pw.SizedBox(width: 8),
         for (var index = 0; index < 3; index++) ...[
           pw.Container(
@@ -829,7 +962,12 @@ class PayrollPdfService {
     final japan = confirmed.isUtc
         ? confirmed.add(const Duration(hours: 9))
         : confirmed;
-    final surname = name.split(RegExp(r'[\s　]+')).first;
+    final configuredSurname = (entry['stamp_surname'] ?? '').toString().trim();
+    final surname = configuredSurname.isNotEmpty
+        ? configuredSurname
+        : RegExp(r'[\s　]').hasMatch(name)
+        ? name.split(RegExp(r'[\s　]+')).first
+        : '';
     return pw.Container(
       width: 25,
       height: 25,
@@ -837,20 +975,47 @@ class PayrollPdfService {
         shape: pw.BoxShape.circle,
         border: pw.Border.all(color: ink, width: .8),
       ),
-      padding: const pw.EdgeInsets.all(2),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
       child: pw.Column(
         mainAxisAlignment: pw.MainAxisAlignment.center,
         children: [
-          pw.FittedBox(
-            child: pw.Text(
-              surname,
-              style: pw.TextStyle(fontSize: 7, color: ink),
+          pw.Expanded(
+            child: pw.Center(
+              child: CompanyLogoPdf113.text(
+                '確認',
+                style: pw.TextStyle(fontSize: 4.5, color: ink),
+              ),
             ),
           ),
-          pw.SizedBox(height: 1),
-          pw.Text(
-            '${japan.year % 100}.${japan.month}.${japan.day}',
-            style: pw.TextStyle(fontSize: 4.2, color: ink),
+          pw.Container(
+            height: .35,
+            margin: const pw.EdgeInsets.symmetric(vertical: .5),
+            color: ink,
+          ),
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.FittedBox(
+                child: CompanyLogoPdf113.text(
+                  '${japan.year}.${japan.month.toString().padLeft(2, '0')}.${japan.day.toString().padLeft(2, '0')}',
+                  style: pw.TextStyle(fontSize: 3.2, color: ink),
+                ),
+              ),
+            ),
+          ),
+          pw.Container(
+            height: .35,
+            margin: const pw.EdgeInsets.symmetric(vertical: .5),
+            color: ink,
+          ),
+          pw.Expanded(
+            child: pw.Center(
+              child: pw.FittedBox(
+                child: CompanyLogoPdf113.text(
+                  surname,
+                  style: pw.TextStyle(fontSize: 5, color: ink),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -894,7 +1059,7 @@ class PayrollPdfService {
                 padding: const pw.EdgeInsets.only(top: 7),
                 child: pw.Column(
                   children: [
-                    pw.Text(
+                    CompanyLogoPdf113.text(
                       items[index].key,
                       style: pw.TextStyle(
                         fontSize: 5.7,
@@ -902,7 +1067,7 @@ class PayrollPdfService {
                       ),
                     ),
                     pw.SizedBox(height: 11),
-                    pw.Text(
+                    CompanyLogoPdf113.text(
                       _isZeroDisplay(items[index].value)
                           ? ''
                           : items[index].value,
@@ -954,7 +1119,7 @@ class PayrollPdfService {
                 topRight: pw.Radius.circular(5),
               ),
             ),
-            child: pw.Text(
+            child: CompanyLogoPdf113.text(
               title,
               style: const pw.TextStyle(fontSize: 11.5, color: PdfColors.white),
             ),
@@ -967,7 +1132,7 @@ class PayrollPdfService {
                 pw.Expanded(
                   flex: earnings ? 25 : 31,
                   child: pw.Center(
-                    child: pw.Text(
+                    child: CompanyLogoPdf113.text(
                       '項目',
                       style: const pw.TextStyle(fontSize: 5.4),
                     ),
@@ -976,7 +1141,7 @@ class PayrollPdfService {
                 pw.Expanded(
                   flex: earnings ? 39 : 43,
                   child: pw.Center(
-                    child: pw.Text(
+                    child: CompanyLogoPdf113.text(
                       earnings ? '計算内容・単価' : '計算内容・備考',
                       style: const pw.TextStyle(fontSize: 5.4),
                     ),
@@ -986,7 +1151,7 @@ class PayrollPdfService {
                   pw.Expanded(
                     flex: 17,
                     child: pw.Center(
-                      child: pw.Text(
+                      child: CompanyLogoPdf113.text(
                         '日数・時間',
                         style: const pw.TextStyle(fontSize: 5.4),
                       ),
@@ -995,7 +1160,7 @@ class PayrollPdfService {
                 pw.Expanded(
                   flex: earnings ? 19 : 26,
                   child: pw.Center(
-                    child: pw.Text(
+                    child: CompanyLogoPdf113.text(
                       '金額（円）',
                       style: const pw.TextStyle(fontSize: 5.4),
                     ),
@@ -1017,27 +1182,50 @@ class PayrollPdfService {
                       children: [
                         pw.Expanded(
                           flex: earnings ? 25 : 31,
-                          child: pw.Text(
+                          child: CompanyLogoPdf113.text(
                             visible[i].key,
                             style: const pw.TextStyle(fontSize: 5.4),
                           ),
                         ),
                         pw.Expanded(
                           flex: earnings ? 39 : 43,
-                          child: pw.Text(
-                            earnings && (detail['_position_transfer_targets'] is Set &&
-                                (detail['_position_transfer_targets'] as Set).contains(visible[i].key))
-                              ? '基本給から振替'
-                              : earnings && visible[i].key == '基本給' && detail['_position_transfer_invalid'] == true
-                              ? '振替の設定・支給額を確認してください'
-                              : earnings && visible[i].key == '基本給' && detail['_position_transfer_reallocated'] == true
-                              ? '振替後の基本給'
-                              : earnings && visible[i].key == '基本給' && detail['_position_transfer_rate'] != null
-                              ? '${detail['_position_transfer_average'] == true ? '平均 ' : ''}${_number(detail['_position_transfer_rate'] as int)}円 × ${detail['_position_transfer_days']}日'
-                              : recordedPayrollUnitEvidence(detail, name: visible[i].key,
-                              section: earnings ? 'earning' : 'deduction',
-                              displayedAmount: (_asNumber(visible[i].value) ?? 0).abs())?.calculation ??
-                                _moneyExplanation(visible[i].key, detail, month),
+                          child: CompanyLogoPdf113.text(
+                            earnings &&
+                                    (detail['_position_transfer_targets']
+                                            is Set &&
+                                        (detail['_position_transfer_targets']
+                                                as Set)
+                                            .contains(visible[i].key))
+                                ? '基本給から振替'
+                                : earnings &&
+                                      visible[i].key == '基本給' &&
+                                      detail['_position_transfer_invalid'] ==
+                                          true
+                                ? '振替の設定・支給額を確認してください'
+                                : earnings &&
+                                      visible[i].key == '基本給' &&
+                                      detail['_position_transfer_reallocated'] ==
+                                          true
+                                ? '振替後の基本給'
+                                : earnings &&
+                                      visible[i].key == '基本給' &&
+                                      detail['_position_transfer_rate'] != null
+                                ? '${detail['_position_transfer_average'] == true ? '平均 ' : ''}${_number(detail['_position_transfer_rate'] as int)}円 × ${detail['_position_transfer_days']}日'
+                                : recordedPayrollUnitEvidence(
+                                        detail,
+                                        name: visible[i].key,
+                                        section: earnings
+                                            ? 'earning'
+                                            : 'deduction',
+                                        displayedAmount:
+                                            (_asNumber(visible[i].value) ?? 0)
+                                                .abs(),
+                                      )?.calculation ??
+                                      _moneyExplanation(
+                                        visible[i].key,
+                                        detail,
+                                        month,
+                                      ),
                             textAlign: pw.TextAlign.center,
                             style: const pw.TextStyle(fontSize: 5),
                           ),
@@ -1045,29 +1233,42 @@ class PayrollPdfService {
                         if (earnings)
                           pw.Expanded(
                             flex: 17,
-                            child: pw.Text(
+                            child: CompanyLogoPdf113.text(
                               (detail['_position_transfer_targets'] is Set &&
-                                  (detail['_position_transfer_targets'] as Set).contains(visible[i].key))
-                                ? ''
-                                : visible[i].key == '基本給' && detail['_position_transfer_reallocated'] == true
-                                ? ''
-                                : visible[i].key == '基本給' && detail['_position_transfer_days'] != null
-                                ? '${detail['_position_transfer_days']}日'
-                                : recordedPayrollUnitEvidence(detail, name: visible[i].key,
-                                section: 'earning',
-                                displayedAmount: (_asNumber(visible[i].value) ?? 0).abs())?.quantityLabel ??
-                                  _quantity(visible[i].key, detail),
+                                      (detail['_position_transfer_targets']
+                                              as Set)
+                                          .contains(visible[i].key))
+                                  ? ''
+                                  : visible[i].key == '基本給' &&
+                                        detail['_position_transfer_reallocated'] ==
+                                            true
+                                  ? ''
+                                  : visible[i].key == '基本給' &&
+                                        detail['_position_transfer_days'] !=
+                                            null
+                                  ? '${detail['_position_transfer_days']}日'
+                                  : recordedPayrollUnitEvidence(
+                                          detail,
+                                          name: visible[i].key,
+                                          section: 'earning',
+                                          displayedAmount:
+                                              (_asNumber(visible[i].value) ?? 0)
+                                                  .abs(),
+                                        )?.quantityLabel ??
+                                        _quantity(visible[i].key, detail),
                               textAlign: pw.TextAlign.center,
                               style: const pw.TextStyle(fontSize: 5),
                             ),
                           ),
                         pw.Expanded(
                           flex: earnings ? 19 : 26,
-                          child: pw.Text(
+                          child: CompanyLogoPdf113.text(
                             _number(
                               visible[i].key == '基本給の調整額' && earnings
                                   ? (_asNumber(visible[i].value) ?? 0).toInt()
-                                  : (_asNumber(visible[i].value) ?? 0).abs().toInt(),
+                                  : (_asNumber(visible[i].value) ?? 0)
+                                        .abs()
+                                        .toInt(),
                             ),
                             textAlign: pw.TextAlign.right,
                             style: const pw.TextStyle(fontSize: 6),
@@ -1087,12 +1288,12 @@ class PayrollPdfService {
             child: pw.Row(
               children: [
                 pw.Expanded(
-                  child: pw.Text(
+                  child: CompanyLogoPdf113.text(
                     totalLabel,
                     style: pw.TextStyle(fontSize: 9.5, color: accent),
                   ),
                 ),
-                pw.Text(
+                CompanyLogoPdf113.text(
                   total == 0 ? '' : _number(total),
                   style: pw.TextStyle(fontSize: 14.5, color: accent),
                 ),
@@ -1104,35 +1305,66 @@ class PayrollPdfService {
     );
   }
 
-  static pw.Widget _insuranceEvidenceBox(PayrollInsuranceCalculationEvidence evidence,
-      PdfColor accent, PdfColor pale, List<String> incomeCalculationLines) => pw.Container(
+  static pw.Widget _insuranceEvidenceBox(
+    PayrollInsuranceCalculationEvidence evidence,
+    PdfColor accent,
+    PdfColor pale,
+    List<String> incomeCalculationLines,
+  ) => pw.Container(
     padding: const pw.EdgeInsets.all(2),
-    decoration: pw.BoxDecoration(color: pale,
+    decoration: pw.BoxDecoration(
+      color: pale,
       border: pw.Border.all(color: accent, width: .4),
-      borderRadius: pw.BorderRadius.circular(3)),
-    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-      pw.Text(evidence.isEmpty ? '所得税の計算根拠（この明細の保存値）'
-        : '保険料の計算根拠（保存値・端数処理後／平均との採用関係は未記録）'
-          '${incomeCalculationLines.isNotEmpty ? '／${evidence.referenceText}' : ''}',
-        style: pw.TextStyle(fontSize: incomeCalculationLines.isEmpty ? 5.4 : 5.2,
-            fontWeight: pw.FontWeight.bold, color: accent)),
-      pw.SizedBox(height: .5),
-      if (!evidence.isEmpty && incomeCalculationLines.isEmpty)
-        pw.Text(evidence.referenceText, style: const pw.TextStyle(fontSize: 5)),
-      for (var i = 0; i < evidence.rows.length; i += 2)
-        pw.SizedBox(height: incomeCalculationLines.isEmpty ? 10 : 8, child: pw.Row(children: [
-          for (var j = i; j < i + 2 && j < evidence.rows.length; j++)
-            pw.Expanded(child: pw.Padding(
-              padding: const pw.EdgeInsets.only(top: .6, right: 4),
-              child: pw.FittedBox(fit: pw.BoxFit.scaleDown, alignment: pw.Alignment.centerLeft,
-                child: pw.Text('${evidence.rows[j].name}：${evidence.rows[j].formula}',
-                  style: const pw.TextStyle(fontSize: 5.2))),
-            )),
-          if (i + 1 == evidence.rows.length) pw.Expanded(child: pw.SizedBox()),
-        ])),
-      for (final line in incomeCalculationLines)
-        pw.Text(line, style: const pw.TextStyle(fontSize: 5.2)),
-    ]),
+      borderRadius: pw.BorderRadius.circular(3),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        CompanyLogoPdf113.text(
+          evidence.isEmpty
+              ? '所得税の計算根拠（この明細の保存値）'
+              : '保険料の計算根拠（保存値・端数処理後／平均との採用関係は未記録）'
+                    '${incomeCalculationLines.isNotEmpty ? '／${evidence.referenceText}' : ''}',
+          style: pw.TextStyle(
+            fontSize: incomeCalculationLines.isEmpty ? 5.4 : 5.2,
+            fontWeight: pw.FontWeight.bold,
+            color: accent,
+          ),
+        ),
+        pw.SizedBox(height: .5),
+        if (!evidence.isEmpty && incomeCalculationLines.isEmpty)
+          CompanyLogoPdf113.text(
+            evidence.referenceText,
+            style: const pw.TextStyle(fontSize: 5),
+          ),
+        for (var i = 0; i < evidence.rows.length; i += 2)
+          pw.SizedBox(
+            height: incomeCalculationLines.isEmpty ? 10 : 8,
+            child: pw.Row(
+              children: [
+                for (var j = i; j < i + 2 && j < evidence.rows.length; j++)
+                  pw.Expanded(
+                    child: pw.Padding(
+                      padding: const pw.EdgeInsets.only(top: .6, right: 4),
+                      child: pw.FittedBox(
+                        fit: pw.BoxFit.scaleDown,
+                        alignment: pw.Alignment.centerLeft,
+                        child: CompanyLogoPdf113.text(
+                          '${evidence.rows[j].name}：${evidence.rows[j].formula}',
+                          style: const pw.TextStyle(fontSize: 5.2),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (i + 1 == evidence.rows.length)
+                  pw.Expanded(child: pw.SizedBox()),
+              ],
+            ),
+          ),
+        for (final line in incomeCalculationLines)
+          CompanyLogoPdf113.text(line, style: const pw.TextStyle(fontSize: 5.2)),
+      ],
+    ),
   );
 
   static String _monthlyPaidLeaveAllocationNote(Map<String, dynamic> detail) {
@@ -1163,17 +1395,27 @@ class PayrollPdfService {
     return '${detail[key]}${key.endsWith('日数') ? '日' : '時間'}';
   }
 
-  static String _moneyExplanation(String label, Map<String, dynamic> detail, String month) {
+  static String _moneyExplanation(
+    String label,
+    Map<String, dynamic> detail,
+    String month,
+  ) {
     if (label == '所得税') {
-      return recordedPayrollIncomeTaxExplanation(detail, month: month,
-          displayedAmount: (_asNumber(detail['所得税']) ?? 0).abs());
+      return recordedPayrollIncomeTaxExplanation(
+        detail,
+        month: month,
+        displayedAmount: (_asNumber(detail['所得税']) ?? 0).abs(),
+      );
     }
     final direct = detail['$label計算内容'] ?? detail['$label備考'];
     if (direct != null && direct.toString().trim().isNotEmpty) {
       return direct.toString().trim();
     }
     if (recordedPayrollInsuranceNames.contains(label)) {
-      final evidence = PayrollInsuranceCalculationEvidence.fromDetail(detail, month: month);
+      final evidence = PayrollInsuranceCalculationEvidence.fromDetail(
+        detail,
+        month: month,
+      );
       for (final row in evidence.rows) {
         if (row.name == label) return row.formula;
       }
@@ -1181,16 +1423,22 @@ class PayrollPdfService {
     }
     final tax = detail['tax_calculation'];
     if (tax is Map) {
-      final kind = const {'健康保険料':'health_insurance', '介護保険料':'nursing_insurance',
-        '厚生年金保険':'pension_insurance', '雇用保険料':'employment_insurance',
-        '子ども・子育て支援金':'child_support'}[label];
+      final kind = const {
+        '健康保険料': 'health_insurance',
+        '介護保険料': 'nursing_insurance',
+        '厚生年金保険': 'pension_insurance',
+        '雇用保険料': 'employment_insurance',
+        '子ども・子育て支援金': 'child_support',
+      }[label];
       if (kind != null && tax['rates'] is List) {
         for (final entry in tax['rates'] as List) {
           if (entry is! Map || entry['value'] is! Map) continue;
           final value = entry['value'] as Map;
           if (value['kind'] != kind || value['employee'] is! num) continue;
-          final rate = ((value['employee'] as num) / 1000000).toStringAsFixed(6)
-              .replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+          final rate = ((value['employee'] as num) / 1000000)
+              .toStringAsFixed(6)
+              .replaceFirst(RegExp(r'0+$'), '')
+              .replaceFirst(RegExp(r'\.$'), '');
           return '${_number((_asNumber(entry['base_yen']) ?? 0).round())}円 × $rate%';
         }
       }
@@ -1225,7 +1473,7 @@ class PayrollPdfService {
           left: 0,
           right: 0,
           top: 8.692,
-          child: pw.Text(
+          child: CompanyLogoPdf113.text(
             label,
             textAlign: pw.TextAlign.center,
             style: pw.TextStyle(fontSize: 6.3, color: color),
@@ -1235,7 +1483,7 @@ class PayrollPdfService {
           left: 0,
           right: 0,
           top: 20.08,
-          child: pw.Text(
+          child: CompanyLogoPdf113.text(
             amount == 0 ? '' : '${_number(amount)} 円',
             textAlign: pw.TextAlign.center,
             style: pw.TextStyle(fontSize: 12, color: color),
@@ -1412,16 +1660,28 @@ class PayrollPdfService {
 
   // Formal base fields are independent of explicitly resolved unit items.
   // Arbitrary signed legacy keys still mirror the full configured item amount.
-  static Map<String, num> _unitBaseMoney(Map<String, dynamic> detail, {
+  static Map<String, num> _unitBaseMoney(
+    Map<String, dynamic> detail, {
     required String section,
   }) {
     final resolution = detail['unit_resolution'];
-    if (resolution is! Map || resolution['contract_version'] != 1) return const {};
+    if (resolution is! Map || resolution['contract_version'] != 1) {
+      return const {};
+    }
     final items = resolution['items'];
     if (items is! List) return const {};
     final baseLabels = section == 'earning'
         ? const {'基本給', '残業手当', '交通費'}
-        : const {'健康保険料', '社会保険', '所得税', '住民税', '介護保険料', '厚生年金保険', '雇用保険料', '子ども・子育て支援金'};
+        : const {
+            '健康保険料',
+            '社会保険',
+            '所得税',
+            '住民税',
+            '介護保険料',
+            '厚生年金保険',
+            '雇用保険料',
+            '子ども・子育て支援金',
+          };
     final result = <String, num>{};
     for (final item in items) {
       if (item is! Map || item['section'] != section) continue;
@@ -1457,7 +1717,11 @@ class PayrollPdfService {
     final premiums = tax is Map ? tax['premiums'] : null;
     for (final entry in detail.entries) {
       if (premiums is Map && premiums.containsKey(entry.key)) continue;
-      if (_nonMoneyDetailKeys.contains(entry.key) ||
+      // Reserved producer metadata describes the allowance calculation; its
+      // numeric values are not extra earnings or deductions. Explicitly named
+      // custom items are handled separately above and remain visible.
+      if (entry.key.startsWith('special_salary_') ||
+          _nonMoneyDetailKeys.contains(entry.key) ||
           _fixedMoneyKeys.contains(entry.key) ||
           _isAggregatePlaceholder(entry.key)) {
         continue;
@@ -1557,10 +1821,6 @@ class PayrollPdfService {
   static String _yen(int value) => '¥${_number(value)}';
 }
 
-
-
-
-
 /// A render-ready image of the contract frozen for a finalized statement.
 /// Callers must obtain it separately from an authorized source.
 class PayrollEmploymentContractPage {
@@ -1568,8 +1828,11 @@ class PayrollEmploymentContractPage {
     required this.statementId,
     required this.statementRevision,
     required Uint8List imageBytes,
-  }) : _imageBytes = Uint8List.fromList(imageBytes), _fields = const [],
-       _retirementTerms = null, _transportTerms = null, _issuer = null,
+  }) : _imageBytes = Uint8List.fromList(imageBytes),
+       _fields = const [],
+       _retirementTerms = null,
+       _transportTerms = null,
+       _issuer = null,
        _workTerms = const {};
 
   PayrollEmploymentContractPage._({
@@ -1581,8 +1844,11 @@ class PayrollEmploymentContractPage {
     required String? transportTerms,
     required Map<String, String> workTerms,
     required Map? issuer,
-  }) : _imageBytes = background, _fields = fields,
-       _retirementTerms = retirementTerms, _transportTerms = transportTerms, _issuer = issuer,
+  }) : _imageBytes = background,
+       _fields = fields,
+       _retirementTerms = retirementTerms,
+       _transportTerms = transportTerms,
+       _issuer = issuer,
        _workTerms = workTerms;
 
   static const templateAsset = 'assets/payroll/employment_contract.png';
@@ -1612,17 +1878,39 @@ class PayrollEmploymentContractPage {
   }) async {
     final values = document['values'] as Map;
     final positions = document['positions'] as Map;
+    final issuer = document['issuer'];
     final image = document['background'] as String?;
-    final background = document['layout'] == 'a4_typeset' && image == null
-        ? null
-        : image == null
-        ? (await rootBundle.load(templateAsset)).buffer.asUint8List()
-        : base64Decode(image);
+    final registeredIssuer =
+        issuer is Map &&
+            issuer['name'] is String &&
+            (issuer['name'] as String).trim().isNotEmpty
+        ? issuer
+        : null;
+    if (registeredIssuer == null && image == null) {
+      throw StateError('雇用契約書の会社登録名を確認できません。会社情報を確認してください。');
+    }
+    // New field-based documents use registered snapshot values on a clean
+    // typeset form. Never fall back to the Sumida-labelled reference scan.
+    // An explicitly supplied historical background remains an opaque original.
+    final background = image == null ? null : base64Decode(image);
     return PayrollEmploymentContractPage._(
       statementId: statementId,
       statementRevision: statementRevision,
       background: background,
-      issuer: document['issuer'] as Map?,
+      issuer: registeredIssuer == null
+          ? null
+          : Map<String, String>.unmodifiable({
+              for (final key in [
+                'name',
+                'postal_code',
+                'address',
+                'phone',
+                'fax',
+                'representative_name',
+              ])
+                if (registeredIssuer[key] is String)
+                  key: registeredIssuer[key] as String,
+            }),
       transportTerms: document['transportTerms'] as String?,
       retirementTerms: document['retirementTerms'] as String?,
       workTerms: {
@@ -1661,22 +1949,31 @@ class PayrollEmploymentContractPage {
     bool typeset = true,
   }) {
     String value(String key) => issuer[key]?.toString() ?? '';
-    final address = [value('postal_code'), value('address')]
-        .where((part) => part.isNotEmpty).join(' ／ ');
+    final address = [
+      value('postal_code'),
+      value('address'),
+    ].where((part) => part.isNotEmpty).join(' ／ ');
+    if (typeset) {
+      return [
+        (x: 282.0, y: 114.0, width: 281.0, value: value('name')),
+        (x: 282.0, y: 132.0, width: 281.0, value: address),
+        (x: 282.0, y: 150.0, width: 281.0, value: value('phone')),
+        (x: 282.0, y: 168.0, width: 281.0, value: value('representative_name')),
+        (x: 327.0, y: 763.0, width: 243.0, value: value('name')),
+        (
+          x: 382.0,
+          y: contractWorkerSignature.y,
+          width: 188.0,
+          value: value('representative_name'),
+        ),
+      ];
+    }
+    // Coordinates for explicitly supplied historical image backgrounds only.
     return [
-      (x: typeset ? 282.0 : 318.0, y: typeset ? 131.0 : 128.0,
-        width: typeset ? 139.0 : 99.0, value: value('name')),
-      (x: typeset ? 454.0 : 446.0, y: typeset ? 131.0 : 128.0,
-        width: 81.0, value: value('phone')),
-      if (typeset) ...[
-        (x: 301.0, y: 149.0, width: 59.0, value: value('postal_code')),
-        (x: 368.0, y: 149.0, width: 195.0, value: '住所／${value('address')}'),
-        (x: 332.0, y: 166.0, width: 188.0,
-          value: '代表取締役社長／${value('representative_name')}'),
-      ] else ...[
-        (x: 318.0, y: 146.0, width: 205.0, value: address),
-        (x: 421.0, y: 164.0, width: 112.0, value: value('representative_name')),
-      ],
+      (x: 318.0, y: 128.0, width: 99.0, value: value('name')),
+      (x: 446.0, y: 128.0, width: 81.0, value: value('phone')),
+      (x: 318.0, y: 146.0, width: 205.0, value: address),
+      (x: 421.0, y: 164.0, width: 112.0, value: value('representative_name')),
       (x: 337.0, y: 749.0, width: 145.0, value: value('name')),
       (x: 335.0, y: 765.0, width: 184.0, value: value('representative_name')),
     ];
@@ -1686,20 +1983,27 @@ class PayrollEmploymentContractPage {
     final format = PdfPageFormat.a4;
     final sx = format.width / 637;
     final sy = format.height / 900;
-    pw.Widget text(double x, double y, double size, String value, {double? width, double? height, pw.Alignment alignment = pw.Alignment.topLeft}) =>
-        pw.Positioned(
-          left: x * sx,
-          top: y * sy,
-          child: pw.SizedBox(
-            width: width == null ? null : width * sx,
-            height: height == null ? null : height * sy,
-            child: pw.FittedBox(
-              alignment: alignment,
-              fit: pw.BoxFit.scaleDown,
-              child: pw.Text(value, style: pw.TextStyle(fontSize: size * sx)),
-            ),
-          ),
-        );
+    pw.Widget text(
+      double x,
+      double y,
+      double size,
+      String value, {
+      double? width,
+      double? height,
+      pw.Alignment alignment = pw.Alignment.topLeft,
+    }) => pw.Positioned(
+      left: x * sx,
+      top: y * sy,
+      child: pw.SizedBox(
+        width: width == null ? null : width * sx,
+        height: height == null ? null : height * sy,
+        child: pw.FittedBox(
+          alignment: alignment,
+          fit: pw.BoxFit.scaleDown,
+          child: CompanyLogoPdf113.text(value, style: pw.TextStyle(fontSize: size * sx)),
+        ),
+      ),
+    );
     // Earlier typeset drafts used a narrow default just before the honorific.
     pw.Widget finalNameField(double x, double y, String value) {
       if ((x - .21 * 637).abs() < .01) x = contractWorkerNameX;
@@ -1707,16 +2011,24 @@ class PayrollEmploymentContractPage {
       final width = x < end ? end - x : 140.0;
       return text(x, y, 10, value, width: width, height: 13);
     }
+
     final datePattern = RegExp(contractDatePattern);
     final dates = <String, List<RegExpMatch>>{};
     for (final field in _fields) {
       final matches = datePattern.allMatches(field.value).toList();
       final remainder = field.value.replaceAll(datePattern, '').trim();
       final isFixed = (field.y * 900 - 202).abs() < 10;
-      if ((field.key == 'signedOn' && matches.length == 1 && remainder.isEmpty) ||
+      if ((field.key == 'signedOn' &&
+              matches.length == 1 &&
+              remainder.isEmpty) ||
           (field.key == 'period' &&
-              ((matches.length == 1 && (remainder.isEmpty || remainder == '～' || remainder == '〜')) ||
-               (isFixed && matches.length == 2 && const ['～', '〜', '-', '–'].contains(remainder))))) {
+              ((matches.length == 1 &&
+                      (remainder.isEmpty ||
+                          remainder == '～' ||
+                          remainder == '〜')) ||
+                  (isFixed &&
+                      matches.length == 2 &&
+                      const ['～', '〜', '-', '–'].contains(remainder))))) {
         dates[field.key] = matches;
       }
     }
@@ -1734,7 +2046,7 @@ class PayrollEmploymentContractPage {
           top: y * sy,
           child: pw.SizedBox(
             width: 24 * sx,
-            child: pw.Text(
+            child: CompanyLogoPdf113.text(
               date.group(index + 1)!,
               textAlign: pw.TextAlign.right,
               style: pw.TextStyle(fontSize: size * sx),
@@ -1744,54 +2056,109 @@ class PayrollEmploymentContractPage {
       }
     }
 
-    document.addPage(pw.Page(
-      pageFormat: format,
-      margin: pw.EdgeInsets.zero,
-      build: (_) => pw.Stack(children: [
-        for (final (x1, y1, x2, y2) in contractRules)
-          pw.Positioned(
-            left: x1 * sx,
-            top: y1 * sy,
-            child: pw.Container(
-              width: x1 == x2 ? .7 : (x2 - x1) * sx,
-              height: y1 == y2 ? .7 : (y2 - y1) * sy,
-              color: PdfColors.black,
+    document.addPage(
+      pw.Page(
+        pageFormat: format,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Stack(
+          children: [
+            for (final (x1, y1, x2, y2) in contractRules)
+              pw.Positioned(
+                left: x1 * sx,
+                top: y1 * sy,
+                child: pw.Container(
+                  width: x1 == x2 ? .7 : (x2 - x1) * sx,
+                  height: y1 == y2 ? .7 : (y2 - y1) * sy,
+                  color: PdfColors.black,
+                ),
+              ),
+            for (final (x, y, size, value) in contractLabels)
+              if (!((y == 96 &&
+                      _fields.any(
+                        (field) =>
+                            field.key == 'signedOn' &&
+                            !dates.containsKey(field.key),
+                      )) ||
+                  ((y == 185 || y == 202) &&
+                      x > 135 &&
+                      _fields.any(
+                        (field) =>
+                            field.key == 'period' &&
+                            !dates.containsKey(field.key) &&
+                            (field.y * 900 - y).abs() < 10,
+                      ))))
+                pw.Positioned(
+                  left: x * sx,
+                  top: y * sy,
+                  child: CompanyLogoPdf113.text(
+                    value,
+                    style: pw.TextStyle(fontSize: size * sx),
+                  ),
+                ),
+            for (final field in issuerFields(_issuer ?? const {}))
+              text(
+                field.x,
+                field.y,
+                10,
+                field.value,
+                width: field.width,
+                height: 15,
+                alignment: pw.Alignment.topLeft,
+              ),
+            for (final row in contractWorkRows)
+              text(
+                135,
+                row.y,
+                10,
+                _workTerms[row.key] ?? row.initial,
+                width: 428,
+                height: 13,
+              ),
+            text(
+              413,
+              442,
+              10,
+              _transportTerms ?? defaultTransportTerms,
+              width: 134,
+              height: 13,
             ),
-          ),
-        for (final (x, y, size, value) in contractLabels)
-          if (!((y == 96 && _fields.any((field) => field.key == 'signedOn' && !dates.containsKey(field.key))) ||
-              ((y == 185 || y == 202) && x > 135 &&
-               _fields.any((field) => field.key == 'period' && !dates.containsKey(field.key) &&
-                 (field.y * 900 - y).abs() < 10))))
-          pw.Positioned(left: x * sx, top: y * sy,
-            child: pw.Text(value, style: pw.TextStyle(fontSize: size * sx))),
-        for (final field in issuerFields(_issuer ?? const {}))
-          text(field.x, field.y, 10, field.value, width: field.width, height: 15,
-            alignment: field.y == 166 ? pw.Alignment.topRight : pw.Alignment.topLeft),
-        for (final row in contractWorkRows)
-          text(135, row.y, 10, _workTerms[row.key] ?? row.initial,
-            width: 428, height: 13),
-        text(413, 442, 10, _transportTerms ?? defaultTransportTerms, width: 134, height: 13),
-        text(142, 505, 10, _retirementTerms ?? defaultRetirementTerms, width: 420, height: 221),
-        for (final field in _fields)
-          if (field.key == 'name') ...[
-            finalNameField(field.x * 637, field.y * 900, field.value),
-            text(contractWorkerSignature.x, contractWorkerSignature.y, 10,
-              field.value, width: contractWorkerSignature.width, height: 13),
-          ] else if (dates[field.key] case final matches?) ...[
-            if (field.key == 'signedOn')
-              ...dateDigits(matches.single, contractSigningDate, 96, 9)
-            else ...[
-              ...dateDigits(matches.first, contractStartDate,
-                (field.y * 900 - 202).abs() < 10 ? 202 : 185, 10),
-              if (matches.length == 2)
-                ...dateDigits(matches.last, contractEndDate, 202, 10),
-            ],
-          ] else
-            pw.Positioned(left: field.x * format.width, top: field.y * format.height,
-              child: pw.Text(field.value, style: const pw.TextStyle(fontSize: 8))),
-      ]),
-    ));
+            text(
+              142,
+              505,
+              10,
+              _retirementTerms ?? defaultRetirementTerms,
+              width: 420,
+              height: 221,
+            ),
+            for (final field in _fields)
+              if (field.key == 'name') ...[
+                finalNameField(field.x * 637, field.y * 900, field.value),
+              ] else if (dates[field.key] case final matches?) ...[
+                if (field.key == 'signedOn')
+                  ...dateDigits(matches.single, contractSigningDate, 96, 9)
+                else ...[
+                  ...dateDigits(
+                    matches.first,
+                    contractStartDate,
+                    (field.y * 900 - 202).abs() < 10 ? 202 : 185,
+                    10,
+                  ),
+                  if (matches.length == 2)
+                    ...dateDigits(matches.last, contractEndDate, 202, 10),
+                ],
+              ] else
+                pw.Positioned(
+                  left: field.x * format.width,
+                  top: field.y * format.height,
+                  child: CompanyLogoPdf113.text(
+                    field.value,
+                    style: const pw.TextStyle(fontSize: 8),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
   }
 
   void appendTo(pw.Document document) {
@@ -1813,13 +2180,16 @@ class PayrollEmploymentContractPage {
               gradient: pw.LinearGradient(
                 colors: y >= 749
                     ? const [PdfColor(.658, .646, .61), PdfColor(.72, .71, .68)]
-                    : const [PdfColor(.87, .865, .856), PdfColor(.89, .887, .882)],
+                    : const [
+                        PdfColor(.87, .865, .856),
+                        PdfColor(.89, .887, .882),
+                      ],
               ),
             ),
             alignment: pw.Alignment.centerLeft,
             child: pw.FittedBox(
               fit: pw.BoxFit.scaleDown,
-              child: pw.Text(value, style: const pw.TextStyle(fontSize: 9)),
+              child: CompanyLogoPdf113.text(value, style: const pw.TextStyle(fontSize: 9)),
             ),
           ),
         );
@@ -1828,54 +2198,62 @@ class PayrollEmploymentContractPage {
       pw.Page(
         pageFormat: format,
         margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Stack(children: [
-          pw.Positioned.fill(child: pw.Image(image, fit: pw.BoxFit.fill)),
-          if (issuer != null)
-            for (final field in issuerFields(issuer, typeset: false))
-              issuerField(field.x, field.y, field.width, field.value),
-          if (_transportTerms != null &&
-              _transportTerms != defaultTransportTerms)
-            pw.Positioned(
-              left: .598 * format.width,
-              top: .487 * format.height,
-              child: pw.Container(
-                width: .258 * format.width,
-                height: .023 * format.height,
-                color: PdfColors.white,
-                alignment: pw.Alignment.centerLeft,
-                child: pw.FittedBox(
-                  fit: pw.BoxFit.scaleDown,
-                  child: pw.Text(
-                    _transportTerms,
-                    style: const pw.TextStyle(fontSize: 8),
+        build: (_) => pw.Stack(
+          children: [
+            pw.Positioned.fill(child: pw.Image(image, fit: pw.BoxFit.fill)),
+            if (issuer != null)
+              for (final field in issuerFields(issuer, typeset: false))
+                issuerField(field.x, field.y, field.width, field.value),
+            if (_transportTerms != null &&
+                _transportTerms != defaultTransportTerms)
+              pw.Positioned(
+                left: .598 * format.width,
+                top: .487 * format.height,
+                child: pw.Container(
+                  width: .258 * format.width,
+                  height: .023 * format.height,
+                  color: PdfColors.white,
+                  alignment: pw.Alignment.centerLeft,
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    child: CompanyLogoPdf113.text(
+                      _transportTerms,
+                      style: const pw.TextStyle(fontSize: 8),
+                    ),
                   ),
                 ),
               ),
-            ),
-          if (_retirementTerms != null &&
-              _retirementTerms != defaultRetirementTerms)
-            pw.Positioned(
-              left: .20 * format.width,
-              top: .560 * format.height,
-              child: pw.Container(
-                width: .681 * format.width,
-                height: .250 * format.height,
-                color: PdfColors.white,
-                padding: const pw.EdgeInsets.all(2),
-                child: pw.FittedBox(
-                  fit: pw.BoxFit.scaleDown,
-                  alignment: pw.Alignment.topLeft,
-                  child: pw.Text(_retirementTerms, style: const pw.TextStyle(fontSize: 8)),
+            if (_retirementTerms != null &&
+                _retirementTerms != defaultRetirementTerms)
+              pw.Positioned(
+                left: .20 * format.width,
+                top: .560 * format.height,
+                child: pw.Container(
+                  width: .681 * format.width,
+                  height: .250 * format.height,
+                  color: PdfColors.white,
+                  padding: const pw.EdgeInsets.all(2),
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    alignment: pw.Alignment.topLeft,
+                    child: CompanyLogoPdf113.text(
+                      _retirementTerms,
+                      style: const pw.TextStyle(fontSize: 8),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          for (final field in _fields)
-            pw.Positioned(
-              left: field.x * format.width,
-              top: field.y * format.height,
-              child: pw.Text(field.value, style: const pw.TextStyle(fontSize: 8)),
-            ),
-        ]),
+            for (final field in _fields)
+              pw.Positioned(
+                left: field.x * format.width,
+                top: field.y * format.height,
+                child: CompanyLogoPdf113.text(
+                  field.value,
+                  style: const pw.TextStyle(fontSize: 8),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

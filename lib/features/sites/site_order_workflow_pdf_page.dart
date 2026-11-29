@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -149,7 +150,11 @@ class _SiteOrderWorkflowPdfPageState extends State<SiteOrderWorkflowPdfPage>
     } catch (_) {
       if (mounted && !_viewRetired) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('選んだ形式を確認できません。A4原本を選ぶか、原本を開き直してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr("選んだ形式を確認できません。A4原本を選ぶか、原本を開き直してください。"),
+            ),
+          ),
         );
       }
     } finally {
@@ -188,7 +193,11 @@ class _SiteOrderWorkflowPdfPageState extends State<SiteOrderWorkflowPdfPage>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('出力を確認できません。A4原本を選ぶか、原本を開き直してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.tr("出力を確認できません。A4原本を選ぶか、原本を開き直してください。"),
+            ),
+          ),
         );
       }
     } finally {
@@ -219,26 +228,30 @@ class _SiteOrderWorkflowPdfPageState extends State<SiteOrderWorkflowPdfPage>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       leading: IconButton(
-        tooltip: '閉じる',
+        tooltip: SkoLanguageController.tr("閉じる"),
         icon: const Icon(Icons.close),
         onPressed: () => Navigator.pop(context),
       ),
       title: Text(widget.title),
       actions: [
         IconButton(
-          tooltip: '印刷',
+          tooltip: SkoLanguageController.tr("印刷"),
           onPressed: _busy || _bytes == null ? null : () => _output(false),
           icon: const Icon(Icons.print_outlined),
         ),
         IconButton(
-          tooltip: '保存・共有',
+          tooltip: SkoLanguageController.tr("保存・共有"),
           onPressed: _busy || _bytes == null ? null : () => _output(true),
           icon: const Icon(Icons.ios_share),
         ),
       ],
     ),
     body: widget.api.invalidated || _viewRetired
-        ? const Center(child: Text('ログイン・会社の状態が変わりました。閉じて開き直してください。'))
+        ? Center(
+            child: Text(
+              SkoLanguageController.tr("ログイン・会社の状態が変わりました。閉じて開き直してください。"),
+            ),
+          )
         : _error != null
         ? Center(child: Text(_error!))
         : _bytes == null

@@ -30,7 +30,8 @@ class _Http extends http.BaseClient {
    }else if(r.url.path.endsWith('/standalone_trade_document_access')){
     raw={'contract_version':1,'actor_id':actor,'company_id':foreignReceipt?party:company,
      'session_id':sid,'role':role,'master_enabled':true,'can_generate':true,'context_contract_version':1};
-   }else if(r.url.path.endsWith('/trade_company_contact_workspace')){
+   }else if(r.url.path.endsWith('/trade_company_document_parties61')){
+    if(r is http.Request) expect(jsonDecode(r.body),{'p_company_id':company});
     raw=[if(!removeParty){'id':party,'name':'登録会社','trade_role':'both'}];
    }else{throw StateError('Unexpected fixture endpoint');}
   }
@@ -54,7 +55,7 @@ void main(){
  testWidgets('OFF reads no company directory or privileged registration context',(t)async{
   final f=_Fixture();try{await f.open(t);f.wire.enabled=false;final value=await f.load(t);
    expect(value.availability.enabled,false);expect(value.parties,isEmpty);
-   expect(f.wire.calls.any((p)=>p.endsWith('/trade_company_contact_workspace')||p.endsWith('/standalone_trade_document_access')),false);
+   expect(f.wire.calls.any((p)=>p.endsWith('/trade_company_document_parties61')||p.endsWith('/standalone_trade_document_access')),false);
   }finally{await f.close(t);}
  });
  testWidgets('manager uses exact server receipt and read-only directory',(t)async{
@@ -67,7 +68,7 @@ void main(){
  testWidgets('wrong-company receipt fails before directory and clears any previous snapshot',(t)async{
   final f=_Fixture();try{await f.open(t);await f.load(t);f.wire.calls.clear();f.wire.foreignReceipt=true;
    await t.runAsync(()=>expectLater(f.repository!.load(),throwsStateError));expect(f.repository!.snapshot,isNull);
-   expect(f.wire.calls.any((p)=>p.endsWith('/trade_company_contact_workspace')),false);
+   expect(f.wire.calls.any((p)=>p.endsWith('/trade_company_document_parties61')),false);
    expect(()=>f.repository!.requireOperation(company,party,false),throwsStateError);
   }finally{await f.close(t);}
  });

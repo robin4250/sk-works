@@ -27,7 +27,9 @@ class PaymentOrderResolver {
         workspace['source_blocked'] != false) {
       throw StateError('注文書の元帳票を確認できません。');
     }
-    if (workspace['auto_generate'] == false || (workspace['template'] as Map?)?['auto_generate'] == false) return null;
+    if (workspace['auto_generate'] == false ||
+        (workspace['template'] as Map?)?['auto_generate'] == false)
+      return null;
     final defaults = Map<String, dynamic>.from(workspace['defaults'] as Map);
     for (final key in ['total_amount_yen', 'tax_amount_yen']) {
       final amount = defaults[key];
@@ -61,13 +63,19 @@ class PaymentOrderResolver {
     payload.putIfAbsent('notes', () => '');
     final result = TradeDocumentAttachment.fromJson({
       'version': 1,
-      'payload': TradeDocumentFormDraft.fromPayload(TradeDocumentTermsSnapshot.initialize(r18InitialValues(
-        payload: payload,
-        sourceDefaults: defaults,
-        hasSavedAttachment: false,
-        subjectKind: 'payment_certificate',
-      )), allowAmountEditing: false, initializeDefaults: workspace['form_fields_schema_version'] == 2,
-        initializeExtendedFields: workspace['form_fields_schema_version'] == 2).payload,
+      'payload': TradeDocumentFormDraft.fromPayload(
+        TradeDocumentTermsSnapshot.initialize(
+          r18InitialValues(
+            payload: payload,
+            sourceDefaults: defaults,
+            hasSavedAttachment: false,
+            subjectKind: 'payment_certificate',
+          ),
+        ),
+        allowAmountEditing: false,
+        initializeDefaults: workspace['form_fields_schema_version'] == 2,
+        initializeExtendedFields: workspace['form_fields_schema_version'] == 2,
+      ).payload,
     });
     if (result.payload['kind'] != 'order') {
       throw StateError('注文書の種類を確認できません。');
@@ -75,4 +83,3 @@ class PaymentOrderResolver {
     return result;
   }
 }
-

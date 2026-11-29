@@ -7,9 +7,11 @@ class CompanyCommonCalculationResolution {
   final bool blocked;
   final List<Map<String, dynamic>> reasons;
   factory CompanyCommonCalculationResolution.parse(Object? raw) {
-    if (raw is! Map || raw['blocked'] is! bool ||
+    if (raw is! Map ||
+        raw['blocked'] is! bool ||
         (raw['reasons'] != null && raw['reasons'] is! List) ||
-        (raw['selection_classification'] != null && raw['selection_classification'] is! List)) {
+        (raw['selection_classification'] != null &&
+            raw['selection_classification'] is! List)) {
       throw StateError('Company common resolution unavailable');
     }
     final values = raw['reasons'] as List? ?? const [];
@@ -18,22 +20,35 @@ class CompanyCommonCalculationResolution {
     }
     final reasons = <Map<String, dynamic>>[];
     for (final value in values) {
-      if (value is! Map || value['code'] is! String ||
-          (value['code'] as String).isEmpty || (value['code'] as String).length > 80 ||
-          value['name'] != null && (value['name'] is! String || (value['name'] as String).length > 160)) {
+      if (value is! Map ||
+          value['code'] is! String ||
+          (value['code'] as String).isEmpty ||
+          (value['code'] as String).length > 80 ||
+          value['name'] != null &&
+              (value['name'] is! String ||
+                  (value['name'] as String).length > 160)) {
         throw StateError('Company common resolution reason unavailable');
       }
       // Deliberately project only presentation fields, not arbitrary server data.
-      reasons.add(Map<String, dynamic>.unmodifiable({
-        'code': value['code'], if (value['name'] != null) 'name': value['name'],
-      }));
+      reasons.add(
+        Map<String, dynamic>.unmodifiable({
+          'code': value['code'],
+          if (value['name'] != null) 'name': value['name'],
+        }),
+      );
     }
     if (raw['blocked'] == false && reasons.isNotEmpty) {
       throw StateError('Company common resolution state differs');
     }
-    return CompanyCommonCalculationResolution._(raw['blocked'] as bool, List.unmodifiable(reasons));
+    return CompanyCommonCalculationResolution._(
+      raw['blocked'] as bool,
+      List.unmodifiable(reasons),
+    );
   }
-  static String reasonLabel(Map<String, dynamic> reason, {String Function(String)? translate}) {
+  static String reasonLabel(
+    Map<String, dynamic> reason, {
+    String Function(String)? translate,
+  }) {
     final label = switch (reason['code']) {
       'worker_scope_missing' => '個別給料設定を確認してください',
       'publication_source_collision' => '共通手当の登録内容が重複しています',

@@ -1,8 +1,12 @@
+import '../people/worker_candidate_filter74.dart';
+import '../operations/vehicle_route_operational_labels61.dart';
+
 import 'dart:typed_data';
 
 import 'daily_report_edit_session.dart';
 import 'daily_report_company_allowance_selection.dart';
 import '../shared/company_allowance_label_repository.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/authenticated_storage_download.dart';
@@ -66,16 +70,16 @@ class DailyReportWorkerDraft {
   double? tripDistanceKm;
 
   Map<String, Object?> toRpcJson() => {
-        'worker_id': workerId,
-        'overtime_hours': overtimeHours,
-        'early_hours': earlyHours,
-        'night_hours': nightHours,
-        if (workCategory != null) 'work_category': workCategory,
-        'allowance_amount': allowanceAmount,
-        'allowance_label': allowanceLabel,
-        if (companyAllowanceSelections != null)
-          'company_allowance_selections': companyAllowanceSelections!.toJson(),
-      };
+    'worker_id': workerId,
+    'overtime_hours': overtimeHours,
+    'early_hours': earlyHours,
+    'night_hours': nightHours,
+    if (workCategory != null) 'work_category': workCategory,
+    'allowance_amount': allowanceAmount,
+    'allowance_label': allowanceLabel,
+    if (companyAllowanceSelections != null)
+      'company_allowance_selections': companyAllowanceSelections!.toJson(),
+  };
 }
 
 class DailyReportSiteGroup {
@@ -91,9 +95,8 @@ class DailyReportSiteGroup {
   final String siteName;
   final List<DailyReportWorkerDraft> workers;
 
-  String get destinationKey => siteId != null
-      ? 'site:$siteId'
-      : 'route:$routeAssignmentId';
+  String get destinationKey =>
+      siteId != null ? 'site:$siteId' : 'route:$routeAssignmentId';
 }
 
 class DailyReportRecord {
@@ -115,8 +118,11 @@ class DailyReportRecord {
     this.signedAt,
     this.notificationRetryScope,
     this.companyId,
-    this.visitFinalizationRequired = false, this.visitFinalizationReady = false,
-    this.visitFinalizationCompleted = false, this.visitExpectedUpdatedAt, this.visitSignatureScope,
+    this.visitFinalizationRequired = false,
+    this.visitFinalizationReady = false,
+    this.visitFinalizationCompleted = false,
+    this.visitExpectedUpdatedAt,
+    this.visitSignatureScope,
   });
 
   final String id;
@@ -137,14 +143,25 @@ class DailyReportRecord {
   final SavedReportNotificationRetry? notificationRetryScope;
   final String? companyId;
 
-  final bool visitFinalizationRequired, visitFinalizationReady, visitFinalizationCompleted;
+  final bool visitFinalizationRequired,
+      visitFinalizationReady,
+      visitFinalizationCompleted;
   final DateTime? visitExpectedUpdatedAt;
   final String? visitSignatureScope;
-  bool get canFinalizeVisit => visitFinalizationRequired && visitFinalizationReady &&
-      !visitFinalizationCompleted && reporterSignatureJson != null && responsibleSignatureJson != null &&
-      visitExpectedUpdatedAt != null && visitSignatureScope != null;
-  bool get canEditVisitDraft => visitFinalizationRequired && !visitFinalizationCompleted &&
-      reporterSignatureJson != null && visitExpectedUpdatedAt != null && visitSignatureScope != null;
+  bool get canFinalizeVisit =>
+      visitFinalizationRequired &&
+      visitFinalizationReady &&
+      !visitFinalizationCompleted &&
+      reporterSignatureJson != null &&
+      responsibleSignatureJson != null &&
+      visitExpectedUpdatedAt != null &&
+      visitSignatureScope != null;
+  bool get canEditVisitDraft =>
+      visitFinalizationRequired &&
+      !visitFinalizationCompleted &&
+      reporterSignatureJson != null &&
+      visitExpectedUpdatedAt != null &&
+      visitSignatureScope != null;
   bool get signed => status == 'signed';
 }
 
@@ -158,23 +175,42 @@ class DailyReportEvidenceRecord {
     this.latitude,
     this.longitude,
     this.accuracyM,
-    this.gpsStatus, this.photoStatus, this.capturedAddress,
-    this.photoCapturedAt, this.gpsCapturedAt, this.photoObservedAt,
-    this.storageBucket = 'attendance-evidence', this.stopLabel,
-    this.sourceClockInId, this.routeStopId, this.originKind,
+    this.gpsStatus,
+    this.photoStatus,
+    this.capturedAddress,
+    this.photoCapturedAt,
+    this.gpsCapturedAt,
+    this.photoObservedAt,
+    this.storageBucket = 'attendance-evidence',
+    this.stopLabel,
+    this.sourceClockInId,
+    this.routeStopId,
+    this.originKind,
     this.timeOnly = false,
   });
 
   DailyReportEvidenceRecord withCapturedAddress(String? address) =>
       DailyReportEvidenceRecord(
-        id: id, workerName: workerName, eventType: eventType,
-        confirmedAt: confirmedAt, storagePath: storagePath,
-        latitude: latitude, longitude: longitude, accuracyM: accuracyM,
-        gpsStatus: gpsStatus, photoStatus: photoStatus, capturedAddress: address,
-        photoCapturedAt: photoCapturedAt, gpsCapturedAt: gpsCapturedAt,
-        photoObservedAt: photoObservedAt, storageBucket: storageBucket,
-        stopLabel: stopLabel, sourceClockInId: sourceClockInId,
-        routeStopId: routeStopId, originKind: originKind, timeOnly: timeOnly,
+        id: id,
+        workerName: workerName,
+        eventType: eventType,
+        confirmedAt: confirmedAt,
+        storagePath: storagePath,
+        latitude: latitude,
+        longitude: longitude,
+        accuracyM: accuracyM,
+        gpsStatus: gpsStatus,
+        photoStatus: photoStatus,
+        capturedAddress: address,
+        photoCapturedAt: photoCapturedAt,
+        gpsCapturedAt: gpsCapturedAt,
+        photoObservedAt: photoObservedAt,
+        storageBucket: storageBucket,
+        stopLabel: stopLabel,
+        sourceClockInId: sourceClockInId,
+        routeStopId: routeStopId,
+        originKind: originKind,
+        timeOnly: timeOnly,
       );
 
   final String id;
@@ -197,9 +233,12 @@ class DailyReportEvidenceRecord {
 
   bool get hasLocation => latitude != null && longitude != null;
   final bool timeOnly;
-  bool get isTimeOnly => storagePath.isEmpty && !hasLocation &&
-      (timeOnly || ((photoStatus == null || photoStatus == 'not_required') &&
-      (gpsStatus == null || gpsStatus == 'not_required')));
+  bool get isTimeOnly =>
+      storagePath.isEmpty &&
+      !hasLocation &&
+      (timeOnly ||
+          ((photoStatus == null || photoStatus == 'not_required') &&
+              (gpsStatus == null || gpsStatus == 'not_required')));
   String get eventLabel => switch (eventType) {
     'route_arrival' => '現場到着',
     'route_move' => '現場移動',
@@ -218,11 +257,13 @@ class DailyReportActorChanged implements Exception {
 
 class DailyReportRepository {
   DailyReportRepository._(this._client)
-      : _companyAllowanceLabels = SupabaseCompanyAllowanceLabelRepository.maybeCreate();
+    : _companyAllowanceLabels =
+          SupabaseCompanyAllowanceLabelRepository.maybeCreate();
 
-  DailyReportRepository.forTesting(this._client,
-      {CompanyAllowanceLabelSource? companyAllowanceLabels})
-      : _companyAllowanceLabels = companyAllowanceLabels;
+  DailyReportRepository.forTesting(
+    this._client, {
+    CompanyAllowanceLabelSource? companyAllowanceLabels,
+  }) : _companyAllowanceLabels = companyAllowanceLabels;
 
   final SupabaseClient _client;
   final CompanyAllowanceLabelSource? _companyAllowanceLabels;
@@ -241,23 +282,35 @@ class DailyReportRepository {
     final token = _client.auth.currentSession?.accessToken;
     if (actor == null || token == null) return false;
     void check() {
-      if (currentActorId != actor || _client.auth.currentSession?.accessToken != token) {
+      if (currentActorId != actor ||
+          _client.auth.currentSession?.accessToken != token) {
         throw const DailyReportActorChanged();
       }
     }
+
     try {
-      final value = await _client.rpc('company_checkout_allowance_contract_version')
-        .setHeader('Authorization', 'Bearer $token').timeout(const Duration(seconds: 15));
+      final value = await _client
+          .rpc('company_checkout_allowance_contract_version')
+          .setHeader('Authorization', 'Bearer $token')
+          .timeout(const Duration(seconds: 15));
       check();
       return value == 1;
-    } catch (_) { check(); return false; }
+    } catch (_) {
+      check();
+      return false;
+    }
   }
 
-  Future<(String, String)?> _selectionWriteBinding(List<DailyReportWorkerDraft> workers) async {
-    if (!workers.any((worker) => worker.companyAllowanceSelections != null)) return null;
+  Future<(String, String)?> _selectionWriteBinding(
+    List<DailyReportWorkerDraft> workers,
+  ) async {
+    if (!workers.any((worker) => worker.companyAllowanceSelections != null))
+      return null;
     final actor = currentActorId;
     final token = _client.auth.currentSession?.accessToken;
-    if (actor == null || token == null || !await companyCheckoutAllowancesEnabled()) {
+    if (actor == null ||
+        token == null ||
+        !await companyCheckoutAllowancesEnabled()) {
       throw StateError('退勤手当の給与連動を確認できません。再読み込みしてください');
     }
     final binding = (actor, token);
@@ -266,23 +319,32 @@ class DailyReportRepository {
   }
 
   void _checkSelectionBinding((String, String)? binding) {
-    if (binding != null && (currentActorId != binding.$1 ||
-        _client.auth.currentSession?.accessToken != binding.$2)) {
+    if (binding != null &&
+        (currentActorId != binding.$1 ||
+            _client.auth.currentSession?.accessToken != binding.$2)) {
       throw const DailyReportActorChanged();
     }
   }
 
-  Future<void> _verifySavedCompanySelections(String reportId,
-      List<DailyReportWorkerDraft> workers, (String, String)? binding) async {
-    final expected = {for (final worker in workers)
-      if (worker.companyAllowanceSelections != null)
-        worker.workerId: worker.companyAllowanceSelections!.toJson()};
+  Future<void> _verifySavedCompanySelections(
+    String reportId,
+    List<DailyReportWorkerDraft> workers,
+    (String, String)? binding,
+  ) async {
+    final expected = {
+      for (final worker in workers)
+        if (worker.companyAllowanceSelections != null)
+          worker.workerId: worker.companyAllowanceSelections!.toJson(),
+    };
     if (expected.isEmpty) return;
     _checkSelectionBinding(binding);
-    final rows = await _client.from('daily_report_workers')
-      .select('worker_id,company_allowance_selections').eq('report_id', reportId)
-      .inFilter('worker_id', expected.keys.toList())
-      .setHeader('Authorization', 'Bearer ${binding!.$2}').timeout(const Duration(seconds: 15));
+    final rows = await _client
+        .from('daily_report_workers')
+        .select('worker_id,company_allowance_selections')
+        .eq('report_id', reportId)
+        .inFilter('worker_id', expected.keys.toList())
+        .setHeader('Authorization', 'Bearer ${binding!.$2}')
+        .timeout(const Duration(seconds: 15));
     _checkSelectionBinding(binding);
     final seen = <String>{};
     for (final row in rows) {
@@ -290,7 +352,9 @@ class DailyReportRepository {
       if (id is! String || !expected.containsKey(id) || !seen.add(id)) {
         throw StateError('保存された退勤手当の対象を確認できません');
       }
-      final saved = DailyReportCompanyAllowanceSelections.fromJson(row['company_allowance_selections']);
+      final saved = DailyReportCompanyAllowanceSelections.fromJson(
+        row['company_allowance_selections'],
+      );
       if (!dailyReportRpcValueEqual(saved.toJson(), expected[id])) {
         throw StateError('保存された退勤手当が異なります。再送せず確認してください');
       }
@@ -303,14 +367,18 @@ class DailyReportRepository {
   /// Resolve the selected roster's company through existing RLS before reading
   /// current registered labels. Never chooses the actor's first membership.
   Future<CompanyAllowanceLabelSnapshot> loadCompanyAllowanceLabels({
-    required Iterable<String> workerIds, String? expectedCompanyId,
+    required Iterable<String> workerIds,
+    String? expectedCompanyId,
   }) async {
     final ids = workerIds.toSet().toList()..sort();
     final actor = currentActorId;
     final token = _client.auth.currentSession?.accessToken;
     final labels = _companyAllowanceLabels;
-    if (actor == null || token == null || labels == null ||
-        ids.isEmpty || ids.any((id) => id.isEmpty)) {
+    if (actor == null ||
+        token == null ||
+        labels == null ||
+        ids.isEmpty ||
+        ids.any((id) => id.isEmpty)) {
       throw StateError('会社共通手当の対象を確認できません');
     }
     void checkActor() {
@@ -319,12 +387,19 @@ class DailyReportRepository {
         throw const DailyReportActorChanged();
       }
     }
-    final rows = await _client.from('workers').select('id,company_id')
-        .inFilter('id', ids).setHeader('Authorization', 'Bearer $token')
+
+    final rows = await _client
+        .from('workers')
+        .select('id,company_id')
+        .inFilter('id', ids)
+        .setHeader('Authorization', 'Bearer $token')
         .timeout(const Duration(seconds: 15));
     checkActor();
-    final companyId = dailyReportAllowanceCompanyScope(rows,
-        workerIds: ids, expectedCompanyId: expectedCompanyId);
+    final companyId = dailyReportAllowanceCompanyScope(
+      rows,
+      workerIds: ids,
+      expectedCompanyId: expectedCompanyId,
+    );
     if (!await companyCheckoutAllowancesEnabled()) {
       throw StateError('退勤手当の給与連動を確認できません');
     }
@@ -338,7 +413,8 @@ class DailyReportRepository {
   }
 
   Future<Map<String, Set<String>>> loadCompanyAllowanceEligibility({
-    required String reportId, required Iterable<String> workerIds,
+    required String reportId,
+    required Iterable<String> workerIds,
     required CompanyAllowanceLabelSnapshot snapshot,
   }) async {
     final actor = currentActorId;
@@ -347,14 +423,23 @@ class DailyReportRepository {
       throw StateError('保存済み日報の対象を確認できません');
     }
     final ids = workerIds.toList();
-    final raw = await _client.rpc('read_daily_report_company_allowance_eligibility',
-      params: {'p_report_id': reportId}).setHeader('Authorization', 'Bearer $token')
-      .timeout(const Duration(seconds: 15));
-    if (currentActorId != actor || _client.auth.currentSession?.accessToken != token) {
+    final raw = await _client
+        .rpc(
+          'read_daily_report_company_allowance_eligibility',
+          params: {'p_report_id': reportId},
+        )
+        .setHeader('Authorization', 'Bearer $token')
+        .timeout(const Duration(seconds: 15));
+    if (currentActorId != actor ||
+        _client.auth.currentSession?.accessToken != token) {
       throw const DailyReportActorChanged();
     }
-    return dailyReportCompanyAllowanceEligibility(raw,
-      reportId: reportId, workerIds: ids, snapshot: snapshot);
+    return dailyReportCompanyAllowanceEligibility(
+      raw,
+      reportId: reportId,
+      workerIds: ids,
+      snapshot: snapshot,
+    );
   }
 
   /// Only reads the selected destination; never substitutes another site's name.
@@ -380,22 +465,27 @@ class DailyReportRepository {
       return '';
     }
     if (routeAssignmentId != null) {
-      final row = await _client
-          .from('route_assignments')
-          .select('responsible_name')
-          .eq('id', routeAssignmentId)
-          .maybeSingle();
+      final name = await _client.rpc(
+        'employee_route_responsible_name',
+        params: {'p_route_id': routeAssignmentId},
+      );
       checkActor();
-      return row?['responsible_name']?.toString().trim() ?? '';
+      if (name is! String) throw StateError('ルート責任者を確認できません');
+      return name.trim();
     }
     return '';
   }
 
   Future<bool> vehicleMeterEnabled(String companyId) async {
     try {
-      final value = await _client.rpc('get_attendance_rollout_capabilities', params: {'p_company_id': companyId},
+      final value = await _client.rpc(
+        'get_attendance_rollout_capabilities',
+        params: {'p_company_id': companyId},
       );
-      return value is Map && value['version'] == 1 && value['company_id'] == companyId && value['vehicle_meter_enabled'] == true;
+      return value is Map &&
+          value['version'] == 1 &&
+          value['company_id'] == companyId &&
+          value['vehicle_meter_enabled'] == true;
     } catch (_) {
       return false;
     }
@@ -406,7 +496,11 @@ class DailyReportRepository {
       return false;
     }
     try {
-      final row = await _client.from('attendance_verifications').select('company_id').eq('id', anchor).maybeSingle();
+      final row = await _client
+          .from('attendance_verifications')
+          .select('company_id')
+          .eq('id', anchor)
+          .maybeSingle();
       final company = row?['company_id']?.toString();
       return company != null && await vehicleMeterEnabled(company);
     } catch (_) {
@@ -414,17 +508,25 @@ class DailyReportRepository {
     }
   }
 
-  Future<List<VehicleReportSnapshot>> _vehicleReportContext(String reportId, DateTime date,
+  Future<List<VehicleReportSnapshot>> _vehicleReportContext(
+    String reportId,
+    DateTime date,
   ) async {
-    final value = await _client.rpc('get_report_vehicle_meter_context', params: {'p_report_id': reportId},
+    final value = await _client.rpc(
+      'get_report_vehicle_meter_context',
+      params: {'p_report_id': reportId},
     );
     return parseVehicleReportContext(value, _dbDate(date));
   }
 
-  void _applyMeterSnapshots(List<DailyReportWorkerDraft> workers, List<VehicleReportSnapshot> snapshots,
+  void _applyMeterSnapshots(
+    List<DailyReportWorkerDraft> workers,
+    List<VehicleReportSnapshot> snapshots,
   ) {
     for (final snapshot in snapshots) {
-      final matches = workers.where((worker) => worker.workerId == snapshot.workerId).toList();
+      final matches = workers
+          .where((worker) => worker.workerId == snapshot.workerId)
+          .toList();
       if (matches.length != 1) {
         throw StateError('車両の運転手が日報メンバーと一致しません');
       }
@@ -446,9 +548,15 @@ class DailyReportRepository {
       params: {'p_date': _dbDate(date)},
     );
 
+    final candidateRows = List<Map<String, dynamic>>.from(rows as List);
+    final eligible = await WorkerCandidateFilter74(_client).filterVisible(
+      rows: candidateRows,
+      workerId: (row) => row['worker_id']?.toString() ?? '',
+    );
+    final eligibleIds = eligible.map((row) => row['worker_id']).toSet();
     final byDestination = <String, _SiteGroupDraft>{};
 
-    for (final raw in (rows as List<dynamic>)) {
+    for (final raw in candidateRows) {
       final row = Map<String, dynamic>.from(raw as Map);
       final siteId = row['site_id']?.toString();
       final routeId = row['route_assignment_id']?.toString();
@@ -467,6 +575,9 @@ class DailyReportRepository {
           siteName: row['destination_name']?.toString() ?? '',
         ),
       );
+      // Retain destinations for existing report navigation even if the current
+      // candidate roster is empty. Saved report members are read separately.
+      if (!eligibleIds.contains(workerId)) continue;
       group.workers.add(
         DailyReportWorkerDraft(
           workerId: workerId,
@@ -482,29 +593,34 @@ class DailyReportRepository {
         .toList();
 
     if (workerIds.isNotEmpty) {
-      final selections = await _client
-          .from('work_vehicle_route_selections')
-          .select(
-            'worker_id,vehicle_id,route_assignment_id,'
-            'vehicles(display_name,odometer_km),'
-            'route_assignments(route_name)',
-          )
-          .eq('work_date', _dbDate(date))
-          .inFilter('worker_id', workerIds);
+      final selections = await VehicleRouteOperationalLabels61(_client).list(
+        () => _client
+            .from('work_vehicle_route_selections')
+            .select(
+              'worker_id,vehicle_id,route_assignment_id,'
+              'vehicles(display_name,odometer_km),'
+              'route_assignments(route_name)',
+            )
+            .eq('work_date', _dbDate(date))
+            .inFilter('worker_id', workerIds),
+      );
 
       final start = DateTime(date.year, date.month, date.day);
       final end = DateTime(date.year, date.month, date.day + 1);
-      final starts = await _client
-          .from('attendance_verifications')
-          .select(
-            'worker_id,event_type,confirmed_at,work_date,site_id,route_assignment_id,vehicle_id,'
-            'vehicles(display_name,odometer_km),route_assignments(route_name)',
-          )
-          .eq('event_type', 'clock_in')
-          .inFilter('worker_id', workerIds)
-          .or('work_date.eq.${_dbDate(date)},and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.toUtc().toIso8601String()})',
-          )
-          .order('confirmed_at');
+      final starts = await VehicleRouteOperationalLabels61(_client).list(
+        () => _client
+            .from('attendance_verifications')
+            .select(
+              'worker_id,event_type,confirmed_at,work_date,site_id,route_assignment_id,vehicle_id,'
+              'vehicles(display_name,odometer_km),route_assignments(route_name)',
+            )
+            .eq('event_type', 'clock_in')
+            .inFilter('worker_id', workerIds)
+            .or(
+              'work_date.eq.${_dbDate(date)},and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.toUtc().toIso8601String()})',
+            )
+            .order('confirmed_at'),
+      );
 
       final byWorker = <String, Map<String, dynamic>>{
         for (final raw in selections)
@@ -514,8 +630,11 @@ class DailyReportRepository {
       for (final group in byDestination.values) {
         for (final worker in group.workers) {
           final snapshot = dailyReportClockInSnapshot(
-            starts, workerId: worker.workerId, workDate: date,
-            siteId: group.siteId, routeId: group.routeAssignmentId,
+            starts,
+            workerId: worker.workerId,
+            workDate: date,
+            siteId: group.siteId,
+            routeId: group.routeAssignmentId,
           );
           final selection = snapshot ?? byWorker[worker.workerId];
           if (selection == null) continue;
@@ -525,8 +644,7 @@ class DailyReportRepository {
           worker.routeId = selection['route_assignment_id']?.toString();
           if (vehicle is Map) {
             worker.vehicleName = vehicle['display_name']?.toString();
-            worker.odometerKm =
-                (vehicle['odometer_km'] as num?)?.toDouble();
+            worker.odometerKm = (vehicle['odometer_km'] as num?)?.toDouble();
           }
           if (route is Map) {
             worker.routeName = route['route_name']?.toString();
@@ -554,13 +672,17 @@ class DailyReportRepository {
     final actor = currentActorId;
     final token = _client.auth.currentSession?.accessToken;
     if (actor == null || token == null) {
-      if (const ['finalize_route_visit_report', 'start_route_visit_report_finalization_edit'].contains(rpc)) {
+      if (const [
+        'finalize_route_visit_report',
+        'start_route_visit_report_finalization_edit',
+      ].contains(rpc)) {
         throw const DailyReportActorChanged();
       }
       // Legacy reads still rely on server authorization. New finalization
       // operations always require a current authenticated client session.
       final result = await _client.rpc(rpc, params: params);
-      if (currentActorId != actor || _client.auth.currentSession?.accessToken != token) {
+      if (currentActorId != actor ||
+          _client.auth.currentSession?.accessToken != token) {
         throw const DailyReportActorChanged();
       }
       if (result == null) return null;
@@ -569,23 +691,30 @@ class DailyReportRepository {
     }
     var invalidated = false;
     final subscription = _client.auth.onAuthStateChange.listen((event) {
-      if (event.session?.user.id != actor || event.session?.accessToken != token) invalidated = true;
+      if (event.session?.user.id != actor ||
+          event.session?.accessToken != token)
+        invalidated = true;
     });
     try {
       final result = await _client.rpc(rpc, params: params);
       await Future<void>.delayed(Duration.zero);
-      if (invalidated || currentActorId != actor || _client.auth.currentSession?.accessToken != token) {
+      if (invalidated ||
+          currentActorId != actor ||
+          _client.auth.currentSession?.accessToken != token) {
         throw const DailyReportActorChanged();
       }
       if (result == null) return null;
       if (result is! Map) throw StateError('現場訪問の日報を確認できません');
       return Map<String, dynamic>.from(result);
-    } finally { await subscription.cancel(); }
+    } finally {
+      await subscription.cancel();
+    }
   }
 
   static String? _workCategory(Object? value) {
     if (value == null) return null;
-    if (value is! String || !const ['day', 'night', 'holiday', 'holiday_night'].contains(value)) {
+    if (value is! String ||
+        !const ['day', 'night', 'holiday', 'holiday_night'].contains(value)) {
       throw StateError('保存済みの勤務区分を確認できません。管理者に確認してください。');
     }
     return value;
@@ -615,13 +744,21 @@ class DailyReportRepository {
             workCategory: _workCategory(raw['work_category']),
             allowanceAmount: (raw['allowance_amount'] as num?)?.toInt() ?? 0,
             allowanceLabel: raw['allowance_label']?.toString() ?? '',
-            companyAllowanceSelections: raw['company_allowance_selections'] == null ? null
-              : DailyReportCompanyAllowanceSelections.fromJson(raw['company_allowance_selections']),
+            companyAllowanceSelections:
+                raw['company_allowance_selections'] == null
+                ? null
+                : DailyReportCompanyAllowanceSelections.fromJson(
+                    raw['company_allowance_selections'],
+                  ),
           ),
         );
       }
     }
-    const finalizationKeys = ['explicit_finalization_required', 'explicit_finalization_ready', 'explicit_finalization_completed'];
+    const finalizationKeys = [
+      'explicit_finalization_required',
+      'explicit_finalization_ready',
+      'explicit_finalization_completed',
+    ];
     final hasFinalization = finalizationKeys.any(row.containsKey);
     if (hasFinalization && finalizationKeys.any((key) => row[key] is! bool)) {
       throw StateError('現場訪問日報の確定状態を確認できません。');
@@ -631,12 +768,20 @@ class DailyReportRepository {
     final completed = row['explicit_finalization_completed'] == true;
     final stamp = DateTime.tryParse(row['report_updated_at']?.toString() ?? '');
     final scope = row['signature_scope_fingerprint'];
-    if (required && (stamp == null || scope is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(scope)) ||
+    if (required &&
+            (stamp == null ||
+                scope is! String ||
+                !RegExp(r'^[0-9a-f]{64}$').hasMatch(scope)) ||
         !required && (ready || completed) ||
-        ready && (row['status'] != 'reporter_signed' || row['representative_signature_json'] == null ||
-          row['supervisor_signature_json'] == null || completed) ||
-        completed && (row['status'] != 'completed' || row['representative_signature_json'] == null ||
-          row['supervisor_signature_json'] == null)) {
+        ready &&
+            (row['status'] != 'reporter_signed' ||
+                row['representative_signature_json'] == null ||
+                row['supervisor_signature_json'] == null ||
+                completed) ||
+        completed &&
+            (row['status'] != 'completed' ||
+                row['representative_signature_json'] == null ||
+                row['supervisor_signature_json'] == null)) {
       throw StateError('現場訪問日報のサインと確定状態が一致しません。');
     }
     final site = row['sites'];
@@ -644,8 +789,11 @@ class DailyReportRepository {
       id: row['id']?.toString() ?? '',
       siteId: row['site_id']?.toString(),
       companyId: row['company_id']?.toString(),
-      visitFinalizationRequired: required, visitFinalizationReady: ready, visitFinalizationCompleted: completed,
-      visitExpectedUpdatedAt: stamp, visitSignatureScope: scope is String ? scope : null,
+      visitFinalizationRequired: required,
+      visitFinalizationReady: ready,
+      visitFinalizationCompleted: completed,
+      visitExpectedUpdatedAt: stamp,
+      visitSignatureScope: scope is String ? scope : null,
       routeAssignmentId: context.routeAssignmentId,
       siteName:
           row['site_name']?.toString() ??
@@ -676,33 +824,57 @@ class DailyReportRepository {
     return row == null ? null : _visitRecord(row, context);
   }
 
-  Future<DailyReportRecord> finalizeVisit({required RouteVisitReportContext context,
-    required DailyReportRecord before}) async {
-    if (!before.canFinalizeVisit) { throw StateError('現場訪問日報の報告者・責任者サインを確認してください。'); }
+  Future<DailyReportRecord> finalizeVisit({
+    required RouteVisitReportContext context,
+    required DailyReportRecord before,
+  }) async {
+    if (!before.canFinalizeVisit) {
+      throw StateError('現場訪問日報の報告者・責任者サインを確認してください。');
+    }
     final row = await _visitRpc('finalize_route_visit_report', {
       'p_report_id': before.id,
-      'p_expected_updated_at': before.visitExpectedUpdatedAt!.toUtc().toIso8601String(),
+      'p_expected_updated_at': before.visitExpectedUpdatedAt!
+          .toUtc()
+          .toIso8601String(),
       'p_expected_signature_scope': before.visitSignatureScope,
     });
-    if (row == null || row['id'] != before.id) { throw StateError('対象の現場訪問日報を確認できません。'); }
+    if (row == null || row['id'] != before.id) {
+      throw StateError('対象の現場訪問日報を確認できません。');
+    }
     final after = _visitRecord(row, context);
-    if (!after.visitFinalizationCompleted || !after.signed || after.companyId != before.companyId) {
+    if (!after.visitFinalizationCompleted ||
+        !after.signed ||
+        after.companyId != before.companyId) {
       throw StateError('現場訪問日報の確定結果を確認できません。再読み込みしてください。');
     }
     return after;
   }
-  Future<DailyReportRecord> startVisitFinalizationEdit({required RouteVisitReportContext context,
-    required DailyReportRecord before, required String reason}) async {
-    if (!before.canEditVisitDraft) { throw StateError('確定前の現場訪問日報を確認してください。'); }
+
+  Future<DailyReportRecord> startVisitFinalizationEdit({
+    required RouteVisitReportContext context,
+    required DailyReportRecord before,
+    required String reason,
+  }) async {
+    if (!before.canEditVisitDraft) {
+      throw StateError('確定前の現場訪問日報を確認してください。');
+    }
     final row = await _visitRpc('start_route_visit_report_finalization_edit', {
       'p_report_id': before.id,
-      'p_expected_updated_at': before.visitExpectedUpdatedAt!.toUtc().toIso8601String(),
-      'p_expected_signature_scope': before.visitSignatureScope, 'p_reason': reason,
+      'p_expected_updated_at': before.visitExpectedUpdatedAt!
+          .toUtc()
+          .toIso8601String(),
+      'p_expected_signature_scope': before.visitSignatureScope,
+      'p_reason': reason,
     });
-    if (row == null || row['id'] != before.id) { throw StateError('対象の現場訪問日報を確認できません。'); }
+    if (row == null || row['id'] != before.id) {
+      throw StateError('対象の現場訪問日報を確認できません。');
+    }
     final after = _visitRecord(row, context);
-    if (!after.visitFinalizationRequired || after.status != 'draft' || after.companyId != before.companyId ||
-        after.reporterSignatureJson != null || after.responsibleSignatureJson != null) {
+    if (!after.visitFinalizationRequired ||
+        after.status != 'draft' ||
+        after.companyId != before.companyId ||
+        after.reporterSignatureJson != null ||
+        after.responsibleSignatureJson != null) {
       throw StateError('手直し開始の結果を確認できません。再読み込みしてください。');
     }
     return after;
@@ -725,19 +897,34 @@ class DailyReportRepository {
       throw StateError('現場訪問の日報IDを確認できません');
     }
     final record = _visitRecord(row, context);
-    if (record.id.trim().isEmpty || record.status != 'draft' ||
-        record.reporterSignatureJson != null || record.responsibleSignatureJson != null ||
+    if (record.id.trim().isEmpty ||
+        record.status != 'draft' ||
+        record.reporterSignatureJson != null ||
+        record.responsibleSignatureJson != null ||
         (expectedReportId != null && record.id != expectedReportId) ||
         record.workDescription != workDescription.trim()) {
       throw StateError('日報は変更されているか署名済みです。再読み込みしてください');
     }
-    final expected = {for (final worker in workers) worker.workerId: worker.toRpcJson()};
-    final actual = {for (final worker in record.workers) worker.workerId: worker.toRpcJson()};
-    if (expected.length != workers.length || actual.length != record.workers.length ||
+    final expected = {
+      for (final worker in workers) worker.workerId: worker.toRpcJson(),
+    };
+    final actual = {
+      for (final worker in record.workers) worker.workerId: worker.toRpcJson(),
+    };
+    if (expected.length != workers.length ||
+        actual.length != record.workers.length ||
         expected.keys.any((id) => id.trim().isEmpty) ||
-        expected.length != actual.length || expected.entries.any((entry) =>
-          actual[entry.key] == null || entry.value.entries.any((field) =>
-            !dailyReportRpcValueEqual(actual[entry.key]![field.key], field.value)))) {
+        expected.length != actual.length ||
+        expected.entries.any(
+          (entry) =>
+              actual[entry.key] == null ||
+              entry.value.entries.any(
+                (field) => !dailyReportRpcValueEqual(
+                  actual[entry.key]![field.key],
+                  field.value,
+                ),
+              ),
+        )) {
       throw StateError('保存された現場メンバーまたは数量が異なります。再読み込みしてください');
     }
     return record.id;
@@ -779,7 +966,8 @@ class DailyReportRepository {
         ? query.eq('site_id', siteId)
         : query.eq('route_assignment_id', routeAssignmentId!);
     if (reportId != null) query = query.eq('id', reportId);
-    final rows = await query.limit(1);
+    final rows = await VehicleRouteOperationalLabels61(_client)
+        .list(() => query.limit(1));
 
     if (rows.isEmpty) return null;
 
@@ -787,16 +975,20 @@ class DailyReportRepository {
     final site = row['sites'];
     final route = row['route_assignments'];
     final rawWorkers = row['daily_report_workers'];
-    final meterEnabled = await vehicleMeterEnabled(row['company_id']?.toString() ?? '',
+    final meterEnabled = await vehicleMeterEnabled(
+      row['company_id']?.toString() ?? '',
     );
     final storedMeters = <String, Map<String, dynamic>>{};
     if (meterEnabled) {
-      final details = await _client.from('daily_report_workers').select(
-        'worker_id,vehicle_meter_event_id,vehicle_meter_source_clock_in_id,previous_odometer_km,trip_distance_km',
+      final details = await _client
+          .from('daily_report_workers')
+          .select(
+            'worker_id,vehicle_meter_event_id,vehicle_meter_source_clock_in_id,previous_odometer_km,trip_distance_km',
           )
-        .eq('report_id', row['id']);
+          .eq('report_id', row['id']);
       for (final detail in details) {
-        storedMeters[detail['worker_id'].toString()] = Map<String, dynamic>.from(detail);
+        storedMeters[detail['worker_id'].toString()] =
+            Map<String, dynamic>.from(detail);
       }
     }
 
@@ -804,7 +996,8 @@ class DailyReportRepository {
     if (rawWorkers is List) {
       for (final raw in rawWorkers) {
         final detail = Map<String, dynamic>.from(raw as Map);
-        detail.addAll(storedMeters[detail['worker_id']?.toString()] ?? const {},
+        detail.addAll(
+          storedMeters[detail['worker_id']?.toString()] ?? const {},
         );
         final worker = detail['workers'];
         workers.add(
@@ -815,11 +1008,14 @@ class DailyReportRepository {
             earlyHours: _number(detail['early_hours']),
             nightHours: _number(detail['night_hours']),
             workCategory: _workCategory(detail['work_category']),
-            allowanceAmount:
-                (detail['allowance_amount'] as num?)?.toInt() ?? 0,
+            allowanceAmount: (detail['allowance_amount'] as num?)?.toInt() ?? 0,
             allowanceLabel: detail['allowance_label']?.toString() ?? '',
-            companyAllowanceSelections: detail['company_allowance_selections'] == null ? null
-              : DailyReportCompanyAllowanceSelections.fromJson(detail['company_allowance_selections']),
+            companyAllowanceSelections:
+                detail['company_allowance_selections'] == null
+                ? null
+                : DailyReportCompanyAllowanceSelections.fromJson(
+                    detail['company_allowance_selections'],
+                  ),
             vehicleId: detail['vehicle_id']?.toString(),
             vehicleName: detail['vehicles'] is Map
                 ? detail['vehicles']['display_name']?.toString()
@@ -831,9 +1027,14 @@ class DailyReportRepository {
             odometerKm: (detail['odometer_km'] as num?)?.toDouble(),
             meterManaged: detail['vehicle_meter_event_id'] != null,
             meterEventId: detail['vehicle_meter_event_id']?.toString(),
-            meterSourceClockInId: detail['vehicle_meter_source_clock_in_id']?.toString(),
-            previousOdometerKm: detail['previous_odometer_km'] == null ? null : _number(detail['previous_odometer_km']),
-            tripDistanceKm: detail['trip_distance_km'] == null ? null : _number(detail['trip_distance_km']),
+            meterSourceClockInId: detail['vehicle_meter_source_clock_in_id']
+                ?.toString(),
+            previousOdometerKm: detail['previous_odometer_km'] == null
+                ? null
+                : _number(detail['previous_odometer_km']),
+            tripDistanceKm: detail['trip_distance_km'] == null
+                ? null
+                : _number(detail['trip_distance_km']),
           ),
         );
       }
@@ -842,28 +1043,37 @@ class DailyReportRepository {
     if (meterEnabled && row['route_assignment_id'] != null) {
       for (final worker in workers) {
         worker.routeId ??= row['route_assignment_id'].toString();
-        worker.routeName ??= route is Map ? route['route_name']?.toString() : null;
+        worker.routeName ??= route is Map
+            ? route['route_name']?.toString()
+            : null;
       }
     }
 
-    if (meterEnabled && vehicleClockInAnchorId != null && row['status'] != 'signed' &&
-        (row['created_by'] == _client.auth.currentUser?.id || row['updated_by'] == _client.auth.currentUser?.id)) {
-      _applyMeterSnapshots(workers, await _vehicleReportContext(row['id'].toString(), date),
+    if (meterEnabled &&
+        vehicleClockInAnchorId != null &&
+        row['status'] != 'signed' &&
+        (row['created_by'] == _client.auth.currentUser?.id ||
+            row['updated_by'] == _client.auth.currentUser?.id)) {
+      _applyMeterSnapshots(
+        workers,
+        await _vehicleReportContext(row['id'].toString(), date),
       );
     }
 
     return DailyReportRecord(
       id: row['id']?.toString() ?? '',
       companyId: row['company_id']?.toString(),
-      notificationRetryScope: savedReportNotificationScopeFromRow(row, notificationRetryUserId,
+      notificationRetryScope: savedReportNotificationScopeFromRow(
+        row,
+        notificationRetryUserId,
       ),
       siteId: row['site_id']?.toString(),
       routeAssignmentId: row['route_assignment_id']?.toString(),
       siteName: site is Map
           ? site['name']?.toString() ?? ''
           : route is Map
-              ? route['route_name']?.toString() ?? ''
-              : '',
+          ? route['route_name']?.toString() ?? ''
+          : '',
       date: DateTime.tryParse(row['report_date']?.toString() ?? '') ?? date,
       workDescription: row['work_description']?.toString() ?? '',
       status: row['status']?.toString() ?? 'draft',
@@ -872,24 +1082,41 @@ class DailyReportRepository {
       reporterSignerName: row['representative_signer_name']?.toString(),
       reporterSignatureJson: row['representative_signature_json'],
       responsibleSignerName:
-          row['supervisor_signer_name']?.toString() ?? row['signer_name']?.toString(),
+          row['supervisor_signer_name']?.toString() ??
+          row['signer_name']?.toString(),
       responsibleSignatureJson:
           row['supervisor_signature_json'] ?? row['signature_json'],
-      signedAt: DateTime.tryParse(row['signed_at']?.toString() ?? '')?.toLocal(),
+      signedAt: DateTime.tryParse(row['signed_at']?.toString() ?? '')
+          ?.toLocal(),
       workers: workers,
     );
   }
 
   Future<List<DailyReportWorkerDraft>> loadAnchoredWorkers({
-    required String anchorId, required DateTime workDate,
+    required String anchorId,
+    required DateTime workDate,
     required List<DailyReportWorkerDraft> existing,
     required List<DailyReportWorkerDraft> fallback,
     required bool allowNewMembers,
   }) async {
-    final candidates = await GroupCheckoutRepository(_client).loadIfEnabled(anchorId, workDate);
+    final candidates = await GroupCheckoutRepository(_client)
+        .loadIfEnabled(anchorId, workDate);
     if (candidates == null) return existing;
-    return mergeAnchoredGroupRoster(existing: existing, fallback: fallback,
-      candidates: candidates, allowNewMembers: allowNewMembers,
+    final existingIds = existing.map((worker) => worker.workerId).toSet();
+    // Current classification applies only to newly offered members. Preserve
+    // all saved members and their punch evidence, including historical rows.
+    final newCandidates = allowNewMembers
+        ? await WorkerCandidateFilter74(_client).filterVisible(
+            rows: candidates.where((row) => !existingIds.contains(row.workerId)).toList(),
+            workerId: (row) => row.workerId,
+          )
+        : const <GroupCheckoutCandidate>[];
+    final allowedIds = {...existingIds, ...newCandidates.map((row) => row.workerId)};
+    return mergeAnchoredGroupRoster(
+      existing: existing,
+      fallback: fallback,
+      candidates: candidates.where((row) => allowedIds.contains(row.workerId)).toList(),
+      allowNewMembers: allowNewMembers,
     );
   }
 
@@ -903,21 +1130,27 @@ class DailyReportRepository {
     String? groupClockInAnchorId,
     String? vehicleClockInAnchorId,
   }) async {
-    if (groupClockInAnchorId != null && workers.any((worker) => worker.sourceClockInId != null)) {
-      final candidates = await GroupCheckoutRepository(_client).loadIfEnabled(groupClockInAnchorId, date);
+    if (groupClockInAnchorId != null &&
+        workers.any((worker) => worker.sourceClockInId != null)) {
+      final candidates = await GroupCheckoutRepository(_client)
+          .loadIfEnabled(groupClockInAnchorId, date);
       if (candidates == null) {
         throw StateError('現場メンバーの勤務を再確認してください');
       }
-      final byWorker = {for (final row in candidates) row.workerId: row.sourceId,
+      final byWorker = {
+        for (final row in candidates) row.workerId: row.sourceId,
       };
-      if (workers.any((worker) => worker.sourceClockInId != null &&
-          byWorker[worker.workerId] != worker.sourceClockInId,
+      if (workers.any(
+        (worker) =>
+            worker.sourceClockInId != null &&
+            byWorker[worker.workerId] != worker.sourceClockInId,
       )) {
         throw StateError('対象勤務が変わりました。日報を再読み込みしてください');
       }
     }
     final selectionBinding = await _selectionWriteBinding(workers);
-    final meterEnabled = await vehicleMeterEnabledForAnchor(vehicleClockInAnchorId,
+    final meterEnabled = await vehicleMeterEnabledForAnchor(
+      vehicleClockInAnchorId,
     );
     if (!meterEnabled && workers.any((worker) => worker.meterManaged)) {
       throw StateError('車両の勤務記録を再確認してください');
@@ -947,15 +1180,24 @@ class DailyReportRepository {
       final snapshots = await _vehicleReportContext(id, date);
       _applyMeterSnapshots(workers, snapshots);
       for (final snapshot in snapshots.where((snapshot) => snapshot.hasEvent)) {
-        final attached = await _client.rpc('attach_vehicle_meter_to_report', params: {
-          'p_report_id': id, 'p_source_clock_in_id': snapshot.sourceId,
-        },
+        final attached = await _client.rpc(
+          'attach_vehicle_meter_to_report',
+          params: {
+            'p_report_id': id,
+            'p_source_clock_in_id': snapshot.sourceId,
+          },
         );
-        if (attached is! Map || attached['attached'] != true || attached['has_claim'] != true || attached['has_event'] != true ||
-            attached['previous_km'] == null || attached['current_km'] == null || attached['distance_km'] == null ||
+        if (attached is! Map ||
+            attached['attached'] != true ||
+            attached['has_claim'] != true ||
+            attached['has_event'] != true ||
+            attached['previous_km'] == null ||
+            attached['current_km'] == null ||
+            attached['distance_km'] == null ||
             attached['source_clock_in_id'] != snapshot.sourceId ||
             attached['event_id'] != snapshot.eventId ||
-            attached['worker_id'] != snapshot.workerId || attached['vehicle_id'] != snapshot.vehicleId ||
+            attached['worker_id'] != snapshot.workerId ||
+            attached['vehicle_id'] != snapshot.vehicleId ||
             attached['work_date'] != _dbDate(date) ||
             _number(attached['previous_km']) != snapshot.previousKm ||
             _number(attached['current_km']) != snapshot.currentKm ||
@@ -983,15 +1225,22 @@ class DailyReportRepository {
       params: {'p_report_id': id},
     );
 
-    final groupSources = workers.where((worker) => worker.sourceClockOutAt != null)
-      .map((worker) => worker.sourceClockInId)
-      .whereType<String>().toSet().toList()..sort();
+    final groupSources =
+        workers
+            .where((worker) => worker.sourceClockOutAt != null)
+            .map((worker) => worker.sourceClockInId)
+            .whereType<String>()
+            .toSet()
+            .toList()
+          ..sort();
     if (groupClockInAnchorId != null && groupSources.isNotEmpty) {
-      final attachment = await _client.rpc('attach_group_report_sources', params: {
-        'p_daily_report_id': id,
-        'p_anchor_source_clock_in_id': groupClockInAnchorId,
-        'p_source_clock_in_ids': groupSources,
-      },
+      final attachment = await _client.rpc(
+        'attach_group_report_sources',
+        params: {
+          'p_daily_report_id': id,
+          'p_anchor_source_clock_in_id': groupClockInAnchorId,
+          'p_source_clock_in_ids': groupSources,
+        },
       );
       if (!groupReportSourcesAttached(attachment, id, groupSources)) {
         throw StateError('日報は保存済みですが勤務証跡の連携が未確認です。同じ日報を再保存してください');
@@ -1000,7 +1249,9 @@ class DailyReportRepository {
 
     if (routeAssignmentId != null) {
       try {
-        await _client.rpc('link_route_journey_report', params: {'p_report_id': id},
+        await _client.rpc(
+          'link_route_journey_report',
+          params: {'p_report_id': id},
         );
       } on PostgrestException catch (error) {
         if (error.code != 'PGRST202' && error.code != '42883') rethrow;
@@ -1013,13 +1264,21 @@ class DailyReportRepository {
 
   String? get notificationRetryUserId => _client.auth.currentUser?.id;
 
-  Future<void> verifySavedNotificationScope(SavedReportNotificationRetry retry,
+  Future<void> verifySavedNotificationScope(
+    SavedReportNotificationRetry retry,
   ) async {
-    if (notificationRetryUserId != retry.userId) throw StateError('日報通知の利用者が変更されています');
-    final row = await _client.from('daily_reports').select('id,company_id,updated_by')
-      .eq('id', retry.reportId).eq('company_id', retry.companyId)
-      .eq('updated_by', retry.userId).maybeSingle();
-    if (row == null || row['id'] != retry.reportId || row['company_id'] != retry.companyId ||
+    if (notificationRetryUserId != retry.userId)
+      throw StateError('日報通知の利用者が変更されています');
+    final row = await _client
+        .from('daily_reports')
+        .select('id,company_id,updated_by')
+        .eq('id', retry.reportId)
+        .eq('company_id', retry.companyId)
+        .eq('updated_by', retry.userId)
+        .maybeSingle();
+    if (row == null ||
+        row['id'] != retry.reportId ||
+        row['company_id'] != retry.companyId ||
         row['updated_by'] != retry.userId) {
       throw StateError('登録済み日報を確認できません');
     }
@@ -1028,8 +1287,10 @@ class DailyReportRepository {
   /// The server owns rollout gating, recipient selection and durable deduplication.
   /// A missing staged RPC is unavailable, not evidence that notifications were sent.
   Future<bool> publishSavedGroupReportNotifications(String reportId) async {
-    return publishSavedGroupReport(reportId, invoke: (id) =>
-      _client.rpc('publish_saved_group_report_notifications',
+    return publishSavedGroupReport(
+      reportId,
+      invoke: (id) => _client.rpc(
+        'publish_saved_group_report_notifications',
         params: {'p_report_id': id},
       ),
     );
@@ -1068,42 +1329,64 @@ class DailyReportRepository {
   }
 
   Future<List<DailyReportEvidenceRecord>> loadVisitEvidence(
-    RouteVisitReportContext context, {required DateTime date}
-  ) async {
+    RouteVisitReportContext context, {
+    required DateTime date,
+  }) async {
     final records = <DailyReportEvidenceRecord>[];
-    for (final capture in [(context.startCaptureId, 'start'), (context.endCaptureId, 'end')]) {
-      final row = await _client.rpc('route_journey_visit_exact', params: {'p_id': capture.$1});
-      if (row is! Map || row['id'] != capture.$1 || row['visit_kind'] != capture.$2 ||
+    for (final capture in [
+      (context.startCaptureId, 'start'),
+      (context.endCaptureId, 'end'),
+    ]) {
+      final row = await _client.rpc(
+        'route_journey_visit_exact',
+        params: {'p_id': capture.$1},
+      );
+      if (row is! Map ||
+          row['id'] != capture.$1 ||
+          row['visit_kind'] != capture.$2 ||
           row['source_clock_in_id'] != context.sourceClockInId ||
           row['route_assignment_id'] != context.routeAssignmentId ||
           row['route_stop_id'] != context.routeStopId ||
           row['start_capture_id'] != context.startCaptureId ||
-          row['work_date'] != _dbDate(date) || row['payload'] is! Map) {
+          row['work_date'] != _dbDate(date) ||
+          row['payload'] is! Map) {
         throw StateError('選んだ訪問日報の写真・時刻を確認できません');
       }
       final payload = row['payload'] as Map;
-      final recorded = DateTime.tryParse(payload['attempted_at']?.toString() ?? '') ??
+      final recorded =
+          DateTime.tryParse(payload['attempted_at']?.toString() ?? '') ??
           DateTime.tryParse(row['recorded_at']?.toString() ?? '');
       if (recorded == null) throw StateError('現場訪問の時刻を確認できません');
-      records.add(DailyReportEvidenceRecord(
-        id: capture.$1, workerName: row['worker_name']?.toString() ?? '',
-        eventType: capture.$2 == 'start' ? 'route_arrival' : 'route_move',
-        confirmedAt: recorded.toLocal(),
-        storagePath: payload['photo_storage_path']?.toString() ?? '',
-        storageBucket: 'attendance-route-evidence',
-        timeOnly: capture.$2 == 'end' || row['verification_mode'] == 'manual',
-        stopLabel: row['stop_label']?.toString(), sourceClockInId: context.sourceClockInId,
-        routeStopId: context.routeStopId, originKind: row['origin_kind']?.toString(),
-        gpsStatus: payload['gps_capture_status']?.toString(),
-        photoStatus: payload['photo_capture_status']?.toString(),
-        capturedAddress: payload['captured_address']?.toString(),
-        gpsCapturedAt: DateTime.tryParse(payload['gps_captured_at']?.toString() ?? '')?.toLocal(),
-        photoCapturedAt: DateTime.tryParse(payload['photo_captured_at']?.toString() ?? '')?.toLocal(),
-        photoObservedAt: DateTime.tryParse(payload['photo_observed_at']?.toString() ?? '')?.toLocal(),
-        latitude: (payload['latitude'] as num?)?.toDouble(),
-        longitude: (payload['longitude'] as num?)?.toDouble(),
-        accuracyM: (payload['accuracy_m'] as num?)?.toDouble(),
-      ));
+      records.add(
+        DailyReportEvidenceRecord(
+          id: capture.$1,
+          workerName: row['worker_name']?.toString() ?? '',
+          eventType: capture.$2 == 'start' ? 'route_arrival' : 'route_move',
+          confirmedAt: recorded.toLocal(),
+          storagePath: payload['photo_storage_path']?.toString() ?? '',
+          storageBucket: 'attendance-route-evidence',
+          timeOnly: capture.$2 == 'end' || row['verification_mode'] == 'manual',
+          stopLabel: row['stop_label']?.toString(),
+          sourceClockInId: context.sourceClockInId,
+          routeStopId: context.routeStopId,
+          originKind: row['origin_kind']?.toString(),
+          gpsStatus: payload['gps_capture_status']?.toString(),
+          photoStatus: payload['photo_capture_status']?.toString(),
+          capturedAddress: payload['captured_address']?.toString(),
+          gpsCapturedAt: DateTime.tryParse(
+            payload['gps_captured_at']?.toString() ?? '',
+          )?.toLocal(),
+          photoCapturedAt: DateTime.tryParse(
+            payload['photo_captured_at']?.toString() ?? '',
+          )?.toLocal(),
+          photoObservedAt: DateTime.tryParse(
+            payload['photo_observed_at']?.toString() ?? '',
+          )?.toLocal(),
+          latitude: (payload['latitude'] as num?)?.toDouble(),
+          longitude: (payload['longitude'] as num?)?.toDouble(),
+          accuracyM: (payload['accuracy_m'] as num?)?.toDouble(),
+        ),
+      );
     }
     return records;
   }
@@ -1117,22 +1400,35 @@ class DailyReportRepository {
     var captureEnabled = false;
     try {
       final user = _client.auth.currentUser;
-      if (user == null) { throw StateError('ログインが必要です'); }
-      final memberships = await _client.from('company_members').select('company_id')
-        .eq('user_id', user.id).limit(1);
-      if (memberships.isEmpty) { throw StateError('会社情報がありません'); }
+      if (user == null) {
+        throw StateError('ログインが必要です');
+      }
+      final memberships = await _client
+          .from('company_members')
+          .select('company_id')
+          .eq('user_id', user.id)
+          .limit(1);
+      if (memberships.isEmpty) {
+        throw StateError('会社情報がありません');
+      }
       final companyId = memberships.first['company_id'] as String;
-      final capability = await _client.rpc('get_attendance_capture_capability',
+      final capability = await _client.rpc(
+        'get_attendance_capture_capability',
         params: {'p_company_id': companyId},
       );
-      captureEnabled = capability is Map && capability['version'] == 1 &&
-        capability['company_id'] == companyId && capability['capture_enabled'] == true;
+      captureEnabled =
+          capability is Map &&
+          capability['version'] == 1 &&
+          capability['company_id'] == companyId &&
+          capability['capture_enabled'] == true;
     } catch (_) {
       captureEnabled = false;
     }
-    var query = _client.from('attendance_verifications').select(
-      'id,event_type,verification_mode,confirmed_at,source_clock_in_id,photo_storage_path,latitude,longitude,accuracy_m,workers(name),sites(name)'
-      '${captureEnabled ? ',capture_contract_version,gps_capture_status,photo_capture_status,gps_captured_at,photo_captured_at,photo_observed_at,captured_address' : ''}',
+    var query = _client
+        .from('attendance_verifications')
+        .select(
+          'id,event_type,verification_mode,confirmed_at,source_clock_in_id,photo_storage_path,latitude,longitude,accuracy_m,workers(name),sites(name)'
+          '${captureEnabled ? ',capture_contract_version,gps_capture_status,photo_capture_status,gps_captured_at,photo_captured_at,photo_observed_at,captured_address' : ''}',
         );
     query = siteId != null
         ? query.eq('site_id', siteId)
@@ -1143,74 +1439,101 @@ class DailyReportRepository {
     } else {
       final start = DateTime(date.year, date.month, date.day);
       final end = start.add(const Duration(days: 1));
-      query = query
-          .or('work_date.eq.${_dbDate(date)},and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.toUtc().toIso8601String()})',
+      query = query.or(
+        'work_date.eq.${_dbDate(date)},and(work_date.is.null,confirmed_at.gte.${start.toUtc().toIso8601String()},confirmed_at.lt.${end.toUtc().toIso8601String()})',
       );
     }
 
     final rows = await query.order('confirmed_at');
     final evidence = <DailyReportEvidenceRecord>[
       for (final raw in rows)
-          DailyReportEvidenceRecord(
-            id: raw['id']?.toString() ?? '',
-            workerName: raw['workers'] is Map
-                ? raw['workers']['name']?.toString() ?? ''
-                : '',
-            eventType: raw['event_type']?.toString() ?? '',
-            confirmedAt:
-                DateTime.tryParse(raw['confirmed_at']?.toString() ?? '')
-                        ?.toLocal() ??
-                    DateTime.fromMillisecondsSinceEpoch(0),
-            timeOnly: raw['verification_mode'] == 'manual',
-            storagePath: raw['photo_storage_path']?.toString() ?? '',
-            gpsStatus: raw['gps_capture_status']?.toString(),
-            photoStatus: raw['photo_capture_status']?.toString(),
-            capturedAddress: raw['captured_address']?.toString(),
-            gpsCapturedAt: DateTime.tryParse(raw['gps_captured_at']?.toString() ?? '',
+        DailyReportEvidenceRecord(
+          id: raw['id']?.toString() ?? '',
+          workerName: raw['workers'] is Map
+              ? raw['workers']['name']?.toString() ?? ''
+              : '',
+          eventType: raw['event_type']?.toString() ?? '',
+          confirmedAt:
+              DateTime.tryParse(raw['confirmed_at']?.toString() ?? '')
+                  ?.toLocal() ??
+              DateTime.fromMillisecondsSinceEpoch(0),
+          timeOnly: raw['verification_mode'] == 'manual',
+          storagePath: raw['photo_storage_path']?.toString() ?? '',
+          gpsStatus: raw['gps_capture_status']?.toString(),
+          photoStatus: raw['photo_capture_status']?.toString(),
+          capturedAddress: raw['captured_address']?.toString(),
+          gpsCapturedAt: DateTime.tryParse(
+            raw['gps_captured_at']?.toString() ?? '',
           )?.toLocal(),
-            photoCapturedAt: DateTime.tryParse(raw['photo_captured_at']?.toString() ?? '',
+          photoCapturedAt: DateTime.tryParse(
+            raw['photo_captured_at']?.toString() ?? '',
           )?.toLocal(),
-            photoObservedAt: DateTime.tryParse(raw['photo_observed_at']?.toString() ?? '',
+          photoObservedAt: DateTime.tryParse(
+            raw['photo_observed_at']?.toString() ?? '',
           )?.toLocal(),
-            stopLabel: raw['sites'] is Map ? raw['sites']['name']?.toString() : null,
-            sourceClockInId: raw['source_clock_in_id']?.toString(),
-            latitude: (raw['latitude'] as num?)?.toDouble(),
-            longitude: (raw['longitude'] as num?)?.toDouble(),
-            accuracyM: (raw['accuracy_m'] as num?)?.toDouble(),
-          ),
+          stopLabel: raw['sites'] is Map
+              ? raw['sites']['name']?.toString()
+              : null,
+          sourceClockInId: raw['source_clock_in_id']?.toString(),
+          latitude: (raw['latitude'] as num?)?.toDouble(),
+          longitude: (raw['longitude'] as num?)?.toDouble(),
+          accuracyM: (raw['accuracy_m'] as num?)?.toDouble(),
+        ),
     ];
     if (routeAssignmentId != null && reportId != null && reportId.isNotEmpty) {
       try {
-        final value = await _client.rpc('route_journey_report_evidence', params: {'p_report_id': reportId},
+        final value = await _client.rpc(
+          'route_journey_report_evidence',
+          params: {'p_report_id': reportId},
         );
         if (value is! List) throw StateError('途中現場の証跡を確認できません');
         for (final row in value) {
-          if (row is! Map || row['payload'] is! Map || row['route_assignment_id'] != routeAssignmentId ||
-              row['daily_report_id'] != reportId || row['work_date'] != _dbDate(date)) {
+          if (row is! Map ||
+              row['payload'] is! Map ||
+              row['route_assignment_id'] != routeAssignmentId ||
+              row['daily_report_id'] != reportId ||
+              row['work_date'] != _dbDate(date)) {
             throw StateError('途中現場の証跡が対象日報と一致しません');
           }
           final raw = row['payload'] as Map;
-          final recorded = DateTime.tryParse(raw['attempted_at']?.toString() ?? '') ??
-            DateTime.tryParse(row['recorded_at']?.toString() ?? '');
+          final recorded =
+              DateTime.tryParse(raw['attempted_at']?.toString() ?? '') ??
+              DateTime.tryParse(row['recorded_at']?.toString() ?? '');
           if (recorded == null) throw StateError('途中現場の記録時刻を確認できません');
-          evidence.add(DailyReportEvidenceRecord(id: row['id'] as String,
-            workerName: row['worker_name']?.toString() ?? '',
-            eventType: row['visit_kind'] == 'end' ? 'route_move' :
-              row['visit_kind'] == 'start' ? 'route_arrival' : 'route_stop',
-            confirmedAt: recorded.toLocal(), storagePath: raw['photo_storage_path']?.toString() ?? '',
-            timeOnly: row['visit_kind'] == 'end' || row['verification_mode'] == 'manual',
-            storageBucket: 'attendance-route-evidence', stopLabel: row['stop_label']?.toString(),
-            sourceClockInId: row['source_clock_in_id']?.toString(), routeStopId: row['route_stop_id']?.toString(),
-            originKind: row['origin_kind']?.toString(), gpsStatus: raw['gps_capture_status']?.toString(),
-            photoStatus: raw['photo_capture_status']?.toString(), capturedAddress: raw['captured_address']?.toString(),
-            gpsCapturedAt: DateTime.tryParse(raw['gps_captured_at']?.toString() ?? '',
+          evidence.add(
+            DailyReportEvidenceRecord(
+              id: row['id'] as String,
+              workerName: row['worker_name']?.toString() ?? '',
+              eventType: row['visit_kind'] == 'end'
+                  ? 'route_move'
+                  : row['visit_kind'] == 'start'
+                  ? 'route_arrival'
+                  : 'route_stop',
+              confirmedAt: recorded.toLocal(),
+              storagePath: raw['photo_storage_path']?.toString() ?? '',
+              timeOnly:
+                  row['visit_kind'] == 'end' ||
+                  row['verification_mode'] == 'manual',
+              storageBucket: 'attendance-route-evidence',
+              stopLabel: row['stop_label']?.toString(),
+              sourceClockInId: row['source_clock_in_id']?.toString(),
+              routeStopId: row['route_stop_id']?.toString(),
+              originKind: row['origin_kind']?.toString(),
+              gpsStatus: raw['gps_capture_status']?.toString(),
+              photoStatus: raw['photo_capture_status']?.toString(),
+              capturedAddress: raw['captured_address']?.toString(),
+              gpsCapturedAt: DateTime.tryParse(
+                raw['gps_captured_at']?.toString() ?? '',
               )?.toLocal(),
-            photoCapturedAt: DateTime.tryParse(raw['photo_captured_at']?.toString() ?? '',
+              photoCapturedAt: DateTime.tryParse(
+                raw['photo_captured_at']?.toString() ?? '',
               )?.toLocal(),
-            photoObservedAt: DateTime.tryParse(raw['photo_observed_at']?.toString() ?? '',
+              photoObservedAt: DateTime.tryParse(
+                raw['photo_observed_at']?.toString() ?? '',
               )?.toLocal(),
-            latitude: (raw['latitude'] as num?)?.toDouble(), longitude: (raw['longitude'] as num?)?.toDouble(),
-            accuracyM: (raw['accuracy_m'] as num?)?.toDouble(),
+              latitude: (raw['latitude'] as num?)?.toDouble(),
+              longitude: (raw['longitude'] as num?)?.toDouble(),
+              accuracyM: (raw['accuracy_m'] as num?)?.toDouble(),
             ),
           );
         }
@@ -1223,23 +1546,28 @@ class DailyReportRepository {
       return byTime != 0 ? byTime : a.id.compareTo(b.id);
     });
     final addresses = DailyReportEvidenceAddressResolver(
-      reverseGeocode: const AttendanceCaptureMetadataService().reverseGeocodeCapturedLocation,
+      reverseGeocode: const AttendanceCaptureMetadataService()
+          .reverseGeocodeCapturedLocation,
     );
     // Enrich display/PDF only; never rewrite stored attendance or substitute
     // the company/site address for the recorded GPS location.
-    return Future.wait(evidence.map((record) async => record.withCapturedAddress(
-      await addresses.resolve(
-        savedAddress: record.capturedAddress,
-        latitude: record.latitude, longitude: record.longitude,
-        gpsStatus: record.gpsStatus,
-        timeOnly: record.timeOnly || record.isTimeOnly,
-      ),
-    ),
+    return Future.wait(
+      evidence.map(
+        (record) async => record.withCapturedAddress(
+          await addresses.resolve(
+            savedAddress: record.capturedAddress,
+            latitude: record.latitude,
+            longitude: record.longitude,
+            gpsStatus: record.gpsStatus,
+            timeOnly: record.timeOnly || record.isTimeOnly,
+          ),
+        ),
       ),
     );
   }
 
-  Future<List<DailyReportPdfEvidence>> loadPdfEvidence(List<DailyReportEvidenceRecord> records,
+  Future<List<DailyReportPdfEvidence>> loadPdfEvidence(
+    List<DailyReportEvidenceRecord> records,
   ) async {
     final attachments = <DailyReportPdfEvidence>[];
     for (final record in records) {
@@ -1249,12 +1577,15 @@ class DailyReportRepository {
       }
       try {
         final bytes = await downloadAttendanceEvidence(
-          record.storagePath, bucket: record.storageBucket,
+          record.storagePath,
+          bucket: record.storageBucket,
         ).timeout(const Duration(seconds: 15));
-        attachments.add(DailyReportPdfEvidence(record: record, photoBytes: bytes),
+        attachments.add(
+          DailyReportPdfEvidence(record: record, photoBytes: bytes),
         );
       } catch (_) {
-        attachments.add(DailyReportPdfEvidence(record: record, downloadFailed: true),
+        attachments.add(
+          DailyReportPdfEvidence(record: record, downloadFailed: true),
         );
       }
     }
@@ -1266,28 +1597,46 @@ class DailyReportRepository {
     String bucket = 'attendance-evidence',
   }) => downloadAuthenticatedStorageObject(_client, bucket: bucket, path: path);
 
-  Future<DailyReportEditSession?> approvedEditSession(DailyReportRecord report) async {
+  Future<DailyReportEditSession?> approvedEditSession(
+    DailyReportRecord report,
+  ) async {
     final actor = currentActorId;
     final company = report.companyId;
     if (actor == null || company == null) return null;
-    final rows = await _client.from('daily_report_edit_requests')
-      .select('id').eq('report_id', report.id).eq('company_id', company)
-      .eq('requested_by', actor).eq('status', 'approved')
-      .order('created_at', ascending: false).limit(1);
+    final rows = await _client
+        .from('daily_report_edit_requests')
+        .select('id')
+        .eq('report_id', report.id)
+        .eq('company_id', company)
+        .eq('requested_by', actor)
+        .eq('status', 'approved')
+        .order('created_at', ascending: false)
+        .limit(1);
     if (currentActorId != actor) throw const DailyReportActorChanged();
     if (rows.isEmpty) return null;
-    return DailyReportEditSession(actorId: actor, companyId: company,
-      reportId: report.id, requestId: rows.first['id'] as String);
+    return DailyReportEditSession(
+      actorId: actor,
+      companyId: company,
+      reportId: report.id,
+      requestId: rows.first['id'] as String,
+    );
   }
 
   /// Checks this exact consumed request, never a historical request by date/name.
   Future<bool> verifyEditSession(DailyReportEditSession session) async {
-    if (currentActorId != session.actorId) throw const DailyReportActorChanged();
-    final row = await _client.from('daily_report_edit_requests').select('id')
-      .eq('id', session.requestId).eq('report_id', session.reportId)
-      .eq('company_id', session.companyId).eq('requested_by', session.actorId)
-      .eq('status', 'used').maybeSingle();
-    if (currentActorId != session.actorId) throw const DailyReportActorChanged();
+    if (currentActorId != session.actorId)
+      throw const DailyReportActorChanged();
+    final row = await _client
+        .from('daily_report_edit_requests')
+        .select('id')
+        .eq('id', session.requestId)
+        .eq('report_id', session.reportId)
+        .eq('company_id', session.companyId)
+        .eq('requested_by', session.actorId)
+        .eq('status', 'used')
+        .maybeSingle();
+    if (currentActorId != session.actorId)
+      throw const DailyReportActorChanged();
     return row != null;
   }
 
@@ -1295,21 +1644,21 @@ class DailyReportRepository {
   Future<bool> hasApprovedEdit(String reportId) async {
     final actor = currentActorId;
     if (actor == null) return false;
-    final rows = await _client.from('daily_report_edit_requests')
-        .select('id').eq('report_id', reportId)
-        .eq('requested_by', actor).eq('status', 'approved').limit(1);
+    final rows = await _client
+        .from('daily_report_edit_requests')
+        .select('id')
+        .eq('report_id', reportId)
+        .eq('requested_by', actor)
+        .eq('status', 'approved')
+        .limit(1);
     if (currentActorId != actor) throw const DailyReportActorChanged();
     return rows.isNotEmpty;
   }
 
-  Future<String> requestEdit({
-    required String reportId,
-    String? reason}) async {
+  Future<String> requestEdit({required String reportId, String? reason}) async {
     final value = await _client.rpc(
       'request_daily_report_edit',
-      params: {
-        'p_report_id': reportId,
-        'p_reason': reason?.trim()},
+      params: {'p_report_id': reportId, 'p_reason': reason?.trim()},
     );
     return value?.toString() ?? '';
   }
@@ -1324,9 +1673,11 @@ class DailyReportRepository {
         .select(
           'id, report_id, reason, status, created_at, requested_by, daily_reports(report_date, sites(name))',
         );
-    final rows = await (requestId == null
-        ? query.eq('status', 'pending')
-        : query.eq('id', requestId)).order('created_at', ascending: false);
+    final rows =
+        await (requestId == null
+                ? query.eq('status', 'pending')
+                : query.eq('id', requestId))
+            .order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(rows);
   }
 
@@ -1368,10 +1719,14 @@ class _SiteGroupDraft {
   final List<DailyReportWorkerDraft> workers = [];
 }
 
-
-bool groupReportSourcesAttached(Object? value, String reportId, List<String> sourceIds,
+bool groupReportSourcesAttached(
+  Object? value,
+  String reportId,
+  List<String> sourceIds,
 ) {
-  if (value is! Map || value['daily_report_id'] != reportId || value['source_clock_in_ids'] is! List) {
+  if (value is! Map ||
+      value['daily_report_id'] != reportId ||
+      value['source_clock_in_ids'] is! List) {
     return false;
   }
   final rows = value['source_clock_in_ids'] as List;
@@ -1381,25 +1736,34 @@ bool groupReportSourcesAttached(Object? value, String reportId, List<String> sou
   final sources = rows.cast<String>().toList()..sort();
   final expected = sourceIds.toList()..sort();
   return sources.length == expected.length &&
-    List.generate(sources.length, (i) => sources[i] == expected[i],
+      List.generate(
+        sources.length,
+        (i) => sources[i] == expected[i],
       ).every((same) => same);
 }
 
 /// A partial, duplicated or mixed-company roster cannot select company labels.
-String dailyReportAllowanceCompanyScope(Object? raw, {
-  required Iterable<String> workerIds, String? expectedCompanyId,
+String dailyReportAllowanceCompanyScope(
+  Object? raw, {
+  required Iterable<String> workerIds,
+  String? expectedCompanyId,
 }) {
   final expected = workerIds.toSet();
-  if (expected.isEmpty || expected.any((id) => id.isEmpty) ||
-      raw is! List || raw.length != expected.length) {
+  if (expected.isEmpty ||
+      expected.any((id) => id.isEmpty) ||
+      raw is! List ||
+      raw.length != expected.length) {
     throw StateError('会社共通手当の対象を確認できません');
   }
   final seen = <String>{};
   String? companyId;
   for (final row in raw) {
-    if (row is! Map || row['id'] is! String ||
-        !expected.contains(row['id']) || !seen.add(row['id'] as String) ||
-        row['company_id'] is! String || (row['company_id'] as String).isEmpty) {
+    if (row is! Map ||
+        row['id'] is! String ||
+        !expected.contains(row['id']) ||
+        !seen.add(row['id'] as String) ||
+        row['company_id'] is! String ||
+        (row['company_id'] as String).isEmpty) {
       throw StateError('会社共通手当の対象を確認できません');
     }
     final current = row['company_id'] as String;
@@ -1414,8 +1778,11 @@ String dailyReportAllowanceCompanyScope(Object? raw, {
 
 bool dailyReportRpcValueEqual(Object? a, Object? b) {
   if (a is Map && b is Map) {
-    return a.length == b.length && a.keys.every((key) =>
-      b.containsKey(key) && dailyReportRpcValueEqual(a[key], b[key]));
+    return a.length == b.length &&
+        a.keys.every(
+          (key) =>
+              b.containsKey(key) && dailyReportRpcValueEqual(a[key], b[key]),
+        );
   }
   if (a is List && b is List) {
     if (a.length != b.length) return false;
@@ -1426,4 +1793,3 @@ bool dailyReportRpcValueEqual(Object? a, Object? b) {
   }
   return a == b;
 }
-

@@ -1,16 +1,22 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-List<String> removedAttendanceAllowanceNames(Map<String, dynamic> original,
-    Map<String, dynamic> proposed) {
+List<String> removedAttendanceAllowanceNames(
+  Map<String, dynamic> original,
+  Map<String, dynamic> proposed,
+) {
   final before = original['allowanceNames'];
   final after = proposed['allowanceNames'];
   if (before is! List || after is! List) return const [];
-  return before.whereType<String>().where((name) => !after.contains(name))
-      .toSet().toList(growable: false);
+  return before
+      .whereType<String>()
+      .where((name) => !after.contains(name))
+      .toSet()
+      .toList(growable: false);
 }
 
 String? protectedAttendanceAllowanceMessage(Object error) {
-  if (error is! PostgrestException || error.code != '22023' ||
+  if (error is! PostgrestException ||
+      error.code != '22023' ||
       !error.message.startsWith('署名済みの会社共通手当は、この勤怠修正では削除できません。')) {
     return null;
   }

@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/invoice_engine.dart';
@@ -47,12 +49,13 @@ class _InvoicePageState extends State<InvoicePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('請求管理')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("請求管理"))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addInvoice,
         icon: const Icon(Icons.add),
-        label: const Text('請求作成'),
+        label: Text(SkoLanguageController.tr("請求作成")),
       ),
       body: SafeArea(
         child: ListView.separated(
@@ -72,7 +75,9 @@ class _InvoicePageState extends State<InvoicePage> {
                     children: [
                       Row(
                         children: [
-                          const CircleAvatar(child: Icon(Icons.receipt_long_outlined)),
+                          const CircleAvatar(
+                            child: Icon(Icons.receipt_long_outlined),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -80,7 +85,9 @@ class _InvoicePageState extends State<InvoicePage> {
                               children: [
                                 Text(
                                   invoice.customerId,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 Text(invoice.billingPeriod),
                               ],
@@ -92,12 +99,18 @@ class _InvoicePageState extends State<InvoicePage> {
                       const SizedBox(height: 14),
                       Text(
                         _yen(invoice.grandTotalYen),
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       Text(
-                        '${invoice.siteCalculations.length}現場 / 小計 ${_yen(invoice.subtotalYen)} / 消費税 ${_yen(invoice.taxYen)}',
+                        SkoLanguageController.trParams(
+                          "{value0}現場 / 小計 {value1} / 消費税 {value2}",
+                          {
+                            "value0": invoice.siteCalculations.length,
+                            "value1": _yen(invoice.subtotalYen),
+                            "value2": _yen(invoice.taxYen),
+                          },
+                        ),
                       ),
                     ],
                   ),
@@ -119,7 +132,8 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   void _showInvoice(InvoiceCalculationResult invoice) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Invoice details" : "請求書の詳細",
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -131,15 +145,30 @@ class _InvoicePageState extends State<InvoicePage> {
             children: [
               Text(
                 invoice.customerId,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
-              Text('対象期間: ${invoice.billingPeriod}'),
-              Text('明細方式: ${_detailModeLabel(invoice.detailMode)}'),
+              Text(
+                SkoLanguageController.trParams("対象期間: {value0}", {
+                  "value0": invoice.billingPeriod,
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("明細方式: {value0}", {
+                  "value0": _detailModeLabel(invoice.detailMode),
+                }),
+              ),
               const SizedBox(height: 18),
               for (final site in invoice.siteCalculations) ...[
-                Text(site.siteName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  site.siteName,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 6),
-                for (final line in site.lines.where((line) => !isInvoiceChargeLine(line)))
+                for (final line in site.lines.where(
+                  (line) => !isInvoiceChargeLine(line),
+                ))
                   Row(
                     children: [
                       Expanded(child: Text(line.label)),
@@ -151,38 +180,53 @@ class _InvoicePageState extends State<InvoicePage> {
                 if (site.manualAdjustmentYen != 0)
                   Row(
                     children: [
-                      const Expanded(child: Text('手動調整')),
+                      Expanded(child: Text(SkoLanguageController.tr("手動調整"))),
                       Text(_yen(site.manualAdjustmentYen)),
                     ],
                   ),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: Text('現場小計 ${_yen(site.subtotalYen - site.welfareAmountYen)}'),
+                  child: Text(
+                    SkoLanguageController.trParams("現場小計 {value0}", {
+                      "value0": _yen(site.subtotalYen - site.welfareAmountYen),
+                    }),
+                  ),
                 ),
                 const Divider(height: 24),
               ],
               Row(
                 children: [
-                  const Expanded(child: Text('小計')),
-                  Text(_yen(DocumentDisplayTotals.invoice(invoice).workSubtotal)),
+                  Expanded(child: Text(SkoLanguageController.tr("小計"))),
+                  Text(
+                    _yen(DocumentDisplayTotals.invoice(invoice).workSubtotal),
+                  ),
                 ],
               ),
-              Row(children: [const Expanded(child: Text('福利厚生費')),
-                Text(_yen(DocumentDisplayTotals.invoice(invoice).welfare))]),
               Row(
                 children: [
-                  const Expanded(child: Text('消費税')),
+                  Expanded(child: Text(SkoLanguageController.tr("福利厚生費"))),
+                  Text(_yen(DocumentDisplayTotals.invoice(invoice).welfare)),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(child: Text(SkoLanguageController.tr("消費税"))),
                   Text(_yen(invoice.taxYen)),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text('請求合計', style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    SkoLanguageController.tr("請求合計"),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const Spacer(),
                   Text(
                     _yen(invoice.grandTotalYen),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ],
               ),
@@ -194,10 +238,14 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   String _detailModeLabel(InvoiceDetailMode mode) => switch (mode) {
-        InvoiceDetailMode.consolidatedOnly => '合算のみ',
-        InvoiceDetailMode.siteBreakdownOnInvoice => '請求書に現場別内訳',
-        InvoiceDetailMode.siteDetailAttachment => '現場別明細を別紙添付',
-      };
+    InvoiceDetailMode.consolidatedOnly => SkoLanguageController.tr("合算のみ"),
+    InvoiceDetailMode.siteBreakdownOnInvoice => SkoLanguageController.tr(
+      "請求書に現場別内訳",
+    ),
+    InvoiceDetailMode.siteDetailAttachment => SkoLanguageController.tr(
+      "現場別明細を別紙添付",
+    ),
+  };
 }
 
 class InvoiceFormPage extends StatefulWidget {
@@ -238,8 +286,9 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('請求 - 新規作成')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("請求 - 新規作成"))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -251,26 +300,35 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
               _requiredText(_period, '対象期間'),
               const SizedBox(height: 14),
               DropdownButtonFormField<InvoiceDetailMode>(
+                isExpanded: true,
                 initialValue: _detailMode,
-                decoration: const InputDecoration(labelText: '明細方式'),
-                items: const [
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("明細方式"),
+                ),
+                items: [
                   DropdownMenuItem(
                     value: InvoiceDetailMode.consolidatedOnly,
-                    child: Text('合算のみ'),
+                    child: Text(SkoLanguageController.tr("合算のみ")),
                   ),
                   DropdownMenuItem(
                     value: InvoiceDetailMode.siteBreakdownOnInvoice,
-                    child: Text('請求書に現場別内訳'),
+                    child: Text(SkoLanguageController.tr("請求書に現場別内訳")),
                   ),
                   DropdownMenuItem(
                     value: InvoiceDetailMode.siteDetailAttachment,
-                    child: Text('現場別明細を別紙添付'),
+                    child: Text(SkoLanguageController.tr("現場別明細を別紙添付")),
                   ),
                 ],
-                onChanged: (value) => setState(() => _detailMode = value ?? _detailMode),
+                onChanged: (value) =>
+                    setState(() => _detailMode = value ?? _detailMode),
               ),
               const SizedBox(height: 20),
-              Text('現場計算', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Text(
+                SkoLanguageController.tr("現場計算"),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 10),
               _requiredText(_site, '現場名'),
               const SizedBox(height: 14),
@@ -287,7 +345,7 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
               FilledButton.icon(
                 onPressed: _submit,
                 icon: const Icon(Icons.calculate_outlined),
-                label: const Text('計算して作成'),
+                label: Text(SkoLanguageController.tr("計算して作成")),
               ),
             ],
           ),
@@ -299,8 +357,12 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
   TextFormField _requiredText(TextEditingController controller, String label) {
     return TextFormField(
       controller: controller,
-      decoration: InputDecoration(labelText: label),
-      validator: (value) => value == null || value.trim().isEmpty ? '$labelを入力してください' : null,
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
+      validator: (value) => value == null || value.trim().isEmpty
+          ? SkoLanguageController.trParams("{value0}を入力してください", {
+              "value0": SkoLanguageController.tr(label),
+            })
+          : null,
     );
   }
 
@@ -308,10 +370,11 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
     return TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
       validator: (value) {
         final number = double.tryParse(value ?? '');
-        if (number == null || number < 0) return '0以上の数値を入力してください';
+        if (number == null || number < 0)
+          return SkoLanguageController.tr("0以上の数値を入力してください");
         return null;
       },
     );
@@ -325,11 +388,12 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
     return TextFormField(
       controller: controller,
       keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
       validator: (value) {
         final number = int.tryParse(value ?? '');
-        if (number == null) return '整数を入力してください';
-        if (!allowNegative && number < 0) return '0以上の数値を入力してください';
+        if (number == null) return SkoLanguageController.tr("整数を入力してください");
+        if (!allowNegative && number < 0)
+          return SkoLanguageController.tr("0以上の数値を入力してください");
         return null;
       },
     );

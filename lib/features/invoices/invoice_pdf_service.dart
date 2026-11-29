@@ -1,22 +1,19 @@
-import '../shared/trade_document_form_session.dart';
-import '../shared/trade_document_form_renderer.dart';
-import '../shared/trade_document_output_page.dart';
-import '../shared/trade_document_confirmation_dialog.dart';
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
+import '../shared/company_document_contacts_pdf.dart';
+import '../shared/invoice_payment_card_session.dart';
+import '../shared/invoice_payment_card_boundary.dart';
 import '../shared/trade_document_actor_boundary.dart';
 import '../shared/document_display_totals.dart';
 import '../shared/trade_document_attachment.dart';
-import '../shared/trade_document_attachment_repository.dart';
-import '../shared/trade_document_attachment_editor_page.dart';
-import 'invoice_order_acceptance_pdf.dart';
-import 'invoice_acceptance_resolver.dart';
-import 'invoice_acceptance_workspace_guard.dart';
-import 'invoice_acceptance_notice.dart';
 import '../expenses/expense_document_repository.dart';
 import '../expenses/expense_detail_pdf.dart';
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, ValueListenable;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -27,14 +24,12 @@ import '../../international/language_controller.dart';
 import '../shared/company_seal_pdf.dart';
 import 'invoice_approval_repository.dart';
 import 'invoice_approval_entry_actions.dart';
-import 'invoice_notice_candidate_rpc.dart';
 import 'invoice_preview_raster.dart';
 import 'invoice_preview_failure.dart';
 import 'invoice_native_pdf_view.dart';
 import '../shared/financial_preview_chrome.dart';
 import 'invoice_stamp_surname_dialog.dart';
 import 'invoice_settings_repository.dart';
-import '../shared/r33_input.dart';
 
 class InvoicePdfService {
   const InvoicePdfService._();
@@ -51,7 +46,9 @@ class InvoicePdfService {
 
   static Future<Uint8List> buildPdf(
     List<InvoiceCalculationResult> invoices, {
+    InvoicePaymentCardSession? cardSession,
     Map<String, ExpenseDocumentDetails>? expenseDetailsByInvoice,
+    // Legacy call compatibility only: financial PDFs never read or append it.
     Map<String, TradeDocumentAttachment?>? acceptanceByInvoice,
     VoidCallback? onMissingLockedAcceptance,
     String? title,
@@ -62,129 +59,228 @@ class InvoicePdfService {
     Map<String, List<InvoiceApprovalRecord>>? approvalsByInvoice,
     bool allowLegacyApprovalInitialization = true,
   }) async {
+    await CompanyLogo113.ensureLoaded();
     final lease = TradeDocumentActorLease();
     try {
-    if (invoices.isEmpty) {
-      throw ArgumentError.value(invoices, 'invoices', 'must not be empty');
-    }
-    for (final invoice in invoices) {
-      if (invoice.outputReadinessError != null) {
-        throw StateError(invoice.outputReadinessError!);
+      if (invoices.isEmpty) {
+        throw ArgumentError.value(invoices, 'invoices', 'must not be empty');
       }
-    }
-    final approvalRepository = InvoiceApprovalRepository.maybeCreate();
-    if (!allowLegacyApprovalInitialization && approvalRepository == null &&
-        invoices.any((invoice) => invoice.invoiceId.isNotEmpty &&
-            approvalsByInvoice?.containsKey(invoice.invoiceId) != true)) {
-      throw StateError(SkoLanguageController.tr(
-        '承認情報を確認できません。請求書を再読み込みしてください。',
-      ));
-    }
-    final effectiveSettings = settings ?? await _loadSettings();
-
-    final regular = regularFont ?? await loadBodyFont(PdfGoogleFonts.notoSansJPRegular);
-    final bold = boldFont ?? await loadBodyFont(PdfGoogleFonts.notoSansJPBold);
-    final document = pw.Document(
-      theme: pw.ThemeData.withFont(base: regular, bold: bold),
-    );
-    for (final invoice in invoices) {
-      final attachmentRepository = TradeDocumentAttachmentRepository.maybeCreate();
-      final hasExplicitAcceptance =
-          acceptanceByInvoice?.containsKey(invoice.invoiceId) == true;
-      final loadAcceptanceWorkspace = InvoiceAcceptanceWorkspaceGuard.shouldLoad(
-        invoiceId: invoice.invoiceId,
-        sourceRevision: invoice.documentUpdatedAt,
-        hasExplicitSelection: hasExplicitAcceptance,
-        repositoryAvailable: attachmentRepository != null,
-      );
-      final acceptance = hasExplicitAcceptance
-          ? acceptanceByInvoice![invoice.invoiceId]
-          : !loadAcceptanceWorkspace
-          ? null
-          : InvoiceAcceptanceResolver.resolve(
-              await attachmentRepository!.loadWorkspace(
-                subjectKind: 'invoice', subjectId: invoice.invoiceId,
-                sourceRevision: DateTime.parse(invoice.documentUpdatedAt!).toUtc().toIso8601String()),
-              issueDate: invoice.issueDate,
-              parentSealSnapshot: invoice.companySealSnapshot,
-              parentSealEnabled: effectiveSettings?.companySealEnabled != false,
-              onMissingLockedAcceptance: onMissingLockedAcceptance,
-            );
-      final expenses = expenseDetailsByInvoice?[invoice.invoiceId] ?? (invoice.periodStart == null ? null : await ExpenseDocumentRepository.load(ExpenseDocument.invoice, invoice.invoiceId, invoice.periodStart!, updatedAt:invoice.documentUpdatedAt));
-      if (invoice.expenseCost.isCurrent && expenses?.costRecoveryAmountYen != invoice.expenseExtraAmountYen) {
-        throw StateError('別途経費の内訳と請求書金額が一致しません。再読み込みしてください。');
-      }
-      if (expenses != null) {
-        invoice.expenseCost.verifyDetails(expenses.claims.entries.map((claim) => {
-          'id': claim.id, 'revision': claim.revision, 'amount_yen': claim.amountYen,
-        }));
-      }
-      final sealFont = effectiveSettings?.companySealEnabled == false
-          ? regular
-          : await CompanySealPdf.loadStyleFont(invoice.companySealSnapshot.style);
-      List<InvoiceApprovalRecord> approvals = const [];
-      if (approvalsByInvoice?.containsKey(invoice.invoiceId) == true) {
-        approvals = List<InvoiceApprovalRecord>.unmodifiable(
-          approvalsByInvoice![invoice.invoiceId]!,
-        );
-      } else if (approvalRepository != null && invoice.invoiceId.isNotEmpty) {
-        try {
-          approvals = await approvalRepository.loadForInvoice(
-            invoice.invoiceId,
-            allowLegacyInitialization: allowLegacyApprovalInitialization,
-          );
-        } on InvoiceStampSurnameReadException {
-          rethrow;
-        } catch (_) {
-          if (!allowLegacyApprovalInitialization) rethrow;
-          approvals = const [];
+      for (final invoice in invoices) {
+        if (invoice.outputReadinessError != null) {
+          throw StateError(invoice.outputReadinessError!);
         }
       }
-      final detailPageCount = (_detailRows(invoice).length / 35).ceil();
-      final pageCount = detailPageCount == 0 ? 1 : detailPageCount;
-      for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-        document.addPage(
-          pw.Page(
-            pageFormat: PdfPageFormat.a4,
-            margin: pw.EdgeInsets.zero,
-            build: (context) => _sheet(
-              invoice,
-              effectiveSettings,
-              approvals,
-              context: context,
-              companyFont: bold,
-              sealFont: sealFont,
-              fallbackFont: regular,
-              pageIndex: pageIndex,
-              pageCount: pageCount,
-            ),
-          ),
+      await _verifyInvoices(cardSession, invoices);
+      final approvalRepository = cardSession == null
+          ? InvoiceApprovalRepository.maybeCreate()
+          : InvoiceApprovalRepository.forCard(cardSession.client, cardSession);
+      if (!allowLegacyApprovalInitialization &&
+          approvalRepository == null &&
+          invoices.any(
+            (invoice) =>
+                invoice.invoiceId.isNotEmpty &&
+                approvalsByInvoice?.containsKey(invoice.invoiceId) != true,
+          )) {
+        throw StateError(
+          SkoLanguageController.tr('承認情報を確認できません。請求書を再読み込みしてください。'),
         );
       }
-      // Keep every invoice detail page together. Its contract and terms follow
-      // the invoice as one appendix; a single-page invoice starts it on page 2.
-      if (acceptance != null) {
-        await InvoiceOrderAcceptancePdf.append(document, acceptance,
-          regularFont: regular, boldFont: bold);
+      final effectiveSettings = cardSession == null
+          ? settings ?? await _loadSettings()
+          : await cardSession.invoiceSettings();
+
+      final regular =
+          regularFont ?? await loadBodyFont(PdfGoogleFonts.notoSansJPRegular);
+      final bold =
+          boldFont ?? await loadBodyFont(PdfGoogleFonts.notoSansJPBold);
+      final document = pw.Document(
+        theme: pw.ThemeData.withFont(base: regular, bold: bold),
+      );
+      for (final invoice in invoices) {
+        final expenses = cardSession != null && invoice.periodStart != null
+            ? await cardSession.expenseDetails(
+                ExpenseDocument.invoice,
+                invoice.invoiceId,
+                invoice.periodStart!,
+                updatedAt: invoice.documentUpdatedAt,
+              )
+            : expenseDetailsByInvoice?[invoice.invoiceId] ??
+                  (invoice.periodStart == null
+                      ? null
+                      : await ExpenseDocumentRepository.load(
+                          ExpenseDocument.invoice,
+                          invoice.invoiceId,
+                          invoice.periodStart!,
+                          updatedAt: invoice.documentUpdatedAt,
+                        ));
+        if (invoice.expenseCost.isCurrent &&
+            expenses?.costRecoveryAmountYen != invoice.expenseExtraAmountYen) {
+          throw StateError('別途経費の内訳と請求書金額が一致しません。再読み込みしてください。');
+        }
+        if (expenses != null) {
+          invoice.expenseCost.verifyDetails(
+            expenses.claims.entries.map(
+              (claim) => {
+                'id': claim.id,
+                'revision': claim.revision,
+                'amount_yen': claim.amountYen,
+              },
+            ),
+          );
+        }
+        final sealFont = effectiveSettings?.companySealEnabled == false
+            ? regular
+            : await CompanySealPdf.loadStyleFont(
+                invoice.companySealSnapshot.style,
+              );
+        List<InvoiceApprovalRecord> approvals = const [];
+        if (cardSession == null &&
+            approvalsByInvoice?.containsKey(invoice.invoiceId) == true) {
+          approvals = List<InvoiceApprovalRecord>.unmodifiable(
+            approvalsByInvoice![invoice.invoiceId]!,
+          );
+        } else if (approvalRepository != null && invoice.invoiceId.isNotEmpty) {
+          try {
+            approvals = await approvalRepository.loadForInvoice(
+              invoice.invoiceId,
+              allowLegacyInitialization: allowLegacyApprovalInitialization,
+            );
+          } on InvoiceStampSurnameReadException {
+            rethrow;
+          } catch (_) {
+            if (cardSession != null || !allowLegacyApprovalInitialization) {
+              rethrow;
+            }
+            approvals = const [];
+          }
+        }
+        final issuerContacts = invoice.documentContactsFrozen
+            ? invoice.documentContacts
+            : effectiveSettings?.documentContacts ?? const [];
+        // The adopted footer has a fixed height. Long optional contact values
+        // continue at readable size, without changing the financial form.
+        final issuerContinuation =
+            issuerContacts.isNotEmpty &&
+            (issuerContacts.any(
+                  (entry) => entry.displayLine.runes.length > 45,
+                ) ||
+                (effectiveSettings?.companyAddress.runes.length ?? 0) > 70 ||
+                (effectiveSettings?.companyName.runes.length ?? 0) > 40);
+        final detailPageCount = (_detailRows(invoice).length / 35).ceil();
+        final pageCount = detailPageCount == 0 ? 1 : detailPageCount;
+        for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+          document.addPage(
+            pw.Page(
+              pageFormat: PdfPageFormat.a4,
+              margin: pw.EdgeInsets.zero,
+              build: (context) => _sheet(
+                invoice,
+                effectiveSettings,
+                approvals,
+                context: context,
+                companyFont: bold,
+                sealFont: sealFont,
+                fallbackFont: regular,
+                pageIndex: pageIndex,
+                pageCount: pageCount,
+                issuerContinuation: issuerContinuation,
+              ),
+            ),
+          );
+        }
+        if (issuerContinuation) {
+          document.addPage(
+            pw.MultiPage(
+              pageFormat: PdfPageFormat.a4,
+              margin: const pw.EdgeInsets.all(40),
+              build: (_) => [
+                CompanyLogoPdf113.text(
+                  '発行会社の連絡先（続き）',
+                  style: pw.TextStyle(
+                    fontSize: 14,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 14),
+                CompanyLogoPdf113.text(
+                  '請求書ID: ${invoice.invoiceId.isEmpty ? '未採番' : invoice.invoiceId}',
+                  style: const pw.TextStyle(fontSize: 9),
+                ),
+                pw.SizedBox(height: 14),
+                for (final value in [
+                  invoice.companySealSnapshot.registeredName(
+                    effectiveSettings?.companyName ?? '',
+                  ),
+                  if ((effectiveSettings?.companyPostalCode ?? '').isNotEmpty)
+                    '〒${effectiveSettings!.companyPostalCode}',
+                  effectiveSettings?.companyAddress ?? '',
+                  [
+                    if ((effectiveSettings?.companyPhone ?? '').isNotEmpty)
+                      'TEL ${effectiveSettings!.companyPhone}',
+                    if ((effectiveSettings?.companyFax ?? '').isNotEmpty)
+                      'FAX ${effectiveSettings!.companyFax}',
+                  ].join('　'),
+                  ...issuerContacts.map((entry) => entry.displayLine),
+                ].where((value) => value.isNotEmpty)) ...[
+                  CompanyLogoPdf113.text(
+                    value,
+                    style: const pw.TextStyle(fontSize: 9, lineSpacing: 3),
+                  ),
+                  pw.SizedBox(height: 8),
+                ],
+              ],
+            ),
+          );
+        }
+        if (expenses != null) {
+          ExpenseDetailPdf.append(
+            document,
+            claims: expenses.claims,
+            kind: ExpenseDocument.invoice,
+            subjectId: expenses.subjectId,
+            regularFont: regular,
+            boldFont: bold,
+            costRecoveryAmountYen: expenses.costRecoveryAmountYen,
+          );
+        }
       }
-      if (expenses != null) {
-        ExpenseDetailPdf.append(document, claims:expenses.claims, kind:ExpenseDocument.invoice, subjectId:expenses.subjectId, regularFont:regular, boldFont:bold, costRecoveryAmountYen:expenses.costRecoveryAmountYen);
-      }
+      final bytes = await document.save();
+      await _verifyInvoices(cardSession, invoices);
+      lease.verify();
+      return bytes;
+    } finally {
+      lease.dispose();
     }
-    final bytes = await document.save();
-    lease.verify();
-    return bytes;
-    } finally { lease.dispose(); }
+  }
+
+  static Future<void> _verifyInvoices(
+    InvoicePaymentCardSession? scope,
+    List<InvoiceCalculationResult> invoices,
+  ) async {
+    if (scope == null) return;
+    for (final invoice in invoices) {
+      final revision = invoice.documentUpdatedAt;
+      if (invoice.invoiceId.isEmpty || revision == null) {
+        throw StateError('保存済み請求書の版を確認できません。');
+      }
+      await scope.verifyInvoice(invoice.invoiceId, revision);
+    }
   }
 
   static Future<bool> printInvoices(
     List<InvoiceCalculationResult> invoices, {
     String? title,
     InvoiceSettingsData? settings,
+    InvoicePaymentCardSession? cardSession,
   }) => Printing.layoutPdf(
     name: fileNameFor(invoices, title: title),
     format: PdfPageFormat.a4,
-    onLayout: (_) => buildPdf(invoices, title: title, settings: settings),
+    onLayout: (_) => buildPdf(
+      invoices,
+      title: title,
+      settings: settings,
+      cardSession: cardSession,
+    ),
   );
 
   static Future<bool> shareInvoices(
@@ -193,18 +289,27 @@ class InvoicePdfService {
     String? subject,
     String? body,
     InvoiceSettingsData? settings,
+    InvoicePaymentCardSession? cardSession,
   }) async {
     final lease = TradeDocumentActorLease();
     try {
-    final bytes = await buildPdf(invoices, title: title, settings: settings);
-    lease.verify();
-    return await Printing.sharePdf(
-      bytes: bytes,
-      filename: fileNameFor(invoices, title: title),
-      subject: subject,
-      body: body,
-    );
-    } finally { lease.dispose(); }
+      final bytes = await buildPdf(
+        invoices,
+        title: title,
+        settings: settings,
+        cardSession: cardSession,
+      );
+      await _verifyInvoices(cardSession, invoices);
+      lease.verify();
+      return await Printing.sharePdf(
+        bytes: bytes,
+        filename: fileNameFor(invoices, title: title),
+        subject: subject,
+        body: body,
+      );
+    } finally {
+      lease.dispose();
+    }
   }
 
   static String fileNameFor(
@@ -242,7 +347,9 @@ class InvoicePdfService {
       }
       for (final site in invoice.siteCalculations) {
         buffer.writeln(site.siteName);
-        for (final line in site.lines.where((line) => !isInvoiceChargeLine(line))) {
+        for (final line in site.lines.where(
+          (line) => !isInvoiceChargeLine(line),
+        )) {
           buffer.writeln(
             '${_displayLineLabel(line, site)} ${_quantity(line.quantity)} × '
             '${_visibleYen(line.unitPriceYen)} = ${_visibleYen(line.amountYen)}',
@@ -256,7 +363,9 @@ class InvoicePdfService {
         buffer.writeln('別途経費（原額） ${_yen(invoice.expenseExtraAmountYen)}');
       }
       final totals = DocumentDisplayTotals.invoice(invoice);
-      for (final item in invoice.documentAdjustments.where((item) => item.isFinalAmount)) {
+      for (final item in invoice.documentAdjustments.where(
+        (item) => item.isFinalAmount,
+      )) {
         buffer.writeln('${item.title}（追加税なし） ${_yen(item.signedYen)}');
       }
       buffer
@@ -288,7 +397,9 @@ class InvoicePdfService {
   static List<_InvoiceFormRow> _detailRows(InvoiceCalculationResult invoice) {
     final rows = <_InvoiceFormRow>[];
     for (final site in invoice.siteCalculations) {
-      final details = site.lines.where((line) => !isInvoiceChargeLine(line)).toList();
+      final details = site.lines
+          .where((line) => !isInvoiceChargeLine(line))
+          .toList();
       for (var i = 0; i < details.length; i++) {
         final line = details[i];
         rows.add(
@@ -320,17 +431,28 @@ class InvoicePdfService {
       }
     }
     if (invoice.expenseExtraAmountYen != 0) {
-      rows.add(_InvoiceFormRow(
-        siteName: '経費',
-        content: '別途経費（原額）',
-        quantity: '',
-        unitPrice: '',
-        amount: _number(invoice.expenseExtraAmountYen),
-      ));
+      rows.add(
+        _InvoiceFormRow(
+          siteName: '経費',
+          content: '別途経費（原額）',
+          quantity: '',
+          unitPrice: '',
+          amount: _number(invoice.expenseExtraAmountYen),
+        ),
+      );
     }
-    for (final item in invoice.documentAdjustments.where((item) => item.isFinalAmount)) {
-      rows.add(_InvoiceFormRow(siteName: '調整', content: '${item.title}（追加税なし）',
-        quantity: '', unitPrice: '', amount: _number(item.signedYen)));
+    for (final item in invoice.documentAdjustments.where(
+      (item) => item.isFinalAmount,
+    )) {
+      rows.add(
+        _InvoiceFormRow(
+          siteName: '調整',
+          content: '${item.title}（追加税なし）',
+          quantity: '',
+          unitPrice: '',
+          amount: _number(item.signedYen),
+        ),
+      );
     }
     return rows;
   }
@@ -345,6 +467,7 @@ class InvoicePdfService {
     required pw.Font fallbackFont,
     int pageIndex = 0,
     int pageCount = 1,
+    bool issuerContinuation = false,
   }) {
     final blue = PdfColor.fromHex('#138BE1');
     final ink = PdfColor.fromHex('#12377C');
@@ -669,7 +792,12 @@ class InvoicePdfService {
     }
     box(344, 674.8898, right - 344, 63);
     final display = DocumentDisplayTotals.invoice(invoice);
-    final totals = [display.workSubtotal, display.welfare, display.tax, display.total];
+    final totals = [
+      display.workSubtotal,
+      display.welfare,
+      display.tax,
+      display.total,
+    ];
     final labels = [
       '小計',
       '福利厚生費',
@@ -702,70 +830,166 @@ class InvoicePdfService {
     }
     box(28, 744.8898, right - 28, 70);
     line(377.2756, 749.8898, 0, 60);
+    final issuerExtraContacts = invoice.documentContactsFrozen
+        ? invoice.documentContacts
+        : settings?.documentContacts ?? const [];
+    final issuerTextLayer = children.length;
+    final issuerName = invoice.companySealSnapshot.registeredName(
+      settings?.companyName ?? '',
+    );
+    final issuerGlyphWidth = companyFont
+        .getFont(context)
+        .stringMetrics(issuerName)
+        .advanceWidth;
+    final maxIssuerNameSize = issuerExtraContacts.isEmpty ? 11.0 : 9.0;
+    final issuerNameSize = issuerGlyphWidth == 0
+        ? maxIssuerNameSize
+        : (271 / issuerGlyphWidth).clamp(7.5, maxIssuerNameSize).toDouble();
+    final issuerPostal = issuerContinuation
+        ? ''
+        : '${(settings?.companyPostalCode ?? '').isEmpty ? '' : '〒${settings!.companyPostalCode} '}${settings?.companyAddress ?? ''}';
+    final issuerContact = issuerContinuation
+        ? ''
+        : [
+            if ((settings?.companyPhone ?? '').isNotEmpty)
+              'TEL ${settings!.companyPhone}',
+            if ((settings?.companyFax ?? '').isNotEmpty)
+              'FAX ${settings!.companyFax}',
+          ].join('　');
+    double contactWidth(String value, double spacing, double wordSpacing) {
+      final font = fallbackFont.getFont(context);
+      final words = value.split(RegExp(r'\s'));
+      final gap =
+          font.stringMetrics(' ').advanceWidth * 6 * wordSpacing + spacing;
+      return (words.fold<double>(
+                0,
+                (sum, word) =>
+                    sum +
+                    font
+                            .stringMetrics(word, letterSpacing: spacing / 6)
+                            .advanceWidth *
+                        6,
+              ) +
+              gap * (words.length - 1))
+          .clamp(0.0, double.infinity)
+          .toDouble();
+    }
+
+    final companyNameWidth = (issuerGlyphWidth * issuerNameSize + CompanyLogoPdf113.extraWidth(issuerName, issuerNameSize))
+        .clamp(0.0, 271.0)
+        .toDouble();
+    final issuerTextWidth = [
+      companyNameWidth,
+      contactWidth(issuerPostal, .21, 1),
+      contactWidth(issuerContact, .22, 4.4642857),
+      if (!issuerContinuation)
+        ...issuerExtraContacts.map((e) => contactWidth(e.displayLine, 0, 1)),
+    ].reduce((a, b) => a > b ? a : b).clamp(0.0, 271.0).toDouble();
+    final postalWraps = contactWidth(issuerPostal, .21, 1) > issuerTextWidth;
+    final issuerRowStep = issuerExtraContacts.isEmpty ? 14.0 : 10.5;
+    // Center the complete registered issuer block in its own footer cell.
+    // Center the combined issuer text and seal without covering contact rows.
+    final issuerRows =
+        (postalWraps ? 3 : 2) +
+        (issuerContinuation ? 0 : issuerExtraContacts.length);
+    final textTop = -issuerNameSize * .8;
+    final textBottom = issuerRows * issuerRowStep + 2;
+    final issuerNameBaseline =
+        744.8898 + (70 - (textBottom - textTop)) / 2 - textTop;
+    const companySealWidth = 21.0;
+    const companySealHeight = 20.2197;
+    final issuerHeaderWidth =
+        companyNameWidth +
+        (settings?.companySealEnabled != false ? companySealWidth - 2 : 0);
+    final issuerBlockWidth = issuerTextWidth > issuerHeaderWidth
+        ? issuerTextWidth
+        : issuerHeaderWidth;
+    final issuerLeft = 28 + (349.2756 - issuerBlockWidth) / 2;
+    final issuerNameLeft =
+        issuerLeft + (issuerBlockWidth - issuerHeaderWidth) / 2;
     text(
       invoice.companySealSnapshot.registeredName(settings?.companyName ?? ''),
-      50,
+      issuerNameLeft,
       756,
-      285,
-      size: 11,
+      companyNameWidth,
+      size: issuerNameSize,
       bold: true,
       color: PdfColors.black,
-      baseline: 766.8898,
-      align: pw.TextAlign.center,
+      baseline: issuerNameBaseline,
+      align: pw.TextAlign.left,
       h: 23,
     );
     text(
-      '${(settings?.companyPostalCode ?? '').isEmpty ? '' : '〒${settings!.companyPostalCode} '}${settings?.companyAddress ?? ''}',
-      50,
+      postalWraps ? issuerPostal.replaceFirst(' ', '') : issuerPostal,
+      issuerLeft,
       784,
-      285,
+      issuerTextWidth,
       size: 6,
       letterSpacing: .21,
-      align: pw.TextAlign.center,
+      align: pw.TextAlign.left,
+      baseline: issuerNameBaseline + issuerRowStep,
+      h: postalWraps ? 38 : 18,
+      lineSpacing: postalWraps ? issuerRowStep - 8.688 : 0,
     );
     text(
-      [
-        if ((settings?.companyPhone ?? '').isNotEmpty)
-          'TEL ${settings!.companyPhone}',
-        if ((settings?.companyFax ?? '').isNotEmpty)
-          'FAX ${settings!.companyFax}',
-      ].join('　'),
-      50,
+      issuerContinuation
+          ? '連絡先は続きのページをご確認ください'
+          : [
+              if ((settings?.companyPhone ?? '').isNotEmpty)
+                'TEL ${settings!.companyPhone}',
+              if ((settings?.companyFax ?? '').isNotEmpty)
+                'FAX ${settings!.companyFax}',
+            ].join('　'),
+      issuerLeft,
       797,
-      285,
+      issuerTextWidth,
       size: 6,
       letterSpacing: .22,
       wordSpacing: 4.4642857,
-      align: pw.TextAlign.center,
+      align: pw.TextAlign.left,
+      baseline: issuerNameBaseline + issuerRowStep * (postalWraps ? 3 : 2),
     );
-    // Attach the seal to the actual registered company name using the same
-    // bold font and size as the centered footer label. Keep the adopted
-    // overlap and footer geometry for every company, not only the sample.
-    final companyNameWidth =
-        (companyFont
-                    .getFont(context)
-                    .stringMetrics(invoice.companySealSnapshot.registeredName(
-                        settings?.companyName ?? ''))
-                    .advanceWidth *
-                11)
-            .clamp(0.0, 285.0)
-            .toDouble();
-    final companySealLeft = 50 + 285 / 2 + companyNameWidth / 2 - 11.8622;
-    if (settings?.companySealEnabled != false) {
+    if (issuerExtraContacts.isNotEmpty && !issuerContinuation) {
       children.add(
         pw.Positioned(
-          left: companySealLeft,
-          top: 750.6701,
+          left: issuerLeft,
+          top:
+              issuerNameBaseline +
+              issuerRowStep * (postalWraps ? 4 : 3) -
+              6 * 1.16 -
+              (issuerRowStep - 8.688) / 2,
           child: pw.SizedBox(
-            width: 42,
-            height: 40.4394,
+            width: issuerTextWidth,
+            height: issuerRowStep * issuerExtraContacts.length,
+            child: CompanyDocumentContactsPdf.build(
+              issuerExtraContacts,
+              rowHeight: issuerRowStep,
+            ),
+          ),
+        ),
+      );
+    }
+    // Place the smaller seal slightly above and across the company-name edge.
+    // Retain every existing issuer row baseline and draw text above the seal.
+    final companySealLeft = issuerNameLeft + companyNameWidth - 2;
+    if (settings?.companySealEnabled != false) {
+      children.insert(
+        issuerTextLayer,
+        pw.Positioned(
+          left: companySealLeft,
+          top: issuerNameBaseline - issuerNameSize * 1.16 - 2,
+          child: pw.SizedBox(
+            width: companySealWidth,
+            height: companySealHeight,
             child: pw.FittedBox(
               fit: pw.BoxFit.fill,
               child: CompanySealPdf.build(
                 invoice.companySealSnapshot.registeredName(
-                    settings?.companyName ?? ''),
+                  settings?.companyName ?? '',
+                ),
                 style: invoice.companySealSnapshot.style,
-                companyId: invoice.companySealSnapshot.companyId, uploadedPng: invoice.companySealSnapshot.uploadedPng,
+                companyId: invoice.companySealSnapshot.companyId,
+                uploadedPng: invoice.companySealSnapshot.uploadedPng,
                 font: sealFont,
                 fallbackFont: fallbackFont,
               ),
@@ -830,37 +1054,16 @@ class InvoicePdfService {
   }
 
   static pw.Widget _datedApprovalStamp(InvoiceApprovalRecord record) {
-    final red = PdfColor.fromHex('#D9272E');
-    final surname = record.stampSurname;
-    if (surname == null || surname.isEmpty) return _legacyApprovalStamp(record);
-    return pw.Container(
-      width: 36,
-      height: 36,
-      padding: const pw.EdgeInsets.all(4),
-      decoration: pw.BoxDecoration(
-        shape: pw.BoxShape.circle,
-        border: pw.Border.all(color: red, width: 1.5),
-      ),
-      child: pw.Center(
-        child: pw.FittedBox(
-          fit: pw.BoxFit.scaleDown,
-          child: pw.Text(
-            surname,
-            style: pw.TextStyle(
-              color: red,
-              fontSize: 12,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
-    );
+    return _legacyApprovalStamp(record);
   }
 
   static pw.Widget _legacyApprovalStamp(InvoiceApprovalRecord record) {
     final red = PdfColor.fromHex('#D9272E');
     final date = record.stampDisplayDate;
-    final surname = _legacySurname(record.name);
+    final surname =
+        record.stampSurname ??
+        record.displaySurname ??
+        _legacySurname(record.name);
     return pw.Container(
       width: 36,
       height: 36,
@@ -873,7 +1076,7 @@ class InvoicePdfService {
           pw.Expanded(
             child: pw.Center(
               child: pw.Text(
-                record.stampRole == 'approval' ? '承認' : '確認',
+                '確認',
                 style: pw.TextStyle(
                   color: red,
                   fontSize: 5.6,
@@ -914,13 +1117,16 @@ class InvoicePdfService {
   static String _legacySurname(String name) {
     final value = name.trim();
     if (value.isEmpty) return '';
+    // Joined full names cannot safely be split into a surname by character count.
+    if (!RegExp(r'[\s　]').hasMatch(value)) return '';
     return value.split(RegExp(r'[\s　]+')).first;
   }
 
   static DateTime _monthEnd(InvoiceCalculationResult invoice) {
     if (invoice.periodEnd != null) return invoice.periodEnd!;
-    final match = RegExp(r'(\d{4})年(\d{1,2})月')
-        .firstMatch(invoice.billingPeriod);
+    final match = RegExp(
+      r'(\d{4})年(\d{1,2})月',
+    ).firstMatch(invoice.billingPeriod);
     if (match == null) return DateTime.now();
     final year = int.parse(match.group(1)!);
     final month = int.parse(match.group(2)!);
@@ -1009,71 +1215,108 @@ class InvoicePdfPreviewPage extends StatefulWidget {
     super.key,
     required this.invoices,
     this.title,
+    this.cardSession,
     this.additionalActions = const [],
     this.allowLegacyApprovalInitialization = true,
     this.approvalFromNotification = false,
     this.approvalNotificationId,
+    this.onReloadSource,
+    this.invoiceEdits,
+    this.inlineEditor,
   });
 
   final List<InvoiceCalculationResult> invoices;
   final String? title;
+  final InvoicePaymentCardSession? cardSession;
   final List<Widget> additionalActions;
   final bool allowLegacyApprovalInitialization;
   final bool approvalFromNotification;
   final String? approvalNotificationId;
+  final VoidCallback? onReloadSource;
+
+  /// Optional editing for historical LINE documents; ordinary invoices stay read-only.
+  final ValueListenable<List<InvoiceCalculationResult>>? invoiceEdits;
+  final Widget? inlineEditor;
 
   @override
   State<InvoicePdfPreviewPage> createState() => _InvoicePdfPreviewPageState();
 }
 
 class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
-  final _approvalRepository = InvoiceApprovalRepository.maybeCreate();
+  late final _approvalRepository = widget.cardSession == null
+      ? InvoiceApprovalRepository.maybeCreate()
+      : InvoiceApprovalRepository.forCard(
+          widget.cardSession!.client,
+          widget.cardSession,
+        );
   late Future<_InvoicePreviewData> _previewData;
   int _previewRevision = 0;
-  bool _approving = false;
-  bool _openingAcceptance = false;
-  TradeDocumentFormSession? _formScope;
-  String get _formTarget=>'${_singleInvoice?.invoiceId}/${_singleInvoice?.documentUpdatedAt}';
-  Future<void> _readyForm()async{if(_formScope==null)throw StateError('請求書を開き直してください。');await _formScope!.ready();_formScope!.requireScope();}
-  Future<void> _formOutput()async{
-    if(_openingAcceptance||_singleInvoice==null)return;setState(()=>_openingAcceptance=true);
-    try{await _readyForm();final invoice=_singleInvoice!,pending=_previewData,data=await pending;_formScope!.requireScope();
-      if(!identical(pending,_previewData))throw StateError('請求書を開き直してください。');
-      final repo=TradeDocumentAttachmentRepository(SupabaseBackend.client,session:_formScope);
-      final workspace=await repo.loadWorkspace(subjectKind:'invoice',subjectId:invoice.invoiceId,sourceRevision:DateTime.parse(invoice.documentUpdatedAt!).toUtc().toIso8601String());
-      _formScope!.requireScope();final attachment=InvoiceAcceptanceResolver.resolve(workspace,issueDate:invoice.issueDate,parentSealSnapshot:invoice.companySealSnapshot,parentSealEnabled:data.settings?.companySealEnabled!=false);
-      if(attachment==null)throw StateError('請書は作成されていません。');
-      final bytes=await TradeDocumentFormRenderer.canonical(attachment.payload);_formScope!.requireScope();
-      if(!mounted)return;await Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>TradeDocumentOutputPage(payload:attachment.payload,canonicalBytes:bytes,requireScope:_formScope!.requireScope,scopeChanges:_formScope)));
-    }catch(error){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(error.toString())));}
-    finally{if(mounted)setState(()=>_openingAcceptance=false);}
-  }
-  final _actorLease = TradeDocumentActorLease();
-  // OFF until the server readiness receipt, grants and production tests pass.
-  late final _noticeController = invoiceNoticeApprovalReleased && SupabaseBackend.isInitialized
-      ? createInvoiceNoticeCandidateController(client: SupabaseBackend.client,
-          enabled: invoiceNoticeApprovalReleased,
-          invoiceId: _singleInvoice?.invoiceId ?? '',
-          sourceRevision: _singleInvoice?.documentUpdatedAt ?? '')
-      : null;
+  Timer? _editRefresh;
+  List<InvoiceCalculationResult> get _invoices =>
+      widget.invoiceEdits?.value ?? widget.invoices;
 
+  void _edited() {
+    _editRefresh?.cancel();
+    final pending = Completer<_InvoicePreviewData>();
+    setState(() {
+      _previewRevision++;
+      _previewData = pending.future;
+    });
+    _editRefresh = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted) return;
+      try {
+        final data = await _buildPreviewData().timeout(
+          const Duration(seconds: 90),
+        );
+        pending.complete(data);
+      } catch (error, stack) {
+        pending.completeError(error, stack);
+      }
+    });
+  }
+
+  Widget _withInlineEditor(Widget preview) => widget.inlineEditor == null
+      ? preview
+      : Column(
+          children: [
+            Flexible(
+              flex: 3,
+              fit: FlexFit.loose,
+              child: SingleChildScrollView(child: widget.inlineEditor!),
+            ),
+            Expanded(flex: 2, child: preview),
+          ],
+        );
+
+  bool _approving = false;
+  final _actorLease = TradeDocumentActorLease();
   @override
-  void dispose() { _formScope?.dispose();_noticeController?.dispose(); _actorLease.dispose(); super.dispose(); }
+  void dispose() {
+    _editRefresh?.cancel();
+    widget.invoiceEdits?.removeListener(_edited);
+    _actorLease.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    try{if(SupabaseBackend.isInitialized)_formScope=TradeDocumentFormSession(SupabaseBackend.client,target:_formTarget,currentTarget:()=>_formTarget);}catch(_){}
+    widget.invoiceEdits?.addListener(_edited);
     _previewData = _buildPreviewData().timeout(
       const Duration(seconds: 90),
-      onTimeout: () => throw StateError(SkoLanguageController.tr('請求書の読み込みに時間がかかっています。通信を確認して再試行してください。')),
+      onTimeout: () => throw StateError(
+        SkoLanguageController.tr('請求書の読み込みに時間がかかっています。通信を確認して再試行してください。'),
+      ),
     );
   }
 
   InvoiceCalculationResult? get _singleInvoice =>
-      widget.invoices.length == 1 ? widget.invoices.first : null;
+      _invoices.length == 1 ? _invoices.first : null;
 
   Future<InvoiceSettingsData?> _loadSettings() async {
+    if (widget.cardSession != null) {
+      return widget.cardSession!.invoiceSettings();
+    }
     final repository = InvoiceSettingsRepository.maybeCreate();
     if (repository == null) return null;
     try {
@@ -1084,17 +1327,17 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
   }
 
   Future<_InvoicePreviewData> _buildPreviewData() async {
-    if (widget.invoices.isEmpty) {
+    if (_invoices.isEmpty) {
       throw StateError('表示する請求書がありません。');
     }
     final settings = await _loadSettings();
-    var missingAcceptanceCount = 0;
     final pdfBytes = await InvoicePdfService.buildPdf(
-      widget.invoices,
+      _invoices,
+      cardSession: widget.cardSession,
       title: widget.title,
       settings: settings,
-      allowLegacyApprovalInitialization: widget.allowLegacyApprovalInitialization,
-      onMissingLockedAcceptance: () { missingAcceptanceCount++; },
+      allowLegacyApprovalInitialization:
+          widget.allowLegacyApprovalInitialization,
     );
     if (pdfBytes.isEmpty) {
       throw StateError('PDFデータが空です。');
@@ -1104,7 +1347,6 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
       pdfBytes: pdfBytes,
       settings: settings,
       approvals: approvals,
-      missingAcceptanceCount: missingAcceptanceCount,
     );
   }
 
@@ -1114,15 +1356,17 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
     if (invoice == null || invoice.invoiceId.isEmpty) return const [];
     if (repository == null) {
       if (!widget.allowLegacyApprovalInitialization) {
-        throw StateError(SkoLanguageController.tr(
-          '承認情報を確認できません。請求書を再読み込みしてください。',
-        ));
+        throw StateError(
+          SkoLanguageController.tr('承認情報を確認できません。請求書を再読み込みしてください。'),
+        );
       }
       return const [];
     }
     try {
-      return await repository.loadForInvoice(invoice.invoiceId,
-        allowLegacyInitialization: widget.allowLegacyApprovalInitialization);
+      return await repository.loadForInvoice(
+        invoice.invoiceId,
+        allowLegacyInitialization: widget.allowLegacyApprovalInitialization,
+      );
     } on InvoiceStampSurnameReadException {
       rethrow;
     } catch (_) {
@@ -1137,31 +1381,45 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
     final repository = _approvalRepository;
     if (invoice == null || repository == null) return;
     final actor = SupabaseBackend.isInitialized
-        ? SupabaseBackend.client.auth.currentUser?.id : null;
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     if (actor == null) return;
     void checkActor() {
       if (!SupabaseBackend.isInitialized ||
           SupabaseBackend.client.auth.currentUser?.id != actor) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Your account changed. Reopen this invoice before continuing.'
-            : 'アカウントが変わりました。請求書を開き直してください。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Your account changed. Reopen this invoice before continuing.'
+              : 'アカウントが変わりました。請求書を開き直してください。',
+        );
       }
     }
+
     setState(() => _approving = true);
     try {
       checkActor();
-      final rows = await repository.loadForInvoice(invoice.invoiceId,
-        allowLegacyInitialization: widget.allowLegacyApprovalInitialization);
+      final rows = await repository.loadForInvoice(
+        invoice.invoiceId,
+        allowLegacyInitialization: widget.allowLegacyApprovalInitialization,
+      );
       checkActor();
-      final editable = rows.where((row) => row.canCurrentUserSetStampSurname).toList();
+      final editable = rows
+          .where((row) => row.canCurrentUserSetStampSurname)
+          .toList();
       if (!mounted) return;
       if (editable.length != 1) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Your approval-seal settings are unavailable. Reload the invoice.'
-            : '本人の承認印設定を確認できません。請求書を再読み込みしてください。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Your approval-seal settings are unavailable. Reload the invoice.'
+              : '本人の承認印設定を確認できません。請求書を再読み込みしてください。',
+        );
       }
-      final saved = await editInvoiceStampSurname(context, repository, invoice.invoiceId,
-        initialSurname: editable.single.draftStampSurname, checkActor: checkActor,
+      final saved = await editInvoiceStampSurname(
+        context,
+        repository,
+        invoice.invoiceId,
+        initialSurname: editable.single.draftStampSurname,
+        checkActor: checkActor,
       );
       checkActor();
       if (!saved || !mounted) return;
@@ -1171,10 +1429,17 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          error is StateError ? error.message.toString()
-              : (SkoLanguageController.isEnglish ? 'Could not update your seal surname. Check the pending approval and retry.' : '承認印の名字を更新できませんでした。承認待ち状態を確認して再試行してください。'),
-        )));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is StateError
+                  ? error.message.toString()
+                  : (SkoLanguageController.isEnglish
+                        ? 'Could not update your seal surname. Check the pending approval and retry.'
+                        : '承認印の名字を更新できませんでした。承認待ち状態を確認して再試行してください。'),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _approving = false);
@@ -1189,322 +1454,406 @@ class _InvoicePdfPreviewPageState extends State<InvoicePdfPreviewPage> {
       return;
     }
     final actor = SupabaseBackend.isInitialized
-        ? SupabaseBackend.client.auth.currentUser?.id : null;
+        ? SupabaseBackend.client.auth.currentUser?.id
+        : null;
     if (actor == null) return;
     void checkActor() {
       if (!SupabaseBackend.isInitialized ||
           SupabaseBackend.client.auth.currentUser?.id != actor) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Your account changed. Reopen this invoice before continuing.'
-            : 'アカウントが変わりました。請求書を開き直してください。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Your account changed. Reopen this invoice before continuing.'
+              : 'アカウントが変わりました。請求書を開き直してください。',
+        );
       }
     }
+
     setState(() => _approving = true);
     try {
       checkActor();
-      final rows = await repository.loadForInvoice(invoice.invoiceId,
-        allowLegacyInitialization: widget.allowLegacyApprovalInitialization);
+      final rows = await repository.loadForInvoice(
+        invoice.invoiceId,
+        allowLegacyInitialization: widget.allowLegacyApprovalInitialization,
+      );
       checkActor();
       if (!mounted) return;
-      final ownPending = rows.where((row) => row.canCurrentUserApprove).toList();
+      final ownPending = rows
+          .where((row) => row.canCurrentUserApprove)
+          .toList();
       if (ownPending.length != 1) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Your approval status has changed. Reload the invoice and check your approval permissions.'
-            : '本人の承認状態が変わっています。請求書を再読み込みし、承認権限を確認してください。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Your approval status has changed. Reload the invoice and check your approval permissions.'
+              : '本人の承認状態が変わっています。請求書を再読み込みし、承認権限を確認してください。',
+        );
       }
       final row = ownPending.single;
       if (row.canCurrentUserSetStampSurname && row.draftStampSurname == null) {
-        final saved = await editInvoiceStampSurname(context, repository, invoice.invoiceId, checkActor: checkActor);
+        final saved = await editInvoiceStampSurname(
+          context,
+          repository,
+          invoice.invoiceId,
+          checkActor: checkActor,
+        );
         checkActor();
-      if (!saved || !mounted) return;
+        if (!saved || !mounted) return;
       }
       checkActor();
       if (!mounted) return;
-      final outcome = await openTradeDocumentConfirmation(context,
-        kind: 'invoice', parentId: invoice.invoiceId,
-        sourceRevision: invoice.documentUpdatedAt == null ? ''
-          : DateTime.parse(invoice.documentUpdatedAt!).toUtc().toIso8601String());
-      checkActor();
-      if (!mounted || outcome == TradeConfirmationFlowOutcome.cancelled) return;
-      final approved = outcome == TradeConfirmationFlowOutcome.confirmed ||
-        await repository.approve(invoice.invoiceId);
+      final approved = await repository.approve(invoice.invoiceId);
       checkActor();
       if (!approved) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Approval was not saved. Check your seal surname, invoice calculation and approval permissions.'
-            : '承認を保存できませんでした。承認印の名字・請求額の確定状態・承認権限を確認してください。');
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Approval was not saved. Check your seal surname, invoice calculation and approval permissions.'
+              : '承認を保存できませんでした。承認印の名字・請求額の確定状態・承認権限を確認してください。',
+        );
       }
       final refreshed = _buildPreviewData().timeout(
         const Duration(seconds: 90),
-        onTimeout: () => throw StateError(SkoLanguageController.tr('請求書の読み込みに時間がかかっています。通信を確認して再試行してください。')),
+        onTimeout: () => throw StateError(
+          SkoLanguageController.tr('請求書の読み込みに時間がかかっています。通信を確認して再試行してください。'),
+        ),
       );
       // Only report success after reading the server's actual saved approval.
       final data = await refreshed;
       checkActor();
-      if (!data.approvals.any((item) => item.userId == row.userId && item.approved)) {
-        throw StateError(SkoLanguageController.isEnglish
-            ? 'Could not confirm the saved approval. Reload before trying again.'
-            : '保存された承認を確認できませんでした。再操作の前に再読み込みしてください。');
+      if (!data.approvals.any(
+        (item) => item.userId == row.userId && item.approved,
+      )) {
+        throw StateError(
+          SkoLanguageController.isEnglish
+              ? 'Could not confirm the saved approval. Reload before trying again.'
+              : '保存された承認を確認できませんでした。再操作の前に再読み込みしてください。',
+        );
       }
       if (!mounted) return;
       setState(() {
         _previewRevision++;
         _previewData = Future.value(data);
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        SkoLanguageController.isEnglish ? 'Invoice approved' : '請求書を承認しました',
-      )));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.isEnglish ? 'Invoice approved' : '請求書を承認しました',
+          ),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        error is StateError ? error.message.toString()
-            : (SkoLanguageController.isEnglish ? 'Could not confirm invoice approval. Check your surname, invoice calculation and approval permissions, then reload.' : '請求書の承認を確認できませんでした。名字・請求額の確定状態・承認権限を確認し、再読み込みしてください。'),
-      )));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is StateError
+                ? error.message.toString()
+                : (SkoLanguageController.isEnglish
+                      ? 'Could not confirm invoice approval. Check your surname, invoice calculation and approval permissions, then reload.'
+                      : '請求書の承認を確認できませんでした。名字・請求額の確定状態・承認権限を確認し、再読み込みしてください。'),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _approving = false);
     }
   }
 
-  Future<void> _openAcceptanceEditor() async {
-    if (_openingAcceptance || _singleInvoice?.invoiceId.isNotEmpty != true ||
-        _singleInvoice?.documentUpdatedAt == null) {
-      return;
-    }
-    setState(() => _openingAcceptance = true);
-    try {
-      await _readyForm();_actorLease.verify();
-      final invoice = _singleInvoice!;
-      final pending = _previewData;
-      final data = await pending;
-      if (!mounted) return;
-      _formScope!.requireScope();_actorLease.verify();
-      if (!identical(pending, _previewData)) return;
-      final actor = SupabaseBackend.isInitialized
-          ? SupabaseBackend.client.auth.currentUser?.id : null;
-      final revision = DateTime.parse(invoice.documentUpdatedAt!).toUtc().toIso8601String();
-      final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => TradeDocumentAttachmentEditorPage(
-          subjectKind: 'invoice', subjectId: invoice.invoiceId,
-          sourceRevision: revision,
-          initialInput: actor == null ? null : R33Input(
-            actorId: actor, companyId: invoice.companySealSnapshot.companyId ?? '',
-            subjectId: invoice.invoiceId, sourceRevision: revision,
-            text: data.settings?.invoiceSubject ?? '')),
-      ));
-      if (!mounted) return;
-      _actorLease.verify();
-      _formScope!.requireScope();
-      if (saved == true) {
-        setState(() {
-          _previewRevision++;
-          _previewData = _buildPreviewData();
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('請求書を再読み込みしてから注文請書を開いてください。')));
-      }
-    } finally {
-      if (mounted) setState(() => _openingAcceptance = false);
-    }
-  }
-
   Widget _withoutPdf(Widget child) => FinancialPreviewChrome(
-    actions: widget.additionalActions, status: const [],
-    preview: child, footer: const SizedBox.shrink(),
+    actions: widget.additionalActions,
+    status: const [],
+    preview: child,
+    footer: const SizedBox.shrink(),
   );
 
   @override
   Widget build(BuildContext context) {
-    return TradeDocumentActorBoundary(child: Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title ?? '請求書PDFプレビュー'),
-      ),
-      body: FutureBuilder<_InvoicePreviewData>(
-        future: _previewData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return _withoutPdf(const Center(child: CircularProgressIndicator()));
-          }
-          if (snapshot.hasError || snapshot.data == null) {
-            return _withoutPdf(InvoicePreviewFailure(
-              title: '請求書プレビューを生成できませんでした',
-              message: snapshot.error?.toString() ?? SkoLanguageController.tr('PDFデータが空です。'),
-              onRetry: () => setState(() {
-                _previewRevision++;
-                _previewData = _buildPreviewData().timeout(
-                  const Duration(seconds: 90),
-                  onTimeout: () => throw StateError(SkoLanguageController.tr('請求書の読み込みに時間がかかっています。通信を確認して再試行してください。')),
-                );
-              }),
-            ));
-          }
-          final previewData = snapshot.data!;
-          final pdfBytes = previewData.pdfBytes;
-          return Builder(
-            builder: (context) {
-              final approvals = previewData.approvals;
-              final canApprove = approvals.any(
-                (item) => item.canCurrentUserApprove,
-              );
-              final actorId = SupabaseBackend.isInitialized
-                  ? SupabaseBackend.client.auth.currentUser?.id : null;
-              final isPendingApprover = actorId != null && approvals.any(
-                (item) => item.userId == actorId && item.status == 'pending',
-              );
-              final approvalEntry = InvoiceApprovalEntryActions(
-                notificationOnly: invoiceNoticeApprovalReleased,
-                canApprove: canApprove,
-                isPendingApprover: isPendingApprover,
-                fromNotification: widget.approvalFromNotification,
-                busy: _approving,
-                onLegacyApprove: invoiceNoticeApprovalReleased ? null : _approve,
-                controller: null,
-                recoveryController: _noticeController,
-                notificationId: widget.approvalNotificationId ?? '',
-                invoiceId: _singleInvoice?.invoiceId ?? '',
-                revision: _singleInvoice?.documentUpdatedAt ?? '',
-                confirmSavedApproval: () async {
-                  final actor = SupabaseBackend.isInitialized
-                      ? SupabaseBackend.client.auth.currentUser?.id : null;
-                  if (actor == null) { return false; }
-                  final data = await _buildPreviewData().timeout(const Duration(seconds: 90));
-                  if (!mounted || !SupabaseBackend.isInitialized ||
-                      SupabaseBackend.client.auth.currentUser?.id != actor) { return false; }
-                  final saved = data.approvals.any((row) => row.userId == actor && row.approved);
-                  if (saved) {
-                    setState(() { _previewRevision++; _previewData = Future.value(data); });
-                  }
-                  return saved;
-                },
-              );
-              return FinancialPreviewChrome(
-                actions: [
-                  ...widget.additionalActions,
-                  if (previewData.missingAcceptanceCount == 0 &&
-                      _singleInvoice?.invoiceId.isNotEmpty == true &&
-                      _singleInvoice?.documentUpdatedAt != null)
-                    TextButton.icon(
-                      onPressed: _openingAcceptance ? null : _openAcceptanceEditor,
-                      icon: const Icon(Icons.description_outlined, size: 20),
-                      label: const Text('請書入力'),
+    SkoLanguageController.watch(context);
+    return InvoicePaymentCardBoundary(
+      scope: widget.cardSession,
+      child: TradeDocumentActorBoundary(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(
+              widget.title ?? SkoLanguageController.tr('請求書PDFプレビュー'),
+            ),
+          ),
+          body: _withInlineEditor(
+            FutureBuilder<_InvoicePreviewData>(
+              future: _previewData,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return _withoutPdf(
+                    const Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError || snapshot.data == null) {
+                  return _withoutPdf(
+                    InvoicePreviewFailure(
+                      title: '請求書プレビューを生成できませんでした',
+                      error: snapshot.error,
+                      onReloadSource:
+                          widget.onReloadSource ??
+                          () => Navigator.of(context).maybePop(),
+                      message:
+                          snapshot.error?.toString() ??
+                          SkoLanguageController.tr('PDFデータが空です。'),
+                      onRetry: () => setState(() {
+                        _previewRevision++;
+                        _previewData = _buildPreviewData().timeout(
+                          const Duration(seconds: 90),
+                          onTimeout: () => throw StateError(
+                            SkoLanguageController.tr(
+                              '請求書の読み込みに時間がかかっています。通信を確認して再試行してください。',
+                            ),
+                          ),
+                        );
+                      }),
                     ),
-                  if (_singleInvoice?.invoiceId.isNotEmpty == true && _singleInvoice?.documentUpdatedAt != null)
-                    TextButton.icon(onPressed: _openingAcceptance ? null : _formOutput,
-                      icon: const Icon(Icons.print_outlined, size: 20), label: const Text('請書保存・印刷')),
-                  if (_singleInvoice != null)
-                    TradeConfirmationAction(kind: 'invoice', parentId: _singleInvoice!.invoiceId,
-                      sourceRevision: '', label: '承認済み請書', inspectOnly: true),
-                  IconButton(tooltip: '表示・保存の案内',
-                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    onPressed: () => showModalBottomSheet<void>(context: context, isScrollControlled: true,
-                      builder: (context) => SafeArea(child: SingleChildScrollView(
-                        child: InvoicePreviewGuidance(initiallyExpanded: true,
-                          needsStampSurname: approvals.any((row) => row.stampSurname == null))))),
-                    icon: Icon(approvals.any((row) => row.stampSurname == null)
-                        ? Icons.info_outline : Icons.help_outline, size: 22)),
-                ],
-                status: [
-                  if (previewData.missingAcceptanceCount > 0)
-                    InvoiceAcceptanceNotice(
-                      missingCount: previewData.missingAcceptanceCount,
-                      singleInvoice: _singleInvoice != null,
-                      onReview: !_openingAcceptance &&
-                          _singleInvoice?.invoiceId.isNotEmpty == true &&
-                          _singleInvoice?.documentUpdatedAt != null
-                          ? _openAcceptanceEditor : null,
-                    ),
-                  if (approvals.isNotEmpty)
-                    InvoicePreviewApprovalStatus(
-                      approvals: approvals,
-                      surnameAction: approvals.any((row) => row.canCurrentUserSetStampSurname)
-                          ? TextButton.icon(onPressed: _approving ? null : _setApprovalSurname,
-                              icon: const Icon(Icons.badge_outlined),
-                              label: Text(SkoLanguageController.isEnglish ? 'Seal surname' : '名字設定'))
-                          : null,
-                      approvalAction: invoiceNoticeApprovalReleased ? null : approvalEntry,
-                    ),
-                  if (invoiceNoticeApprovalReleased)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                      child: approvalEntry,
-                    ),
-
-                ],
-                preview: Container(
-                      key: ValueKey(_previewRevision),
-                      color: Colors.grey.shade200,
-                      alignment: Alignment.topCenter,
-                      child: _InvoicePdfZoomView(
-                        key: ValueKey('invoice_pdf_preview_$_previewRevision'),
-                        pdfBytes: pdfBytes,
+                  );
+                }
+                final previewData = snapshot.data!;
+                final pdfBytes = previewData.pdfBytes;
+                return Builder(
+                  builder: (context) {
+                    final approvals = previewData.approvals;
+                    final canApprove = approvals.any(
+                      (item) => item.canCurrentUserApprove,
+                    );
+                    final actorId = SupabaseBackend.isInitialized
+                        ? SupabaseBackend.client.auth.currentUser?.id
+                        : null;
+                    final isPendingApprover =
+                        actorId != null &&
+                        approvals.any(
+                          (item) =>
+                              item.userId == actorId &&
+                              item.status == 'pending',
+                        );
+                    final approvalEntry = InvoiceApprovalEntryActions(
+                      notificationOnly: false,
+                      canApprove: canApprove,
+                      isPendingApprover: isPendingApprover,
+                      fromNotification: widget.approvalFromNotification,
+                      busy: _approving,
+                      onLegacyApprove: _approve,
+                      controller: null,
+                      recoveryController: null,
+                      notificationId: widget.approvalNotificationId ?? '',
+                      invoiceId: _singleInvoice?.invoiceId ?? '',
+                      revision: _singleInvoice?.documentUpdatedAt ?? '',
+                      confirmSavedApproval: () async {
+                        final actor = SupabaseBackend.isInitialized
+                            ? SupabaseBackend.client.auth.currentUser?.id
+                            : null;
+                        if (actor == null) {
+                          return false;
+                        }
+                        final data = await _buildPreviewData().timeout(
+                          const Duration(seconds: 90),
+                        );
+                        if (!mounted ||
+                            !SupabaseBackend.isInitialized ||
+                            SupabaseBackend.client.auth.currentUser?.id !=
+                                actor) {
+                          return false;
+                        }
+                        final saved = data.approvals.any(
+                          (row) => row.userId == actor && row.approved,
+                        );
+                        if (saved) {
+                          setState(() {
+                            _previewRevision++;
+                            _previewData = Future.value(data);
+                          });
+                        }
+                        return saved;
+                      },
+                    );
+                    return FinancialPreviewChrome(
+                      actions: [
+                        ...widget.additionalActions,
+                        IconButton(
+                          tooltip: SkoLanguageController.tr("表示・保存の案内"),
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          onPressed: () => showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (context) => SafeArea(
+                              child: SingleChildScrollView(
+                                child: InvoicePreviewGuidance(
+                                  initiallyExpanded: true,
+                                  needsStampSurname: approvals.any(
+                                    (row) => row.stampSurname == null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          icon: Icon(
+                            approvals.any((row) => row.stampSurname == null)
+                                ? Icons.info_outline
+                                : Icons.help_outline,
+                            size: 22,
+                          ),
+                        ),
+                      ],
+                      status: [
+                        if (approvals.isNotEmpty)
+                          InvoicePreviewApprovalStatus(
+                            approvals: approvals,
+                            surnameAction:
+                                approvals.any(
+                                  (row) => row.canCurrentUserSetStampSurname,
+                                )
+                                ? TextButton.icon(
+                                    onPressed: _approving
+                                        ? null
+                                        : _setApprovalSurname,
+                                    icon: const Icon(Icons.badge_outlined),
+                                    label: Text(
+                                      SkoLanguageController.isEnglish
+                                          ? 'Seal surname'
+                                          : '名字設定',
+                                    ),
+                                  )
+                                : null,
+                            approvalAction: approvalEntry,
+                          ),
+                      ],
+                      preview: Container(
+                        key: ValueKey(_previewRevision),
+                        color: Colors.grey.shade200,
+                        alignment: Alignment.topCenter,
+                        child: _InvoicePdfZoomView(
+                          key: ValueKey(
+                            'invoice_pdf_preview_$_previewRevision',
+                          ),
+                          pdfBytes: pdfBytes,
+                        ),
                       ),
-                    ),
-                footer: Row(children: [
+                      footer: Row(
+                        children: [
                           Expanded(
                             child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), textStyle: const TextStyle(fontSize: 14)),
-                              onPressed: () async { _actorLease.verify(); await Printing.layoutPdf(
-                                name: InvoicePdfService.fileNameFor(
-                                  widget.invoices,
-                                  title: widget.title,
-                                ),
-                                format: PdfPageFormat.a4,
-                                onLayout: (_) async { _actorLease.verify(); return pdfBytes; },
-                              ); },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                textStyle: const TextStyle(fontSize: 14),
+                              ),
+                              onPressed: () async {
+                                _actorLease.verify();
+                                await Printing.layoutPdf(
+                                  name: InvoicePdfService.fileNameFor(
+                                    _invoices,
+                                    title: widget.title,
+                                  ),
+                                  format: PdfPageFormat.a4,
+                                  onLayout: (_) async {
+                                    _actorLease.verify();
+                                    return widget.cardSession == null
+                                        ? pdfBytes
+                                        : InvoicePdfService.buildPdf(
+                                            _invoices,
+                                            title: widget.title,
+                                            cardSession: widget.cardSession,
+                                          );
+                                  },
+                                );
+                              },
                               icon: const Icon(Icons.print_outlined),
-                              label: const Text('印刷'),
+                              label: Text(SkoLanguageController.tr("印刷")),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: FilledButton.icon(
-                              style: FilledButton.styleFrom(minimumSize: const Size(0, 48), textStyle: const TextStyle(fontSize: 14)),
-                              onPressed: () async { _actorLease.verify(); await Printing.sharePdf(
-                                bytes: pdfBytes,
-                                filename: InvoicePdfService.fileNameFor(
-                                  widget.invoices,
-                                  title: widget.title,
-                                ),
-                              ); },
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                                textStyle: const TextStyle(fontSize: 14),
+                              ),
+                              onPressed: () async {
+                                _actorLease.verify();
+                                await Printing.sharePdf(
+                                  bytes: widget.cardSession == null
+                                      ? pdfBytes
+                                      : await InvoicePdfService.buildPdf(
+                                          _invoices,
+                                          title: widget.title,
+                                          cardSession: widget.cardSession,
+                                        ),
+                                  filename: InvoicePdfService.fileNameFor(
+                                    _invoices,
+                                    title: widget.title,
+                                  ),
+                                );
+                              },
                               icon: const Icon(Icons.ios_share_outlined),
                               label: Text(SkoLanguageController.tr('保存・共有')),
                             ),
                           ),
-                          ]),
-              );
-            },
-          );
-        },
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
       ),
-    ));
+    );
   }
 }
 
 /// Approval text and actions wrap independently at narrow widths and large text.
 class InvoicePreviewApprovalStatus extends StatelessWidget {
-  const InvoicePreviewApprovalStatus({super.key, required this.approvals,
-    this.surnameAction, this.approvalAction});
+  const InvoicePreviewApprovalStatus({
+    super.key,
+    required this.approvals,
+    this.surnameAction,
+    this.approvalAction,
+  });
   final List<InvoiceApprovalRecord> approvals;
   final Widget? surnameAction, approvalAction;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(approvals.map((item) => '${item.name}：${item.approved ? '承認済み' : '承認待ち'}').join('　'),
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-      Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        if (surnameAction != null) surnameAction!,
-        if (approvalAction != null) approvalAction!,
-      ]),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            approvals
+                .map(
+                  (item) =>
+                      '${item.name}：${item.approved ? SkoLanguageController.tr("承認済み") : SkoLanguageController.tr("承認待ち")}',
+                )
+                .join('　'),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (surnameAction != null) surnameAction!,
+              if (approvalAction != null) approvalAction!,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Optional preview instructions stay collapsed so the document has priority.
 class InvoicePreviewGuidance extends StatelessWidget {
-  const InvoicePreviewGuidance({super.key, this.needsStampSurname = false, this.initiallyExpanded = false});
+  const InvoicePreviewGuidance({
+    super.key,
+    this.needsStampSurname = false,
+    this.initiallyExpanded = false,
+  });
   final bool needsStampSurname;
   final bool initiallyExpanded;
 
@@ -1516,8 +1865,14 @@ class InvoicePreviewGuidance extends StatelessWidget {
       initiallyExpanded: initiallyExpanded,
       dense: true,
       tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-      title: Text(english ? 'Display and save help' : '表示・保存の案内'),
-      leading: Icon(needsStampSurname ? Icons.info_outline : Icons.help_outline),
+      title: Text(
+        english
+            ? 'Display and save help'
+            : SkoLanguageController.tr("表示・保存の案内"),
+      ),
+      leading: Icon(
+        needsStampSurname ? Icons.info_outline : Icons.help_outline,
+      ),
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 160),
@@ -1527,16 +1882,28 @@ class InvoicePreviewGuidance extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (needsStampSurname) ...[
-                  Text(english
-                      ? 'Approval-seal surname unconfigured or unconfirmed: existing seals are retained. Set your surname before a new approval when available.'
-                      : '承認印の名字未設定・未確認：既存の印影を保持しています。設定が利用可能な場合は、新しい承認前に本人の名字を入力してください。'),
+                  Text(
+                    english
+                        ? 'Approval-seal surname unconfigured or unconfirmed: existing seals are retained. Set your surname before a new approval when available.'
+                        : SkoLanguageController.tr(
+                            "承認印の名字未設定・未確認：既存の印影を保持しています。設定が利用可能な場合は、新しい承認前に本人の名字を入力してください。",
+                          ),
+                  ),
                   const SizedBox(height: 8),
                 ],
-                Text(english
-                    ? 'The A4 page fits the screen width. Pinch the preview to zoom in or out.'
-                    : 'A4を画面幅に合わせて表示します。プレビュー上で拡大・縮小できます。'),
+                Text(
+                  english
+                      ? 'The A4 page fits the screen width. Pinch the preview to zoom in or out.'
+                      : SkoLanguageController.tr(
+                          "A4を画面幅に合わせて表示します。プレビュー上で拡大・縮小できます。",
+                        ),
+                ),
                 const SizedBox(height: 8),
-                Text(SkoLanguageController.tr('iPhoneでは共有メニューの「ファイルに保存」でPDFを保存できます。')),
+                Text(
+                  SkoLanguageController.tr(
+                    'iPhoneでは共有メニューの「ファイルに保存」でPDFを保存できます。',
+                  ),
+                ),
               ],
             ),
           ),
@@ -1556,7 +1923,8 @@ class _InvoicePdfZoomView extends StatefulWidget {
 }
 
 class _InvoicePdfZoomViewState extends State<_InvoicePdfZoomView> {
-  bool get _nativeInvoicePreview => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _nativeInvoicePreview =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   final TransformationController _pdfZoom = TransformationController();
   late Future<List<Uint8List>> _pages;
   bool _isZoomed = false;
@@ -1580,10 +1948,14 @@ class _InvoicePdfZoomViewState extends State<_InvoicePdfZoomView> {
   }
 
   Future<List<Uint8List>> _rasterPages() => collectInvoicePreviewPages(
-    Printing.raster(widget.pdfBytes, dpi: 120).asyncMap((page) => encodeInvoicePreviewRaster(
-      width: page.width, height: page.height, pixels: page.pixels,
-      encode: page.toPng,
-    )),
+    Printing.raster(widget.pdfBytes, dpi: 120).asyncMap(
+      (page) => encodeInvoicePreviewRaster(
+        width: page.width,
+        height: page.height,
+        pixels: page.pixels,
+        encode: page.toPng,
+      ),
+    ),
   );
 
   void _retryRaster() {
@@ -1620,89 +1992,104 @@ class _InvoicePdfZoomViewState extends State<_InvoicePdfZoomView> {
   }
 
   @override
-  Widget build(BuildContext context) => _nativeInvoicePreview
-      ? InvoiceNativePdfView(pdfBytes: widget.pdfBytes)
-      : Column(
-    children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            tooltip: '縮小',
-            onPressed: _scale > 1.01 ? () => _setScale(_scale / 1.4) : null,
-            icon: const Icon(Icons.zoom_out),
-          ),
-          TextButton(
-            onPressed: () => _setScale(1),
-            child: Text('${(_scale * 100).round()}%'),
-          ),
-          IconButton(
-            tooltip: '拡大',
-            onPressed: _scale < 4.99 ? () => _setScale(_scale * 1.4) : null,
-            icon: const Icon(Icons.zoom_in),
-          ),
-        ],
-      ),
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            _viewport = Size(constraints.maxWidth, constraints.maxHeight);
-            return FutureBuilder<List<Uint8List>>(
-              future: _pages,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return InvoicePreviewFailure(
-                    title: 'PDFを表示できませんでした',
-                    message: snapshot.error.toString(),
-                    onRetry: _retryRaster,
-                    pdfReady: true,
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return InteractiveViewer(
-                  transformationController: _pdfZoom,
-                  minScale: 1,
-                  maxScale: 5,
-                  child: SizedBox(
-                    width: constraints.maxWidth,
-                    height: constraints.maxHeight,
-                    child: SingleChildScrollView(
-                      physics: _isZoomed
-                          ? const NeverScrollableScrollPhysics()
-                          : const ClampingScrollPhysics(),
-                      child: Column(
-                        children: [
-                          for (final page in snapshot.data!)
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Image.memory(
-                                page,
-                                width: constraints.maxWidth - 24,
-                                fit: BoxFit.fitWidth,
-                                gaplessPlayback: true,
-                                filterQuality: FilterQuality.high,
-                                errorBuilder: (context, error, stack) => InvoicePreviewFailure(
-                                  title: 'PDFを表示できませんでした',
-                                  message: SkoLanguageController.tr('PDFのページ画像を表示できませんでした。'),
-                                  onRetry: _retryRaster,
-                                  pdfReady: true,
-                                ),
+  Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
+    return _nativeInvoicePreview
+        ? InvoiceNativePdfView(pdfBytes: widget.pdfBytes)
+        : Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: SkoLanguageController.tr("縮小"),
+                    onPressed: _scale > 1.01
+                        ? () => _setScale(_scale / 1.4)
+                        : null,
+                    icon: const Icon(Icons.zoom_out),
+                  ),
+                  TextButton(
+                    onPressed: () => _setScale(1),
+                    child: Text('${(_scale * 100).round()}%'),
+                  ),
+                  IconButton(
+                    tooltip: SkoLanguageController.tr("拡大"),
+                    onPressed: _scale < 4.99
+                        ? () => _setScale(_scale * 1.4)
+                        : null,
+                    icon: const Icon(Icons.zoom_in),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    _viewport = Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
+                    return FutureBuilder<List<Uint8List>>(
+                      future: _pages,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return InvoicePreviewFailure(
+                            title: 'PDFを表示できませんでした',
+                            message: snapshot.error.toString(),
+                            onRetry: _retryRaster,
+                            pdfReady: true,
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        return InteractiveViewer(
+                          transformationController: _pdfZoom,
+                          minScale: 1,
+                          maxScale: 5,
+                          child: SizedBox(
+                            width: constraints.maxWidth,
+                            height: constraints.maxHeight,
+                            child: SingleChildScrollView(
+                              physics: _isZoomed
+                                  ? const NeverScrollableScrollPhysics()
+                                  : const ClampingScrollPhysics(),
+                              child: Column(
+                                children: [
+                                  for (final page in snapshot.data!)
+                                    Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Image.memory(
+                                        page,
+                                        width: constraints.maxWidth - 24,
+                                        fit: BoxFit.fitWidth,
+                                        gaplessPlayback: true,
+                                        filterQuality: FilterQuality.high,
+                                        errorBuilder: (context, error, stack) =>
+                                            InvoicePreviewFailure(
+                                              title: 'PDFを表示できませんでした',
+                                              message: SkoLanguageController.tr(
+                                                'PDFのページ画像を表示できませんでした。',
+                                              ),
+                                              onRetry: _retryRaster,
+                                              pdfReady: true,
+                                            ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
-      ),
-    ],
-  );
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+  }
 }
 
 class _InvoicePreviewData {
@@ -1710,9 +2097,7 @@ class _InvoicePreviewData {
     required this.pdfBytes,
     required this.settings,
     required this.approvals,
-    this.missingAcceptanceCount = 0,
   });
-  final int missingAcceptanceCount;
   final Uint8List pdfBytes;
   final InvoiceSettingsData? settings;
   final List<InvoiceApprovalRecord> approvals;
@@ -1732,6 +2117,7 @@ class _ExactInvoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final rows = InvoicePdfService._detailRows(invoice);
     final totals = DocumentDisplayTotals.invoice(invoice);
     while (rows.length < 35) {
@@ -1763,10 +2149,10 @@ class _ExactInvoiceScreen extends StatelessWidget {
                   height: 40,
                   child: Stack(
                     children: [
-                      const Align(
+                      Align(
                         alignment: Alignment.topCenter,
                         child: Text(
-                          '御　請　求　書',
+                          SkoLanguageController.tr("御　請　求　書"),
                           style: TextStyle(
                             color: blue,
                             fontSize: 17,
@@ -1785,7 +2171,9 @@ class _ExactInvoiceScreen extends StatelessWidget {
                               style: const TextStyle(fontSize: 10),
                             ),
                             Text(
-                              '請求書番号：${invoice.invoiceNumber}',
+                              SkoLanguageController.trParams("請求書番号：{value0}", {
+                                "value0": invoice.invoiceNumber,
+                              }),
                               style: const TextStyle(fontSize: 8, color: blue),
                             ),
                           ],
@@ -1815,10 +2203,10 @@ class _ExactInvoiceScreen extends StatelessWidget {
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
-                            const Align(
+                            Align(
                               alignment: Alignment.centerRight,
                               child: Text(
-                                '御中',
+                                SkoLanguageController.tr("御中"),
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: blue,
@@ -1892,8 +2280,8 @@ class _ExactInvoiceScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                const Text(
-                                  '御請求金額',
+                                Text(
+                                  SkoLanguageController.tr("御請求金額"),
                                   style: TextStyle(
                                     color: blue,
                                     fontSize: 13,
@@ -1923,18 +2311,26 @@ class _ExactInvoiceScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              bank.isEmpty ? '振込先：請求書設定の口座情報' : '振込先：$bank',
+                              bank.isEmpty
+                                  ? SkoLanguageController.tr("振込先：請求書設定の口座情報")
+                                  : SkoLanguageController.trParams(
+                                      "振込先：{value0}",
+                                      {"value0": bank},
+                                    ),
                               style: const TextStyle(fontSize: 9),
                             ),
                             if ((settings?.bankAccountHolder ?? '')
                                 .trim()
                                 .isNotEmpty)
                               Text(
-                                '口座名義：${settings!.bankAccountHolder}',
+                                SkoLanguageController.trParams(
+                                  "口座名義：{value0}",
+                                  {"value0": settings!.bankAccountHolder},
+                                ),
                                 style: const TextStyle(fontSize: 8),
                               ),
-                            const Text(
-                              '（振込手数料は御社にて御負担願います）',
+                            Text(
+                              SkoLanguageController.tr("（振込手数料は御社にて御負担願います）"),
                               style: TextStyle(fontSize: 7.5, color: blue),
                             ),
                           ],
@@ -1950,8 +2346,10 @@ class _ExactInvoiceScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                const Text(
-                  '下記の通り、御請求申し上げますので、お支払約定日までに、\n下記の口座宛にお振り込み頂きますよう宜しくお願い申し上げます。',
+                Text(
+                  SkoLanguageController.tr(
+                    "下記の通り、御請求申し上げますので、お支払約定日までに、\n下記の口座宛にお振り込み頂きますよう宜しくお願い申し上げます。",
+                  ),
                   style: TextStyle(fontSize: 8.5, color: blue),
                 ),
                 const SizedBox(height: 10),
@@ -1966,8 +2364,8 @@ class _ExactInvoiceScreen extends StatelessWidget {
                         width: 92,
                         alignment: Alignment.center,
                         color: blue,
-                        child: const Text(
-                          '件名 ／ 工期',
+                        child: Text(
+                          SkoLanguageController.tr("件名 ／ 工期"),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 9,
@@ -1982,7 +2380,9 @@ class _ExactInvoiceScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  subject.isEmpty ? '件名未設定' : subject,
+                                  subject.isEmpty
+                                      ? SkoLanguageController.tr("件名未設定")
+                                      : subject,
                                   style: const TextStyle(
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w900,
@@ -2012,7 +2412,11 @@ class _ExactInvoiceScreen extends StatelessWidget {
                         _summary('小計', totals.workSubtotal),
                         _summary('福利厚生費', totals.welfare),
                         _summary('消費税', invoice.taxYen),
-                        _summary('請求金額（税込）', invoice.grandTotalYen, strong: true),
+                        _summary(
+                          '請求金額（税込）',
+                          invoice.grandTotalYen,
+                          strong: true,
+                        ),
                       ],
                     ),
                   ),
@@ -2052,7 +2456,9 @@ class _ExactInvoiceScreen extends StatelessWidget {
                     border: Border.all(color: blue, width: .8),
                   ),
                   child: Text(
-                    '備考：${settings?.footerNote ?? ''}',
+                    SkoLanguageController.trParams("備考：{value0}", {
+                      "value0": settings?.footerNote ?? '',
+                    }),
                     style: const TextStyle(fontSize: 8),
                   ),
                 ),
@@ -2133,41 +2539,45 @@ class _ScreenDetailTable extends StatelessWidget {
   const _ScreenDetailTable({required this.rows});
   final List<_InvoiceFormRow> rows;
   @override
-  Widget build(BuildContext context) => Table(
-    border: TableBorder.all(color: _ExactInvoiceScreen.blue, width: .55),
-    columnWidths: const {
-      0: FlexColumnWidth(2.15),
-      1: FlexColumnWidth(2.05),
-      2: FlexColumnWidth(.8),
-      3: FlexColumnWidth(1.25),
-      4: FlexColumnWidth(1.45),
-    },
-    children: [
-      TableRow(
-        decoration: const BoxDecoration(color: _ExactInvoiceScreen.blue),
-        children: [
-          '作業所名',
-          '工事内容',
-          '数量',
-          '単価',
-          '請求金額',
-        ].map((e) => _cell(e, white: true, center: true)).toList(),
-      ),
-      for (var i = 0; i < rows.length; i++)
+  Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
+    return Table(
+      border: TableBorder.all(color: _ExactInvoiceScreen.blue, width: .55),
+      columnWidths: const {
+        0: FlexColumnWidth(2.15),
+        1: FlexColumnWidth(2.05),
+        2: FlexColumnWidth(.8),
+        3: FlexColumnWidth(1.25),
+        4: FlexColumnWidth(1.45),
+      },
+      children: [
         TableRow(
-          decoration: BoxDecoration(
-            color: i.isOdd ? _ExactInvoiceScreen.pale : Colors.white,
-          ),
+          decoration: const BoxDecoration(color: _ExactInvoiceScreen.blue),
           children: [
-            _cell(rows[i].siteName),
-            _cell(rows[i].content),
-            _cell(rows[i].quantity, right: true),
-            _cell(rows[i].unitPrice, right: true),
-            _cell(rows[i].amount, right: true),
-          ],
+            '作業所名',
+            '工事内容',
+            '数量',
+            '単価',
+            '請求金額',
+          ].map((e) => _cell(e, white: true, center: true)).toList(),
         ),
-    ],
-  );
+        for (var i = 0; i < rows.length; i++)
+          TableRow(
+            decoration: BoxDecoration(
+              color: i.isOdd ? _ExactInvoiceScreen.pale : Colors.white,
+            ),
+            children: [
+              _cell(rows[i].siteName),
+              _cell(rows[i].content),
+              _cell(rows[i].quantity, right: true),
+              _cell(rows[i].unitPrice, right: true),
+              _cell(rows[i].amount, right: true),
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _cell(
     String s, {
     bool right = false,
@@ -2197,72 +2607,80 @@ class _ScreenSeal extends StatelessWidget {
   const _ScreenSeal({required this.companyName});
   final String companyName;
   @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      border: Border.all(color: const Color(0xffb33b32), width: 1.4),
-    ),
-    child: Text(
-      companyName.length > 4 ? companyName.substring(0, 4) : companyName,
-      textAlign: TextAlign.center,
-      maxLines: 2,
-      style: const TextStyle(
-        fontSize: 7,
-        color: Color(0xffb33b32),
-        fontWeight: FontWeight.w900,
+  Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
+    return Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xffb33b32), width: 1.4),
       ),
-    ),
-  );
+      child: Text(
+        companyName.length > 4 ? companyName.substring(0, 4) : companyName,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        style: const TextStyle(
+          fontSize: 7,
+          color: Color(0xffb33b32),
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
 }
 
 class _ScreenApprovals extends StatelessWidget {
   const _ScreenApprovals({required this.approvals});
   final List<InvoiceApprovalRecord> approvals;
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < 2; i++)
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: _ExactInvoiceScreen.blue, width: .72),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  height: 17,
-                  alignment: Alignment.center,
-                  color: _ExactInvoiceScreen.blue,
-                  child: Text(
-                    i < approvals.length ? approvals[i].name : '確認',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 7,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
+  Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
+    return Row(
+      children: [
+        for (var i = 0; i < 2; i++)
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: _ExactInvoiceScreen.blue, width: .72),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    height: 17,
+                    alignment: Alignment.center,
+                    color: _ExactInvoiceScreen.blue,
                     child: Text(
-                      i < approvals.length && approvals[i].approved
-                          ? '承認済'
-                          : '',
+                      i < approvals.length
+                          ? approvals[i].name
+                          : SkoLanguageController.tr("確認"),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 7,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        i < approvals.length && approvals[i].approved
+                            ? SkoLanguageController.tr("承認済")
+                            : '',
+                        style: const TextStyle(
+                          fontSize: 7,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 }

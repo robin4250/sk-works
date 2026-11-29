@@ -73,8 +73,9 @@ class MasterSelfOperationAuditEvent {
     }
     final cutoffText = response['cutoff'] as String;
     final cutoff = DateTime.parse(cutoffText);
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$')
-            .hasMatch(cutoffText) ||
+    if (!RegExp(
+          r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$',
+        ).hasMatch(cutoffText) ||
         cutoff.toUtc().toIso8601String() != cutoffText) {
       throw const FormatException('Operation records unavailable');
     }
@@ -93,8 +94,9 @@ class MasterSelfOperationAuditEvent {
         }
         final text = item['at'] as String;
         final at = DateTime.tryParse(text);
-        if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$')
-                .hasMatch(text) ||
+        if (!RegExp(
+              r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$',
+            ).hasMatch(text) ||
             at == null ||
             at.isAfter(cutoff) ||
             at.toUtc().toIso8601String() != text ||

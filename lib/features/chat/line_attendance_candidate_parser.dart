@@ -49,9 +49,10 @@ class LineAttendanceCandidateParser {
       final explicitYear = dateMatch.group(1);
       // December work reported in the following January belongs to the prior
       // year. An explicit year in the original body always wins.
-      final implicitYear = message.timestamp.month == 1 &&
-          int.parse(dateMatch.group(2)!) == 12
-          ? message.timestamp.year - 1 : message.timestamp.year;
+      final implicitYear =
+          message.timestamp.month == 1 && int.parse(dateMatch.group(2)!) == 12
+          ? message.timestamp.year - 1
+          : message.timestamp.year;
       final workDate = DateTime(
         explicitYear == null ? implicitYear : int.parse(explicitYear),
         int.parse(dateMatch.group(2)!),
@@ -126,10 +127,16 @@ class LineAttendanceCandidateParser {
   /// Separate trailing hour labels without treating them as worker names.
   /// The original message remains intact for status extraction and provenance.
   String _withoutInlineHours(String line, Iterable<String> trailingLabels) {
-    final labels = {'残業', '早出', ...trailingLabels.where((v) => v.isNotEmpty)}
-      .map(RegExp.escape).join('|');
-    final unit = '(?:$labels)[　\\s:：]*(?:[0-9０-９]+(?:[.．][0-9０-９]+)?(?:時間|[hH])?)?';
-    final match = RegExp('^(.*?)[　\\s]+$unit(?:[　\\s]+$unit)*\$').firstMatch(line);
+    final labels = {
+      '残業',
+      '早出',
+      ...trailingLabels.where((v) => v.isNotEmpty),
+    }.map(RegExp.escape).join('|');
+    final unit =
+        '(?:$labels)[　\\s:：]*(?:[0-9０-９]+(?:[.．][0-9０-９]+)?(?:時間|[hH])?)?';
+    final match = RegExp(
+      '^(.*?)[　\\s]+$unit(?:[　\\s]+$unit)*\$',
+    ).firstMatch(line);
     if (match == null) return line;
     final prefix = match.group(1)!.trim();
     // A site-only status such as "新宿 残業1" must not become a worker.

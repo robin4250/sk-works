@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'paid_leave_repository.dart';
@@ -65,9 +66,9 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
     final summary = _summary;
     if (summary != null && summary.remainingDays < _selected.length) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            '有給残日数が不足しています。個別給与設定の有給付与日数を確認してください。',
+            SkoLanguageController.tr("有給残日数が不足しています。個別給与設定の有給付与日数を確認してください。"),
           ),
         ),
       );
@@ -86,7 +87,13 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('有給への勤務修正を申請できませんでした: $error')),
+        SnackBar(
+          content: Text(
+            SkoLanguageController.trParams("有給への勤務修正を申請できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -95,13 +102,14 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
     final days = DateUtils.getDaysInMonth(_month.year, _month.month);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '休み→有給',
+        title: Text(
+          SkoLanguageController.tr("休み→有給"),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -118,21 +126,33 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      Text('付与 ${_summary!.grantedDays.toStringAsFixed(0)}日'),
-                      Text('使用 ${_summary!.usedDays.toStringAsFixed(0)}日'),
                       Text(
-                        '残り ${_summary!.remainingDays.toStringAsFixed(0)}日',
+                        SkoLanguageController.trParams("付与 {value0}日", {
+                          "value0": _summary!.grantedDays.toStringAsFixed(0),
+                        }),
+                      ),
+                      Text(
+                        SkoLanguageController.trParams("使用 {value0}日", {
+                          "value0": _summary!.usedDays.toStringAsFixed(0),
+                        }),
+                      ),
+                      Text(
+                        SkoLanguageController.trParams("残り {value0}日", {
+                          "value0": _summary!.remainingDays.toStringAsFixed(0),
+                        }),
                         style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ],
                   ),
                 ),
               ),
-            const Card(              child: Padding(
+            Card(
+              child: Padding(
                 padding: EdgeInsets.all(14),
                 child: Text(
-                  '今日または過去の「休み」を有給へ変更申請します。'
-                  'すでに出勤データがある日は、先に通常の勤務修正を行ってください。',
+                  SkoLanguageController.tr(
+                    "今日または過去の「休み」を有給へ変更申請します。すでに出勤データがある日は、先に通常の勤務修正を行ってください。",
+                  ),
                 ),
               ),
             ),
@@ -144,7 +164,10 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
                 ),
                 Expanded(
                   child: Text(
-                    '${_month.year}年${_month.month}月',
+                    SkoLanguageController.trParams("{value0}年{value1}月", {
+                      "value0": _month.year,
+                      "value1": _month.month,
+                    }),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
@@ -171,16 +194,20 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
                           final date = DateTime(_month.year, _month.month, day);
                           final enabled = !date.isAfter(todayDate);
                           return FilterChip(
-                            label: Text('$day日'),
+                            label: Text(
+                              SkoLanguageController.trParams("{value0}日", {
+                                "value0": day,
+                              }),
+                            ),
                             selected: _selected.contains(date),
                             onSelected: enabled
                                 ? (value) => setState(() {
-                                      if (value) {
-                                        _selected.add(date);
-                                      } else {
-                                        _selected.remove(date);
-                                      }
-                                    })
+                                    if (value) {
+                                      _selected.add(date);
+                                    } else {
+                                      _selected.remove(date);
+                                    }
+                                  })
                                 : null,
                           );
                         },
@@ -193,8 +220,8 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
             TextField(
               controller: _reason,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: '理由・メモ（任意）',
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("理由・メモ（任意）"),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -204,8 +231,11 @@ class _PaidLeaveCorrectionPageState extends State<PaidLeaveCorrectionPage> {
               icon: const Icon(Icons.send_outlined),
               label: Text(
                 _saving
-                    ? '申請中…'
-                    : '選択した${_selected.length}日を有給へ勤務修正申請',
+                    ? SkoLanguageController.tr("申請中…")
+                    : SkoLanguageController.trParams(
+                        "選択した{value0}日を有給へ勤務修正申請",
+                        {"value0": _selected.length},
+                      ),
               ),
             ),
           ],

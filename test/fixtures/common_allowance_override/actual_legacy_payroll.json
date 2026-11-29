@@ -1,0 +1,149 @@
+{
+  "id": "933e1ccf-8e60-4874-a8f5-636385f95674",
+  "detail": {
+    "pay_type": "daily",
+    "交通費": 0,
+    "住民税": 0,
+    "基本給": 20000,
+    "所得税": 0,
+    "支払日": 25,
+    "rate_formula": {},
+    "休出日数": 0,
+    "出勤日数": 2,
+    "夜間時間": 0,
+    "家族手当": 0,
+    "早出手当": 0,
+    "早出時間": 0,
+    "有給単価": 0,
+    "有給日数": 0,
+    "残業手当": 0,
+    "残業時間": 0,
+    "社会保険": 0,
+    "custom_earnings": [
+      {
+        "name": "Legacy company allowance",
+        "amount_yen": 1400
+      }
+    ],
+    "hourly_rate_yen": 0,
+    "unit_resolution": {
+      "items": [
+        {
+          "id": "00000000-0000-0000-0000-000000000200",
+          "name": "Legacy company allowance",
+          "unit": "day",
+          "origin": "company_common",
+          "section": "earning",
+          "quantity": 2,
+          "rate_yen": 700,
+          "inherited": false,
+          "starts_on": "2021-06-01",
+          "amount_yen": 1400,
+          "generation": 1,
+          "source_unit": null,
+          "payroll_type": "daily",
+          "override_mode": "override",
+          "source_origin": "company_legacy",
+          "quantity_basis": "attendance_selected_distinct_dates",
+          "quantity_month": "2021-06-01",
+          "company_rate_yen": 500,
+          "override_revision": 6,
+          "override_source_id": "00000000-0000-0000-0000-000000000200",
+          "override_starts_on": "2021-06-01",
+          "publication_version": 2
+        }
+      ],
+      "blocked": false,
+      "earnings": [
+        {
+          "name": "Legacy company allowance",
+          "amount_yen": 1400
+        }
+      ],
+      "deductions": [],
+      "contract_version": 1,
+      "company_common_resolution": {
+        "blocked": false,
+        "reasons": [],
+        "selection_classification": [
+          {
+            "name": "Legacy company allowance",
+            "state": "approved_same_rate_legacy_pair",
+            "sources": [
+              {
+                "id": "00000000-0000-0000-0000-000000000200",
+                "kind": "company_legacy",
+                "name": "Legacy company allowance"
+              },
+              {
+                "kind": "individual_legacy",
+                "name": "Legacy company allowance",
+                "slot": 1
+              }
+            ]
+          }
+        ]
+      },
+      "company_checkout_resolution": {
+        "items": [],
+        "blocked": false,
+        "reasons": [],
+        "earnings": [],
+        "deductions": [],
+        "contract_version": 1
+      },
+      "company_common_history_missing": false
+    },
+    "その他控除": 0,
+    "有給内訳額": 0,
+    "有給支給額": 0,
+    "custom_deductions": [],
+    "resident_tax_source": {
+      "mode": "legacy",
+      "amount_yen": 0
+    },
+    "custom_earnings_total": 1400,
+    "計算元選択あり": false,
+    "attendance_unit_evidence": {
+      "items": [
+        {
+          "name": "基本給",
+          "unit": "day",
+          "section": "earning",
+          "category": "day",
+          "quantity": 2,
+          "rate_yen": 10000,
+          "amount_yen": 20000
+        }
+      ],
+      "source": "sync_payroll_attendance_detail",
+      "blocked": false,
+      "contract_version": 1
+    },
+    "paid_leave_wage_contract": 1,
+    "position_transfer_snapshot": {
+      "items": [],
+      "enabled": false,
+      "version": 1,
+      "pay_type": "daily"
+    },
+    "出勤に基づく支給額": 20000
+  },
+  "net_pay": 21400,
+  "revision": 1,
+  "gross_pay": 21400,
+  "worker_id": "00000000-0000-0000-0000-000000000020",
+  "company_id": "00000000-0000-0000-0000-000000000001",
+  "created_at": "2026-11-21T18:22:29.018435+09:00",
+  "deductions": 0,
+  "period_end": "2021-06-30",
+  "updated_at": "2026-11-21T18:22:29.018435+09:00",
+  "approved_ids": [],
+  "approver_ids": [],
+  "finalized_at": null,
+  "period_start": "2021-06-01",
+  "workflow_state": "draft",
+  "calculation_blocked": false,
+  "automatic_calculation": true,
+  "calculation_fingerprint": "550889926a3233c67b8e7e0ae1d4dbdc"
+}

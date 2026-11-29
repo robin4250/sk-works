@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../shared/standalone_trade_document_page.dart';
@@ -38,9 +39,9 @@ class _SiteAttendanceDirectionPageState
   }
 
   String _role(Object? direction) => switch (direction) {
-    'send' => '取引会社（自社の出勤を送る）',
-    'receive' => '協力会社（相手の出勤を受け取る）',
-    _ => '未設定',
+    'send' => SkoLanguageController.tr("取引会社（自社の出勤を送る）"),
+    'receive' => SkoLanguageController.tr("協力会社（相手の出勤を受け取る）"),
+    _ => SkoLanguageController.tr("未設定"),
   };
 
   Future<void> _refresh({String? action, Map<String, dynamic>? row}) async {
@@ -112,11 +113,15 @@ class _SiteAttendanceDirectionPageState
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            Text('承認済みの方向　${_role(row['direction'])}'),
-            if (sitePending) const Text('現場共有の承認待ち'),
+            Text(
+              SkoLanguageController.trParams("承認済みの方向　{value0}", {
+                "value0": _role(row['direction']),
+              }),
+            ),
+            if (sitePending) Text(SkoLanguageController.tr("現場共有の承認待ち")),
             if (pending) ...[
               Text(
-                '${outgoing ? '相手の承認待ち' : '相手からの申請'}　'
+                '${outgoing ? SkoLanguageController.tr("相手の承認待ち") : SkoLanguageController.tr("相手からの申請")}　'
                 '${_role(row['requested_direction'])}',
               ),
               Wrap(
@@ -125,16 +130,16 @@ class _SiteAttendanceDirectionPageState
                   if (outgoing)
                     TextButton(
                       onPressed: _busy ? null : () => _submit('cancel', row),
-                      child: const Text('申請を取り消す'),
+                      child: Text(SkoLanguageController.tr("申請を取り消す")),
                     )
                   else ...[
                     FilledButton(
                       onPressed: _busy ? null : () => _submit('approve', row),
-                      child: const Text('承認'),
+                      child: Text(SkoLanguageController.tr("承認")),
                     ),
                     TextButton(
                       onPressed: _busy ? null : () => _submit('reject', row),
-                      child: const Text('却下'),
+                      child: Text(SkoLanguageController.tr("却下")),
                     ),
                   ],
                 ],
@@ -142,13 +147,13 @@ class _SiteAttendanceDirectionPageState
             ] else if (allowed.isNotEmpty) ...[
               DropdownButton<String>(
                 value: selected,
-                hint: const Text('現場での役割を選ぶ'),
+                hint: Text(SkoLanguageController.tr("現場での役割を選ぶ")),
                 isExpanded: true,
                 items: [
                   for (final direction in allowed)
                     DropdownMenuItem(
                       value: direction,
-                      child: Text(_role(direction)),
+                      child: Text(SkoLanguageController.tr(_role(direction))),
                     ),
                 ],
                 onChanged: _busy
@@ -163,7 +168,7 @@ class _SiteAttendanceDirectionPageState
                 onPressed: _busy || selected == null
                     ? null
                     : () => _submit(selected, row),
-                child: const Text('相手に申請する'),
+                child: Text(SkoLanguageController.tr("相手に申請する")),
               ),
             ],
             if (canOpenDocument)
@@ -213,7 +218,7 @@ class _SiteAttendanceDirectionPageState
                         );
                       },
                 icon: const Icon(Icons.description_outlined),
-                label: Text(row['direction'] == 'send' ? '注文請書生成' : '注文書生成'),
+                label: Text(row['direction'] == 'send' ? SkoLanguageController.tr("注文請書生成") : SkoLanguageController.tr("注文書生成")),
               ),
           ],
         ),
@@ -223,12 +228,13 @@ class _SiteAttendanceDirectionPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('現場の出勤共有方向'),
+        title: Text(SkoLanguageController.tr("現場の出勤共有方向")),
         actions: [
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _busy
                 ? null
                 : () {
@@ -243,9 +249,9 @@ class _SiteAttendanceDirectionPageState
         padding: const EdgeInsets.all(16),
         children: [
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Text(_error!),
+          if (_error != null) Text(SkoLanguageController.trError(_error!)),
           if (!_busy && _error == null && _rows.isEmpty)
-            const Text('この現場の共有先がありません。'),
+            Text(SkoLanguageController.tr("この現場の共有先がありません。")),
           for (final row in _rows) _companyCard(row),
         ],
       ),

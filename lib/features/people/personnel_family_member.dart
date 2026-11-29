@@ -28,12 +28,12 @@ class PersonnelFamilyMember {
   }
 
   Map<String, dynamic> toJson() => {
-        if (id != null && id!.isNotEmpty) 'id': id,
-        'name': name.trim(),
-        'relation': relation.trim(),
-        'birth_date': birthDate == null ? null : _dbDate(birthDate!),
-        'is_dependent': isDependent,
-      };
+    if (id != null && id!.isNotEmpty) 'id': id,
+    'name': name.trim(),
+    'relation': relation.trim(),
+    'birth_date': birthDate == null ? null : _dbDate(birthDate!),
+    'is_dependent': isDependent,
+  };
 
   factory PersonnelFamilyMember.fromJson(Map<String, dynamic> json) {
     return PersonnelFamilyMember(
@@ -67,11 +67,11 @@ class EditableFamilyMember {
   bool isDependent;
 
   PersonnelFamilyMember toValue() => PersonnelFamilyMember(
-        name: name,
-        relation: relation,
-        birthDate: birthDate,
-        isDependent: isDependent,
-      );
+    name: name,
+    relation: relation,
+    birthDate: birthDate,
+    isDependent: isDependent,
+  );
 
   factory EditableFamilyMember.fromValue(PersonnelFamilyMember value) =>
       EditableFamilyMember(

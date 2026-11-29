@@ -22,8 +22,8 @@ class SitePaymentAdjustment {
   final SitePaymentAdjustmentDirection direction;
   int get signedAmountYen =>
       direction == SitePaymentAdjustmentDirection.addition
-          ? amountYen
-          : -amountYen;
+      ? amountYen
+      : -amountYen;
 }
 
 class SitePaymentTerms {
@@ -42,11 +42,14 @@ class SitePaymentTerms {
     this.areaHundredths,
     List<SitePaymentAdjustment> adjustments = const [],
   }) : adjustments = List.unmodifiable(adjustments) {
-    if (siteId.isEmpty || parentCompanyId.isEmpty ||
+    if (siteId.isEmpty ||
+        parentCompanyId.isEmpty ||
         subcontractorCompanyId.isEmpty ||
         parentCompanyId == subcontractorCompanyId ||
-        baseAmountYen < 0 || taxAmountYen < 0 ||
-        taxRateBasisPoints < 0 || taxableAmountYen < 0 ||
+        baseAmountYen < 0 ||
+        taxAmountYen < 0 ||
+        taxRateBasisPoints < 0 ||
+        taxableAmountYen < 0 ||
         roundingRule.isEmpty) {
       throw ArgumentError('現場・双方会社・金額・税条件が必要です。');
     }
@@ -75,6 +78,7 @@ class SitePaymentTerms {
   final SitePaymentMode mode;
   final int baseAmountYen;
   final int? squareMetreUnitPriceYen;
+
   /// Hundredths of a square metre, avoiding binary floating point money.
   final int? areaHundredths;
   final List<SitePaymentAdjustment> adjustments;
@@ -84,7 +88,8 @@ class SitePaymentTerms {
   final int taxableAmountYen;
   final String roundingRule;
 
-  int get finalAmountYen => baseAmountYen +
+  int get finalAmountYen =>
+      baseAmountYen +
       adjustments.fold<int>(0, (sum, item) => sum + item.signedAmountYen) +
       (taxIncluded ? 0 : taxAmountYen);
 
@@ -94,18 +99,29 @@ class SitePaymentTerms {
     void compare(String key, Object? left, Object? right) {
       if (left != right) differences.add(key);
     }
+
     compare('site_id', siteId, other.siteId);
     compare('parent_company_id', parentCompanyId, other.parentCompanyId);
-    compare('subcontractor_company_id', subcontractorCompanyId,
-        other.subcontractorCompanyId);
+    compare(
+      'subcontractor_company_id',
+      subcontractorCompanyId,
+      other.subcontractorCompanyId,
+    );
     compare('mode', mode, other.mode);
     compare('base_amount_yen', baseAmountYen, other.baseAmountYen);
-    compare('square_metre_unit_price_yen', squareMetreUnitPriceYen,
-        other.squareMetreUnitPriceYen);
+    compare(
+      'square_metre_unit_price_yen',
+      squareMetreUnitPriceYen,
+      other.squareMetreUnitPriceYen,
+    );
     compare('area_hundredths', areaHundredths, other.areaHundredths);
     compare('tax_included', taxIncluded, other.taxIncluded);
     compare('tax_amount_yen', taxAmountYen, other.taxAmountYen);
-    compare('tax_rate_basis_points', taxRateBasisPoints, other.taxRateBasisPoints);
+    compare(
+      'tax_rate_basis_points',
+      taxRateBasisPoints,
+      other.taxRateBasisPoints,
+    );
     compare('taxable_amount_yen', taxableAmountYen, other.taxableAmountYen);
     compare('rounding_rule', roundingRule, other.roundingRule);
     final own = {for (final item in adjustments) item.id: item};
@@ -113,8 +129,11 @@ class SitePaymentTerms {
     for (final id in {...own.keys, ...theirs.keys}) {
       final left = own[id];
       final right = theirs[id];
-      if (left == null || right == null || left.name != right.name ||
-          left.amountYen != right.amountYen || left.direction != right.direction) {
+      if (left == null ||
+          right == null ||
+          left.name != right.name ||
+          left.amountYen != right.amountYen ||
+          left.direction != right.direction) {
         differences.add('adjustment:$id');
       }
     }

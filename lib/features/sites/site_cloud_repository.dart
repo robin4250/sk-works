@@ -1,9 +1,11 @@
+import '../people/worker_candidate_filter74.dart';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/authenticated_storage_download.dart';
 import '../../data/supabase_backend.dart';
+import '../companies/trade_purpose_selectors61.dart';
 
 class SiteTradeCompanyOption {
   const SiteTradeCompanyOption({
@@ -25,10 +27,7 @@ class SiteManagerOption {
 }
 
 class SitePhotoRecord {
-  const SitePhotoRecord({
-    required this.slot,
-    required this.storagePath,
-  });
+  const SitePhotoRecord({required this.slot, required this.storagePath});
 
   final int slot;
   final String storagePath;
@@ -36,6 +35,7 @@ class SitePhotoRecord {
 
 class SiteCloudRepository {
   SiteCloudRepository._(this._client);
+  SiteCloudRepository.forTesting(this._client);
 
   final SupabaseClient _client;
 
@@ -78,8 +78,8 @@ class SiteCloudRepository {
     final rows = raw is List
         ? raw
         : raw is Map && raw['rows'] is List
-            ? raw['rows'] as List<dynamic>
-            : const <dynamic>[];
+        ? raw['rows'] as List<dynamic>
+        : const <dynamic>[];
 
     final metadataRaw = await _client.rpc('site_directory_metadata');
     final metadata = metadataRaw is Map
@@ -99,53 +99,57 @@ class SiteCloudRepository {
     }
 
     final siteDates = <String, Map<String, dynamic>>{};
-    final dateRows =
-        await _client.from('sites').select('id,created_at,updated_at');
+    final dateRows = await _client
+        .from('sites')
+        .select('id,created_at,updated_at');
     for (final item in dateRows) {
       final id = item['id']?.toString() ?? '';
       if (id.isNotEmpty) siteDates[id] = Map<String, dynamic>.from(item);
     }
 
-    return rows.map<Map<String, dynamic>>((rawRow) {
-      final row = Map<String, dynamic>.from(rawRow as Map);
-      final id = row['id']?.toString() ?? '';
-      final dates = siteDates[id] ?? const <String, dynamic>{};
-      return {
-        'id': id,
-        'name': row['name'] ?? '',
-        'customerName': row['customer_name'] ?? '',
-        'customerId': row['customer_id'] ?? '',
-        'managerWorkerId': row['manager_worker_id'] ?? '',
-        'status': _fromDbStatus(row['status']?.toString()),
-        'address': row['address'] ?? '',
-        'managerName': row['manager_name'] ?? '',
-        'startDate': _displayDate(row['starts_at']?.toString()),
-        'endDate': _displayDate(row['ends_at']?.toString()),
-        'notes': row['notes'] ?? '',
-        'formalName': row['formal_name'] ?? '',
-        'nearestStation': row['nearest_station'] ?? '',
-        'representativeName': row['representative_name'] ?? '',
-        'representativePhone': row['representative_phone'] ?? '',
-        'creatorName': creatorBySite[id] ?? '',
-        'createdAt': _displayDateTime(dates['created_at']?.toString()),
-        'updatedAt': _displayDateTime(dates['updated_at']?.toString()),
-      };
-    }).toList(growable: false);
+    return rows
+        .map<Map<String, dynamic>>((rawRow) {
+          final row = Map<String, dynamic>.from(rawRow as Map);
+          final id = row['id']?.toString() ?? '';
+          final dates = siteDates[id] ?? const <String, dynamic>{};
+          return {
+            'id': id,
+            'name': row['name'] ?? '',
+            'customerName': row['customer_name'] ?? '',
+            'customerId': row['customer_id'] ?? '',
+            'managerWorkerId': row['manager_worker_id'] ?? '',
+            'status': _fromDbStatus(row['status']?.toString()),
+            'address': row['address'] ?? '',
+            'managerName': row['manager_name'] ?? '',
+            'startDate': _displayDate(row['starts_at']?.toString()),
+            'endDate': _displayDate(row['ends_at']?.toString()),
+            'notes': row['notes'] ?? '',
+            'formalName': row['formal_name'] ?? '',
+            'nearestStation': row['nearest_station'] ?? '',
+            'representativeName': row['representative_name'] ?? '',
+            'representativePhone': row['representative_phone'] ?? '',
+            'creatorName': creatorBySite[id] ?? '',
+            'createdAt': _displayDateTime(dates['created_at']?.toString()),
+            'updatedAt': _displayDateTime(dates['updated_at']?.toString()),
+          };
+        })
+        .toList(growable: false);
   }
 
   Future<List<SiteTradeCompanyOption>> loadCustomerTradeCompanies() async {
-    final raw = await _client.rpc('trade_company_workspace');
-    if (raw is! List) return const [];
+    final raw = await TradePurposeSelectors61(
+      _client,
+    ).read('trade_company_site_options61');
     final result = <SiteTradeCompanyOption>[];
     for (final item in raw) {
-      if (item is! Map) continue;
       final row = Map<String, dynamic>.from(item);
       final role = row['trade_role']?.toString() ?? '';
       if (role != 'customer' && role != 'both') continue;
       final customerId = row['customer_id']?.toString() ?? '';
       final tradeCompanyId = row['id']?.toString() ?? '';
       final name = row['name']?.toString() ?? '';
-      if (customerId.isEmpty || tradeCompanyId.isEmpty || name.isEmpty) continue;
+      if (customerId.isEmpty || tradeCompanyId.isEmpty || name.isEmpty)
+        continue;
       result.add(
         SiteTradeCompanyOption(
           tradeCompanyId: tradeCompanyId,
@@ -160,12 +164,16 @@ class SiteCloudRepository {
 
   Future<List<SiteManagerOption>> loadSiteManagers() async {
     final member = await membership();
-    final rows = await _client
+    final rawRows = await _client
         .from('workers')
         .select('id,name,status,affiliation')
         .eq('company_id', member.companyId)
         .eq('affiliation', 'employee')
         .order('name');
+    final rows = await WorkerCandidateFilter74(_client).filter(
+      companyId: member.companyId, rows: rawRows,
+      workerId: (row) => row['id']?.toString() ?? '',
+    );
     return [
       for (final row in rows)
         if ((row['id']?.toString() ?? '').isNotEmpty &&
@@ -185,7 +193,9 @@ class SiteCloudRepository {
 
     final insertedId = await _client.rpc(
       'save_site_directory_v2',
-      params: {'p_record': {...record, 'id': null}},
+      params: {
+        'p_record': {...record, 'id': null},
+      },
     );
 
     return {...record, 'id': insertedId?.toString() ?? ''};
@@ -203,7 +213,8 @@ class SiteCloudRepository {
         'p_data': {'site_id': siteId, 'values': values},
       },
     );
-    if (result is! Map || result['pending'] is! bool ||
+    if (result is! Map ||
+        result['pending'] is! bool ||
         (result['pending'] == true &&
             (result['request_id'] is! String ||
                 (result['request_id'] as String).isEmpty))) {
@@ -287,7 +298,9 @@ class SiteCloudRepository {
       throw StateError('写真の登録準備に失敗しました。');
     }
 
-    await _client.storage.from('site-entrance-photos').uploadBinary(
+    await _client.storage
+        .from('site-entrance-photos')
+        .uploadBinary(
           uploadPath,
           bytes,
           fileOptions: const FileOptions(
@@ -343,7 +356,8 @@ class SiteCloudRepository {
         .toList(growable: false);
   }
 
-  String? get attendanceDirectionSession => _client.auth.currentSession?.accessToken;
+  String? get attendanceDirectionSession =>
+      _client.auth.currentSession?.accessToken;
 
   Future<List<Map<String, dynamic>>> attendanceDirectionWorkspace({
     required String siteId,
@@ -356,12 +370,17 @@ class SiteCloudRepository {
         _client.auth.currentSession?.isExpired != false) {
       throw StateError('ログイン状態が変わりました。');
     }
-    final rows = await _client.rpc('site_attendance_direction_workspace', params: {
-      'p_site': siteId,
-      if (itemId != null) 'p_item': itemId,
-      if (action != null) 'p_action': action,
-      if (requestId != null) 'p_request': requestId,
-    }).setHeader('Authorization', 'Bearer $sessionToken');
+    final rows = await _client
+        .rpc(
+          'site_attendance_direction_workspace',
+          params: {
+            'p_site': siteId,
+            if (itemId != null) 'p_item': itemId,
+            if (action != null) 'p_action': action,
+            if (requestId != null) 'p_request': requestId,
+          },
+        )
+        .setHeader('Authorization', 'Bearer $sessionToken');
     if (attendanceDirectionSession != sessionToken) {
       throw StateError('ログイン状態が変わりました。');
     }
@@ -378,10 +397,7 @@ class SiteCloudRepository {
     if (targets.isEmpty) return 0;
     final value = await _client.rpc(
       'send_site_share',
-      params: {
-        'p_site_id': siteId,
-        'p_target_company_ids': targets,
-      },
+      params: {'p_site_id': siteId, 'p_target_company_ids': targets},
     );
     return (value as num?)?.toInt() ?? 0;
   }
@@ -401,10 +417,7 @@ class SiteCloudRepository {
   }) async {
     final value = await _client.rpc(
       'respond_site_share',
-      params: {
-        'p_data_item_id': dataItemId,
-        'p_accept': accept,
-      },
+      params: {'p_data_item_id': dataItemId, 'p_accept': accept},
     );
     final id = value?.toString() ?? '';
     return id.isEmpty ? null : id;
@@ -416,7 +429,9 @@ class SiteCloudRepository {
     final member = await membership();
     final rows = await _client
         .from('workers')
-        .select('id,name,kana,phone,email,status,role,experience_years,created_at,updated_at')
+        .select(
+          'id,name,kana,phone,email,status,role,experience_years,created_at,updated_at',
+        )
         .eq('company_id', member.companyId)
         .eq('name', name)
         .limit(1);
@@ -426,18 +441,21 @@ class SiteCloudRepository {
 
   Future<void> complete(String id) async {
     if (id.isEmpty) return;
-    await _client.from('sites').update({
-      'status': 'completed',
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id', id);
+    await _client
+        .from('sites')
+        .update({
+          'status': 'completed',
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', id);
   }
 
   String _fromDbStatus(String? value) => switch (value) {
-        'active' => 'active',
-        'paused' => 'paused',
-        'completed' => 'completed',
-        _ => 'preparing',
-      };
+    'active' => 'active',
+    'paused' => 'paused',
+    'completed' => 'completed',
+    _ => 'preparing',
+  };
 
   String _displayDate(String? value) {
     if (value == null || value.isEmpty) return '';

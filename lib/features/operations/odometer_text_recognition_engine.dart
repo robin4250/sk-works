@@ -17,27 +17,18 @@ class OdometerRecognitionResult {
 class OdometerTextRecognitionEngine {
   const OdometerTextRecognitionEngine();
 
-  Future<OdometerRecognitionResult> recognizeImagePath(
-    String imagePath,
-  ) async {
+  Future<OdometerRecognitionResult> recognizeImagePath(String imagePath) async {
     if (!Platform.isIOS) {
-      throw UnsupportedError(
-        '走行距離OCRはiPhone実機で利用します。',
-      );
+      throw UnsupportedError('走行距離OCRはiPhone実機で利用します。');
     }
 
-    final recognizer = TextRecognizer(
-      script: TextRecognitionScript.latin,
-    );
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final image = InputImage.fromFilePath(imagePath);
       final result = await recognizer.processImage(image);
       final raw = result.text.trim();
       final candidates = _extractCandidates(raw);
-      return OdometerRecognitionResult(
-        rawText: raw,
-        candidates: candidates,
-      );
+      return OdometerRecognitionResult(rawText: raw, candidates: candidates);
     } finally {
       await recognizer.close();
     }
@@ -45,8 +36,9 @@ class OdometerTextRecognitionEngine {
 
   List<double> _extractCandidates(String raw) {
     final values = <double>{};
-    final matches = RegExp(r'(?<!\d)(\d{2,8}(?:[.,]\d)?)(?!\d)')
-        .allMatches(raw.replaceAll(' ', ''));
+    final matches = RegExp(
+      r'(?<!\d)(\d{2,8}(?:[.,]\d)?)(?!\d)',
+    ).allMatches(raw.replaceAll(' ', ''));
 
     for (final match in matches) {
       final text = match.group(1)?.replaceAll(',', '.');

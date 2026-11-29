@@ -11,16 +11,27 @@ Map<String, dynamic>? dailyReportClockInSnapshot(
   String? routeId,
 }) {
   final day = DateTime(workDate.year, workDate.month, workDate.day);
-  final candidates = rows.where((row) {
-    final confirmed = DateTime.tryParse(row['confirmed_at']?.toString() ?? '');
-    return confirmed != null && row['event_type'] == 'clock_in' &&
-        row['worker_id']?.toString() == workerId &&
-        row['site_id']?.toString() == siteId &&
-        row['route_assignment_id']?.toString() == routeId &&
-        attendanceEventWorkDate(confirmed.toLocal(), null, workDate: row['work_date']) == day;
-  }).toList()
-    ..sort((a, b) => DateTime.parse(a['confirmed_at'].toString())
-        .compareTo(DateTime.parse(b['confirmed_at'].toString())));
+  final candidates =
+      rows.where((row) {
+        final confirmed = DateTime.tryParse(
+          row['confirmed_at']?.toString() ?? '',
+        );
+        return confirmed != null &&
+            row['event_type'] == 'clock_in' &&
+            row['worker_id']?.toString() == workerId &&
+            row['site_id']?.toString() == siteId &&
+            row['route_assignment_id']?.toString() == routeId &&
+            attendanceEventWorkDate(
+                  confirmed.toLocal(),
+                  null,
+                  workDate: row['work_date'],
+                ) ==
+                day;
+      }).toList()..sort(
+        (a, b) => DateTime.parse(
+          a['confirmed_at'].toString(),
+        ).compareTo(DateTime.parse(b['confirmed_at'].toString())),
+      );
   if (candidates.isEmpty || candidates.first['work_date'] == null) {
     return null;
   }

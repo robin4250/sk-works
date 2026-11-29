@@ -1,3 +1,5 @@
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -97,8 +99,10 @@ class _PayrollStatementsPageState extends State<PayrollStatementsPage> {
         : _items.where((item) => _issuerKey(item) == selectedIssuer).toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          SkoLanguageController.isEnglish ? 'Payslips' : '給与明細',
+        title: CompanyLogoText113(
+          SkoLanguageController.isEnglish
+              ? 'Payslips'
+              : SkoLanguageController.tr("給与明細"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: const [SkoNotificationBell()],
@@ -117,10 +121,10 @@ class _PayrollStatementsPageState extends State<PayrollStatementsPage> {
                     children: [
                       const Icon(Icons.payments_outlined, size: 56),
                       const SizedBox(height: 12),
-                      Text(
+                      CompanyLogoText113(
                         SkoLanguageController.isEnglish
                             ? 'No payslips have been issued yet.'
-                            : '給与明細はまだ発行されていません',
+                            : SkoLanguageController.tr("給与明細はまだ発行されていません"),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
@@ -142,17 +146,22 @@ class _PayrollStatementsPageState extends State<PayrollStatementsPage> {
                         runSpacing: 8,
                         children: [
                           ChoiceChip(
-                            label: Text(english ? 'All' : 'すべて'),
+                            label: CompanyLogoText113(
+                              english ? 'All' : SkoLanguageController.tr("すべて"),
+                            ),
                             selected: selectedIssuer == null,
                             onSelected: (_) =>
                                 setState(() => _selectedIssuer = null),
                           ),
                           for (final issuer in issuers)
                             ChoiceChip(
-                              label: Text(
+                              label: CompanyLogoText113(
                                 english
                                     ? 'Pay from ${issuer.value}'
-                                    : '${issuer.value}からの給料',
+                                    : SkoLanguageController.trParams(
+                                        "{value0}からの給料",
+                                        {"value0": issuer.value},
+                                      ),
                               ),
                               selected: selectedIssuer == issuer.key,
                               onSelected: (selected) => setState(
@@ -180,23 +189,23 @@ class _PayrollStatementsPageState extends State<PayrollStatementsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              CompanyLogoText113(
                                 item.monthLabel,
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(fontWeight: FontWeight.w900),
                               ),
                               const SizedBox(height: 6),
                               if (item.companyName.isNotEmpty)
-                                Text(
+                                CompanyLogoText113(
                                   item.companyName,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               if (item.workerName.isNotEmpty)
-                                Text(item.workerName),
+                                CompanyLogoText113(item.workerName),
                               const SizedBox(height: 6),
-                              Text(
+                              CompanyLogoText113(
                                 item.reviewConfirmed
                                     ? (SkoLanguageController.isEnglish
                                           ? 'Confirmed'
@@ -215,16 +224,16 @@ class _PayrollStatementsPageState extends State<PayrollStatementsPage> {
                               Row(
                                 children: [
                                   Expanded(
-                                    child: Text(
+                                    child: CompanyLogoText113(
                                       SkoLanguageController.isEnglish
                                           ? 'Net Pay'
-                                          : '差引支給額',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium,
+                                          : SkoLanguageController.tr("差引支給額"),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyMedium,
                                     ),
                                   ),
-                                  Text(
+                                  CompanyLogoText113(
                                     _yen(item.netPay),
                                     style: Theme.of(context)
                                         .textTheme
@@ -270,19 +279,26 @@ class PayrollStatementPreviewPage extends StatefulWidget {
     super.key,
     required this.statement,
     this.allowFinalization = false,
+    this.allowMonthConfirmation = true,
     this.sourceRepository,
     this.ownBankGateway,
     this.confirmationRepository,
     this.previewBuilder,
+    this.refreshForOutput,
+    this.includeEmploymentContract = true,
   });
 
   final PayrollStatementRecord statement;
   final bool allowFinalization;
+  final bool allowMonthConfirmation;
   final PayrollStatementSourceRepository? sourceRepository;
   final OwnDraftBankGateway? ownBankGateway;
   final PayrollConfirmationRepository? confirmationRepository;
   @visibleForTesting
   final Widget Function(PayrollStatementRecord)? previewBuilder;
+  final Future<PayrollStatementRecord> Function(PayrollStatementRecord)?
+  refreshForOutput;
+  final bool includeEmploymentContract;
 
   @override
   State<PayrollStatementPreviewPage> createState() =>
@@ -328,7 +344,9 @@ class _PayrollStatementPreviewPageState
   Future<Uint8List> _buildStatementPdf(PayrollStatementRecord statement) async {
     PayrollEmploymentContractPage? contract;
     final revision = statement.revision;
-    if (statement.workflowState == 'finalized' && revision != null) {
+    if (widget.includeEmploymentContract &&
+        statement.workflowState == 'finalized' &&
+        revision != null) {
       final data = await PayrollStatementRepository.maybeCreate()
           ?.loadEmploymentContract(statement.id, revision);
       if (data != null) {
@@ -340,6 +358,17 @@ class _PayrollStatementPreviewPageState
       }
     }
     return PayrollPdfService.buildPdf(statement, employmentContract: contract);
+  }
+
+  Future<Uint8List> _buildOutput(PayrollStatementRecord statement) async {
+    final refresh = widget.refreshForOutput;
+    if (refresh == null) {
+      return _pdfBytes.get(() => _buildStatementPdf(statement));
+    }
+    // Preview, print and share all call this builder. Reauthorize before
+    // returning any bytes, including when a previous preview was cached.
+    final fresh = await refresh(statement);
+    return _buildStatementPdf(fresh);
   }
 
   void _ensureOwnBankGateway() {
@@ -439,6 +468,7 @@ class _PayrollStatementPreviewPageState
     } catch (error) {
       if (mounted && generation == _sourceGeneration) {
         setState(() {
+          if (widget.refreshForOutput != null) _statementUnavailable = true;
           _confirmation = null;
           _confirmationError = SkoLanguageController.trParams(
             '給与明細を再取得できませんでした: {error}',
@@ -456,6 +486,7 @@ class _PayrollStatementPreviewPageState
   }
 
   Future<void> _confirm(bool cancel) async {
+    if (!widget.allowMonthConfirmation) return;
     final repository = _confirmationRepository;
     final status = _confirmation;
     if (repository == null ||
@@ -560,27 +591,31 @@ class _PayrollStatementPreviewPageState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                SkoLanguageController.isEnglish ? 'Preview help' : 'プレビューの使い方',
+              CompanyLogoText113(
+                SkoLanguageController.isEnglish
+                    ? 'Preview help'
+                    : SkoLanguageController.tr("プレビューの使い方"),
                 style: const TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
+              CompanyLogoText113(
                 SkoLanguageController.isEnglish
                     ? 'Pinch to zoom. Drag to move while zoomed.'
-                    : '2本指で拡大・縮小／拡大後はドラッグで移動',
+                    : SkoLanguageController.tr("2本指で拡大・縮小／拡大後はドラッグで移動"),
               ),
               if (widget.allowFinalization) ...[
                 const SizedBox(height: 12),
-                const Text(PayrollFinalizationPanel.helpText),
+                CompanyLogoText113(
+                  SkoLanguageController.tr(PayrollFinalizationPanel.helpText),
+                ),
               ],
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(SkoLanguageController.tr('閉じる')),
+                child: CompanyLogoText113(SkoLanguageController.tr('閉じる')),
               ),
             ],
           ),
@@ -592,7 +627,8 @@ class _PayrollStatementPreviewPageState
   void _showConfirmationDetails() {
     final status = _confirmation;
     if (status == null) return;
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Review status" : "確認状況",
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -602,7 +638,7 @@ class _PayrollStatementPreviewPageState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              CompanyLogoText113(
                 SkoLanguageController.trParams('確認 {confirmed}/{required}名', {
                   'confirmed': status.confirmedCount,
                   'required': status.requiredCount,
@@ -615,7 +651,7 @@ class _PayrollStatementPreviewPageState
               for (final reviewer in status.reviewers)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(
+                  child: CompanyLogoText113(
                     SkoLanguageController.trParams('{name}：{status}', {
                       'name': reviewer.name,
                       'status': SkoLanguageController.tr(
@@ -627,7 +663,7 @@ class _PayrollStatementPreviewPageState
               if (status.confirmationOpenDate != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(
+                  child: CompanyLogoText113(
                     SkoLanguageController.trParams('確認開始：{date}', {
                       'date':
                           '${status.confirmationOpenDate!.month}/${status.confirmationOpenDate!.day}',
@@ -637,7 +673,7 @@ class _PayrollStatementPreviewPageState
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(SkoLanguageController.tr('閉じる')),
+                child: CompanyLogoText113(SkoLanguageController.tr('戻る')),
               ),
             ],
           ),
@@ -668,8 +704,12 @@ class _PayrollStatementPreviewPageState
     final statement = _pdfStatement;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          SkoLanguageController.isEnglish ? 'Payslip' : '給与明細書',
+        title: CompanyLogoText113(
+          SkoLanguageController.isEnglish
+              ? (statement.isPartnerAllowance
+                    ? 'Allowance statement'
+                    : 'Payslip')
+              : SkoLanguageController.tr(statement.documentTitle),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
@@ -732,7 +772,7 @@ class _PayrollStatementPreviewPageState
             Padding(
               key: const ValueKey('payroll-confirmation-action-error'),
               padding: const EdgeInsets.all(8),
-              child: Text(
+              child: CompanyLogoText113(
                 _confirmationActionMessage,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -743,7 +783,7 @@ class _PayrollStatementPreviewPageState
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: CompanyLogoText113(
                       _confirmationError!,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
@@ -784,7 +824,7 @@ class _PayrollStatementPreviewPageState
                   TextButton.icon(
                     onPressed: _showConfirmationDetails,
                     icon: const Icon(Icons.fact_check_outlined, size: 18),
-                    label: Text(
+                    label: CompanyLogoText113(
                       SkoLanguageController.trParams(
                         '確認 {confirmed}/{required}名',
                         {
@@ -794,19 +834,20 @@ class _PayrollStatementPreviewPageState
                       ),
                     ),
                   ),
-                  if (_confirmation!.canConfirm)
+                  if (widget.allowMonthConfirmation &&
+                      _confirmation!.canConfirm)
                     FilledButton(
                       onPressed: _confirmationBusy || _finalizationBusy
                           ? null
                           : () => _confirm(false),
-                      child: Text(SkoLanguageController.tr('月の給与を確認')),
+                      child: CompanyLogoText113(SkoLanguageController.tr('月の給与を確認')),
                     ),
-                  if (_confirmation!.canCancel)
+                  if (widget.allowMonthConfirmation && _confirmation!.canCancel)
                     TextButton(
                       onPressed: _confirmationBusy
                           ? null
                           : () => _confirm(true),
-                      child: Text(SkoLanguageController.tr('確認を取り消す')),
+                      child: CompanyLogoText113(SkoLanguageController.tr('確認を取り消す')),
                     ),
                 ],
               ),
@@ -830,7 +871,7 @@ class _PayrollStatementPreviewPageState
                       _finalizationUncertain ||
                       _confirmationError != null
                 ? Center(
-                    child: Text(SkoLanguageController.tr('この給与明細を閲覧できません。')),
+                    child: CompanyLogoText113(SkoLanguageController.tr('この給与明細を閲覧できません。')),
                   )
                 : statement.isDraft &&
                       statement.ownDraftBankPurpose &&
@@ -845,22 +886,34 @@ class _PayrollStatementPreviewPageState
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            '支給額 ${statement.grossPay}円 / 控除額 ${statement.deductions}円 / 差引支給額 ${statement.netPay}円',
+                          CompanyLogoText113(
+                            SkoLanguageController.trParams(
+                              "支給額 {value0}円 / 控除額 {value1}円 / 差引支給額 {value2}円",
+                              {
+                                "value0": statement.grossPay,
+                                "value1": statement.deductions,
+                                "value2": statement.netPay,
+                              },
+                            ),
                           ),
-                          Text(
+                          CompanyLogoText113(
                             _bankLoading
-                                ? '個人口座を確認しています。'
-                                : (_bankError ?? '個人口座の確認が必要です。未登録とは判断していません。'),
+                                ? SkoLanguageController.tr("個人口座を確認しています。")
+                                : (_bankError ??
+                                      SkoLanguageController.tr(
+                                        "個人口座の確認が必要です。未登録とは判断していません。",
+                                      )),
                           ),
-                          const Text(
-                            '口座を確認するまで、この下書きのプレビュー・印刷・PDF共有を停止しています。確定済み明細には影響しません。',
+                          CompanyLogoText113(
+                            SkoLanguageController.tr(
+                              "口座を確認するまで、この下書きのプレビュー・印刷・PDF共有を停止しています。確定済み明細には影響しません。",
+                            ),
                           ),
                           OutlinedButton(
                             onPressed: _bankLoading
                                 ? null
                                 : () => _resolveOwnBank(statement),
-                            child: const Text('口座を再確認'),
+                            child: CompanyLogoText113(SkoLanguageController.tr("口座を再確認")),
                           ),
                         ],
                       ),
@@ -870,8 +923,15 @@ class _PayrollStatementPreviewPageState
                       (statement.detail['tax_calculation'] as Map)['blocked'] ==
                           true
                 ? Center(
-                    child: Text(
-                      '税計算の条件を確認してください。\n${(statement.detail['tax_calculation'] as Map)['reason']}',
+                    child: CompanyLogoText113(
+                      SkoLanguageController.trParams(
+                        "税計算の条件を確認してください。\n{value0}",
+                        {
+                          "value0":
+                              (statement.detail['tax_calculation']
+                                  as Map)['reason'],
+                        },
+                      ),
                     ),
                   )
                 : widget.previewBuilder?.call(statement) ??
@@ -891,10 +951,8 @@ class _PayrollStatementPreviewPageState
                           allowPrinting: true,
                           allowSharing: true,
                           pdfFileName:
-                              '${statement.monthLabel}_${statement.workerName}_給与明細.pdf',
-                          build: (_) => _pdfBytes.get(
-                            () => _buildStatementPdf(statement),
-                          ),
+                              '${statement.monthLabel}_${statement.workerName}_${statement.documentLabel}.pdf',
+                          build: (_) => _buildOutput(statement),
                         ),
                       ),
           ),
@@ -919,12 +977,19 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            CompanyLogoText113(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: Text(SkoLanguageController.isEnglish ? 'Reload' : '再読み込み'),
+              label: CompanyLogoText113(
+                SkoLanguageController.isEnglish
+                    ? 'Reload'
+                    : SkoLanguageController.tr("再読み込み"),
+              ),
             ),
           ],
         ),

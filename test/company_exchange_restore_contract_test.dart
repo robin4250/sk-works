@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,17 +21,17 @@ void main() {
       'lib/features/people/signature_send_page.dart',
     ).readAsStringSync();
 
-    expect(common, contains("'接続済み会社'"));
-    expect(common, contains("'全部送る'"));
-    expect(common, contains("'選んで送る'"));
-    expect(common, contains("'案内・備考メモ'"));
-    expect(common, contains("'選択済み対象'"));
-    expect(common, contains("'確定して送信'"));
-    expect(common, contains("sendConnected("));
-    expect(repo, contains("rpc('company_connection_targets')"));
-    expect(repo, contains("'connected_parent_receive_code'"));
-    expect(repo, contains("'company_signature_sources'"));
-    expect(repo, contains("'send_connected_signature_data'"));
+    expect(common, source_match.literal('接続済み会社'));
+    expect(common, source_match.literal('全部送る'));
+    expect(common, source_match.literal('選んで送る'));
+    expect(common, source_match.literal('案内・備考メモ'));
+    expect(common, source_match.literal('選択済み対象'));
+    expect(common, source_match.literal('確定して送信'));
+    expect(common, source_match.code("sendConnected("));
+    expect(repo, source_match.code("rpc('company_connection_targets')"));
+    expect(repo, source_match.literal('connected_parent_receive_code'));
+    expect(repo, source_match.literal('company_signature_sources'));
+    expect(repo, source_match.literal('send_connected_signature_data'));
 
     for (final path in [
       'lib/features/people/personnel_bundle_send_page.dart',
@@ -39,25 +40,25 @@ void main() {
     ]) {
       expect(
         File(path).readAsStringSync(),
-        contains('CompanyTransferSendPage('),
+        source_match.code('CompanyTransferSendPage('),
       );
     }
 
-    expect(inbox, contains("'協力会社'"));
-    expect(inbox, contains("'接続済み親会社'"));
-    expect(inbox, isNot(contains("'上位会社の受取コード'")));
-    expect(inbox, contains("'保存しますか'"));
-    expect(inbox, contains("'保存したデータを開く'"));
-    expect(inbox, contains('openSaved == true'));
-    expect(inbox, contains("'会社単位で一括保存'"));
-    expect(inbox, contains("signatures('サイン一覧')"));
-    expect(inbox, contains("saveDeliveryItems("));
-    expect(signatureList, contains("'サイン一覧'"));
-    expect(signatureList, contains("'サイン一覧を送信'"));
-    expect(signatureList, contains('SignatureSendPage'));
-    expect(signatureSend, contains("sourceKind: 'daily_report_signature'"));
-    expect(inbox, contains("'要対応'"));
-    expect(inbox, contains('最終データ保存日'));
+    expect(inbox, source_match.literal('協力会社'));
+    expect(inbox, source_match.literal('接続済み親会社'));
+    expect(inbox, isNot(source_match.literal('上位会社の受取コード')));
+    expect(inbox, source_match.literal('保存しますか'));
+    expect(inbox, source_match.literal('保存したデータを開く'));
+    expect(inbox, source_match.code('openSaved == true'));
+    expect(inbox, source_match.literal('会社単位で一括保存'));
+    expect(inbox, source_match.code("signatures('サイン一覧')"));
+    expect(inbox, source_match.code("saveDeliveryItems("));
+    expect(signatureList, source_match.literal('サイン一覧'));
+    expect(signatureList, source_match.literal('サイン一覧を送信'));
+    expect(signatureList, source_match.code('SignatureSendPage'));
+    expect(signatureSend, source_match.code("sourceKind: 'daily_report_signature'"));
+    expect(inbox, source_match.literal('要対応'));
+    expect(inbox, source_match.code('最終データ保存日'));
   });
 
   test('received delivery save state is server-side and authorized', () {
@@ -65,11 +66,11 @@ void main() {
       'supabase/migrations/20261001214248_add_company_delivery_save_state.sql',
     ).readAsStringSync();
 
-    expect(sql, contains('private.company_delivery_saved_items'));
-    expect(sql, contains('saved_at'));
-    expect(sql, contains('saved_by'));
-    expect(sql, contains('recipient_company_id=c'));
-    expect(sql, contains('auth.uid()'));
-    expect(sql, contains('grant execute'));
+    expect(sql, source_match.code('private.company_delivery_saved_items'));
+    expect(sql, source_match.code('saved_at'));
+    expect(sql, source_match.code('saved_by'));
+    expect(sql, source_match.code('recipient_company_id=c'));
+    expect(sql, source_match.code('auth.uid()'));
+    expect(sql, source_match.code('grant execute'));
   });
 }

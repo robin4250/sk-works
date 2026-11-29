@@ -99,11 +99,21 @@ class AppReferralComposer {
         }
         _key = key;
         _invitationId = id;
+        final specificGuide = guideUrl == skoInvitationGuideUrl
+            ? skoInvitationGuideLink(id)?.toString()
+            : null;
+        final messageWithGuide = specificGuide == null
+            ? message
+            : message.replaceAll(
+                '$skoInvitationGuideUrl#general',
+                specificGuide,
+              );
         final body = guideUrl.isNotEmpty
             ? appendSkoInstallationInvitation(
-                message,
-                guideUrl: guideUrl,
-                includeTestFlight: distributionKey.split(':').first == 'testflight',
+                messageWithGuide,
+                guideUrl: specificGuide ?? guideUrl,
+                includeTestFlight:
+                    distributionKey.split(':').first == 'testflight',
               )
             : message;
         _uri = Uri(

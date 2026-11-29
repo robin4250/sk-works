@@ -1,3 +1,7 @@
+import '../../branding/company_logo_text113.dart';
+import '../../international/language_switcher.dart';
+import '../../widgets/invitation_deadline107.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +63,8 @@ class _TradeCompanyInvitationPageState
   );
   DateTime _start = DateTime.now();
   String? _link;
+  String? _guideLink;
+  DateTime? _expiresAt;
   String? _error;
   bool _busy = false;
 
@@ -97,11 +103,27 @@ class _TradeCompanyInvitationPageState
           code is! String) {
         return;
       }
+      DateTime? expiry;
+      try {
+        final metadata = await widget.client.rpc(
+          'invitation_guide_context',
+          params: {'p_code': code},
+        );
+        if (metadata is Map)
+          expiry = DateTime.tryParse(metadata['expires_at']?.toString() ?? '');
+      } catch (_) {
+        /* The issued invitation remains valid; show unknown expiry. */
+      }
+      if (!mounted || actor != widget.client.auth.currentUser?.id) return;
       final link = Uri.https(
         'app.skojapan.com',
         '/',
       ).replace(fragment: '/?${widget.mode.name}_invite=$code');
-      setState(() => _link = link.toString());
+      setState(() {
+        _expiresAt = expiry;
+        _link = link.toString();
+        _guideLink = skoInvitationGuideLink(code)?.toString();
+      });
     } on PostgrestException catch (error) {
       if (mounted) {
         setState(
@@ -119,28 +141,37 @@ class _TradeCompanyInvitationPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('会社をSKOに招待')),
+    appBar: AppBar(
+      bottom: skoLanguageAppBarBottom(context),
+      title: CompanyLogoText113(SkoLanguageController.tr("会社をSKOに招待")),
+    ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(
+            CompanyLogoText113(
               widget.contact.name,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            Text(
+            CompanyLogoText113(
               widget.mode == TradeCompanyPageMode.customer
-                  ? '相手を取引会社として招待します。相手側では自社が協力会社になります。'
-                  : '相手を協力会社として招待します。相手側では自社が取引会社になります。',
+                  ? SkoLanguageController.tr(
+                      "相手を取引会社として招待します。相手側では自社が協力会社になります。",
+                    )
+                  : SkoLanguageController.tr(
+                      "相手を協力会社として招待します。相手側では自社が取引会社になります。",
+                    ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _phone,
               enabled: !_busy && _link == null,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: '代表者の携帯電話番号'),
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.tr("代表者の携帯電話番号"),
+              ),
             ),
             const SizedBox(height: 16),
             OutlinedButton(
@@ -160,43 +191,43 @@ class _TradeCompanyInvitationPageState
                         });
                       }
                     },
-              child: Text('連携開始月　${_start.year}年${_start.month}月'),
+              child: CompanyLogoText113(
+                SkoLanguageController.trParams("連携開始月　{value0}年{value1}月", {
+                  "value0": _start.year,
+                  "value1": _start.month,
+                }),
+              ),
             ),
             const SizedBox(height: 12),
-            if (_error != null) Text(_error!),
+            if (_error != null) CompanyLogoText113(SkoLanguageController.trError(_error!)),
             if (_link == null)
               FilledButton(
                 onPressed: _busy ? null : _prepare,
-                child: const Text('招待リンクを発行'),
+                child: CompanyLogoText113(SkoLanguageController.tr("招待リンクを発行")),
               )
             else ...[
-              const Text('招待リンクを確認済みの連絡先から代表者本人に渡してください。有効期限は24時間です。'),
+              InvitationDeadline107(expiresAt: _expiresAt),
+              CompanyLogoText113(
+                SkoLanguageController.tr(
+                  "招待リンクを確認済みの連絡先から代表者本人に渡してください。有効期限は24時間です。",
+                ),
+              ),
               FilledButton(
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: _link!));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('招待リンクをコピーしました。')),
-                    );
-                  }
-                },
-                child: const Text('招待リンクをコピー'),
-              ),
-              OutlinedButton(
-                onPressed: () async {
                   await Clipboard.setData(
-                    ClipboardData(
-                      text:
-                          '$_link\n\nSKOの利用案内\n$skoInvitationGuideUrl#company',
-                    ),
+                    ClipboardData(text: _guideLink ?? _link!),
                   );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('招待と利用案内をコピーしました。')),
+                      SnackBar(
+                        content: CompanyLogoText113(
+                          SkoLanguageController.tr("招待リンクをコピーしました。"),
+                        ),
+                      ),
                     );
                   }
                 },
-                child: const Text('招待と利用案内をコピー'),
+                child: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピー")),
               ),
             ],
           ],
@@ -269,13 +300,24 @@ class _TradeCompanyInvitationAcceptancePageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final invite = _invite;
     final accepted = invite?['accepted'] == true;
     final senderIsCustomer = invite?['local_role'] == 'customer';
     final senderRole = senderIsCustomer ? '取引会社' : '協力会社';
     final receiverRole = senderIsCustomer ? '協力会社' : '取引会社';
+    final sender = invite?['sender']?.toString().trim();
+    final title = sender == null || sender.isEmpty
+        ? widget.title
+        : SkoLanguageController.trParams('{sender}から{kind}のご案内です', {
+            'sender': sender,
+            'kind': SkoLanguageController.tr('${receiverRole}登録'),
+          });
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        bottom: skoLanguageAppBarBottom(context),
+        title: CompanyLogoText113(SkoLanguageController.tr(title), maxLines: 2),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
@@ -283,45 +325,69 @@ class _TradeCompanyInvitationAcceptancePageState
             padding: const EdgeInsets.all(20),
             children: [
               if (_busy) const LinearProgressIndicator(),
-              if (_error != null) Text(_error!),
+              if (_error != null) CompanyLogoText113(SkoLanguageController.trError(_error!)),
               if (invite != null) ...[
-                Text(
-                  accepted ? '連携が完了しました' : '④ 会社の関係を確認',
+                CompanyLogoText113(
+                  accepted
+                      ? SkoLanguageController.tr("連携が完了しました")
+                      : SkoLanguageController.tr("④ 会社の関係を確認"),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
-                Text('招待元　${invite['sender']}'),
-                Text('自社　${invite['receiver']}'),
-                Text('自社から見た関係　$senderRole'),
-                Text('連携開始月　${invite['start_month']}'),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("招待元　{value0}", {
+                    "value0": invite['sender'],
+                  }),
+                ),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("自社　{value0}", {
+                    "value0": invite['receiver'],
+                  }),
+                ),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("自社から見た関係　{value0}", {
+                    "value0": senderRole,
+                  }),
+                ),
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("連携開始月　{value0}", {
+                    "value0": invite['start_month'],
+                  }),
+                ),
                 const SizedBox(height: 16),
                 if (accepted)
-                  Text(
-                    '双方の「連携会社登録」に反映されました。自社では招待元が「$senderRole」、相手側では自社が「$receiverRole」と表示されます。',
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams(
+                      "双方の「連携会社登録」に反映されました。自社では招待元が「{value0}」、相手側では自社が「{value1}」と表示されます。",
+                      {"value0": senderRole, "value1": receiverRole},
+                    ),
                   )
                 else
                   FilledButton(
                     onPressed: _busy ? null : () => _load(accept: true),
-                    child: const Text('④ 承認して連携する'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("④ 承認して連携する")),
                   ),
               ] else if (!_busy)
-                OutlinedButton(onPressed: _load, child: const Text('再確認')),
+                OutlinedButton(
+                  onPressed: _load,
+                  child: CompanyLogoText113(SkoLanguageController.tr("再確認")),
+                ),
               if (accepted && widget.onOpenDirectory != null)
                 OutlinedButton(
                   onPressed: _busy ? null : widget.onOpenDirectory,
-                  child: const Text('連携会社登録を開く'),
+                  child: CompanyLogoText113(SkoLanguageController.tr("連携会社登録を開く")),
                 ),
               if (accepted && kIsWeb && !_busy)
                 RegistrationCompletionActions(onContinue: widget.onDone)
               else if (accepted)
                 FilledButton(
                   onPressed: _busy ? null : widget.onDone,
-                  child: const Text('⑤ 完了して進む'),
+                  child: CompanyLogoText113(SkoLanguageController.tr("⑤ 完了して進む")),
                 )
               else if (_error != null)
                 TextButton(
                   onPressed: _busy ? null : widget.onDone,
-                  child: const Text('招待を閉じる'),
+                  child: CompanyLogoText113(SkoLanguageController.tr("招待を閉じる")),
                 ),
             ],
           ),

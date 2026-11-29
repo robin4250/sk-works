@@ -1,3 +1,7 @@
+import '../../branding/company_logo_pdf113.dart';
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -12,14 +16,22 @@ import '../shared/pdf_pinch_pages.dart';
 enum PersonnelExportOperation { send, print }
 
 class PersonnelExportWorker {
-  const PersonnelExportWorker({required this.id, required this.name, this.originCompanyName});
+  const PersonnelExportWorker({
+    required this.id,
+    required this.name,
+    this.originCompanyName,
+  });
   final String id;
   final String name;
   final String? originCompanyName;
 }
 
 class PersonnelExportResult {
-  const PersonnelExportResult({required this.selection, required this.operation, this.targetCompany});
+  const PersonnelExportResult({
+    required this.selection,
+    required this.operation,
+    this.targetCompany,
+  });
   final PersonnelExportSelection selection;
   final PersonnelExportOperation operation;
   final String? targetCompany;
@@ -69,53 +81,68 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
   bool get _isSend => widget.operation == PersonnelExportOperation.send;
 
   PersonnelExportSelection get _selection => PersonnelExportSelection(
-        workerIds: _selectedWorkerIds.toList(growable: false),
-        kind: _kind,
-      );
+    workerIds: _selectedWorkerIds.toList(growable: false),
+    kind: _kind,
+  );
 
   String get _operationLabel => _isSend ? '親会社に送る' : '印刷';
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final selection = _selection;
-    final canContinue = !selection.isEmpty &&
+    final canContinue =
+        !selection.isEmpty &&
         (!_isSend || _targetCompanyController.text.trim().isNotEmpty);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr(widget.title))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-            Text(
+            CompanyLogoText113(
               _operationLabel,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
-            const Text('対象と内容を確認してから確定します。一発で送信・印刷はしません。'),
+            CompanyLogoText113(SkoLanguageController.tr("対象と内容を確認してから確定します。一発で送信・印刷はしません。")),
             const SizedBox(height: 18),
             if (widget.fixedKind == null) ...[
-              const Text('内容', style: TextStyle(fontWeight: FontWeight.w900)),
+              CompanyLogoText113(
+                SkoLanguageController.tr("内容"),
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
               const SizedBox(height: 8),
               SegmentedButton<TransferPayloadKind>(
-                segments: const [
-                  ButtonSegment(value: TransferPayloadKind.personnelBundle, label: Text('一式')),
-                  ButtonSegment(value: TransferPayloadKind.qualificationsOnly, label: Text('資格のみ')),
-                  ButtonSegment(value: TransferPayloadKind.documentsOnly, label: Text('書類のみ')),
+                segments: [
+                  ButtonSegment(
+                    value: TransferPayloadKind.personnelBundle,
+                    label: CompanyLogoText113(SkoLanguageController.tr("一式")),
+                  ),
+                  ButtonSegment(
+                    value: TransferPayloadKind.qualificationsOnly,
+                    label: CompanyLogoText113(SkoLanguageController.tr("資格のみ")),
+                  ),
+                  ButtonSegment(
+                    value: TransferPayloadKind.documentsOnly,
+                    label: CompanyLogoText113(SkoLanguageController.tr("書類のみ")),
+                  ),
                 ],
                 selected: {_kind},
-                onSelectionChanged: (value) => setState(() => _kind = value.first),
+                onSelectionChanged: (value) =>
+                    setState(() => _kind = value.first),
               ),
               const SizedBox(height: 18),
             ],
             if (_isSend) ...[
               TextField(
                 controller: _targetCompanyController,
-                decoration: const InputDecoration(
-                  labelText: '送信先の親会社',
-                  hintText: '会社名 または SKO会社ID',
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("送信先の親会社"),
+                  hintText: SkoLanguageController.tr("会社名 または SKO会社ID"),
                   prefixIcon: Icon(Icons.business_outlined),
                 ),
                 onChanged: (_) => setState(() {}),
@@ -124,31 +151,43 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
             ],
             Row(
               children: [
-                const Text('対象者', style: TextStyle(fontWeight: FontWeight.w900)),
+                CompanyLogoText113(
+                  SkoLanguageController.tr("対象者"),
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
                 const Spacer(),
                 TextButton(
                   onPressed: widget.workers.isEmpty
                       ? null
                       : () => setState(() {
-                            if (_selectedWorkerIds.length == widget.workers.length) {
-                              _selectedWorkerIds.clear();
-                            } else {
-                              _selectedWorkerIds
-                                ..clear()
-                                ..addAll(widget.workers.map((worker) => worker.id));
-                            }
-                          }),
-                  child: Text(
-                    _selectedWorkerIds.length == widget.workers.length && widget.workers.isNotEmpty
-                        ? '全解除'
-                        : 'すべて選択',
+                          if (_selectedWorkerIds.length ==
+                              widget.workers.length) {
+                            _selectedWorkerIds.clear();
+                          } else {
+                            _selectedWorkerIds
+                              ..clear()
+                              ..addAll(
+                                widget.workers.map((worker) => worker.id),
+                              );
+                          }
+                        }),
+                  child: CompanyLogoText113(
+                    _selectedWorkerIds.length == widget.workers.length &&
+                            widget.workers.isNotEmpty
+                        ? SkoLanguageController.tr("全解除")
+                        : SkoLanguageController.tr("すべて選択"),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             if (widget.workers.isEmpty)
-              const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('対象者がありません')))
+              Card(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: CompanyLogoText113(SkoLanguageController.tr("対象者がありません")),
+                ),
+              )
             else
               for (final worker in widget.workers)
                 Card(
@@ -161,10 +200,17 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
                         _selectedWorkerIds.remove(worker.id);
                       }
                     }),
-                    title: Text(worker.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: CompanyLogoText113(
+                      worker.name,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
                     subtitle: (worker.originCompanyName ?? '').isEmpty
                         ? null
-                        : Text('出所: ${worker.originCompanyName}'),
+                        : CompanyLogoText113(
+                            SkoLanguageController.trParams("出所: {value0}", {
+                              "value0": worker.originCompanyName,
+                            }),
+                          ),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                 ),
@@ -175,12 +221,30 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('確認内容', style: TextStyle(fontWeight: FontWeight.w900)),
+                    CompanyLogoText113(
+                      SkoLanguageController.tr("確認内容"),
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
                     const SizedBox(height: 8),
-                    if (_isSend && _targetCompanyController.text.trim().isNotEmpty)
-                      Text('送信先: ${_targetCompanyController.text.trim()}'),
-                    Text('内容: ${selection.summaryLabel}'),
-                    Text('対象者: ${_selectedWorkerIds.length}名'),
+                    if (_isSend &&
+                        _targetCompanyController.text.trim().isNotEmpty)
+                      CompanyLogoText113(
+                        SkoLanguageController.trParams("送信先: {value0}", {
+                          "value0": _targetCompanyController.text.trim(),
+                        }),
+                      ),
+                    CompanyLogoText113(
+                      SkoLanguageController.trParams("内容: {value0}", {
+                        "value0": SkoLanguageController.tr(
+                          selection.summaryLabel,
+                        ),
+                      }),
+                    ),
+                    CompanyLogoText113(
+                      SkoLanguageController.trParams("対象者: {value0}名", {
+                        "value0": _selectedWorkerIds.length,
+                      }),
+                    ),
                   ],
                 ),
               ),
@@ -189,8 +253,14 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
             FilledButton.icon(
               onPressed: !canContinue || _submitting ? null : _confirmAndRun,
               icon: Icon(_isSend ? Icons.send_outlined : Icons.print_outlined),
-              label: Text('内容を確認して$_operationLabel'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              label: CompanyLogoText113(
+                SkoLanguageController.trParams("内容を確認して{value0}", {
+                  "value0": _operationLabel,
+                }),
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
             ),
           ],
         ),
@@ -206,32 +276,61 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
         .toList(growable: false);
     final targetCompany = _isSend ? _targetCompanyController.text.trim() : null;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showTaskPage<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('最終確認 — $_operationLabel'),
+      builder: (dialogContext) => TaskPage(
+        title: CompanyLogoText113(
+          SkoLanguageController.trParams("最終確認 — {value0}", {
+            "value0": _operationLabel,
+          }),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (targetCompany != null) Text('送信先: $targetCompany'),
-              Text('内容: ${selection.summaryLabel}'),
-              Text('対象: ${selectedNames.length}名'),
+              if (targetCompany != null)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("送信先: {value0}", {
+                    "value0": targetCompany,
+                  }),
+                ),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("内容: {value0}", {
+                  "value0": SkoLanguageController.tr(selection.summaryLabel),
+                }),
+              ),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("対象: {value0}名", {
+                  "value0": selectedNames.length,
+                }),
+              ),
               const SizedBox(height: 10),
-              for (final name in selectedNames) Text('・$name'),
+              for (final name in selectedNames)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("・{value0}", {"value0": name}),
+                ),
               if (_isSend) ...[
                 const SizedBox(height: 12),
-                const Text('受け渡し後も出所情報を保持し、上位会社へ転送できる前提で扱います。'),
+                CompanyLogoText113(
+                  SkoLanguageController.tr("受け渡し後も出所情報を保持し、上位会社へ転送できる前提で扱います。"),
+                ),
               ],
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('戻る')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(_isSend ? '送信内容を確定' : '印刷する'),
+            child: CompanyLogoText113(
+              _isSend
+                  ? SkoLanguageController.tr("送信内容を確定")
+                  : SkoLanguageController.tr("印刷する"),
+            ),
           ),
         ],
       ),
@@ -266,12 +365,15 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (_) => [
-          pw.Text('SKO Personnel Export', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          CompanyLogoPdf113.text(
+            'SKO Personnel Export',
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
           pw.SizedBox(height: 12),
-          pw.Text('Scope: ${selection.kind.name}'),
-          pw.Text('People: ${selectedNames.length}'),
+          CompanyLogoPdf113.text('Scope: ${selection.kind.name}'),
+          CompanyLogoPdf113.text('People: ${selectedNames.length}'),
           pw.SizedBox(height: 12),
-          for (final name in selectedNames) pw.Text('- $name'),
+          for (final name in selectedNames) CompanyLogoPdf113.text('- $name'),
         ],
       ),
     );
@@ -285,15 +387,18 @@ class _PersonnelExportPageState extends State<PersonnelExportPage> {
     return printed == true;
   }
 }
+
 class PersonnelExportPdfPreviewPage extends StatefulWidget {
   const PersonnelExportPdfPreviewPage({super.key, required this.bytes});
   final Uint8List bytes;
 
   @override
-  State<PersonnelExportPdfPreviewPage> createState() => _PersonnelExportPdfPreviewPageState();
+  State<PersonnelExportPdfPreviewPage> createState() =>
+      _PersonnelExportPdfPreviewPageState();
 }
 
-class _PersonnelExportPdfPreviewPageState extends State<PersonnelExportPdfPreviewPage> {
+class _PersonnelExportPdfPreviewPageState
+    extends State<PersonnelExportPdfPreviewPage> {
   late final Uint8List _bytes;
   late final Future<Uint8List> Function(PdfPageFormat) _buildPdf;
   late final PdfPreview _preview;
@@ -321,16 +426,20 @@ class _PersonnelExportPdfPreviewPageState extends State<PersonnelExportPdfPrevie
       onPrintError: (_, __) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('印刷できませんでした。もう一度お試しください。')));
+          SnackBar(
+            content: CompanyLogoText113(SkoLanguageController.tr("印刷できませんでした。もう一度お試しください。")),
+          ),
+        );
       },
-      onError: (_, __) => const Center(
-        child: Text('PDFを表示できませんでした。戻って再度お試しください。')),
+      onError: (_, __) => Center(
+        child: CompanyLogoText113(SkoLanguageController.tr("PDFを表示できませんでした。戻って再度お試しください。")),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('出力内容のPDFプレビュー')),
+    appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("出力内容のPDFプレビュー"))),
     body: _preview,
   );
 }

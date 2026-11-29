@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'expense_claim.dart';
 import 'expense_surface_card.dart';
@@ -106,28 +108,63 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
     final actor = _actor;
     final company = _company;
     final revision = _data!.revisions[claim.id]!;
-    if (_data!.reviewFlowEnabled && _data!.canSettle && ['approve', 'reject'].contains(action)) {
-      final decision = await showDialog<ExpenseReviewDecision>(context: context,
-        builder: (_) => ExpenseReviewFlowDialog(claim: claim, destinations: _data!.destinations));
-      if (decision == null || !_current(generation) || actor != _actor || company != _company ||
-          _pending != null || _busy || _data?.revisions[claim.id] != revision) {
+    if (_data!.reviewFlowEnabled &&
+        _data!.canSettle &&
+        ['approve', 'reject'].contains(action)) {
+      final decision = await showTaskPage<ExpenseReviewDecision>(
+        context: context,
+        builder: (_) => ExpenseReviewFlowDialog(
+          claim: claim,
+          destinations: _data!.destinations,
+        ),
+      );
+      if (decision == null ||
+          !_current(generation) ||
+          actor != _actor ||
+          company != _company ||
+          _pending != null ||
+          _busy ||
+          _data?.revisions[claim.id] != revision) {
         return;
       }
-      await _execute(ExpenseReviewCommand.create(_actor!, _company!, claim.id, revision,
-        decision.approve ? 'approve' : 'reject', decision.destination,
-        settlement: decision.settlement, confirmReview: true, memo: decision.memo));
+      await _execute(
+        ExpenseReviewCommand.create(
+          _actor!,
+          _company!,
+          claim.id,
+          revision,
+          decision.approve ? 'approve' : 'reject',
+          decision.destination,
+          settlement: decision.settlement,
+          confirmReview: true,
+          memo: decision.memo,
+        ),
+      );
       if (mounted && !_busy && _pending == null && _error == null) {
-        final matches = _data?.claims.entries.where((c) => c.id == claim.id).toList();
-        if (matches != null && matches.length == 1) await _openDetail(matches.single);
+        final matches = _data?.claims.entries
+            .where((c) => c.id == claim.id)
+            .toList();
+        if (matches != null && matches.length == 1) {
+          await _openDetail(matches.single);
+        }
       }
       return;
     }
     ExpenseSettlementChoice? choice;
-    if (action == 'approve' && _data!.settlementChoiceEnabled && _data!.canSettle) {
-      choice = await showDialog<ExpenseSettlementChoice>(context: context,
-        builder: (_) => ExpenseSettlementDialog(claim: claim));
-      if (choice == null || !_current(generation) || actor != _actor || company != _company ||
-          _pending != null || _busy || _data?.revisions[claim.id] != revision) {
+    if (action == 'approve' &&
+        _data!.settlementChoiceEnabled &&
+        _data!.canSettle) {
+      choice = await showTaskPage<ExpenseSettlementChoice>(
+        context: context,
+        builder: (_) => ExpenseSettlementDialog(claim: claim),
+      );
+      if (choice == null ||
+          !_current(generation) ||
+          actor != _actor ||
+          company != _company ||
+          _pending != null ||
+          _busy ||
+          _data?.revisions[claim.id] != revision) {
         return;
       }
     }
@@ -151,28 +188,75 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
   }
 
   Future<void> _openDetail(ExpenseClaim claim) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (detailContext) => ExpenseReviewDetailPage(
-      claim: claim,
-      onEdit: _data?.canSettle != true || _access is! ExpenseManagementRepository ? null : () async {
-        final generation = _generation;
-        final edit = await showDialog<ExpenseSubmission>(context: detailContext,
-          builder: (_) => ExpenseEditDialog(claim: claim, actor: _actor!));
-        if (edit == null || !_current(generation) || _busy || _pending != null) return;
-        await _execute(ExpenseReviewCommand.create(_actor!, _company!, claim.id, claim.revision, 'edit', null,
-          confirmReview: true, memo: '', edit: edit));
-        if (detailContext.mounted && _pending == null && _error == null) Navigator.pop(detailContext);
-      },
-      onHistory: _access is! ExpenseManagementRepository ? null : () async {
-        try {
-          final value = await _access.reviewHistory(claim);
-          if (!detailContext.mounted) return;
-          await showDialog<void>(context: detailContext, builder: (_) => ExpenseReviewHistoryDialog(
-            events: (value['events'] as List).map((e) => Map<String, dynamic>.from(e)).toList()));
-        } catch (_) {
-          if (detailContext.mounted) ScaffoldMessenger.of(detailContext).showSnackBar(const SnackBar(content: Text('履歴を取得できません。再度確認してください。')));
-        }
-      },
-    )));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (detailContext) => ExpenseReviewDetailPage(
+          claim: claim,
+          onEdit:
+              _data?.canSettle != true ||
+                  _access is! ExpenseManagementRepository
+              ? null
+              : () async {
+                  final generation = _generation;
+                  final edit = await showTaskPage<ExpenseSubmission>(
+                    context: detailContext,
+                    builder: (_) =>
+                        ExpenseEditDialog(claim: claim, actor: _actor!),
+                  );
+                  if (edit == null ||
+                      !_current(generation) ||
+                      _busy ||
+                      _pending != null) {
+                    return;
+                  }
+                  await _execute(
+                    ExpenseReviewCommand.create(
+                      _actor!,
+                      _company!,
+                      claim.id,
+                      claim.revision,
+                      'edit',
+                      null,
+                      confirmReview: true,
+                      memo: '',
+                      edit: edit,
+                    ),
+                  );
+                  if (detailContext.mounted &&
+                      _pending == null &&
+                      _error == null) {
+                    Navigator.pop(detailContext);
+                  }
+                },
+          onHistory: _access is! ExpenseManagementRepository
+              ? null
+              : () async {
+                  try {
+                    final value = await _access.reviewHistory(claim);
+                    if (!detailContext.mounted) return;
+                    await showTaskPage<void>(
+                      context: detailContext,
+                      builder: (_) => ExpenseReviewHistoryDialog(
+                        events: (value['events'] as List)
+                            .map((e) => Map<String, dynamic>.from(e))
+                            .toList(),
+                      ),
+                    );
+                  } catch (_) {
+                    if (detailContext.mounted) {
+                      ScaffoldMessenger.of(detailContext).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            SkoLanguageController.tr("履歴を取得できません。再度確認してください。"),
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+        ),
+      ),
+    );
   }
 
   Future<void> _execute(ExpenseReviewCommand command) async {
@@ -206,18 +290,18 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
     if (_busy || data == null || !data.canConfigure || _pending != null) return;
     final actor = _actor, company = _company;
     final selected = data.approvers.toSet();
-    final result = await showDialog<List<String>>(
+    final result = await showTaskPage<List<String>>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialog) => AlertDialog(
-          title: const Text('経費の承認担当'),
+        builder: (context, setDialog) => TaskPage(
+          title: Text(SkoLanguageController.tr("経費の承認担当")),
           content: SizedBox(
             width: 360,
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('経費ページだけの担当です。1〜3名を選択してください。'),
+                  Text(SkoLanguageController.tr("経費ページだけの担当です。1〜3名を選択してください。")),
                   for (final c in data.candidates)
                     CheckboxListTile(
                       title: Text(c['name']),
@@ -237,13 +321,13 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('キャンセル'),
+              child: Text(SkoLanguageController.tr("キャンセル")),
             ),
             FilledButton(
               onPressed: selected.isEmpty || selected.length > 3
                   ? null
                   : () => Navigator.pop(context, selected.toList()),
-              child: const Text('保存'),
+              child: Text(SkoLanguageController.tr("保存")),
             ),
           ],
         ),
@@ -277,100 +361,115 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
 
   Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-    child: ExpenseSurfaceCard(child: Column(
-    children: [
-      if (_companies.length > 1)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: DropdownButtonFormField<String>(
-            initialValue: _company,
-            decoration: const InputDecoration(labelText: '会社'),
-            items: [
-              for (final c in _companies)
-                DropdownMenuItem(
-                  value: c['company_id'] as String,
-                  child: Text(c['company_name']),
+    child: ExpenseSurfaceCard(
+      child: Column(
+        children: [
+          if (_companies.length > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DropdownButtonFormField<String>(
+                initialValue: _company,
+                decoration: InputDecoration(
+                  labelText: SkoLanguageController.tr("会社"),
+                ),
+                items: [
+                  for (final c in _companies)
+                    DropdownMenuItem(
+                      value: c['company_id'] as String,
+                      child: Text(c['company_name']),
+                    ),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (v) {
+                        setState(() {
+                          _company = v;
+                          _pending = null;
+                          _data = null;
+                        });
+                        _reload();
+                      },
+              ),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: SkoLanguageController.tr("前月"),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        _month = DateTime(_month.year, _month.month - 1);
+                        _reload();
+                      },
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Text(
+                  SkoLanguageController.trParams("{value0}年{value1}月（利用月）", {
+                    "value0": _month.year,
+                    "value1": _month.month,
+                  }),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              IconButton(
+                tooltip: SkoLanguageController.tr("翌月"),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        _month = DateTime(_month.year, _month.month + 1);
+                        _reload();
+                      },
+                icon: const Icon(Icons.chevron_right),
+              ),
+              IconButton(
+                tooltip: SkoLanguageController.tr("再読み込み"),
+                onPressed: _busy ? null : (_company == null ? _start : _reload),
+                icon: const Icon(Icons.refresh),
+              ),
+              if (_data?.canConfigure == true)
+                IconButton(
+                  tooltip: SkoLanguageController.tr("経費の承認担当"),
+                  onPressed: _busy || _pending != null ? null : _settings,
+                  icon: const Icon(Icons.manage_accounts),
                 ),
             ],
-            onChanged: _busy
-                ? null
-                : (v) {
-                    setState(() {
-                      _company = v;
-                      _pending = null;
-                      _data = null;
-                    });
-                    _reload();
-                  },
           ),
-        ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            tooltip: '前月',
-            onPressed: _busy
-                ? null
-                : () {
-                    _month = DateTime(_month.year, _month.month - 1);
-                    _reload();
-                  },
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Text(
-              '${_month.year}年${_month.month}月（利用月）',
-              textAlign: TextAlign.center,
+          if (_pending != null)
+            ListTile(
+              title: Text(SkoLanguageController.tr("結果確認待ちの操作があります")),
+              subtitle: Text(
+                SkoLanguageController.tr("別の変更を行う前に、同じ操作の結果を確認してください。"),
+              ),
+              trailing: TextButton(
+                onPressed: _busy ? null : () => _execute(_pending!),
+                child: Text(SkoLanguageController.tr("同じ操作を再確認")),
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: '翌月',
-            onPressed: _busy
-                ? null
-                : () {
-                    _month = DateTime(_month.year, _month.month + 1);
-                    _reload();
-                  },
-            icon: const Icon(Icons.chevron_right),
-          ),
-          IconButton(
-            tooltip: '再読み込み',
-            onPressed: _busy ? null : (_company == null ? _start : _reload),
-            icon: const Icon(Icons.refresh),
-          ),
-          if (_data?.canConfigure == true)
-            IconButton(
-              tooltip: '経費の承認担当',
-              onPressed: _busy || _pending != null ? null : _settings,
-              icon: const Icon(Icons.manage_accounts),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(SkoLanguageController.tr(_error!)),
             ),
+          if (_busy) const LinearProgressIndicator(),
         ],
       ),
-      if (_pending != null)
-        ListTile(
-          title: const Text('結果確認待ちの操作があります'),
-          subtitle: const Text('別の変更を行う前に、同じ操作の結果を確認してください。'),
-          trailing: TextButton(
-            onPressed: _busy ? null : () => _execute(_pending!),
-            child: const Text('同じ操作を再確認'),
-          ),
-        ),
-      if (_error != null)
-        Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
-      if (_busy) const LinearProgressIndicator(),
-    ],
-  )),
+    ),
   );
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_actor != null && _access.actor != _actor) {
       return Scaffold(
         backgroundColor: const Color(0xfff5f7fa),
         appBar: AppBar(
           toolbarHeight: kToolbarHeight,
-          title: const Text('経費申請一覧'),
+          title: Text(SkoLanguageController.tr("経費申請一覧")),
         ),
-        body: const Center(child: Text('ログイン情報が変わりました。画面を開き直してください。')),
+        body: Center(
+          child: Text(SkoLanguageController.tr("ログイン情報が変わりました。画面を開き直してください。")),
+        ),
       );
     }
     final data = _data;
@@ -379,7 +478,7 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
         backgroundColor: const Color(0xfff5f7fa),
         appBar: AppBar(
           toolbarHeight: kToolbarHeight,
-          title: const Text('経費申請一覧'),
+          title: Text(SkoLanguageController.tr("経費申請一覧")),
         ),
         body: ListView(
           children: [
@@ -389,8 +488,8 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   _companies.isEmpty
-                      ? '経費の管理者・承認担当として利用できる会社はありません。'
-                      : '会社を選択してください。',
+                      ? SkoLanguageController.tr("経費の管理者・承認担当として利用できる会社はありません。")
+                      : SkoLanguageController.tr("会社を選択してください。"),
                 ),
               ),
           ],
@@ -409,7 +508,8 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
       onOpenDetail: data.reviewFlowEnabled ? (c) => _openDetail(c) : null,
       onReject: enabled ? (c) => _act(c, 'reject') : null,
       onAllocate: enabled && (!data.costAllocationEnabled || data.canSettle)
-          ? (c, d) => _act(c, 'allocate', d) : null,
+          ? (c, d) => _act(c, 'allocate', d)
+          : null,
       destinations: data.destinations,
     );
   }

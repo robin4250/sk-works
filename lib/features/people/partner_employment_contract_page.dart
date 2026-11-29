@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -149,7 +150,7 @@ class _PartnerEmploymentContractPageState
           'background': background == null ? null : base64Encode(background),
           if (background == null) 'layout': 'a4_typeset',
           'periodFixed': _periodFixed,
-          if (_background == null) 'issuer': issuer,
+          'issuer': issuer,
           'transportTerms': _transportTerms,
           ..._workTerms,
           'retirementTerms': _retirementTerms,
@@ -167,16 +168,16 @@ class _PartnerEmploymentContractPageState
       if (mounted) {
         _message(
           approvalMonth == null
-              ? '雇用契約の下書きを保存しました。'
-              : '対象月の給与明細に添付する契約書を登録しました。',
+              ? SkoLanguageController.tr("雇用契約の下書きを保存しました。")
+              : SkoLanguageController.tr("対象月の給与明細に添付する契約書を登録しました。"),
         );
       }
     } catch (error) {
       if (!mounted) return;
       _message(
         error is PostgrestException && error.code == '40001'
-            ? '別の画面で更新されています。入力内容を控えてから開き直してください。'
-            : '下書きを保存できませんでした。',
+            ? SkoLanguageController.tr("別の画面で更新されています。入力内容を控えてから開き直してください。")
+            : SkoLanguageController.tr("下書きを保存できませんでした。"),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -185,7 +186,7 @@ class _PartnerEmploymentContractPageState
 
   Future<void> _registerForPayroll() async {
     if (_Field.values.any((field) => (_values[field] ?? '').trim().isEmpty)) {
-      _message('氏名・締結日・契約期間・日給を入力してください。');
+      _message(SkoLanguageController.tr("氏名・締結日・契約期間・日給を入力してください。"));
       return;
     }
     final month = await showDatePicker(
@@ -199,16 +200,21 @@ class _PartnerEmploymentContractPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${month.year}年${month.month}月の給与明細'),
-        content: const Text('給与明細を確定すると、この契約書が2ページ目に付きます。'),
+        title: Text(
+          SkoLanguageController.trParams("{value0}年{value1}月の給与明細", {
+            "value0": month.year,
+            "value1": month.month,
+          }),
+        ),
+        content: Text(SkoLanguageController.tr("給与明細を確定すると、この契約書が2ページ目に付きます。")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(SkoLanguageController.tr("取消")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('登録'),
+            child: Text(SkoLanguageController.tr("登録")),
           ),
         ],
       ),
@@ -227,7 +233,7 @@ class _PartnerEmploymentContractPageState
     final updated = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(field.label),
+        title: Text(SkoLanguageController.tr(field.label)),
         content: TextFormField(
           initialValue: value,
           autofocus: true,
@@ -245,11 +251,11 @@ class _PartnerEmploymentContractPageState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(SkoLanguageController.tr("取消")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, value.trim()),
-            child: const Text('反映'),
+            child: Text(SkoLanguageController.tr("反映")),
           ),
         ],
       ),
@@ -266,7 +272,7 @@ class _PartnerEmploymentContractPageState
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(label),
+        title: Text(SkoLanguageController.tr(label)),
         content: SizedBox(
           width: 520,
           child: TextFormField(
@@ -280,11 +286,11 @@ class _PartnerEmploymentContractPageState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(SkoLanguageController.tr("取消")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, value.trim()),
-            child: const Text('反映'),
+            child: Text(SkoLanguageController.tr("反映")),
           ),
         ],
       ),
@@ -326,13 +332,13 @@ class _PartnerEmploymentContractPageState
         allowedExtensions: ['png', 'jpg', 'jpeg'],
       );
       if ((selected?.lengthSync() ?? 0) > 3 * 1024 * 1024) {
-        if (mounted) _message('3 MB以下の様式画像を選んでください。');
+        if (mounted) _message(SkoLanguageController.tr("3 MB以下の様式画像を選んでください。"));
         return;
       }
       final bytes = await selected?.readAsBytes();
       if (bytes == null || !mounted) return;
       if (bytes.length > 3 * 1024 * 1024) {
-        _message('3 MB以下の様式画像を選んでください。');
+        _message(SkoLanguageController.tr("3 MB以下の様式画像を選んでください。"));
         return;
       }
       final decoded = await decodeImageFromList(bytes);
@@ -340,9 +346,9 @@ class _PartnerEmploymentContractPageState
       if (mounted) setState(() => _background = bytes);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('様式画像を開けませんでした。')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SkoLanguageController.tr("様式画像を開けませんでした。"))),
+        );
       }
     }
   }
@@ -364,9 +370,9 @@ class _PartnerEmploymentContractPageState
           for (final entry in _positions.entries)
             entry.key.name: [entry.value.dx, entry.value.dy],
         },
-        if (_background == null && _issuer != null) 'issuer': _issuer,
+        if (_issuer != null) 'issuer': _issuer,
         'transportTerms': _transportTerms,
-          ..._workTerms,
+        ..._workTerms,
         'retirementTerms': _retirementTerms,
       },
       statementId: '',
@@ -381,7 +387,7 @@ class _PartnerEmploymentContractPageState
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('雇用契約書のプレビュー')),
+          appBar: AppBar(title: Text(SkoLanguageController.tr("雇用契約書のプレビュー"))),
           body: PdfPreview(
             build: (_) => pdf,
             canChangePageFormat: false,
@@ -441,43 +447,24 @@ class _PartnerEmploymentContractPageState
                 ),
               ),
             ),
-          Positioned(
-            left: contractWorkerSignature.x * sx,
-            top: contractWorkerSignature.y * sy,
-            width: contractWorkerSignature.width * sx,
-            height: 13 * sy,
-            child: GestureDetector(
-              onTap: () => _editValue(_Field.name),
+          // The employee footer is deliberately blank for handwriting.
+          for (final field in PayrollEmploymentContractPage.issuerFields(
+            _issuer ?? const {},
+          ))
+            Positioned(
+              left: field.x * sx,
+              top: field.y * sy,
+              width: field.width * sx,
+              height: 15 * sy,
               child: FittedBox(
                 alignment: Alignment.topLeft,
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  _values[_Field.name] ?? '',
+                  field.value,
                   style: TextStyle(fontSize: 10 * sx, color: Colors.black),
                 ),
               ),
             ),
-          ),
-          for (final field in PayrollEmploymentContractPage.issuerFields(
-            _issuer ?? const {},
-          ))
-            if (field.y == 166)
-              Positioned(
-                left: field.x * sx,
-                top: field.y * sy,
-                width: field.width * sx,
-                height: 15 * sy,
-                child: FittedBox(
-                  alignment: Alignment.topRight,
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    field.value,
-                    style: TextStyle(fontSize: 10 * sx, color: Colors.black),
-                  ),
-                ),
-              )
-            else
-              text(field.x, field.y, 9, field.value),
           Positioned(
             left: 413 * sx,
             top: 442 * sy,
@@ -531,7 +518,7 @@ class _PartnerEmploymentContractPageState
                   OutlinedButton.icon(
                     onPressed: _pickBackground,
                     icon: const Icon(Icons.image_outlined),
-                    label: const Text('様式画像を差し替え'),
+                    label: Text(SkoLanguageController.tr("様式画像を差し替え")),
                   ),
                   TextButton(
                     onPressed: () => setState(() {
@@ -541,7 +528,7 @@ class _PartnerEmploymentContractPageState
                         _positions[field] = field.position;
                       }
                     }),
-                    child: const Text('標準様式に戻す'),
+                    child: Text(SkoLanguageController.tr("標準様式に戻す")),
                   ),
                 ],
               )
@@ -551,31 +538,31 @@ class _PartnerEmploymentContractPageState
                 children: [
                   for (final field in _Field.values)
                     ActionChip(
-                      label: Text(field.label),
+                      label: Text(SkoLanguageController.tr(field.label)),
                       onPressed: () => _editValue(field),
                     ),
                   ActionChip(
-                    label: const Text('交通費'),
+                    label: Text(SkoLanguageController.tr("交通費")),
                     onPressed: () => _editTerms(transport: true),
                   ),
                   ActionChip(
-                    label: const Text('退職に関する事項'),
+                    label: Text(SkoLanguageController.tr("退職に関する事項")),
                     onPressed: () => _editTerms(transport: false),
                   ),
                   FilledButton.icon(
                     onPressed: _preview,
                     icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: const Text('PDFを確認'),
+                    label: Text(SkoLanguageController.tr("PDFを確認")),
                   ),
                   if (widget.repository != null)
                     OutlinedButton(
                       onPressed: _registerForPayroll,
-                      child: const Text('給与明細に添付'),
+                      child: Text(SkoLanguageController.tr("給与明細に添付")),
                     ),
                 ],
               ),
               SwitchListTile(
-                title: const Text('期間の定めあり'),
+                title: Text(SkoLanguageController.tr("期間の定めあり")),
                 value: _periodFixed,
                 onChanged: (fixed) => setState(() {
                   final current = _positions[_Field.period]!;
@@ -674,18 +661,18 @@ class _PartnerEmploymentContractPageState
     length: 2,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('雇用契約'),
+        title: Text(SkoLanguageController.tr("雇用契約")),
         actions: [
           if (widget.repository != null)
             TextButton(
               onPressed: _busy || _loadFailed ? null : _save,
-              child: const Text('下書きを保存'),
+              child: Text(SkoLanguageController.tr("下書きを保存")),
             ),
         ],
-        bottom: const TabBar(
+        bottom: TabBar(
           tabs: [
-            Tab(text: '契約書入力'),
-            Tab(text: '様式編集'),
+            Tab(text: SkoLanguageController.tr("契約書入力")),
+            Tab(text: SkoLanguageController.tr("様式編集")),
           ],
         ),
       ),
@@ -695,7 +682,7 @@ class _PartnerEmploymentContractPageState
           ? Center(
               child: OutlinedButton(
                 onPressed: _load,
-                child: const Text('下書きを再読み込み'),
+                child: Text(SkoLanguageController.tr("下書きを再読み込み")),
               ),
             )
           : TabBarView(

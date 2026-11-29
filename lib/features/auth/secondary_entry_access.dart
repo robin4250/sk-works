@@ -6,8 +6,16 @@ import 'package:flutter/foundation.dart';
 abstract class SecondaryEntryAccess extends ChangeNotifier {
   bool get requiredByServer;
   bool get isOpen;
+  bool get supportsDeviceBiometric => false;
+  Future<bool> unlockWithDeviceBiometric(String reason) async => false;
   Future<void> prepare();
   Future<bool> unlock(String password);
+  Future<void> prepareForPasswordAttempt() async {}
+  // Default remains destructive for protected pages without a server resume contract.
+  bool get canResumeAfterBackground => false;
+  bool get isSuspended => false;
+  void suspendForBackground() => invalidate();
+  Future<bool> resumeAfterBackground() async => false;
   void invalidate();
   Future<void> close();
 }

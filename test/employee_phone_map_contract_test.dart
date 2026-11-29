@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,11 +14,11 @@ void main() {
       'lib/features/people/employee_personnel_detail_page.dart',
     ).readAsStringSync();
 
-    expect(list, contains('domesticPhoneDisplay(record.phone)'));
-    expect(list, contains("Uri(scheme: 'tel'"));
-    expect(detail, contains('domesticPhoneDisplay(record.phone)'));
-    expect(detail, contains('domesticPhoneDisplay(record.emergencyPhone)'));
-    expect(detail, contains("Uri(scheme: 'tel'"));
+    expect(list, source_match.code('domesticPhoneDisplay(record.phone)'));
+    expect(list, source_match.code("Uri(scheme: 'tel'"));
+    expect(detail, source_match.code('domesticPhoneDisplay(record.phone)'));
+    expect(detail, source_match.code('domesticPhoneDisplay(record.emergencyPhone)'));
+    expect(detail, source_match.code("Uri(scheme: 'tel'"));
   });
 
   test('employee and emergency addresses open Google Maps', () {
@@ -27,12 +28,12 @@ void main() {
     final profile =
         File('lib/features/profile/profile_page.dart').readAsStringSync();
 
-    expect(detail, contains("'www.google.com'"));
-    expect(detail, contains("'/maps/search/'"));
-    expect(detail, contains("'query': query"));
-    expect(detail, contains('record.address'));
-    expect(detail, contains('record.emergencyAddress'));
-    expect(profile, contains("'Googleマップで開く'"));
-    expect(profile, contains("'www.google.com'"));
+    expect(detail, source_match.literal('www.google.com'));
+    expect(detail, source_match.literal('/maps/search/'));
+    expect(detail, source_match.code("'query': query"));
+    expect(detail, source_match.code('record.address'));
+    expect(detail, source_match.code('record.emergencyAddress'));
+    expect(profile, source_match.literal('Googleマップで開く'));
+    expect(profile, source_match.literal('www.google.com'));
   });
 }

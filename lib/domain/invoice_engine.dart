@@ -1,3 +1,4 @@
+import 'company_document_contact.dart';
 import 'company_seal_snapshot.dart';
 import 'expense_cost_snapshot.dart';
 import 'trade_document_adjustment_snapshot.dart';
@@ -136,6 +137,8 @@ class InvoiceCalculationResult {
     this.grandTotalYenOverride,
     this.expenseCost = const ExpenseCostSnapshot.none(),
     this.documentAdjustments = const [],
+    this.documentContacts = const [],
+    this.documentContactsFrozen = false,
   });
 
   final String customerId;
@@ -150,6 +153,7 @@ class InvoiceCalculationResult {
   final int taxRateBps;
   final String invoiceId;
   final String? documentUpdatedAt;
+
   /// A readable saved invoice can still require current settings before output.
   final String? outputReadinessError;
 
@@ -159,6 +163,8 @@ class InvoiceCalculationResult {
   final bool emptyAfterAttendanceMove;
   bool get amountPending => routeQuantityPending || routeSourcePending;
   final CompanySealSnapshot companySealSnapshot;
+  final List<CompanyDocumentContact> documentContacts;
+  final bool documentContactsFrozen;
   final String invoiceNumber;
   final DateTime? issueDate;
   final DateTime? periodStart;
@@ -200,6 +206,8 @@ class InvoiceEngine {
     bool routeSourcePending = false,
     bool emptyAfterAttendanceMove = false,
     CompanySealSnapshot companySealSnapshot = CompanySealSnapshot.legacy,
+    List<CompanyDocumentContact> documentContacts = const [],
+    bool documentContactsFrozen = false,
     String invoiceNumber = '',
     DateTime? issueDate,
     DateTime? periodStart,
@@ -267,6 +275,8 @@ class InvoiceEngine {
       routeSourcePending: routeSourcePending,
       emptyAfterAttendanceMove: emptyAfterAttendanceMove,
       companySealSnapshot: companySealSnapshot,
+      documentContacts: documentContacts,
+      documentContactsFrozen: documentContactsFrozen,
       invoiceNumber: invoiceNumber,
       issueDate: issueDate,
       periodStart: periodStart,

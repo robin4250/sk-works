@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,13 +10,13 @@ void main() {
     ).readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
-    expect(home, contains("_DraggableHomeCard("));
-    expect(home, contains("keyName: 'attendance_verify'"));
-    expect(home, contains("keyName: 'attendance_today'"));
-    expect(home, contains('LongPressDraggable<String>'));
-    expect(home, contains('DragTarget<String>'));
-    expect(home, contains('_PersonalAttendanceCard('));
-    expect(home, contains('_TodayAttendanceHomeCard('));
+    expect(home, source_match.code("_DraggableHomeCard("));
+    expect(home, source_match.code("keyName: 'attendance_verify'"));
+    expect(home, source_match.code("keyName: 'attendance_today'"));
+    expect(home, source_match.code('LongPressDraggable<String>'));
+    expect(home, source_match.code('DragTarget<String>'));
+    expect(home, source_match.code('_PersonalAttendanceCard('));
+    expect(home, source_match.code('_TodayAttendanceHomeCard('));
 
     // These two remain full-width cards and are not converted into grid tiles.
     expect(
@@ -33,18 +34,18 @@ void main() {
       isFalse,
     );
 
-    expect(app, contains("key: 'attendance_verify'"));
-    expect(app, contains("key: 'attendance_today'"));
-    expect(app, contains('_reorderHomeActionByKey'));
-    expect(app, contains('newIndex > items.length'));
-    expect(app, contains('reorderHomeMenuActions(_homeActionOrder'));
+    expect(app, source_match.code("key: 'attendance_verify'"));
+    expect(app, source_match.code("key: 'attendance_today'"));
+    expect(app, source_match.code('_reorderHomeActionByKey'));
+    expect(app, source_match.code('newIndex > items.length'));
+    expect(app, source_match.code('reorderHomeMenuActions(_homeActionOrder'));
     final policy = File(
       'lib/features/home/home_action_order_policy.dart',
     ).readAsStringSync();
-    expect(policy, contains('if (newIndex > oldIndex)'));
-    expect(policy, contains('newIndex--;'));
-    expect(policy, contains('newIndex > ordered.length'));
-    expect(app, contains('normalizeHomeActionOrder(_homeActionOrder'));
-    expect(app, contains("prefs.setStringList('sko_home_action_order'"));
+    expect(policy, source_match.code('if (newIndex > oldIndex)'));
+    expect(policy, source_match.code('newIndex--;'));
+    expect(policy, source_match.code('newIndex > ordered.length'));
+    expect(app, source_match.code('normalizeHomeActionOrder(_homeActionOrder'));
+    expect(app, source_match.code("prefs.setStringList('sko_home_action_order'"));
   });
 }

@@ -2,7 +2,9 @@
 const contractWorkerNameX = 75.0;
 const contractWorkerNameY = 115.2;
 const contractHonorificX = 184.0;
-const contractWorkerSignature = (x: 334.0, y: 799.0, width: 185.0);
+// Handwriting space stays empty; its baseline aligns with the employer block.
+const contractWorkerSignature = (x: 75.0, y: 799.0, width: 215.0);
+const contractFooterBaseline = 814.0;
 
 const contractRules = <(double, double, double, double)>[
   (63, 94, 570, 94),
@@ -19,8 +21,8 @@ const contractRules = <(double, double, double, double)>[
   (63, 365, 570, 365),
   (63, 382, 570, 382),
   (63, 503, 570, 503),
-  (327, 781, 534, 781),
-  (327, 814, 534, 814),
+  (73, contractFooterBaseline, 290, contractFooterBaseline),
+  (327, contractFooterBaseline, 570, contractFooterBaseline),
 ];
 
 // Each group reserves four digits for the year and two for month and day.
@@ -32,8 +34,18 @@ const contractDatePattern =
     r'([0-9]{4})(?:年|[-/])\s*([0-9]{1,2})(?:月|[-/])\s*([0-9]{1,2})日?';
 
 const contractWorkRows = [
-  (key: 'workplace', label: '就業の場所', y: 225.0, initial: '関東近郊・東京都・千葉県・神奈川県などの新築、改修現場。'),
-  (key: 'duties', label: '従事すべき業務の内容', y: 248.0, initial: '新築工事・改修工事に、関する架設足場・PC工事・鉄骨建方などの業務。'),
+  (
+    key: 'workplace',
+    label: '就業の場所',
+    y: 225.0,
+    initial: '関東近郊・東京都・千葉県・神奈川県などの新築、改修現場。',
+  ),
+  (
+    key: 'duties',
+    label: '従事すべき業務の内容',
+    y: 248.0,
+    initial: '新築工事・改修工事に、関する架設足場・PC工事・鉄骨建方などの業務。',
+  ),
 ];
 
 const contractLabels = <(double, double, double, String)>[
@@ -42,9 +54,10 @@ const contractLabels = <(double, double, double, String)>[
   (529, 96, 9, '月'),
   (557, 96, 9, '日'),
   (contractHonorificX, contractWorkerNameY, 10, '殿'),
-  (224, 131, 9, '事業主名称／'),
-  (428, 131, 9, 'TEL／'),
-  (224, 149, 9, '所在地郵便番号／'),
+  (224, 114, 9, '事業主名／'),
+  (224, 132, 9, '所在地／'),
+  (224, 150, 9, 'TEL／'),
+  (224, 168, 9, '代表者名／'),
   (73, 193, 10, '契 約 期 間'),
   (135, 185, 10, '期間の定めなし（'),
   (252, 185, 10, '年'),
@@ -92,10 +105,8 @@ const contractLabels = <(double, double, double, String)>[
   (143, 487, 10, '5　賞　与（　　　 会社、本人の業績によりその都度定める　　　　　　　）'),
   (75, 601, 10, '退　職　に\n関する事項'),
   (87, 731, 10, '※この契約書は2通作成し双方が各1通を保管する'),
-  (234, 750, 10, '雇 用 事 業 主 名'),
-  (220, 768, 10, '代 表 取 締 役 社 長'),
-  (525, 768, 10, '印'),
-  (252, 801, 10, '労 働 者 氏 名'),
-  (525, 801, 10, '印'),
-  (503, 821, 9, 'SKOJAPAN.com'),
+  (327, 745, 9, '雇用事業主名'),
+  (327, 798, 9, '代表者名'),
+  (73, 777, 10, '労働者氏名（本人直筆）'),
+  (472, 821, 9, '（株）SKOJAPAN.com'),
 ];

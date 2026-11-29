@@ -187,13 +187,16 @@ class _ExpenseNotificationPageState extends State<ExpenseNotificationPage>
       'payroll' => _text('給与精算', 'Payroll settlement'),
       'cash' => _text('現金精算', 'Cash settlement'),
       'paid' => _text('支払済み', 'Already paid'),
-      'advance' => _text('立替精算（過去の設定）', 'Advance settlement (historical)'),
+      'advance' => _text(
+        '立替精算（過去の設定）',
+        "Out-of-pocket reimbursement (previous setting)",
+      ),
       _ => _text('未設定', 'Not set'),
     };
     final category = switch (claim?['allocation']) {
-      'ownCompany' => _text('自社', 'Own company'),
+      'ownCompany' => _text('自社', "Our company"),
       'subcontractor' => _text('下請け会社', 'Subcontractor'),
-      'customer' => _text('取引会社', 'Customer'),
+      'customer' => _text('取引会社', "Client"),
       'other' => _text('その他', 'Other'),
       _ => _text('未振り分け', 'Unallocated'),
     };
@@ -202,7 +205,7 @@ class _ExpenseNotificationPageState extends State<ExpenseNotificationPage>
         title: Text(
           _completed
               ? _text('振り分け完了', 'Allocation completed')
-              : _text('経費申請', 'Expense application'),
+              : _text('経費申請', "Expense claim"),
         ),
       ),
       body: _loading && _available
@@ -226,13 +229,15 @@ class _ExpenseNotificationPageState extends State<ExpenseNotificationPage>
                           )
                         : _text(
                             '現在の申請内容です。承認・振り分けは経費一覧で行ってください。',
-                            'This is the current application. Review and allocate it from Expenses.',
+                            "This is the current claim. Approve and allocate it in the expenses list.",
                           ),
                   ),
                   const SizedBox(height: 16),
                   Text(claim['applicant_name'] as String),
                   Text(
-                    '${claim['amount_yen']}円',
+                    SkoLanguageController.trParams("{value0}円", {
+                      "value0": claim['amount_yen'],
+                    }),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   Text('${_text('利用日', 'Date')}: ${claim['incurred_on']}'),
@@ -244,9 +249,14 @@ class _ExpenseNotificationPageState extends State<ExpenseNotificationPage>
                       (claim['counterparty_name'] as String).trim().isNotEmpty)
                     Text(claim['counterparty_name'] as String),
                   Text('${_text('精算方法', 'Settlement')}: $method'),
-                if (_completed && ['payroll', 'cash'].contains(claim['settlement_method']))
-                  Text(_text('精算方法の確定通知です。給与への反映や現金の支払完了は別に確認してください。',
-                      'This confirms the settlement method. Check payroll inclusion or cash payment separately.')),
+                  if (_completed &&
+                      ['payroll', 'cash'].contains(claim['settlement_method']))
+                    Text(
+                      _text(
+                        '精算方法の確定通知です。給与への反映や現金の支払完了は別に確認してください。',
+                        'This confirms the settlement method. Check payroll inclusion or cash payment separately.',
+                      ),
+                    ),
                   if (claim['settlement_method'] != null)
                     Text(
                       '${_text('精算対象月', 'Settlement month')}: ${claim['settlement_month']}',

@@ -44,6 +44,10 @@ class PayrollStatementRecord {
   final bool reviewConfirmed;
   final DateTime? reviewedAt;
 
+  bool get isPartnerAllowance => detail['special_salary_policy_version'] is num;
+  String get documentLabel => isPartnerAllowance ? '手当明細' : '給与明細';
+  String get documentTitle => isPartnerAllowance ? '手当明細書' : '給与明細書';
+
   String get monthLabel => '${periodEnd.year}年${periodEnd.month}月';
 }
 
@@ -64,7 +68,8 @@ class PayrollStatementRepository {
     int revision,
   ) async {
     try {
-      final result = await _client.rpc('payroll_employment_contract_snapshot',
+      final result = await _client.rpc(
+        'payroll_employment_contract_snapshot',
         params: {'p_statement_id': statementId, 'p_revision': revision},
       );
       return result == null ? null : Map<String, dynamic>.from(result as Map);
@@ -97,17 +102,20 @@ class PayrollStatementRepository {
     return [
       for (final raw in (rows as List<dynamic>))
         if (raw is Map)
-          asOwnDraftStatement(payrollStatementFromRow(
-            Map<String, dynamic>.from(raw),
-            statusById[raw['id']?.toString() ?? ''],
-          )),
+          asOwnDraftStatement(
+            payrollStatementFromRow(
+              Map<String, dynamic>.from(raw),
+              statusById[raw['id']?.toString() ?? ''],
+            ),
+          ),
     ];
   }
-
 }
 
-String savedPayrollCompanyName(Map<String, dynamic> row,
-    Map<String, dynamic> detail) {
+String savedPayrollCompanyName(
+  Map<String, dynamic> row,
+  Map<String, dynamic> detail,
+) {
   final name = row['company_name']?.toString() ?? '';
   return name.trim().isNotEmpty
       ? name
@@ -122,8 +130,8 @@ PayrollStatementRecord payrollStatementFromRow(
   final detail = row['detail'] is Map
       ? Map<String, dynamic>.from(row['detail'] as Map)
       : const <String, dynamic>{};
-  final workflowState = row['workflow_state']?.toString() ??
-      detail['workflow_state']?.toString();
+  final workflowState =
+      row['workflow_state']?.toString() ?? detail['workflow_state']?.toString();
   final currentReview = review ?? row;
   final draftReviewConfirmed = currentReview['review_confirmed'] == true;
   return PayrollStatementRecord(
@@ -132,18 +140,23 @@ PayrollStatementRecord payrollStatementFromRow(
     id: row['id']?.toString() ?? '',
     companyName: savedPayrollCompanyName(row, detail),
     workerName: row['worker_name']?.toString() ?? '',
-    periodStart: DateTime.tryParse(row['period_start']?.toString() ?? '') ??
+    periodStart:
+        DateTime.tryParse(row['period_start']?.toString() ?? '') ??
         DateTime.now(),
-    periodEnd: DateTime.tryParse(row['period_end']?.toString() ?? '') ??
+    periodEnd:
+        DateTime.tryParse(row['period_end']?.toString() ?? '') ??
         DateTime.now(),
     grossPay: (row['gross_pay'] as num?)?.toInt() ?? 0,
     deductions: (row['deductions'] as num?)?.toInt() ?? 0,
     netPay: (row['net_pay'] as num?)?.toInt() ?? 0,
-    detail: managementBankHidden ? {...sanitizeOwnDraftBank(detail),'bank_account':<String,dynamic>{}} : detail,
+    detail: managementBankHidden
+        ? {...sanitizeOwnDraftBank(detail), 'bank_account': <String, dynamic>{}}
+        : detail,
     managementBankHidden: managementBankHidden,
     issuedAt: DateTime.tryParse(row['issued_at']?.toString() ?? '')?.toLocal(),
-    reviewedAt: DateTime.tryParse(row['reviewed_at']?.toString() ??
-        detail['reviewed_at']?.toString() ?? ''),
+    reviewedAt: DateTime.tryParse(
+      row['reviewed_at']?.toString() ?? detail['reviewed_at']?.toString() ?? '',
+    ),
     reviewConfirmed: workflowState == 'draft'
         ? draftReviewConfirmed
         : row['review_confirmed'] == true || detail['review_confirmed'] == true,
@@ -185,20 +198,55 @@ PayrollStatementRecord payrollStatementWithDraftReview(
 int? strictPayrollRevision(dynamic raw) => raw is int && raw > 0 ? raw : null;
 
 /// Marks ONLY the authenticated self-reader path. Managers/frozen rows retain their original model.
-PayrollStatementRecord asOwnDraftStatement(PayrollStatementRecord source,{OwnDraftBankAdmission? admission}) {
- if(!source.isDraft)return source;
- final detail=sanitizeOwnDraftBank(source.detail);
- if(admission!=null&&admission.permits(source.id,source.revision))detail['bank_account']=admission.bankFor(source.id,source.revision);
- return PayrollStatementRecord(id:source.id,companyName:source.companyName,workerName:source.workerName,
-  periodStart:source.periodStart,periodEnd:source.periodEnd,grossPay:source.grossPay,deductions:source.deductions,netPay:source.netPay,
-  detail:detail,issuedAt:source.issuedAt,reviewConfirmed:source.reviewConfirmed,reviewedAt:source.reviewedAt,
-  revision:source.revision,workflowState:source.workflowState,ownDraftBankPurpose:true,ownDraftBankAdmission:admission);
+PayrollStatementRecord asOwnDraftStatement(
+  PayrollStatementRecord source, {
+  OwnDraftBankAdmission? admission,
+}) {
+  if (!source.isDraft) return source;
+  final detail = sanitizeOwnDraftBank(source.detail);
+  if (admission != null && admission.permits(source.id, source.revision)) {
+    detail['bank_account'] = admission.bankFor(source.id, source.revision);
+  }
+  return PayrollStatementRecord(
+    id: source.id,
+    companyName: source.companyName,
+    workerName: source.workerName,
+    periodStart: source.periodStart,
+    periodEnd: source.periodEnd,
+    grossPay: source.grossPay,
+    deductions: source.deductions,
+    netPay: source.netPay,
+    detail: detail,
+    issuedAt: source.issuedAt,
+    reviewConfirmed: source.reviewConfirmed,
+    reviewedAt: source.reviewedAt,
+    revision: source.revision,
+    workflowState: source.workflowState,
+    ownDraftBankPurpose: true,
+    ownDraftBankAdmission: admission,
+  );
 }
 
 /// Explicit manager purpose, never an assertion that the employee has no bank.
-PayrollStatementRecord asManagementBankHiddenStatement(PayrollStatementRecord source) => PayrollStatementRecord(
- id:source.id,companyName:source.companyName,workerName:source.workerName,periodStart:source.periodStart,periodEnd:source.periodEnd,
- grossPay:source.grossPay,deductions:source.deductions,netPay:source.netPay,
- detail:{...sanitizeOwnDraftBank(source.detail),'bank_account':<String,dynamic>{}},issuedAt:source.issuedAt,
- reviewConfirmed:source.reviewConfirmed,reviewedAt:source.reviewedAt,revision:source.revision,workflowState:source.workflowState,
- managementBankHidden:true);
+PayrollStatementRecord asManagementBankHiddenStatement(
+  PayrollStatementRecord source,
+) => PayrollStatementRecord(
+  id: source.id,
+  companyName: source.companyName,
+  workerName: source.workerName,
+  periodStart: source.periodStart,
+  periodEnd: source.periodEnd,
+  grossPay: source.grossPay,
+  deductions: source.deductions,
+  netPay: source.netPay,
+  detail: {
+    ...sanitizeOwnDraftBank(source.detail),
+    'bank_account': <String, dynamic>{},
+  },
+  issuedAt: source.issuedAt,
+  reviewConfirmed: source.reviewConfirmed,
+  reviewedAt: source.reviewedAt,
+  revision: source.revision,
+  workflowState: source.workflowState,
+  managementBankHidden: true,
+);

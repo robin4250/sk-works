@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sk_works/data/supabase_backend.dart';
 import 'package:sk_works/features/auth/auth_gate.dart';
+import 'package:sk_works/features/auth/invitation_launch_context.dart';
 import 'package:sk_works/features/auth/authenticated_navigation_boundary.dart';
 import 'package:sk_works/features/auth/secure_onboarding_pages.dart';
 import 'package:sk_works/features/auth/secondary_password_reset_page.dart';
@@ -23,6 +24,7 @@ const _secondary = 'synthetic-secondary-only';
 const _storageKey = 'sb-session-fixture-auth-token';
 const _bioKey = 'sko_secondary_biometric_enabled_$_actor';
 final _calls = <http.Request>[];
+final _invitationLifecycle = InvitationGuideLifecycle();
 final _nativeCalls = <MethodCall>[];
 bool _biometricResult = true;
 late SharedPreferences _prefs;
@@ -76,7 +78,7 @@ Future<void> _settle(WidgetTester tester) async {
   }
   await tester.pumpAndSettle();
 }
-Widget _gate() => AuthenticatedNavigationBoundary(child: MaterialApp(home: SupabaseAuthGate(homeBuilder: (logout) => Scaffold(body: Column(children: [
+Widget _gate() => AuthenticatedNavigationBoundary(child: MaterialApp(home: SupabaseAuthGate(invitationLifecycle: _invitationLifecycle, invitationSender: 'Synthetic inviter', invitationKind: '従業員登録', employeeInvitationOnly: true, homeBuilder: (logout) => Scaffold(body: Column(children: [
   const Text('synthetic authenticated home'),
   TextButton(onPressed: logout, child: const Text('fixture logout')),
   Builder(builder: (context) => TextButton(onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const SecondaryProtectedPage(title: 'synthetic invoice', child: Text('protected fixture')))), child: const Text('fixture protected entry'))),
@@ -144,6 +146,8 @@ void main() {
     expect(_prefs.containsKey(_storageKey), false);
     expect(_prefs.getBool(_bioKey), true);
     expect(find.byType(SecureAuthPage), findsOneWidget);
+    expect(tester.widget<SecureAuthPage>(find.byType(SecureAuthPage)).employeeInvitationOnly, isFalse);
+    expect(find.textContaining('Synthetic inviter'), findsNothing);
     // Recreate the SDK only after unmounting its actual navigation boundary.
     // A cold signed-out start must show the same existing login widget.
     final loggedOutRequestCount = _calls.length;

@@ -8,6 +8,8 @@ import '../notifications/notification_bell.dart';
 import '../../international/language_controller.dart';
 import 'payroll_review_repository.dart';
 import 'payroll_statements_page.dart';
+import 'payroll_statement_repository.dart';
+import 'payroll_statement_source_repository.dart';
 
 class PayrollReviewPage extends StatefulWidget {
   const PayrollReviewPage({
@@ -16,14 +18,18 @@ class PayrollReviewPage extends StatefulWidget {
     this.onOpenSettings,
     this.onOpenTaxRates,
     this.onOpenCommonAllowances,
+    this.onOpenBasisEarnings,
     this.repository,
+    this.companyId,
   });
 
   final FutureOr<void> Function()? onOpenSettings;
   final FutureOr<void> Function()? onOpenTaxRates;
   final FutureOr<void> Function()? onOpenCommonAllowances;
+  final FutureOr<void> Function()? onOpenBasisEarnings;
   @visibleForTesting
   final PayrollReviewRepository? repository;
+  final String? companyId;
 
   final DateTime? initialMonth;
 
@@ -47,7 +53,9 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? PayrollReviewRepository.maybeCreate();
+    _repository =
+        widget.repository ??
+        PayrollReviewRepository.maybeCreate(companyId: widget.companyId);
     final initial = widget.initialMonth;
     if (initial != null) {
       _month = DateTime(initial.year, initial.month);
@@ -84,9 +92,61 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = error is StateError
+            ? error.message.toString()
+            : (SkoLanguageController.isEnglish
+                  ? 'The payroll list could not be loaded. Reload to try again.'
+                  : '給料一覧を読み込めませんでした。再読み込みしてください。');
+        _workspace = null;
       });
     }
+  }
+
+  Future<PayrollStatementRecord> _readForOutput(
+    PayrollStatementRecord original,
+  ) async {
+    final repository = _repository;
+    if (repository == null) throw StateError('給料一覧を再読み込みしてください。');
+    final fresh = await repository.loadWorkspace(original.periodStart);
+    final matches = fresh.items
+        .where((item) => item.statement.id == original.id)
+        .toList();
+    if (matches.length != 1) throw StateError('この給与明細を閲覧できません。');
+    return matches.single.statement;
+  }
+
+  Future<void> _previewItem(
+    PayrollReviewItem item,
+    PayrollReviewWorkspace workspace,
+  ) async {
+    final repository = _repository;
+    if (repository == null) return;
+    final scoped = repository.companyId != null;
+    final confirmation = scoped
+        ? repository.scopedConfirmationRepository()
+        : null;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PayrollStatementPreviewPage(
+          statement: item.statement,
+          allowFinalization: !scoped || workspace.isAdmin,
+          includeEmploymentContract: !scoped || workspace.isAdmin,
+          confirmationRepository: confirmation,
+          sourceRepository: scoped
+              ? PayrollStatementSourceRepository(
+                  readManagement: (month) async =>
+                      (await repository.loadWorkspace(
+                        month,
+                      )).items.map((item) => item.statement).toList(),
+                  readSelf: () async => const <PayrollStatementRecord>[],
+                  readConfirmation: confirmation!.loadStatus,
+                )
+              : null,
+          refreshForOutput: scoped ? _readForOutput : null,
+        ),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _openSettings(FutureOr<void> Function() open) async {
@@ -123,23 +183,27 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('給与下書きを再計算'),
+          title: Text(SkoLanguageController.tr("給与下書きを再計算")),
           content: Text(
-            '${item.statement.workerName}　${item.statement.monthLabel}\n'
-            '現在の総支給 ${_yen(preview.grossPay)}\n'
-            '現在の控除 ${_yen(preview.deductions)}\n'
-            '現在の差引支給 ${_yen(preview.netPay)}\n\n'
-            '保存済みの勤怠と対象月の料率で、この下書きだけを更新します。'
-            '金額や版が変わった場合は内容を再確認してください。',
+            SkoLanguageController.trParams(
+              "{value0}　{value1}\n現在の総支給 {value2}\n現在の控除 {value3}\n現在の差引支給 {value4}\n\n保存済みの勤怠と対象月の料率で、この下書きだけを更新します。金額や版が変わった場合は内容を再確認してください。",
+              {
+                "value0": item.statement.workerName,
+                "value1": item.statement.monthLabel,
+                "value2": _yen(preview.grossPay),
+                "value3": _yen(preview.deductions),
+                "value4": _yen(preview.netPay),
+              },
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
+              child: Text(SkoLanguageController.tr("キャンセル")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('再計算'),
+              child: Text(SkoLanguageController.tr("再計算")),
             ),
           ],
         ),
@@ -167,7 +231,9 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result.changed ? '下書きを再計算しました。新しい内容を確認してください。' : '下書きに変更はありませんでした。',
+            result.changed
+                ? SkoLanguageController.tr("下書きを再計算しました。新しい内容を確認してください。")
+                : SkoLanguageController.tr("下書きに変更はありませんでした。"),
           ),
         ),
       );
@@ -179,8 +245,8 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
         SnackBar(
           content: Text(
             sent
-                ? '再計算結果を確認できませんでした。保存済みの明細を確認してください。'
-                : '給与下書きの事前確認ができませんでした。',
+                ? SkoLanguageController.tr("再計算結果を確認できませんでした。保存済みの明細を確認してください。")
+                : SkoLanguageController.tr("給与下書きの事前確認ができませんでした。"),
           ),
         ),
       );
@@ -202,7 +268,7 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
           content: Text(
             SkoLanguageController.isEnglish
                 ? 'Review every employee payslip before confirming.'
-                : '全従業員の給与明細を確認してから登録してください',
+                : SkoLanguageController.tr("全従業員の給与明細を確認してから登録してください"),
           ),
         ),
       );
@@ -223,8 +289,8 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
         SnackBar(
           content: Text(
             SkoLanguageController.isEnglish
-                ? 'Your review is registered.'
-                : '自分の確認を登録しました。全確認者の確認後に完了します',
+                ? "Your confirmation is saved. The process completes after all reviewers confirm."
+                : SkoLanguageController.tr("自分の確認を登録しました。全確認者の確認後に完了します"),
           ),
         ),
       );
@@ -233,7 +299,7 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${SkoLanguageController.isEnglish ? 'Could not confirm' : '確認を登録できませんでした'}: $error',
+            '${SkoLanguageController.isEnglish ? 'Could not confirm' : '確認を登録できませんでした'}: ${error is StateError ? SkoLanguageController.tr(error.message.toString()) : (SkoLanguageController.isEnglish ? 'Reload to verify the saved status.' : '再読み込みして保存状態を確認してください。')}',
           ),
         ),
       );
@@ -275,21 +341,78 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          SkoLanguageController.isEnglish ? 'Payroll Review' : '給料一覧',
+          SkoLanguageController.isEnglish
+              ? 'Payroll Review'
+              : SkoLanguageController.tr("給料一覧"),
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
-        actions: const [SkoNotificationBell()],
+        actions: [SkoNotificationBell(companyId: widget.companyId)],
       ),
       body: SafeArea(
         child: Column(
           children: [
             if (widget.onOpenSettings != null ||
                 widget.onOpenTaxRates != null ||
-                widget.onOpenCommonAllowances != null)
+                widget.onOpenCommonAllowances != null ||
+                widget.onOpenBasisEarnings != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    if (widget.onOpenBasisEarnings != null) {
+                      final columns = constraints.maxWidth < 720 ? 2 : 4;
+                      final width =
+                          (constraints.maxWidth - 10 * (columns - 1)) / columns;
+                      final entries =
+                          <(String, String, FutureOr<void> Function()?)>[
+                            (
+                              'payroll-tax-rates-entry',
+                              SkoLanguageController.tr('税率設定'),
+                              widget.onOpenTaxRates,
+                            ),
+                            (
+                              'payroll-common-allowances-entry',
+                              SkoLanguageController.tr('社内共通手当'),
+                              widget.onOpenCommonAllowances,
+                            ),
+                            (
+                              'payroll-basis-earnings-entry',
+                              SkoLanguageController.isEnglish
+                                  ? 'Included in basic pay'
+                                  : '基本給に含める支給',
+                              widget.onOpenBasisEarnings,
+                            ),
+                            (
+                              'payroll-individual-settings-entry',
+                              SkoLanguageController.tr('個別給料設定'),
+                              widget.onOpenSettings,
+                            ),
+                          ];
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final (key, label, open) in entries)
+                            SizedBox(
+                              width: width,
+                              child: OutlinedButton(
+                                key: ValueKey(key),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                onPressed: open == null
+                                    ? null
+                                    : () => _openSettings(open),
+                                child: Text(label, textAlign: TextAlign.center),
+                              ),
+                            ),
+                        ],
+                      );
+                    }
                     final buttonWidth = (constraints.maxWidth - 20) / 3;
                     final taxSize = (buttonWidth - 38) / 4;
                     final textSize = (buttonWidth - 12) / 6;
@@ -376,7 +499,10 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(_error!, textAlign: TextAlign.center),
+                        child: Text(
+                          SkoLanguageController.tr(_error!),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     )
                   : workspace == null
@@ -405,7 +531,13 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                                 child: Text(
                                   SkoLanguageController.isEnglish
                                       ? '${_month.month}/${_month.year}'
-                                      : '${_month.year}年${_month.month}月',
+                                      : SkoLanguageController.trParams(
+                                          "{value0}年{value1}月",
+                                          {
+                                            "value0": _month.year,
+                                            "value1": _month.month,
+                                          },
+                                        ),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontSize: 18,
@@ -441,7 +573,29 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                               Text(
                                 SkoLanguageController.isEnglish
                                     ? 'Active employees with payslips: ${workspace.workers.where((worker) => items.any((item) => item.workerId == worker.workerId)).length} / Without payslips: ${workspace.workers.where((worker) => !items.any((item) => item.workerId == worker.workerId)).length}. Monthly payslips may also include employees outside the current active roster.'
-                                    : '在籍社員の明細あり ${workspace.workers.where((worker) => items.any((item) => item.workerId == worker.workerId)).length}名 ／ 明細なし ${workspace.workers.where((worker) => !items.any((item) => item.workerId == worker.workerId)).length}名。当月明細には現在の在籍社員以外の明細も含む場合があります。',
+                                    : SkoLanguageController.trParams(
+                                        "在籍社員の明細あり {value0}名 ／ 明細なし {value1}名。当月明細には現在の在籍社員以外の明細も含む場合があります。",
+                                        {
+                                          "value0": workspace.workers
+                                              .where(
+                                                (worker) => items.any(
+                                                  (item) =>
+                                                      item.workerId ==
+                                                      worker.workerId,
+                                                ),
+                                              )
+                                              .length,
+                                          "value1": workspace.workers
+                                              .where(
+                                                (worker) => !items.any(
+                                                  (item) =>
+                                                      item.workerId ==
+                                                      worker.workerId,
+                                                ),
+                                              )
+                                              .length,
+                                        },
+                                      ),
                                 key: const ValueKey('payroll-roster-coverage'),
                               ),
                             if (workspace.canCompareRoster &&
@@ -458,12 +612,16 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                                   title: Text(
                                     SkoLanguageController.isEnglish
                                         ? 'Active employees without a payslip this month'
-                                        : 'この月の明細がない在籍社員',
+                                        : SkoLanguageController.tr(
+                                            "この月の明細がない在籍社員",
+                                          ),
                                   ),
                                   subtitle: Text(
                                     SkoLanguageController.isEnglish
                                         ? 'Payroll settings and monthly payslips are separate lists. Check the target month, payroll settings and attendance.'
-                                        : '個別給与設定と当月の明細は対象が異なります。対象月・給与設定・勤務実績を確認してください。',
+                                        : SkoLanguageController.tr(
+                                            "個別給与設定と当月の明細は対象が異なります。対象月・給与設定・勤務実績を確認してください。",
+                                          ),
                                   ),
                                   children: [
                                     for (final worker in workspace.workers)
@@ -476,7 +634,9 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                                           subtitle: Text(
                                             SkoLanguageController.isEnglish
                                                 ? 'No payslip for this month'
-                                                : 'この月の給与明細がありません',
+                                                : SkoLanguageController.tr(
+                                                    "この月の給与明細がありません",
+                                                  ),
                                           ),
                                         ),
                                   ],
@@ -487,16 +647,20 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                               child: ExpansionTile(
                                 title: Text(
                                   SkoLanguageController.isEnglish
-                                      ? 'Hide from sub-admins'
-                                      : 'サブ管理者に見せない従業員',
+                                      ? "Employees hidden from Sub-administrators"
+                                      : SkoLanguageController.tr(
+                                          "サブ管理者に見せない従業員",
+                                        ),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
                                 subtitle: Text(
                                   SkoLanguageController.isEnglish
-                                      ? 'Check only the employees sub-admins must not see.'
-                                      : '非表示にする従業員だけチェックしてください',
+                                      ? "Check only employees to hide from Sub-administrators."
+                                      : SkoLanguageController.tr(
+                                          "非表示にする従業員だけチェックしてください",
+                                        ),
                                 ),
                                 children: [
                                   for (final worker in workspace.workers)
@@ -520,7 +684,9 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                               child: Text(
                                 SkoLanguageController.isEnglish
                                     ? 'No payslips have been issued for this month yet.'
-                                    : 'この月の給与明細はまだありません',
+                                    : SkoLanguageController.tr(
+                                        "この月の給与明細はまだありません",
+                                      ),
                                 textAlign: TextAlign.center,
                               ),
                             )
@@ -528,18 +694,7 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                             for (final item in items)
                               Card(
                                 child: ListTile(
-                                  onTap: () async {
-                                    await Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            PayrollStatementPreviewPage(
-                                              statement: item.statement,
-                                              allowFinalization: true,
-                                            ),
-                                      ),
-                                    );
-                                    if (mounted) await _load();
-                                  },
+                                  onTap: () => _previewItem(item, workspace),
                                   leading: workspace.canConfirm
                                       ? Checkbox(
                                           value: item.reviewChecked,
@@ -589,7 +744,9 @@ class _PayrollReviewPageState extends State<PayrollReviewPage> {
                                           item.statement.revision != null &&
                                           item.workerId.isNotEmpty)
                                         IconButton(
-                                          tooltip: 'この給与下書きを再計算',
+                                          tooltip: SkoLanguageController.tr(
+                                            "この給与下書きを再計算",
+                                          ),
                                           onPressed: _saving
                                               ? null
                                               : () => _recalculateDraft(item),

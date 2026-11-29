@@ -13,7 +13,8 @@ class ExpenseSurfaceCard extends StatelessWidget {
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: .12)),
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
+      ),
     ),
     child: Padding(padding: const EdgeInsets.all(12), child: child),
   );

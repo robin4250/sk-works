@@ -1,3 +1,8 @@
+import '../../branding/company_logo113.dart';
+import '../../branding/company_logo_pdf113.dart';
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
 import 'dart:math';
@@ -11,12 +16,17 @@ import 'package:printing/printing.dart';
 import 'company_document_exchange_repository.dart';
 import 'partner_employment_contract_page.dart';
 import '../payroll/payroll_adjustment_page.dart';
+import '../payroll/payroll_adjustment_entry_access60.dart';
+import '../auth/secondary_protected_page.dart';
+import '../../data/supabase_backend.dart';
 import '../shared/pdf_bytes_cache.dart';
 import '../shared/resource_registration_card.dart';
 import '../shared/pdf_pinch_pages.dart';
 
 class CompanyDeliveryInboxPage extends StatefulWidget {
-  const CompanyDeliveryInboxPage({super.key});
+  const CompanyDeliveryInboxPage({super.key, this.companyId});
+
+  final String? companyId;
 
   @override
   State<CompanyDeliveryInboxPage> createState() =>
@@ -73,9 +83,9 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
       final incomingRaw = connectionInbox['incoming'];
       final incomingConnections = incomingRaw is List
           ? incomingRaw
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList(growable: false)
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList(growable: false)
           : const <Map<String, dynamic>>[];
       final received = deliveries
           .where((row) => row['received'] == true)
@@ -99,8 +109,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
               row,
               deliveryId: deliveryId,
               savedAt: delivery['saved_at']?.toString() ?? '',
-              fallbackCompany:
-                  delivery['sender_name']?.toString() ?? '協力会社',
+              fallbackCompany: delivery['sender_name']?.toString() ?? '協力会社',
             ),
           );
         }
@@ -110,8 +119,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
               row,
               deliveryId: deliveryId,
               savedAt: delivery['saved_at']?.toString() ?? '',
-              fallbackCompany:
-                  delivery['sender_name']?.toString() ?? '協力会社',
+              fallbackCompany: delivery['sender_name']?.toString() ?? '協力会社',
             ),
           );
         }
@@ -147,7 +155,6 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     }
   }
 
-
   Future<void> _openPrintPreview(
     String title,
     List<_ReceivedTransferItem> items,
@@ -155,17 +162,12 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     if (items.isEmpty) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => _ReceivedDataPdfPreview(
-          title: title,
-          items: items,
-        ),
+        builder: (_) => _ReceivedDataPdfPreview(title: title, items: items),
       ),
     );
   }
 
-  Future<void> _saveReceivedItems(
-    Iterable<_ReceivedTransferItem> items,
-  ) async {
+  Future<void> _saveReceivedItems(Iterable<_ReceivedTransferItem> items) async {
     final repository = _repository;
     if (repository == null) return;
     final keys = items.map((item) => item.key).toList(growable: false);
@@ -199,8 +201,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
   Future<void> _openPartnerPayrollAction(
     _ReceivedTransferItem item, {
     bool openContract = false,
-  }
-  ) async {
+  }) async {
     final repository = _repository;
     if (repository == null) return;
     try {
@@ -208,48 +209,75 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
       if (!mounted) return;
       if (workerId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('この方の給与対象を確認できません。')),
+          SnackBar(
+            content: CompanyLogoText113(SkoLanguageController.tr("この方の給与対象を確認できません。")),
+          ),
         );
         return;
       }
-      await Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => openContract
-            ? PartnerEmploymentContractPage(
-                workerName: item.title,
-                repository: repository,
-                deliveryItemId: item.id,
-              )
-            : PayrollAdjustmentPage(
-                initialWorkerId: workerId,
-                partnerDeliveryItemId: item.id,
-              ),
-      ));
+      final adjustmentEntry = openContract || !SupabaseBackend.isInitialized
+          ? null
+          : PayrollAdjustmentEntryAccess(
+              SupabaseBackend.client,
+              widget.companyId,
+            );
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => openContract
+              ? PartnerEmploymentContractPage(
+                  workerName: item.title,
+                  repository: repository,
+                  deliveryItemId: item.id,
+                )
+              : SecondaryProtectedPage(
+                  title: '給与調整',
+                  entryAccess: adjustmentEntry == null
+                      ? null
+                      : () => adjustmentEntry,
+                  child: PayrollAdjustmentPage(
+                    entryAccess: adjustmentEntry,
+                    initialWorkerId: workerId,
+                    partnerDeliveryItemId: item.id,
+                  ),
+                ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('給与対象を確認できませんでした。')),
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("給与対象を確認できませんでした。"))),
       );
     }
   }
 
   Future<void> _showReceivedDetail(_ReceivedTransferItem item) async {
     final alreadySaved = _savedState.containsKey(item.key);
-    final shouldSave = await showDialog<bool>(
+    final shouldSave = await showTaskPage<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(item.originCompany + 'からデータが届いています'),
+      builder: (dialogContext) => TaskPage(
+        title: CompanyLogoText113(
+          SkoLanguageController.trParams("{value0}からデータが届いています", {
+            "value0": item.originCompany,
+          }),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(item.title,
-                style: const TextStyle(fontWeight: FontWeight.w900)),
+            CompanyLogoText113(
+              item.title,
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
             const SizedBox(height: 6),
-            Text(item.subtitle),
+            CompanyLogoText113(item.subtitle),
             const SizedBox(height: 12),
-            Text(alreadySaved ? 'このデータは保存済みです。' : '保存しますか'),
+            CompanyLogoText113(
+              alreadySaved
+                  ? SkoLanguageController.tr("このデータは保存済みです。")
+                  : SkoLanguageController.tr("保存しますか"),
+            ),
             const SizedBox(height: 4),
-            const Text('保存先：協力会社 → 出所会社 → データ種別'),
+            CompanyLogoText113(SkoLanguageController.tr("保存先：協力会社 → 出所会社 → データ種別")),
           ],
         ),
         actions: [
@@ -259,7 +287,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
                 Navigator.pop(dialogContext, false);
                 _openPartnerPayrollAction(item);
               },
-              child: const Text('追加手当'),
+              child: CompanyLogoText113(SkoLanguageController.tr("追加手当")),
             ),
           if (alreadySaved && item.isPersonnelDetail)
             TextButton(
@@ -267,7 +295,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
                 Navigator.pop(dialogContext, false);
                 _openPartnerPayrollAction(item, openContract: true);
               },
-              child: const Text('雇用契約'),
+              child: CompanyLogoText113(SkoLanguageController.tr("雇用契約")),
             ),
           if (item.attachmentPath != null)
             TextButton.icon(
@@ -276,7 +304,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
                 _openReceivedAttachment(item);
               },
               icon: const Icon(Icons.attach_file),
-              label: const Text('添付を開く'),
+              label: CompanyLogoText113(SkoLanguageController.tr("添付を開く")),
             ),
           TextButton.icon(
             onPressed: () {
@@ -284,16 +312,20 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
               _openPrintPreview(item.title, [item]);
             },
             icon: const Icon(Icons.print_outlined),
-            label: const Text('印刷プレビュー'),
+            label: CompanyLogoText113(SkoLanguageController.tr("印刷プレビュー")),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(alreadySaved ? '閉じる' : 'あとで'),
+            child: CompanyLogoText113(
+              alreadySaved
+                  ? SkoLanguageController.tr('戻る')
+                  : SkoLanguageController.tr("あとで"),
+            ),
           ),
           if (!alreadySaved)
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('保存する'),
+              child: CompanyLogoText113(SkoLanguageController.tr("保存する")),
             ),
         ],
       ),
@@ -305,16 +337,20 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
       final openSaved = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('保存しました'),
-          content: Text(item.originCompany + 'の協力会社フォルダへ保存しました。'),
+          title: CompanyLogoText113(SkoLanguageController.tr("保存しました")),
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("{value0}の協力会社フォルダへ保存しました。", {
+              "value0": item.originCompany,
+            }),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('閉じる'),
+              child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('保存したデータを開く'),
+              child: CompanyLogoText113(SkoLanguageController.tr("保存したデータを開く")),
             ),
           ],
         ),
@@ -325,7 +361,13 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('保存できませんでした: ' + error.toString())),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("保存できませんでした: {value0}", {
+              "value0": error.toString(),
+            }),
+          ),
+        ),
       );
     }
   }
@@ -334,32 +376,39 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     String companyName,
     List<_ReceivedTransferItem> items,
   ) async {
-    final unsaved =
-        items.where((item) => !_savedState.containsKey(item.key)).toList();
+    final unsaved = items
+        .where((item) => !_savedState.containsKey(item.key))
+        .toList();
     if (unsaved.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(companyName + 'のデータはすべて保存済みです')),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("{value0}のデータはすべて保存済みです", {
+              "value0": companyName,
+            }),
+          ),
+        ),
       );
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('会社単位で一括保存'),
-        content: Text(
-          companyName +
-              'から受信した' +
-              unsaved.length.toString() +
-              '件を協力会社フォルダへ保存します。',
+        title: CompanyLogoText113(SkoLanguageController.tr("会社単位で一括保存")),
+        content: CompanyLogoText113(
+          SkoLanguageController.trParams(
+            "{value0}から受信した{value1}件を協力会社フォルダへ保存します。",
+            {"value0": companyName, "value1": unsaved.length.toString()},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('一括保存'),
+            child: CompanyLogoText113(SkoLanguageController.tr("一括保存")),
           ),
         ],
       ),
@@ -368,7 +417,13 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     await _saveReceivedItems(unsaved);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(companyName + 'のデータを一括保存しました')),
+      SnackBar(
+        content: CompanyLogoText113(
+          SkoLanguageController.trParams("{value0}のデータを一括保存しました", {
+            "value0": companyName,
+          }),
+        ),
+      ),
     );
   }
 
@@ -384,30 +439,36 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(accept ? '会社接続を承認しますか？' : '会社接続を拒否しますか？'),
-        content: Text(name),
+        title: CompanyLogoText113(
+          accept
+              ? SkoLanguageController.tr("会社接続を承認しますか？")
+              : SkoLanguageController.tr("会社接続を拒否しますか？"),
+        ),
+        content: CompanyLogoText113(name),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(accept ? '承認する' : '拒否する'),
+            child: CompanyLogoText113(
+              accept
+                  ? SkoLanguageController.tr("承認する")
+                  : SkoLanguageController.tr("拒否する"),
+            ),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    await repository.respondCompanyConnection(
-      connectionId: id,
-      accept: accept,
-    );
+    await repository.respondCompanyConnection(connectionId: id, accept: accept);
     _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final grouped = <String, List<_ReceivedTransferItem>>{};
     for (final item in _items) {
       grouped.putIfAbsent(item.originCompany, () => []).add(item);
@@ -415,10 +476,10 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('協力会社'),
+        title: CompanyLogoText113(SkoLanguageController.tr("協力会社")),
         actions: [
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading ? null : _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -428,218 +489,222 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? _ErrorState(message: _error!, onRetry: _reload)
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (_incomingConnections.isNotEmpty) ...[
-                        const Text(
-                          '要対応',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final request in _incomingConnections)
-                          Card(
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.link_outlined),
-                              ),
-                              title: Text(
-                                request['child_company_name']?.toString() ??
-                                    '会社',
-                              ),
-                              subtitle: const Text('会社接続申請が届いています'),
-                              trailing: Wrap(
-                                children: [
-                                  IconButton(
-                                    tooltip: '拒否',
-                                    onPressed: () =>
-                                        _respondConnection(request, false),
-                                    icon: const Icon(Icons.close),
-                                  ),
-                                  IconButton(
-                                    tooltip: '承認',
-                                    onPressed: () =>
-                                        _respondConnection(request, true),
-                                    icon: const Icon(Icons.check_circle_outline),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 16),
-                      ],
-                      const Text(
-                        '出所会社ごとに整理しています。受け取った情報は出所を保持したまま上位会社へ再転送できます。',
+            ? _ErrorState(message: _error!, onRetry: _reload)
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_incomingConnections.isNotEmpty) ...[
+                    CompanyLogoText113(
+                      SkoLanguageController.tr("要対応"),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
                       ),
-                      const SizedBox(height: 12),
-                      if (grouped.isEmpty)
-                        const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(18),
-                            child: Text('受信データはまだありません'),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final request in _incomingConnections)
+                      Card(
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.link_outlined),
                           ),
-                        )
-                      else
-                        for (final entry in grouped.entries)
-                          Card(
-                            child: ExpansionTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.folder_outlined),
+                          title: CompanyLogoText113(
+                            request['child_company_name']?.toString() ??
+                                SkoLanguageController.tr("会社"),
+                          ),
+                          subtitle: CompanyLogoText113(
+                            SkoLanguageController.tr("会社接続申請が届いています"),
+                          ),
+                          trailing: Wrap(
+                            children: [
+                              IconButton(
+                                tooltip: SkoLanguageController.tr("拒否"),
+                                onPressed: () =>
+                                    _respondConnection(request, false),
+                                icon: const Icon(Icons.close),
                               ),
-                              title: Text(
-                                entry.key,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
+                              IconButton(
+                                tooltip: SkoLanguageController.tr("承認"),
+                                onPressed: () =>
+                                    _respondConnection(request, true),
+                                icon: const Icon(Icons.check_circle_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                  ],
+                  CompanyLogoText113(
+                    SkoLanguageController.tr(
+                      "出所会社ごとに整理しています。受け取った情報は出所を保持したまま上位会社へ再転送できます。",
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (grouped.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: CompanyLogoText113(SkoLanguageController.tr("受信データはまだありません")),
+                      ),
+                    )
+                  else
+                    for (final entry in grouped.entries)
+                      Card(
+                        child: ExpansionTile(
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.folder_outlined),
+                          ),
+                          title: CompanyLogoText113(
+                            entry.key,
+                            style: const TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          subtitle: CompanyLogoText113(_companySubtitle(entry.value)),
+                          trailing: Wrap(
+                            children: [
+                              IconButton(
+                                tooltip: SkoLanguageController.tr("一覧を印刷"),
+                                onPressed: () =>
+                                    _openPrintPreview(entry.key, entry.value),
+                                icon: const Icon(Icons.print_outlined),
+                              ),
+                              IconButton(
+                                tooltip: SkoLanguageController.tr("会社単位で一括保存"),
+                                onPressed: () =>
+                                    _saveCompanyFolder(entry.key, entry.value),
+                                icon: const Icon(Icons.save_alt_outlined),
+                              ),
+                            ],
+                          ),
+                          children: [
+                            for (final category
+                                in _ReceivedTransferCategory.values)
+                              if (entry.value.any(
+                                (item) => item.category == category,
+                              )) ...[
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    12,
+                                    20,
+                                    4,
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: CompanyLogoText113(
+                                      category.label,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              subtitle: Text(
-                                _companySubtitle(entry.value),
-                              ),
-                              trailing: Wrap(
-                                children: [
-                                  IconButton(
-                                    tooltip: '一覧を印刷',
-                                    onPressed: () => _openPrintPreview(
-                                      entry.key,
-                                      entry.value,
+                                for (final item in entry.value.where(
+                                  (item) => item.category == category,
+                                ))
+                                  CheckboxListTile(
+                                    value: _selectedKeys.contains(item.key),
+                                    onChanged: (value) {
+                                      setState(() {
+                                        if (value == true) {
+                                          _selectedKeys.add(item.key);
+                                        } else {
+                                          _selectedKeys.remove(item.key);
+                                        }
+                                      });
+                                    },
+                                    title: CompanyLogoText113(
+                                      item.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
-                                    icon: const Icon(Icons.print_outlined),
+                                    subtitle: CompanyLogoText113(
+                                      _savedState.containsKey(item.key)
+                                          ? SkoLanguageController.trParams(
+                                              "{value0} / 保存済み",
+                                              {"value0": item.subtitle},
+                                            )
+                                          : item.subtitle,
+                                    ),
+                                    secondary: IconButton(
+                                      tooltip: _savedState.containsKey(item.key)
+                                          ? SkoLanguageController.tr(
+                                              "保存したデータを開く",
+                                            )
+                                          : SkoLanguageController.tr("詳細・保存"),
+                                      onPressed: () =>
+                                          _showReceivedDetail(item),
+                                      icon: Icon(
+                                        _savedState.containsKey(item.key)
+                                            ? Icons.folder_open_outlined
+                                            : Icons.download_outlined,
+                                      ),
+                                    ),
+                                    controlAffinity:
+                                        ListTileControlAffinity.leading,
                                   ),
-                                  IconButton(
-                                    tooltip: '会社単位で一括保存',
-                                    onPressed: () => _saveCompanyFolder(
-                                      entry.key,
-                                      entry.value,
-                                    ),
-                                    icon: const Icon(Icons.save_alt_outlined),
-                                  ),
-                                ],
-                              ),
-                              children: [
-                                for (final category
-                                    in _ReceivedTransferCategory.values)
-                                  if (entry.value.any(
-                                    (item) => item.category == category,
-                                  )) ...[
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        20,
-                                        12,
-                                        20,
-                                        4,
-                                      ),
-                                      child: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          category.label,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    for (final item in entry.value.where(
-                                      (item) => item.category == category,
-                                    ))
-                                      CheckboxListTile(
-                                        value:
-                                            _selectedKeys.contains(item.key),
-                                        onChanged: (value) {
-                                          setState(() {
-                                            if (value == true) {
-                                              _selectedKeys.add(item.key);
-                                            } else {
-                                              _selectedKeys.remove(item.key);
-                                            }
-                                          });
-                                        },
-                                        title: Text(
-                                          item.title,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        subtitle: Text(
-                                          _savedState.containsKey(item.key)
-                                              ? item.subtitle + ' / 保存済み'
-                                              : item.subtitle,
-                                        ),
-                                        secondary: IconButton(
-                                          tooltip: _savedState.containsKey(item.key)
-                                              ? '保存したデータを開く'
-                                              : '詳細・保存',
-                                          onPressed: () =>
-                                              _showReceivedDetail(item),
-                                          icon: Icon(
-                                            _savedState.containsKey(item.key)
-                                                ? Icons.folder_open_outlined
-                                                : Icons.download_outlined,
-                                          ),
-                                        ),
-                                        controlAffinity:
-                                            ListTileControlAffinity.leading,
-                                      ),
-                                  ],
                               ],
+                          ],
+                        ),
+                      ),
+                  if (_selectedKeys.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    CompanyLogoText113(
+                      SkoLanguageController.tr("上位会社へ再転送"),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: _targetCompanyId,
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("接続済み親会社"),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final target in _transferTargets)
+                          DropdownMenuItem(
+                            value: target['company_id']?.toString(),
+                            child: CompanyLogoText113(
+                              target['company_name']?.toString() ??
+                                  SkoLanguageController.tr("会社"),
                             ),
                           ),
-                      if (_selectedKeys.isNotEmpty) ...[
-                        const SizedBox(height: 20),
-                        const Text(
-                          '上位会社へ再転送',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          initialValue: _targetCompanyId,
-                          decoration: const InputDecoration(
-                            labelText: '接続済み親会社',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: [
-                            for (final target in _transferTargets)
-                              DropdownMenuItem(
-                                value: target['company_id']?.toString(),
-                                child: Text(
-                                  target['company_name']?.toString() ?? '会社',
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _targetCompanyId = value),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _noteController,
-                          maxLines: 3,
-                          maxLength: 2000,
-                          decoration: const InputDecoration(
-                            labelText: '案内・備考（任意）',
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: _targetCompanyId == null || _forwarding
-                              ? null
-                              : _confirmAndForward,
-                          icon: const Icon(Icons.forward_to_inbox_outlined),
-                          label: Text(
-                            '内容を確認して再転送（${_selectedKeys.length}件）',
-                          ),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                          ),
-                        ),
                       ],
-                    ],
-                  ),
+                      onChanged: (value) =>
+                          setState(() => _targetCompanyId = value),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _noteController,
+                      maxLines: 3,
+                      maxLength: 2000,
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("案内・備考（任意）"),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: _targetCompanyId == null || _forwarding
+                          ? null
+                          : _confirmAndForward,
+                      icon: const Icon(Icons.forward_to_inbox_outlined),
+                      label: CompanyLogoText113(
+                        SkoLanguageController.trParams(
+                          "内容を確認して再転送（{value0}件）",
+                          {"value0": _selectedKeys.length},
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
       ),
     );
   }
@@ -652,8 +717,7 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
       (row) => row['company_id']?.toString() == targetId,
     );
     if (targetRow.isEmpty) return;
-    final target =
-        targetRow.first['company_name']?.toString() ?? '選択した会社';
+    final target = targetRow.first['company_name']?.toString() ?? '選択した会社';
 
     final selected = _items
         .where((item) => _selectedKeys.contains(item.key))
@@ -663,29 +727,42 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('再転送の最終確認'),
+        title: CompanyLogoText113(SkoLanguageController.tr("再転送の最終確認")),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('送信先: $target'),
-              Text('対象: ${selected.length}件'),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("送信先: {value0}", {
+                  "value0": target,
+                }),
+              ),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("対象: {value0}件", {
+                  "value0": selected.length,
+                }),
+              ),
               const SizedBox(height: 10),
-              for (final item in selected) Text('・${item.title}'),
+              for (final item in selected)
+                CompanyLogoText113(
+                  SkoLanguageController.trParams("・{value0}", {
+                    "value0": item.title,
+                  }),
+                ),
               const SizedBox(height: 12),
-              const Text('元の出所会社と転送経路を保持したまま送信します。'),
+              CompanyLogoText113(SkoLanguageController.tr("元の出所会社と転送経路を保持したまま送信します。")),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('この内容で再転送'),
+            child: CompanyLogoText113(SkoLanguageController.tr("この内容で再転送")),
           ),
         ],
       ),
@@ -708,7 +785,13 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$targetへ再転送しました')),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("{value0}へ再転送しました", {
+              "value0": target,
+            }),
+          ),
+        ),
       );
       _noteController.clear();
       setState(() {
@@ -718,7 +801,13 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('再転送できませんでした: $error')),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("再転送できませんでした: {value0}", {
+              "value0": error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _forwarding = false);
@@ -726,11 +815,12 @@ class _CompanyDeliveryInboxPageState extends State<CompanyDeliveryInboxPage> {
   }
 
   String _companySubtitle(List<_ReceivedTransferItem> items) {
-    final saved = items
-        .map((item) => _savedState[item.key])
-        .whereType<DateTime>()
-        .toList()
-      ..sort();
+    final saved =
+        items
+            .map((item) => _savedState[item.key])
+            .whereType<DateTime>()
+            .toList()
+          ..sort();
     if (saved.isEmpty) return items.length.toString() + '件';
     final latest = saved.last;
     String two(int n) => n.toString().padLeft(2, '0');
@@ -808,12 +898,10 @@ class _ReceivedTransferItem {
     final path = _companyPath(row['company_path']);
     final bucket = row['bucket']?.toString() ?? '';
     final category = switch (bucket) {
-      'qualification-certificates' =>
-        _ReceivedTransferCategory.qualifications,
+      'qualification-certificates' => _ReceivedTransferCategory.qualifications,
       'worker-documents' => _ReceivedTransferCategory.workerDocuments,
       'company-required-documents' ||
-      'partner-archive-documents' =>
-        _ReceivedTransferCategory.companyDocuments,
+      'partner-archive-documents' => _ReceivedTransferCategory.companyDocuments,
       _ => _ReceivedTransferCategory.companyDocuments,
     };
     return _ReceivedTransferItem(
@@ -850,19 +938,20 @@ class _ReceivedTransferItem {
         : <String, dynamic>{};
     final kind = row['payload_kind']?.toString() ?? 'data';
     final title = switch (kind) {
-      'personnel' || 'personnel_detail' =>
-        payload['name']?.toString() ?? '社員情報',
+      'personnel' ||
+      'personnel_detail' => payload['name']?.toString() ?? '社員情報',
       'qualification' =>
         '${payload['worker_name']?.toString() ?? ''} / ${payload['qualification_name']?.toString() ?? '資格'}',
       'signature' =>
-        (payload['report_date']?.toString() ?? '') + ' / ' +
-            (payload['site_name']?.toString() ?? '現場') + ' / ' +
+        (payload['report_date']?.toString() ?? '') +
+            ' / ' +
+            (payload['site_name']?.toString() ?? '現場') +
+            ' / ' +
             (payload['signer_name']?.toString() ?? 'サイン'),
       _ => '受信データ',
     };
     final category = switch (kind) {
-      'personnel' || 'personnel_detail' =>
-        _ReceivedTransferCategory.personnel,
+      'personnel' || 'personnel_detail' => _ReceivedTransferCategory.personnel,
       'qualification' => _ReceivedTransferCategory.qualifications,
       'signature' => _ReceivedTransferCategory.signatures,
       _ => _ReceivedTransferCategory.personnel,
@@ -880,8 +969,8 @@ class _ReceivedTransferItem {
         kind == 'personnel' || kind == 'personnel_detail'
             ? '社員情報'
             : kind == 'qualification'
-                ? '資格'
-                : kind,
+            ? '資格'
+            : kind,
         if (path.isNotEmpty) '経路 ${path.join(' → ')}',
       ].join(' / '),
     );
@@ -899,16 +988,14 @@ class _ReceivedTransferItem {
 }
 
 class _ReceivedDataPdfPreview extends StatefulWidget {
-  const _ReceivedDataPdfPreview({
-    required this.title,
-    required this.items,
-  });
+  const _ReceivedDataPdfPreview({required this.title, required this.items});
 
   final String title;
   final List<_ReceivedTransferItem> items;
 
   @override
-  State<_ReceivedDataPdfPreview> createState() => _ReceivedDataPdfPreviewState();
+  State<_ReceivedDataPdfPreview> createState() =>
+      _ReceivedDataPdfPreviewState();
 }
 
 class _ReceivedDataPdfPreviewState extends State<_ReceivedDataPdfPreview> {
@@ -926,6 +1013,7 @@ class _ReceivedDataPdfPreviewState extends State<_ReceivedDataPdfPreview> {
       _pdfBytes.get(_buildPdf);
 
   Future<Uint8List> _buildPdf() async {
+    await CompanyLogo113.ensureLoaded();
     final regular = await PdfGoogleFonts.notoSansJPRegular();
     final bold = await PdfGoogleFonts.notoSansJPBold();
     final document = pw.Document(
@@ -936,7 +1024,7 @@ class _ReceivedDataPdfPreviewState extends State<_ReceivedDataPdfPreview> {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(14 * PdfPageFormat.mm),
         build: (_) => [
-          pw.Text(
+          CompanyLogoPdf113.text(
             widget.title,
             style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
@@ -947,12 +1035,12 @@ class _ReceivedDataPdfPreviewState extends State<_ReceivedDataPdfPreview> {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(
+                  CompanyLogoPdf113.text(
                     item.title,
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
-                  pw.Text(item.category.label + ' / ' + item.originCompany),
-                  if (item.subtitle.isNotEmpty) pw.Text(item.subtitle),
+                  CompanyLogoPdf113.text(item.category.label + ' / ' + item.originCompany),
+                  if (item.subtitle.isNotEmpty) CompanyLogoPdf113.text(item.subtitle),
                 ],
               ),
             ),
@@ -964,8 +1052,9 @@ class _ReceivedDataPdfPreviewState extends State<_ReceivedDataPdfPreview> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('印刷プレビュー')),
+      appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("印刷プレビュー"))),
       body: PdfPreview.builder(
         pagesBuilder: (_, pages) => PdfPinchPages(pages: pages),
         build: _buildPreviewPdf,
@@ -987,6 +1076,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -995,11 +1085,14 @@ class _ErrorState extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 48),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            CompanyLogoText113(
+              SkoLanguageController.trError(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('再試行'),
+              child: CompanyLogoText113(SkoLanguageController.tr("再試行")),
             ),
           ],
         ),

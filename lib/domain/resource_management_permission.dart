@@ -1,8 +1,4 @@
-enum ManagedResource {
-  site,
-  vehicle,
-  route,
-}
+enum ManagedResource { site, vehicle, route }
 
 class ResourceManagementPermission {
   const ResourceManagementPermission._();

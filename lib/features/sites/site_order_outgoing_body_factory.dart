@@ -1,3 +1,4 @@
+import '../../domain/company_document_contact.dart';
 import 'dart:convert';
 
 import '../../domain/company_seal_snapshot.dart';
@@ -163,6 +164,14 @@ class SiteOrderOutgoingBodyFactory {
       ..._editorSeal,
     }, allowAmountEditing: true);
   }
+
+  TradeDocumentFormDraft withCompanyContacts(TradeDocumentFormDraft draft) =>
+      draft.withChanges({
+        'notes': CompanyDocumentContact.notesWithContacts(
+          draft.payload['notes']?.toString() ?? '',
+          CompanyDocumentContact.parse(_context['document_contacts']),
+        ),
+      });
 
   /// The editor needs a seal snapshot for drawing. Canonical prepare forbids
   /// those two editor-only fields; the server obtains consent seals itself.

@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'rollout_readiness_repository.dart';
@@ -56,6 +57,7 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final status = _status;
     final workers = _count('active_workers');
     final sites = _count('sites');
@@ -67,32 +69,52 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
     final checks = <_ReadinessCheck>[
       _ReadinessCheck(
         title: '作業員マスター',
-        detail: workers > 0 ? '$workers人登録済み' : '作業員の登録が必要です',
+        detail: workers > 0
+            ? SkoLanguageController.trParams('{count}人登録済み', {'count': workers})
+            : '作業員の登録が必要です',
         ready: workers > 0,
       ),
       _ReadinessCheck(
         title: '現場マスター',
-        detail: sites > 0 ? '$sites現場登録済み' : '現場の登録が必要です',
+        detail: sites > 0
+            ? SkoLanguageController.trParams('{count}現場登録済み', {'count': sites})
+            : '現場の登録が必要です',
         ready: sites > 0,
       ),
       _ReadinessCheck(
         title: '通信グループ',
-        detail: groups > 0 ? '$groupsグループ登録済み' : '通信グループの準備が必要です',
+        detail: groups > 0
+            ? SkoLanguageController.trParams('{count}グループ登録済み', {
+                'count': groups,
+              })
+            : '通信グループの準備が必要です',
         ready: groups > 0,
       ),
       _ReadinessCheck(
         title: 'LINEグループ連携',
-        detail: bindings > 0 ? '$bindings件の連携が有効' : '有効なLINE連携はまだありません',
+        detail: bindings > 0
+            ? SkoLanguageController.trParams('{count}件の連携が有効', {
+                'count': bindings,
+              })
+            : '有効なLINE連携はまだありません',
         ready: bindings > 0,
       ),
       _ReadinessCheck(
         title: 'LINE受信実績',
-        detail: lineMessages > 0 ? '$lineMessages件受信済み' : '会社に紐付いたLINE受信はまだありません',
+        detail: lineMessages > 0
+            ? SkoLanguageController.trParams('{count}件受信済み', {
+                'count': lineMessages,
+              })
+            : '会社に紐付いたLINE受信はまだありません',
         ready: lineMessages > 0,
       ),
       _ReadinessCheck(
         title: '勤怠実績',
-        detail: attendance > 0 ? '$attendance件登録済み' : '正式な勤怠実績はまだありません',
+        detail: attendance > 0
+            ? SkoLanguageController.trParams('{count}件登録済み', {
+                'count': attendance,
+              })
+            : '正式な勤怠実績はまだありません',
         ready: attendance > 0,
         informational: true,
       ),
@@ -103,10 +125,10 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('10月運用 準備チェック'),
+        title: Text(SkoLanguageController.tr("10月運用 準備チェック")),
         actions: [
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -125,14 +147,18 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '運用準備 $readyCount / ${required.length}',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                ),
+                            SkoLanguageController.trParams(
+                              "運用準備 {value0} / {value1}",
+                              {"value0": readyCount, "value1": required.length},
+                            ),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w900),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            '本番Supabaseの現在状態を読み取り専用で確認します。ここからデータの追加・変更・削除は行いません。',
+                          Text(
+                            SkoLanguageController.tr(
+                              "本番Supabaseの現在状態を読み取り専用で確認します。ここからデータの追加・変更・削除は行いません。",
+                            ),
                           ),
                         ],
                       ),
@@ -144,7 +170,7 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          _error!,
+                          SkoLanguageController.tr(_error!),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -164,24 +190,30 @@ class _RolloutReadinessPageState extends State<RolloutReadinessPage> {
                                 check.informational
                                     ? Icons.info_outline
                                     : check.ready
-                                        ? Icons.check
-                                        : Icons.priority_high,
+                                    ? Icons.check
+                                    : Icons.priority_high,
                               ),
                             ),
                             title: Text(
-                              check.title,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              SkoLanguageController.tr(check.title),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                            subtitle: Text(check.detail),
+                            subtitle: Text(
+                              SkoLanguageController.tr(check.detail),
+                            ),
                           ),
                         ),
                       ),
                     const SizedBox(height: 8),
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(16),
                         child: Text(
-                          'LINE出勤の自動登録は、作業員・現場・LINEグループの対応が確認できるまでは有効にしません。まず候補を安全に読み取れる状態を完成させます。',
+                          SkoLanguageController.tr(
+                            "LINE出勤の自動登録は、作業員・現場・LINEグループの対応が確認できるまでは有効にしません。まず候補を安全に読み取れる状態を完成させます。",
+                          ),
                         ),
                       ),
                     ),

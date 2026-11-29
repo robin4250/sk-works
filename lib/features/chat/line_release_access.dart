@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,10 +12,14 @@ class LineReleaseRepository {
   final SupabaseClient client;
   String? get actor => client.auth.currentUser?.id;
   Stream<String?> get actorChanges => client.auth.onAuthStateChange
-      .map((state) => state.session?.user.id).distinct();
+      .map((state) => state.session?.user.id)
+      .distinct();
 
-  static bool responseAvailable(Object? value) => value is Map &&
-      value['version'] is int && value['version'] == 1 && value['available'] == true;
+  static bool responseAvailable(Object? value) =>
+      value is Map &&
+      value['version'] is int &&
+      value['version'] == 1 &&
+      value['available'] == true;
 
   Future<bool> available() async {
     final expected = actor;
@@ -30,11 +35,18 @@ class LineReleaseRepository {
 
 /// An actor-bound, fail-closed capability shared by every visible LINE surface.
 class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
-  LineReleaseAccess({required this.read, required this.currentActor,
-    required Stream<String?> actorChanges, this.pollInterval = const Duration(seconds: 30),
-    bool observeLifecycle = true}) : _observeLifecycle = observeLifecycle {
+  LineReleaseAccess({
+    required this.read,
+    required this.currentActor,
+    required Stream<String?> actorChanges,
+    this.pollInterval = const Duration(seconds: 30),
+    bool observeLifecycle = true,
+  }) : _observeLifecycle = observeLifecycle {
     _actor = currentActor();
-    _actors = actorChanges.listen(_actorChanged, onError: (Object _) => _revoke());
+    _actors = actorChanges.listen(
+      _actorChanged,
+      onError: (Object _) => _revoke(),
+    );
     if (_observeLifecycle) WidgetsBinding.instance.addObserver(this);
     if (pollInterval > Duration.zero) {
       _timer = Timer.periodic(pollInterval, (_) => refresh());
@@ -50,8 +62,12 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
   String? _actor;
   int _generation = 0, _revision = 0;
   int get revision => _revision;
-  bool _disposed = false, _allowed = false, _foreground = true, _checking = true;
-  bool get available => !_disposed && _allowed && _actor != null && currentActor() == _actor;
+  bool _disposed = false,
+      _allowed = false,
+      _foreground = true,
+      _checking = true;
+  bool get available =>
+      !_disposed && _allowed && _actor != null && currentActor() == _actor;
   bool get visible => available && _foreground && !_checking;
 
   static LineReleaseAccess? _shared;
@@ -59,10 +75,14 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
     if (!SupabaseBackend.isInitialized) return null;
     return _shared ??= () {
       final repository = LineReleaseRepository(SupabaseBackend.client);
-      return LineReleaseAccess(read: repository.available,
-        currentActor: () => repository.actor, actorChanges: repository.actorChanges);
+      return LineReleaseAccess(
+        read: repository.available,
+        currentActor: () => repository.actor,
+        actorChanges: repository.actorChanges,
+      );
     }();
   }
+
   void _revoke() {
     _generation++;
     _revision++;
@@ -70,12 +90,14 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
     _checking = false;
     if (!_disposed) notifyListeners();
   }
+
   void _actorChanged(String? actor) {
     if (_disposed || actor == _actor) return;
     _actor = actor;
     _revoke();
     unawaited(refresh());
   }
+
   Future<void> refresh() async {
     if (_disposed || !_foreground) return;
     final expected = currentActor();
@@ -84,15 +106,24 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
       _revoke();
     }
     final generation = ++_generation;
-    if (expected == null) { _revoke(); return; }
+    if (expected == null) {
+      _revoke();
+      return;
+    }
     bool result;
-    try { result = await read(); } catch (_) { result = false; }
-    if (_disposed || generation != _generation || currentActor() != expected) return;
+    try {
+      result = await read();
+    } catch (_) {
+      result = false;
+    }
+    if (_disposed || generation != _generation || currentActor() != expected)
+      return;
     if (_allowed && !result) _revision++;
     _allowed = result;
     _checking = false;
     notifyListeners();
   }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
@@ -101,6 +132,7 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     if (_foreground) unawaited(refresh());
   }
+
   @override
   void dispose() {
     _disposed = true;
@@ -114,12 +146,17 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
 
 /// Allows tests to inject the same real state machine without a client bypass.
 class LineReleaseScope extends InheritedWidget {
-  const LineReleaseScope({super.key, required this.access, required super.child});
+  const LineReleaseScope({
+    super.key,
+    required this.access,
+    required super.child,
+  });
   final LineReleaseAccess access;
   static LineReleaseAccess? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LineReleaseScope>()?.access;
   @override
-  bool updateShouldNotify(LineReleaseScope oldWidget) => oldWidget.access != access;
+  bool updateShouldNotify(LineReleaseScope oldWidget) =>
+      oldWidget.access != access;
 }
 
 /// The protected child is created only after confirmation; revocation disposes
@@ -130,6 +167,7 @@ class LineReleaseBoundary extends StatefulWidget {
   @override
   State<LineReleaseBoundary> createState() => _LineReleaseBoundaryState();
 }
+
 class _LineReleaseBoundaryState extends State<LineReleaseBoundary> {
   LineReleaseAccess? _access;
   ModalRoute<dynamic>? _route;
@@ -139,13 +177,15 @@ class _LineReleaseBoundaryState extends State<LineReleaseBoundary> {
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
     _navigator = Navigator.maybeOf(context);
-    final next = LineReleaseScope.of(context) ?? LineReleaseAccess.maybeCreate();
+    final next =
+        LineReleaseScope.of(context) ?? LineReleaseAccess.maybeCreate();
     if (!identical(next, _access)) {
       _access?.removeListener(_changed);
       _access = next;
       _access?.addListener(_changed);
     }
   }
+
   void _changed() {
     // Dialogs/pickers opened from a LINE page are separate Navigator routes.
     // Remove those routes too so a revoked parent's old data cannot remain above it.
@@ -154,20 +194,36 @@ class _LineReleaseBoundaryState extends State<LineReleaseBoundary> {
       _navigator?.popUntil((candidate) => identical(candidate, route));
     }
   }
+
   @override
-  void dispose() { _access?.removeListener(_changed); super.dispose(); }
+  void dispose() {
+    _access?.removeListener(_changed);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final access = _access;
     if (access == null) return const _UnavailableLine();
-    return AnimatedBuilder(animation: access, builder: (context, _) {
-      if (!access.available) return const _UnavailableLine();
-      return Stack(children: [
-        Offstage(offstage: !access.visible, child: KeyedSubtree(
-          key: ValueKey(access.revision), child: widget.builder(context))),
-        if (!access.visible) const _UnavailableLine(),
-      ]);
-    });
+    return AnimatedBuilder(
+      animation: access,
+      builder: (context, _) {
+        if (!access.available) return const _UnavailableLine();
+        return Stack(
+          children: [
+            Offstage(
+              offstage: !access.visible,
+              child: KeyedSubtree(
+                key: ValueKey(access.revision),
+                child: widget.builder(context),
+              ),
+            ),
+            if (!access.visible) const _UnavailableLine(),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -175,32 +231,46 @@ class _UnavailableLine extends StatelessWidget {
   const _UnavailableLine();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('LINEトーク')),
-    body: const Center(child: Padding(padding: EdgeInsets.all(24),
-      child: Text('LINEトークは現在利用できません。'))),
+    appBar: AppBar(title: Text(SkoLanguageController.tr("LINEトーク"))),
+    body: Center(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text(SkoLanguageController.tr("LINEトークは現在利用できません。")),
+      ),
+    ),
   );
 }
 
 /// Modal routes are siblings of the protected page, so protect their contents
 /// explicitly too. Ordinary SKO-only dialogs can opt out of this LINE boundary.
 class LineReleaseOverlay extends StatelessWidget {
-  const LineReleaseOverlay({super.key, required this.child, this.guardLine = true});
+  const LineReleaseOverlay({
+    super.key,
+    required this.child,
+    this.guardLine = true,
+  });
   final Widget child;
   final bool guardLine;
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (!guardLine) return child;
-    final access = LineReleaseScope.of(context) ?? LineReleaseAccess.maybeCreate();
+    final access =
+        LineReleaseScope.of(context) ?? LineReleaseAccess.maybeCreate();
     if (access == null) return const SizedBox.shrink();
-    return AnimatedBuilder(animation: access, builder: (context, _) {
-      if (!access.available) {
-        final route = ModalRoute.of(context);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (route != null && route.isActive) route.navigator?.removeRoute(route);
-        });
-        return const SizedBox.shrink();
-      }
-      return Offstage(offstage: !access.visible, child: child);
-    });
+    return AnimatedBuilder(
+      animation: access,
+      builder: (context, _) {
+        if (!access.available) {
+          final route = ModalRoute.of(context);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (route != null && route.isActive)
+              route.navigator?.removeRoute(route);
+          });
+          return const SizedBox.shrink();
+        }
+        return Offstage(offstage: !access.visible, child: child);
+      },
+    );
   }
 }

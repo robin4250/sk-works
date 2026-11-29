@@ -200,8 +200,9 @@ class RouteVisitReportPending {
   ) {
     if (move.visitKind != 'end' ||
         !move.matchesRow(saved) ||
-        !RegExp(r'^\d{4}-\d{2}-\d{2}$')
-            .hasMatch(saved['work_date']?.toString() ?? '') ||
+        !RegExp(
+          r'^\d{4}-\d{2}-\d{2}$',
+        ).hasMatch(saved['work_date']?.toString() ?? '') ||
         DateTime.tryParse(saved['work_date'] as String) == null) {
       throw StateError('日報対象の保存済み現場移動を確認できません');
     }

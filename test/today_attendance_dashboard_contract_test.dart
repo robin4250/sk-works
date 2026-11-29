@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,24 +11,24 @@ void main() {
         File('lib/features/attendance/today_attendance_repository.dart').readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
-    expect(repository, contains("'partner_company'"));
-    expect(repository, contains('partner_companies!workers_partner_company_id_fkey(name)'));
-    expect(repository, contains('workers!attendance_verifications_worker_id_fkey'));
-    expect(repository, contains('sites!attendance_verifications_site_id_fkey'));
-    expect(repository, contains('attendance_verifications'));
-    expect(repository, contains("eventType == 'clock_in'"));
-    expect(repository, contains("eventType == 'clock_out'"));
+    expect(repository, source_match.literal('partner_company'));
+    expect(repository, source_match.code('partner_companies!workers_partner_company_id_fkey(name)'));
+    expect(repository, source_match.code('workers!attendance_verifications_worker_id_fkey'));
+    expect(repository, source_match.code('sites!attendance_verifications_site_id_fkey'));
+    expect(repository, source_match.code('attendance_verifications'));
+    expect(repository, source_match.code("eventType == 'clock_in'"));
+    expect(repository, source_match.code("eventType == 'clock_out'"));
 
-    expect(page, contains("'本日の出勤'"));
-    expect(page, contains("'自社 "));
-    expect(page, contains("'下請け "));
-    expect(page, contains("'合計'"));
-    expect(page, contains("'出勤中'"));
-    expect(page, contains("'退勤済'"));
+    expect(page, source_match.literal('本日の出勤'));
+    expect(page, source_match.code("'自社 "));
+    expect(page, source_match.code("'下請け "));
+    expect(page, source_match.literal('合計'));
+    expect(page, source_match.literal('出勤中'));
+    expect(page, source_match.literal('退勤済'));
 
-    expect(app, contains("import 'features/attendance/today_attendance_page.dart';"));
-    expect(app, contains("if (key == 'attendance_today')"));
-    expect(app, contains("_identity.can('can_manage_attendance')"));
-    expect(app, contains('builder: (_) => const TodayAttendancePage()'));
+    expect(app, source_match.code("import 'features/attendance/today_attendance_page.dart';"));
+    expect(app, source_match.code("if (key == 'attendance_today')"));
+    expect(app, source_match.code("_identity.can('can_manage_attendance')"));
+    expect(app, source_match.code('builder: (_) => TodayAttendancePage(companyId: _identity.companyId, companyName: _identity.companyName, allowShared: _isAdmin)')); 
   });
 }

@@ -1,6 +1,7 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -13,6 +14,8 @@ import 'package:sk_works/features/daily_reports/shared_worker_facts_repository.d
 import 'package:sk_works/features/daily_reports/daily_report_company_allowance_selection.dart';
 import 'package:sk_works/features/daily_reports/signature_capture_page.dart';
 import 'package:sk_works/features/shared/company_allowance_label_repository.dart';
+import 'package:sk_works/international/language_controller.dart';
+import 'package:sk_works/international/language_pack_registry.dart';
 
 const _actor = '00000000-0000-0000-0000-000000000010';
 const _company = '00000000-0000-0000-0000-000000000001';
@@ -92,6 +95,20 @@ class _Reports implements DailyReportRepository {
   @override Future<void> saveReporterSignature({required String reportId,
     required String signerName, required Object signatureJson}) async { ordinaryReporterWrites++; }
   @override dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _DisabledSourceShared extends _Shared {
+  _DisabledSourceShared(super.reports, {this.mismatch = false}) : super(enabled: false);
+  final bool mismatch;
+  @override Future<SharedDailyReportContext> loadForSource(String sourceClockInId) async => SharedDailyReportContext(
+    actorId: _actor, companyId: _company, workerId: _worker,
+    sourceClockInId: _source, workDate: _date, state: 'disabled', enabled: false,
+    canManageAttendance: false, reporterSaved: false, supervisorSaved: false, sourceAttached: false,
+  );
+  @override Future<SharedDailyReportContext> loadReport(String reportId, {String? expectedActor}) async {
+    source = mismatch ? '00000000-0000-0000-0000-000000000099' : _source;
+    return state;
+  }
 }
 
 class _Hours implements PaidWorkHoursRepository {
@@ -275,26 +292,48 @@ class _Facts implements SharedWorkerFactsRepository {
 }
 
 void main() {
+  for (final mismatch in [false, true]) {
+    testWidgets('disabled source resolves saved draft with source binding mismatch=$mismatch', (tester) async {
+      final reports = _Reports();
+      final shared = _DisabledSourceShared(reports, mismatch: mismatch);
+      await tester.pumpWidget(MaterialApp(home: DailyReportPage(
+        initialDate: _date, initialSiteId: _site, initialReportId: _report,
+        vehicleClockInId: _source, groupClockInAnchorId: _source,
+        repositoryForTesting: reports, paidHoursRepositoryForTesting: _Hours(),
+        sharedReportRepositoryForTesting: shared)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('共同日報の本人・会社・勤務日が変わりました'), mismatch ? findsOneWidget : findsNothing);
+      if (!mismatch) expect(find.byKey(const ValueKey('daily-report-work-description')), findsOneWidget);
+      expect(reports.draftWrites, 0);
+      expect(reports.ordinaryReporterWrites, 0);
+    });
+  }
   setUp(() {
     final previous = SharedPreferencesAsyncPlatform.instance;
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = previous);
   });
   Future<void> open(WidgetTester tester, _Reports reports, _Hours hours, _Shared shared, {_Facts? facts, double textScale = 1}) async {
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.linear(textScale)), child: child!),
-      home: DailyReportPage(initialDate: _date,
-      initialSiteId: _site, initialReportId: _report, repositoryForTesting: reports,
-      paidHoursRepositoryForTesting: hours, sharedReportRepositoryForTesting: shared,
-      workerFactsRepositoryForTesting: facts)));
+    await tester.pumpWidget(ValueListenableBuilder(
+      valueListenable: SkoLanguageController.pack,
+      builder: (_, pack, _) => MaterialApp(
+        locale: Locale(pack.languageCode),
+        supportedLocales: const [Locale('ja'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale)), child: child!),
+        home: DailyReportPage(initialDate: _date,
+        initialSiteId: _site, initialReportId: _report, repositoryForTesting: reports,
+        paidHoursRepositoryForTesting: hours, sharedReportRepositoryForTesting: shared,
+        workerFactsRepositoryForTesting: facts)),
+    ));
     await tester.pumpAndSettle();
   }
   Future<void> reveal(WidgetTester tester, String text) async {
     final finder = find.text(text);
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(finder, 220, scrollable: scrollable, maxScrolls: 40);
-    await tester.ensureVisible(finder);
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
     await tester.pumpAndSettle();
   }
 
@@ -302,6 +341,130 @@ void main() {
     final button = find.byKey(const ValueKey('daily-report-finalize'));
     await tester.scrollUntilVisible(button, 220, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
     await tester.ensureVisible(button); await tester.pumpAndSettle();
+  }
+  for (final language in ['ja', 'en']) {
+    testWidgets(
+      'facts panel contains numbered heading and actual per-person controls at 375px $language',
+      (tester) async {
+        final previousPack = SkoLanguageController.pack.value;
+        SkoLanguageController.pack.value = LanguagePackRegistry.resolve(
+          language,
+        );
+        addTearDown(() => SkoLanguageController.pack.value = previousPack);
+        tester.view.physicalSize = const Size(375, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final reports = _Reports()
+          ..explicitMode = true
+          ..category = 'day'
+          ..peerOpen = true
+          ..peerClosed = true;
+        final shared = _Shared(reports);
+        final facts = _Facts();
+        await open(
+          tester,
+          reports,
+          _Hours(),
+          shared,
+          facts: facts,
+          textScale: 1.3,
+        );
+        await reveal(tester, SkoLanguageController.tr('残業・早出・手当はここで入力'));
+        final panel = find.byKey(const ValueKey('daily-report-facts-panel'));
+        expect(
+          find.descendant(of: panel, matching: find.text('②')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: panel,
+            matching: find.text(
+              SkoLanguageController.tr('名前をタップして入力'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: panel,
+            matching: find.text(
+              SkoLanguageController.tr(
+                '追加なしは0・手当なしのまま、確認して③へ',
+              ),
+            ),
+          ),
+          findsOneWidget,
+        );
+        final member = find.byKey(
+          const ValueKey('worker-details/$_worker/false'),
+        );
+        await Scrollable.ensureVisible(tester.element(member), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: member, matching: find.text('報告者')).first,
+        );
+        await tester.pumpAndSettle();
+        final overtime = find.descendant(
+          of: member,
+          matching: find.widgetWithText(
+            TextField,
+            SkoLanguageController.tr('残業(h)'),
+          ),
+        );
+        await tester.ensureVisible(overtime);
+        await tester.enterText(overtime, '1.5');
+        expect(find.descendant(of: panel, matching: overtime), findsOneWidget);
+        expect(tester.widget<TextField>(overtime).controller!.text, '1.5');
+        SkoLanguageController.pack.value = LanguagePackRegistry.resolve(language == 'ja' ? 'en' : 'ja');
+        await tester.pumpAndSettle();
+        final changedOvertime = find.descendant(of: member, matching: find.widgetWithText(TextField, SkoLanguageController.tr('残業(h)')));
+        expect(tester.widget<TextField>(changedOvertime).controller!.text, '1.5');
+        expect(
+          find.byKey(const ValueKey('daily-report-facts-saved')),
+          findsNothing,
+        );
+        expect(reports.draftWrites, 0);
+        expect(reports.ordinaryReporterWrites, 0);
+        expect(shared.freshReporterWrites, 0);
+        expect(shared.supervisorWrites, 0);
+        expect(shared.finalizationWrites, 0);
+        expect(facts.confirmations, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final language in ['ja', 'en']) {
+  testWidgets('zero extras keep required personal confirmation inside facts panel at 375px $language', (tester) async {
+    final previousPack = SkoLanguageController.pack.value;
+    SkoLanguageController.pack.value = LanguagePackRegistry.resolve(language);
+    addTearDown(() => SkoLanguageController.pack.value = previousPack);
+    tester.view.physicalSize = const Size(375, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final reports = _Reports()..reporterSaved = true;
+    final shared = _Shared(reports);
+    final facts = _Facts()..requireHours = false;
+    await open(tester, reports, _Hours(), shared, facts: facts, textScale: 1.3);
+    final confirmation = find.byKey(const ValueKey('confirm-worker-facts/$_worker'));
+    await tester.scrollUntilVisible(confirmation, 220, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+    await tester.ensureVisible(confirmation);
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('daily-report-facts-panel'));
+    expect(find.descendant(of: panel, matching: confirmation), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text(SkoLanguageController.tr('本人の勤務実績は未確認です'))), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text(SkoLanguageController.tr('表示は未確認の入力候補です。0の項目も含めて内容を確認し、確認ボタンで保存してください。'))), findsOneWidget);
+    expect(tester.widget<FilledButton>(confirmation).onPressed, isNotNull);
+    expect(find.byKey(const ValueKey('daily-report-facts-saved')), findsNothing);
+    expect(facts.confirmations, 0);
+    expect(reports.draftWrites, 0);
+    expect(reports.ordinaryReporterWrites, 0);
+    expect(shared.freshReporterWrites, 0);
+    expect(shared.supervisorWrites, 0);
+    expect(shared.finalizationWrites, 0);
+    expect(tester.takeException(), isNull);
+  });
   }
   for (final saved in [(false, false), (true, false), (true, true)]) {
     testWidgets('signature titles show a small saved label only for persisted roles $saved', (tester) async {
@@ -427,7 +590,7 @@ void main() {
           'source_current': true, 'hours': null}],
       };
       await open(tester, reports, _Hours(), shared);
-      await reveal(tester, 'メンバー別 残業・早出・手当');
+      await reveal(tester, '残業・早出・手当はここで入力');
       expect(find.byKey(const ValueKey('daily-report-facts-saved')), current ? findsOneWidget : findsNothing);
       expect(find.byKey(const ValueKey('daily-report-facts-status')), current ? findsNothing : findsOneWidget);
       expect(reports.draftWrites, 0);
@@ -436,7 +599,7 @@ void main() {
   testWidgets('default zero optional values remain optional rather than confirmed', (tester) async {
     final reports = _Reports();
     await open(tester, reports, _Hours(), _Shared(reports));
-    await reveal(tester, 'メンバー別 残業・早出・手当');
+    await reveal(tester, '残業・早出・手当はここで入力');
     expect(find.byKey(const ValueKey('daily-report-facts-saved')), findsNothing);
     expect(tester.widget<Text>(find.byKey(const ValueKey('daily-report-facts-status'))).data, '任意');
     expect(reports.draftWrites, 0);
@@ -451,7 +614,7 @@ void main() {
     final facts = _Facts()..requireHours = false;
     facts.savedFacts = facts.proposed();
     await open(tester, reports, _Hours(), shared, facts: facts);
-    await reveal(tester, 'メンバー別 残業・早出・手当');
+    await reveal(tester, '残業・早出・手当はここで入力');
     expect(find.byKey(const ValueKey('daily-report-facts-saved')), findsOneWidget);
     final member = find.descendant(of: find.byType(ExpansionTile), matching: find.text('報告者'));
     await tester.scrollUntilVisible(member, 180, scrollable: find.byType(Scrollable).first);
@@ -460,7 +623,7 @@ void main() {
     final overtime = find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.labelText == '残業(h)');
     await tester.ensureVisible(overtime); await tester.pumpAndSettle();
     await tester.enterText(overtime, '1'); await tester.pump();
-    await tester.scrollUntilVisible(find.text('メンバー別 残業・早出・手当'), -180,
+    await tester.scrollUntilVisible(find.text('残業・早出・手当はここで入力'), -180,
       scrollable: find.byType(Scrollable).first, maxScrolls: 40);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('daily-report-facts-saved')), findsNothing);
@@ -886,6 +1049,8 @@ void main() {
     await tester.scrollUntilVisible(description, -200, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(description);
     await tester.enterText(description, '   ');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await reveal(tester, '報告者サイン');
     await tester.tap(find.text('報告者サイン'));
     await tester.pumpAndSettle();

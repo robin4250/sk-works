@@ -1,6 +1,8 @@
+import '../../domain/company_document_contact.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
+import '../shared/invoice_payment_card_session.dart';
 
 class InvoiceSettingsData {
   const InvoiceSettingsData({
@@ -18,6 +20,7 @@ class InvoiceSettingsData {
     this.companyAddress = '',
     this.companyPhone = '',
     this.companyFax = '',
+    this.documentContacts = const [],
     this.invoiceSubject = '',
     this.invoiceContactName = '',
     this.paymentDueText = '',
@@ -40,6 +43,7 @@ class InvoiceSettingsData {
   final String companyAddress;
   final String companyPhone;
   final String companyFax;
+  final List<CompanyDocumentContact> documentContacts;
   final String invoiceSubject;
   final String invoiceContactName;
   final String paymentDueText;
@@ -49,8 +53,10 @@ class InvoiceSettingsData {
 }
 
 class InvoiceSettingsRepository {
-  InvoiceSettingsRepository._(this._client);
-  InvoiceSettingsRepository.forTesting(this._client);
+  InvoiceSettingsRepository._(this._client) : cardSession = null;
+  InvoiceSettingsRepository.forTesting(this._client) : cardSession = null;
+  InvoiceSettingsRepository.forCard(this._client, this.cardSession);
+  final InvoicePaymentCardSession? cardSession;
 
   final SupabaseClient _client;
 
@@ -86,6 +92,13 @@ class InvoiceSettingsRepository {
   }
 
   Future<InvoiceSettingsData> load() async {
+    final card = cardSession;
+    if (card != null) {
+      final workspace = await card.adminWorkspace();
+      return fromDocumentSettings(
+        Map<String, dynamic>.from(workspace['settings'] as Map),
+      );
+    }
     final companyId = await _companyIdForManage();
 
     final companyRows = await _client
@@ -103,6 +116,16 @@ class InvoiceSettingsRepository {
     }
 
     final company = Map<String, dynamic>.from(companyRows.first);
+    final documentSettings = await _client.rpc(
+      'invoice_payment_document_settings61',
+      params: {'p_company_id': companyId},
+    );
+    if (documentSettings is! Map ||
+        documentSettings['company_id'] != companyId) {
+      throw StateError('会社の連絡先を確認できません。');
+    }
+    company['document_contacts'] =
+        documentSettings['company_document_contacts'];
 
     final billingRows = await _client
         .from('company_private_billing_settings')
@@ -123,26 +146,23 @@ class InvoiceSettingsRepository {
       companyName: company['name']?.toString() ?? '',
       companySealEnabled: company['company_seal_enabled'] != false,
       taxRate: (company['tax_rate'] as num?)?.toDouble() ?? 10,
-      welfareRate:
-          (company['default_welfare_rate'] as num?)?.toDouble() ?? 0,
-      templateTitle:
-          company['invoice_template_title']?.toString() ?? '請求書',
+      welfareRate: (company['default_welfare_rate'] as num?)?.toDouble() ?? 0,
+      templateTitle: company['invoice_template_title']?.toString() ?? '請求書',
       footerNote: company['invoice_footer_note']?.toString() ?? '',
       bankName: billing['bank_name']?.toString() ?? '',
       bankBranch: billing['bank_branch']?.toString() ?? '',
-      bankAccountType:
-          billing['bank_account_type']?.toString() ?? '普通',
-      bankAccountNumber:
-          billing['bank_account_number']?.toString() ?? '',
-      bankAccountHolder:
-          billing['bank_account_holder']?.toString() ?? '',
+      bankAccountType: billing['bank_account_type']?.toString() ?? '普通',
+      bankAccountNumber: billing['bank_account_number']?.toString() ?? '',
+      bankAccountHolder: billing['bank_account_holder']?.toString() ?? '',
       companyPostalCode: company['postal_code']?.toString() ?? '',
       companyAddress: company['address']?.toString() ?? '',
       companyPhone: company['phone']?.toString() ?? '',
       companyFax: company['fax']?.toString() ?? '',
+      documentContacts: CompanyDocumentContact.parse(
+        company['document_contacts'],
+      ),
       invoiceSubject: billing['invoice_subject']?.toString() ?? '',
-      invoiceContactName:
-          billing['invoice_contact_name']?.toString() ?? '',
+      invoiceContactName: billing['invoice_contact_name']?.toString() ?? '',
       paymentDueText: billing['payment_due_text']?.toString() ?? '',
       companyLogoBase64: billing['invoice_logo_base64']?.toString() ?? '',
       companySealBase64: billing['invoice_seal_base64']?.toString() ?? '',
@@ -150,10 +170,15 @@ class InvoiceSettingsRepository {
   }
 
   Future<InvoiceSettingsData> loadForDocument() async {
+    if (cardSession != null) return cardSession!.invoiceSettings();
     final raw = await _client.rpc('invoice_document_settings');
     final row = raw is Map
         ? Map<String, dynamic>.from(raw)
         : const <String, dynamic>{};
+    return fromDocumentSettings(row);
+  }
+
+  static InvoiceSettingsData fromDocumentSettings(Map<String, dynamic> row) {
     return InvoiceSettingsData(
       companyName: row['company_name']?.toString() ?? '',
       companySealEnabled: row['company_seal_enabled'] != false,
@@ -170,6 +195,9 @@ class InvoiceSettingsRepository {
       companyAddress: row['company_address']?.toString() ?? '',
       companyPhone: row['company_phone']?.toString() ?? '',
       companyFax: row['company_fax']?.toString() ?? '',
+      documentContacts: CompanyDocumentContact.parse(
+        row['company_document_contacts'],
+      ),
       invoiceSubject: row['invoice_subject']?.toString() ?? '',
       invoiceContactName: row['invoice_contact_name']?.toString() ?? '',
       paymentDueText: row['payment_due_text']?.toString() ?? '',
@@ -179,26 +207,34 @@ class InvoiceSettingsRepository {
   }
 
   Future<void> save(InvoiceSettingsData value) async {
+    final parameters = {
+      'p_tax_rate': value.taxRate,
+      'p_welfare_rate': value.welfareRate,
+      'p_template_title': value.templateTitle,
+      'p_footer_note': value.footerNote,
+      'p_bank_name': value.bankName,
+      'p_bank_branch': value.bankBranch,
+      'p_bank_account_type': value.bankAccountType,
+      'p_bank_account_number': value.bankAccountNumber,
+      'p_bank_account_holder': value.bankAccountHolder,
+      'p_invoice_subject': value.invoiceSubject,
+      'p_invoice_contact_name': value.invoiceContactName,
+      'p_payment_due_text': value.paymentDueText,
+    };
+    final card = cardSession;
+    if (card != null) {
+      await card.writeAdmin('settings', {
+        for (final entry in parameters.entries)
+          entry.key.substring(2): entry.value,
+      });
+      await card.writeAdmin('branding', {
+        'invoice_logo_base64': value.companyLogoBase64,
+        'invoice_seal_base64': value.companySealBase64,
+      });
+      return;
+    }
     await _companyIdForManage();
-
-    await _client.rpc(
-      'save_invoice_settings_v2',
-      params: {
-        'p_tax_rate': value.taxRate,
-        'p_welfare_rate': value.welfareRate,
-        'p_template_title': value.templateTitle,
-        'p_footer_note': value.footerNote,
-        'p_bank_name': value.bankName,
-        'p_bank_branch': value.bankBranch,
-        'p_bank_account_type': value.bankAccountType,
-        'p_bank_account_number': value.bankAccountNumber,
-        'p_bank_account_holder': value.bankAccountHolder,
-        'p_invoice_subject': value.invoiceSubject,
-        'p_invoice_contact_name': value.invoiceContactName,
-        'p_payment_due_text': value.paymentDueText,
-      },
-    );
-
+    await _client.rpc('save_invoice_settings_v2', params: parameters);
     await _client.rpc(
       'save_invoice_branding',
       params: {

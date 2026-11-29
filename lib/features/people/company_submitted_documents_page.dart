@@ -1,3 +1,7 @@
+import '../../branding/company_logo_settings113.dart';
+import '../../branding/company_logo_text113.dart';
+import '../../widgets/task_page.dart';
+import '../../domain/company_document_contact.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings, dead_code
 
 import 'dart:math';
@@ -21,7 +25,32 @@ import 'company_representative_card.dart';
 import 'company_transfer_send_page.dart';
 
 class CompanySubmittedDocumentsPage extends StatefulWidget {
-  const CompanySubmittedDocumentsPage({super.key});
+  const CompanySubmittedDocumentsPage({
+    super.key,
+    this.companyId,
+    this.rlsContract61 = false,
+    this.repository,
+  });
+  final String? companyId;
+  final bool rlsContract61;
+  final CompanySubmittedDocumentRepository? repository;
+
+  static CompanySubmittedDocumentsPage? forMember({
+    required String? companyId,
+    required String role,
+  }) {
+    if (companyId == null || companyId.isEmpty) return null;
+    if (role == 'owner' || role == 'admin') {
+      return const CompanySubmittedDocumentsPage();
+    }
+    if (role == 'manager' || role == 'viewer') {
+      return CompanySubmittedDocumentsPage(
+        companyId: companyId,
+        rlsContract61: true,
+      );
+    }
+    return null;
+  }
 
   @override
   State<CompanySubmittedDocumentsPage> createState() =>
@@ -30,7 +59,12 @@ class CompanySubmittedDocumentsPage extends StatefulWidget {
 
 class _CompanySubmittedDocumentsPageState
     extends State<CompanySubmittedDocumentsPage> {
-  final _repository = CompanySubmittedDocumentRepository.maybeCreate();
+  late final _repository =
+      widget.repository ??
+      CompanySubmittedDocumentRepository.maybeCreate(
+        companyId: widget.companyId,
+        rlsContract61: widget.rlsContract61,
+      );
   final _exchange = CompanyDocumentExchangeRepository.maybeCreate();
   final _imagePicker = ImagePicker();
   final _selected = <String>{};
@@ -41,6 +75,8 @@ class _CompanySubmittedDocumentsPageState
   final _corporateNumber = TextEditingController();
   final _companyPhone = TextEditingController();
   final _companyFax = TextEditingController();
+  final _contactLabels = List.generate(2, (_) => TextEditingController());
+  final _contactValues = List.generate(2, (_) => TextEditingController());
   final _companyEmail = TextEditingController();
   final _bankName = TextEditingController();
   final _bankBranch = TextEditingController();
@@ -50,6 +86,10 @@ class _CompanySubmittedDocumentsPageState
   List<Map<String, dynamic>> _documents = const [];
   bool _loading = true;
   bool _busy = false;
+  bool _canEditDocuments = false;
+  bool _canEditCompany = false;
+  bool _bankVisible = false;
+  bool _canSend = false;
   String? _targetCompany;
   String? _error;
 
@@ -69,6 +109,8 @@ class _CompanySubmittedDocumentsPageState
       _corporateNumber,
       _companyPhone,
       _companyFax,
+      ..._contactLabels,
+      ..._contactValues,
       _companyEmail,
       _bankName,
       _bankBranch,
@@ -106,10 +148,15 @@ class _CompanySubmittedDocumentsPageState
       return;
     }
     try {
-      final results = await Future.wait<Object>([
-        repository.listDocuments(),
-        repository.loadCompanyData(),
-      ]);
+      final workspace = widget.companyId == null
+          ? null
+          : await repository.loadWorkspace();
+      final results = workspace == null
+          ? await Future.wait<Object>([
+              repository.listDocuments(),
+              repository.loadCompanyData(),
+            ])
+          : <Object>[workspace['documents'], workspace['company']];
       final rows = List<Map<String, dynamic>>.from(results[0] as List);
       final company = Map<String, dynamic>.from(results[1] as Map);
       if (!mounted) return;
@@ -119,6 +166,13 @@ class _CompanySubmittedDocumentsPageState
       _companyPhone.text = company['phone']?.toString() ?? '';
       _companyFax.text = company['fax']?.toString() ?? '';
       _companyEmail.text = company['email']?.toString() ?? '';
+      final contacts = CompanyDocumentContact.parse(
+        company['document_contacts'],
+      );
+      for (var i = 0; i < 2; i++) {
+        _contactLabels[i].text = i < contacts.length ? contacts[i].label : '';
+        _contactValues[i].text = i < contacts.length ? contacts[i].value : '';
+      }
       _bankName.text = company['bank_name']?.toString() ?? '';
       _bankBranch.text = company['bank_branch']?.toString() ?? '';
       _bankAccountNumber.text =
@@ -126,6 +180,12 @@ class _CompanySubmittedDocumentsPageState
       _bankAccountHolder.text =
           company['bank_account_holder']?.toString() ?? '';
       setState(() {
+        _canEditDocuments =
+            workspace == null || workspace['can_edit_documents'] == true;
+        _canEditCompany =
+            workspace == null || workspace['can_edit_company'] == true;
+        _bankVisible = workspace == null || workspace['bank_visible'] == true;
+        _canSend = workspace == null || workspace['can_send'] == true;
         _documents = rows;
         _selected.removeWhere(
           (id) => !rows.any((row) => row['id']?.toString() == id),
@@ -138,6 +198,9 @@ class _CompanySubmittedDocumentsPageState
       setState(() {
         _loading = false;
         _error = error.toString();
+        _documents = const [];
+        _selected.clear();
+        _canEditDocuments = _canEditCompany = _bankVisible = _canSend = false;
       });
     }
   }
@@ -147,20 +210,22 @@ class _CompanySubmittedDocumentsPageState
     SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('会社データ'),
+        title: CompanyLogoText113(SkoLanguageController.tr("会社データ")),
         actions: [
+          if (_canSend)
+            IconButton(
+              tooltip: SkoLanguageController.tr("会社提出書類を送信"),
+              onPressed: _busy ? null : _openCommonSend,
+              icon: const Icon(Icons.send_outlined),
+            ),
+          if (_canEditDocuments)
+            IconButton(
+              tooltip: SkoLanguageController.tr("書類種類を追加"),
+              onPressed: _busy ? null : _create,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
           IconButton(
-            tooltip: '会社提出書類を送信',
-            onPressed: _busy ? null : _openCommonSend,
-            icon: const Icon(Icons.send_outlined),
-          ),
-          IconButton(
-            tooltip: '書類種類を追加',
-            onPressed: _busy ? null : _create,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-          IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _busy ? null : _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -170,80 +235,112 @@ class _CompanySubmittedDocumentsPageState
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-            ? Center(child: Text(_error!, textAlign: TextAlign.center))
+            ? Center(
+                child: CompanyLogoText113(
+                  SkoLanguageController.trError(_error!),
+                  textAlign: TextAlign.center,
+                ),
+              )
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   _companyDataCard(),
-                  const CompanyRepresentativeCard(),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.approval_outlined),
-                      title: Text(SkoLanguageController.tr('会社角印')),
-                      subtitle: Text(SkoLanguageController.tr('会社角印のON／OFF')),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _busy
-                          ? null
-                          : () => Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => const CompanySealSettingsPage(),
-                              ),
-                            ),
+                  if (!_canEditCompany)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.isEnglish
+                            ? 'Card editing applies to company documents. Company settings and external delivery require an administrator.'
+                            : 'このカードの編集権限は会社書類が対象です。会社設定の変更・社外送信は管理者が行います。',
+                      ),
                     ),
-                  ),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.event_available_outlined),
-                      title: Text(SkoLanguageController.tr('給与の締め日・給料日・確認者')),
-                      subtitle: Text(SkoLanguageController.tr('会社共通の給与設定')),
+                  if (_canEditCompany) const CompanyRepresentativeCard(),
+                  if (_canEditCompany)
+                    Card(child: ListTile(
+                      leading: const Icon(Icons.image_outlined),
+                      title: Text(SkoLanguageController.isEnglish ? 'Company logo' : '会社ロゴ'),
+                      subtitle: Text(SkoLanguageController.isEnglish ? 'Upload image / display ON or OFF' : 'ロゴ登録・表示ON／OFF'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: _busy
-                          ? null
-                          : () => Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const PayrollConfirmationSettingsPage(),
+                      onTap: _busy ? null : () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CompanyLogoSettings113())),
+                    )),
+                  if (_canEditCompany)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.approval_outlined),
+                        title: CompanyLogoText113(SkoLanguageController.tr('会社角印')),
+                        subtitle: CompanyLogoText113(SkoLanguageController.tr('会社角印のON／OFF')),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _busy
+                            ? null
+                            : () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const CompanySealSettingsPage(),
+                                ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
+                  if (_canEditCompany)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.event_available_outlined),
+                        title: CompanyLogoText113(SkoLanguageController.tr('給与の締め日・給料日・確認者')),
+                        subtitle: CompanyLogoText113(SkoLanguageController.tr('会社共通の給与設定')),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _busy
+                            ? null
+                            : () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const PayrollConfirmationSettingsPage(),
+                                ),
+                              ),
+                      ),
+                    ),
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      Text(
-                        '書類',
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w900),
+                      CompanyLogoText113(
+                        SkoLanguageController.tr("書類"),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                       const Spacer(),
-                      OutlinedButton.icon(
-                        onPressed: _busy ? null : _create,
-                        icon: const Icon(Icons.add_circle_outline),
-                        label: const Text('追加'),
-                      ),
+                      if (_canEditDocuments)
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _create,
+                          icon: const Icon(Icons.add_circle_outline),
+                          label: CompanyLogoText113(SkoLanguageController.tr("追加")),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (_documents.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(18),
-                        child: Text('会社提出書類はまだ登録されていません'),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("会社提出書類はまだ登録されていません"),
+                        ),
                       ),
                     ),
                   for (final row in _documents) _documentCard(row),
                   if (false && _selected.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    Text(
-                      '上位会社へ送信（' + _selected.length.toString() + '件）',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w900),
+                    CompanyLogoText113(
+                      SkoLanguageController.trParams("上位会社へ送信（{value0}件）", {
+                        "value0": _selected.length.toString(),
+                      }),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _receiveCode,
-                      decoration: const InputDecoration(
-                        labelText: '上位会社の受取コード',
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("上位会社の受取コード"),
                         prefixIcon: Icon(Icons.vpn_key_outlined),
                       ),
                       onChanged: (_) => setState(() => _targetCompany = null),
@@ -252,13 +349,13 @@ class _CompanySubmittedDocumentsPageState
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _resolveTarget,
                       icon: const Icon(Icons.verified_outlined),
-                      label: const Text('送信先会社を確認'),
+                      label: CompanyLogoText113(SkoLanguageController.tr("送信先会社を確認")),
                     ),
                     if (_targetCompany != null)
                       ListTile(
                         leading: const Icon(Icons.business_outlined),
-                        title: const Text('送信先'),
-                        subtitle: Text(
+                        title: CompanyLogoText113(SkoLanguageController.tr("送信先")),
+                        subtitle: CompanyLogoText113(
                           _targetCompany!,
                           style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
@@ -267,14 +364,16 @@ class _CompanySubmittedDocumentsPageState
                       controller: _note,
                       maxLines: 3,
                       maxLength: 2000,
-                      decoration: const InputDecoration(labelText: '案内・メモ（任意）'),
+                      decoration: InputDecoration(
+                        labelText: SkoLanguageController.tr("案内・メモ（任意）"),
+                      ),
                     ),
                     FilledButton.icon(
                       onPressed: _busy || _targetCompany == null
                           ? null
                           : _confirmSend,
                       icon: const Icon(Icons.send_outlined),
-                      label: const Text('内容を確認して送信'),
+                      label: CompanyLogoText113(SkoLanguageController.tr("内容を確認して送信")),
                     ),
                   ],
                 ],
@@ -290,17 +389,18 @@ class _CompanySubmittedDocumentsPageState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '会社情報',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w900),
+            CompanyLogoText113(
+              SkoLanguageController.tr("会社情報"),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
             _companyField(_companyName, '会社名'),
             _companyField(_companyAddress, '会社住所', maxLines: 2),
             _companyField(
               _corporateNumber,
-              '法人番号（13桁）',
+              '法人番号（任意・13桁、個人事業主は空欄）',
               keyboardType: TextInputType.number,
             ),
             _companyField(
@@ -319,20 +419,34 @@ class _CompanySubmittedDocumentsPageState
               keyboardType: TextInputType.emailAddress,
             ),
             const Divider(height: 26),
-            _companyField(_bankName, '銀行名'),
-            _companyField(_bankBranch, '支店名'),
-            _companyField(
-              _bankAccountNumber,
-              '口座番号',
-              keyboardType: TextInputType.number,
+            CompanyLogoText113(SkoLanguageController.tr('帳票に載せる自由連絡先（任意・2件）')),
+            CompanyLogoText113(
+              SkoLanguageController.tr(
+                '請求書・支払証明書・注文書・請書・給与明細に表示します。個人プロフィールとは別です。',
+              ),
             ),
-            _companyField(_bankAccountHolder, '口座名義'),
+            for (var i = 0; i < 2; i++) ...[
+              _companyField(_contactLabels[i], '自由連絡先${i + 1}・項目名'),
+              _companyField(_contactValues[i], '自由連絡先${i + 1}・内容', maxLines: 2),
+            ],
+            if (_bankVisible) ...[
+              const Divider(height: 26),
+              _companyField(_bankName, '銀行名'),
+              _companyField(_bankBranch, '支店名'),
+              _companyField(
+                _bankAccountNumber,
+                '口座番号',
+                keyboardType: TextInputType.number,
+              ),
+              _companyField(_bankAccountHolder, '口座名義'),
+            ],
             const SizedBox(height: 6),
-            FilledButton.icon(
-              onPressed: _busy ? null : _saveCompanyData,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('会社データを保存'),
-            ),
+            if (_canEditCompany)
+              FilledButton.icon(
+                onPressed: _busy ? null : _saveCompanyData,
+                icon: const Icon(Icons.save_outlined),
+                label: CompanyLogoText113(SkoLanguageController.tr("会社データを保存")),
+              ),
           ],
         ),
       ),
@@ -349,6 +463,7 @@ class _CompanySubmittedDocumentsPageState
       padding: const EdgeInsets.only(bottom: 10),
       child: TextField(
         controller: controller,
+        readOnly: !_canEditCompany,
         maxLines: maxLines,
         keyboardType: keyboardType,
         decoration: InputDecoration(
@@ -376,18 +491,20 @@ class _CompanySubmittedDocumentsPageState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('会社情報を変更しますか？'),
-          content: const Text(
-            '契約会社に変更を通知します。相手の旧登録情報は記録に残り、相手が確認して更新します。契約単価は変更しません。',
+          title: CompanyLogoText113(SkoLanguageController.tr("会社情報を変更しますか？")),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr(
+              "契約会社に変更を通知します。相手の旧登録情報は記録に残り、相手が確認して更新します。契約単価は変更しません。",
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('戻る'),
+              child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('保存して通知'),
+              child: CompanyLogoText113(SkoLanguageController.tr("保存して通知")),
             ),
           ],
         ),
@@ -400,6 +517,10 @@ class _CompanySubmittedDocumentsPageState
     });
     try {
       await repository.saveCompanyData(
+        documentContacts: CompanyDocumentContact.parse([
+          for (var i = 0; i < 2; i++)
+            {'label': _contactLabels[i].text, 'value': _contactValues[i].text},
+        ]),
         name: _companyName.text,
         address: _companyAddress.text,
         corporateNumber: corporate,
@@ -412,11 +533,16 @@ class _CompanySubmittedDocumentsPageState
         bankAccountHolder: _bankAccountHolder.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('会社データを保存しました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("会社データを保存しました"))),
+      );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = '会社データを保存できませんでした: $error');
+      setState(
+        () => _error = error is FormatException
+            ? SkoLanguageController.trError(error.toString())
+            : '会社データを保存できませんでした: $error',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -432,7 +558,7 @@ class _CompanySubmittedDocumentsPageState
         children: [
           CheckboxListTile(
             value: _selected.contains(id),
-            onChanged: path.isEmpty
+            onChanged: !_canSend || path.isEmpty
                 ? null
                 : (value) => setState(() {
                     if (value == true) {
@@ -441,14 +567,21 @@ class _CompanySubmittedDocumentsPageState
                       _selected.remove(id);
                     }
                   }),
-            title: Text(
-              row['name']?.toString() ?? '会社提出書類',
+            title: CompanyLogoText113(
+              row['name']?.toString() ?? SkoLanguageController.tr("会社提出書類"),
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
-            subtitle: Text(
+            subtitle: CompanyLogoText113(
               [
-                path.isEmpty ? 'PDF・画像未登録' : '提出ファイル ${paths.length}枚登録済み',
-                if (expires.isNotEmpty) '有効期限 ' + expires,
+                path.isEmpty
+                    ? SkoLanguageController.tr("PDF・画像未登録")
+                    : SkoLanguageController.trParams("提出ファイル {value0}枚登録済み", {
+                        "value0": paths.length,
+                      }),
+                if (expires.isNotEmpty)
+                  SkoLanguageController.trParams("有効期限 {value0}", {
+                    "value0": expires,
+                  }),
                 if ((row['notes']?.toString() ?? '').isNotEmpty)
                   row['notes'].toString(),
                 ...DataDateLabels.labels(
@@ -466,38 +599,46 @@ class _CompanySubmittedDocumentsPageState
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _pickFile(row),
-                  icon: const Icon(Icons.upload_file_outlined),
-                  label: Text(path.isEmpty ? 'カメラ・写真・ファイル' : '書類を差替'),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: _busy || _repository?.supportsPhotoSets != true
-                      ? null
-                      : () => _pickMultiplePhotos(row),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: Text(
-                    _repository?.supportsPhotoSets == true
-                        ? '写真を管理'
-                        : '複数写真は準備中',
+                if (_canEditDocuments)
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _pickFile(row),
+                    icon: const Icon(Icons.upload_file_outlined),
+                    label: CompanyLogoText113(
+                      path.isEmpty
+                          ? SkoLanguageController.tr("カメラ・写真・ファイル")
+                          : SkoLanguageController.tr("書類を差替"),
+                    ),
                   ),
-                ),
+                const SizedBox(width: 8),
+                if (_canEditDocuments)
+                  TextButton.icon(
+                    onPressed: _busy || _repository?.supportsPhotoSets != true
+                        ? null
+                        : () => _pickMultiplePhotos(row),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: CompanyLogoText113(
+                      _repository?.supportsPhotoSets == true
+                          ? SkoLanguageController.tr("写真を管理")
+                          : SkoLanguageController.tr("複数写真は準備中"),
+                    ),
+                  ),
                 if (path.isNotEmpty)
                   TextButton(
                     onPressed: _busy ? null : () => _previewSavedPhoto(path),
-                    child: const Text('書類をプレビュー'),
+                    child: CompanyLogoText113(SkoLanguageController.tr("書類をプレビュー")),
                   ),
                 const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _busy ? null : () => _edit(row),
-                  child: const Text('編集'),
-                ),
-                TextButton.icon(
-                  onPressed: _busy ? null : () => _archive(row),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('一覧から削除'),
-                ),
+                if (_canEditDocuments)
+                  TextButton(
+                    onPressed: _busy ? null : () => _edit(row),
+                    child: CompanyLogoText113(SkoLanguageController.tr("編集")),
+                  ),
+                if (_canEditDocuments)
+                  TextButton.icon(
+                    onPressed: _busy ? null : () => _archive(row),
+                    icon: const Icon(Icons.delete_outline),
+                    label: CompanyLogoText113(SkoLanguageController.tr("一覧から削除")),
+                  ),
               ],
             ),
           ),
@@ -543,11 +684,15 @@ class _CompanySubmittedDocumentsPageState
     final name = TextEditingController(text: row?['name']?.toString() ?? '');
     final notes = TextEditingController(text: row?['notes']?.toString() ?? '');
     DateTime? expiresAt = _parseDate(row?['expires_at']);
-    final result = await showDialog<_DocumentDraft>(
+    final result = await showTaskPage<_DocumentDraft>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(row == null ? '会社提出書類を追加' : '会社提出書類を編集'),
+        builder: (context, setDialogState) => TaskPage(
+          title: CompanyLogoText113(
+            row == null
+                ? SkoLanguageController.tr("会社提出書類を追加")
+                : SkoLanguageController.tr("会社提出書類を編集"),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -555,16 +700,18 @@ class _CompanySubmittedDocumentsPageState
                 TextField(
                   controller: name,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: '書類種類 *',
-                    hintText: '例：建設業許可証',
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("書類種類 *"),
+                    hintText: SkoLanguageController.tr("例：建設業許可証"),
                   ),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('有効期限'),
-                  subtitle: Text(
-                    expiresAt == null ? '設定なし' : _formatDate(expiresAt!),
+                  title: CompanyLogoText113(SkoLanguageController.tr("有効期限")),
+                  subtitle: CompanyLogoText113(
+                    expiresAt == null
+                        ? SkoLanguageController.tr("設定なし")
+                        : _formatDate(expiresAt!),
                   ),
                   trailing: const Icon(Icons.calendar_month_outlined),
                   onTap: () async {
@@ -583,7 +730,9 @@ class _CompanySubmittedDocumentsPageState
                 TextField(
                   controller: notes,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'メモ'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("メモ"),
+                  ),
                 ),
               ],
             ),
@@ -591,7 +740,7 @@ class _CompanySubmittedDocumentsPageState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('キャンセル'),
+              child: CompanyLogoText113(SkoLanguageController.tr("キャンセル")),
             ),
             FilledButton(
               onPressed: () {
@@ -605,7 +754,7 @@ class _CompanySubmittedDocumentsPageState
                   ),
                 );
               },
-              child: const Text('保存'),
+              child: CompanyLogoText113(SkoLanguageController.tr("保存")),
             ),
           ],
         ),
@@ -625,12 +774,16 @@ class _CompanySubmittedDocumentsPageState
     var saving = false;
     String? saveError;
     if (!mounted || _busy || (row['id']?.toString() ?? '').isEmpty) return;
-    await showDialog<void>(
+    await showTaskPage<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
-          title: Text('書類の写真（表・裏）: ${row['name'] ?? ''}'),
+        builder: (context, refresh) => TaskPage(
+          title: CompanyLogoText113(
+            SkoLanguageController.trParams("書類の写真（表・裏）: {value0}", {
+              "value0": row['name'] ?? '',
+            }),
+          ),
           scrollable: true,
           content: SizedBox(
             width: 340,
@@ -638,7 +791,7 @@ class _CompanySubmittedDocumentsPageState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (saveError != null) Text(saveError!),
+                  if (saveError != null) CompanyLogoText113(saveError!),
                   for (var i = 0; i < photos.length; i++)
                     CompanyDocumentPhotoRow(
                       label: i == 0
@@ -687,7 +840,7 @@ class _CompanySubmittedDocumentsPageState
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(previewContext),
-                                child: const Text('閉じる'),
+                                child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
                               ),
                             ],
                           ),
@@ -710,7 +863,7 @@ class _CompanySubmittedDocumentsPageState
                             }
                           },
                     icon: const Icon(Icons.add_a_photo_outlined),
-                    label: const Text('写真を撮影して追加'),
+                    label: CompanyLogoText113(SkoLanguageController.tr("写真を撮影して追加")),
                   ),
                   TextButton.icon(
                     onPressed: saving
@@ -727,15 +880,25 @@ class _CompanySubmittedDocumentsPageState
                             }
                           },
                     icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: const Text('ライブラリから追加'),
+                    label: CompanyLogoText113(SkoLanguageController.tr("ライブラリから追加")),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '選択中: ${photos.length}枚（保存前） / 表裏: ${photos.hasFrontAndBack ? '選択済み' : '未完了'}',
+                  CompanyLogoText113(
+                    SkoLanguageController.trParams(
+                      "選択中: {value0}枚（保存前） / 表裏: {value1}",
+                      {
+                        "value0": photos.length,
+                        "value1": photos.hasFrontAndBack
+                            ? SkoLanguageController.tr("選択済み")
+                            : SkoLanguageController.tr("未完了"),
+                      },
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const Text(
-                    '登録写真と追加写真をまとめて保存します。矢印で表・裏・追加写真の順序を変更できます。差し替えボタンでその位置の写真を変更できます。「写真を削除」で選択から外し、「写真を保存」で反映します。閉じるだけでは変更されません。',
+                  CompanyLogoText113(
+                    SkoLanguageController.tr(
+                      "登録写真と追加写真をまとめて保存します。矢印で表・裏・追加写真の順序を変更できます。差し替えボタンでその位置の写真を変更できます。「写真を削除」で選択から外し、「写真を保存」で反映します。閉じるだけでは変更されません。",
+                    ),
                   ),
                 ],
               ),
@@ -794,17 +957,21 @@ class _CompanySubmittedDocumentsPageState
                         }
                       }
                     },
-              child: Text(saving ? '保存中' : '写真を保存'),
+              child: CompanyLogoText113(
+                saving
+                    ? SkoLanguageController.tr("保存中")
+                    : SkoLanguageController.tr("写真を保存"),
+              ),
             ),
             TextButton(
               onPressed: saving || photos.isEmpty
                   ? null
                   : () => refresh(photos.clear),
-              child: const Text('選択をすべて解除'),
+              child: CompanyLogoText113(SkoLanguageController.tr("選択をすべて解除")),
             ),
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('閉じる'),
+              child: CompanyLogoText113(SkoLanguageController.tr('戻る')),
             ),
           ],
         ),
@@ -820,7 +987,7 @@ class _CompanySubmittedDocumentsPageState
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) => Scaffold(
-              appBar: AppBar(title: const Text('添付PDF')),
+              appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("添付PDF"))),
               body: PdfPreview(
                 build: (_) async => bytes,
                 canChangePageFormat: false,
@@ -839,21 +1006,29 @@ class _CompanySubmittedDocumentsPageState
           content: InteractiveViewer(
             child: Image.memory(
               bytes,
-              errorBuilder: (_, error, stack) => const Text('写真を表示できませんでした。'),
+              errorBuilder: (_, error, stack) =>
+                  CompanyLogoText113(SkoLanguageController.tr("写真を表示できませんでした。")),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('閉じる'),
+              child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
             ),
           ],
         ),
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('写真を表示できませんでした: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: CompanyLogoText113(
+              SkoLanguageController.trParams("写真を表示できませんでした: {value0}", {
+                "value0": error,
+              }),
+            ),
+          ),
+        );
       }
     }
   }
@@ -867,17 +1042,17 @@ class _CompanySubmittedDocumentsPageState
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('カメラで撮影'),
+              title: CompanyLogoText113(SkoLanguageController.tr("カメラで撮影")),
               onTap: () => Navigator.pop(sheetContext, 'camera'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('写真ライブラリから選択'),
+              title: CompanyLogoText113(SkoLanguageController.tr("写真ライブラリから選択")),
               onTap: () => Navigator.pop(sheetContext, 'photo'),
             ),
             ListTile(
               leading: const Icon(Icons.upload_file_outlined),
-              title: const Text('PDF・ファイルから選択'),
+              title: CompanyLogoText113(SkoLanguageController.tr("PDF・ファイルから選択")),
               onTap: () => Navigator.pop(sheetContext, 'file'),
             ),
           ],
@@ -943,16 +1118,21 @@ class _CompanySubmittedDocumentsPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('会社提出書類を一覧から削除'),
-        content: Text(name + 'を一覧から外します。履歴・送信済みデータは削除しません。'),
+        title: CompanyLogoText113(SkoLanguageController.tr("会社提出書類を一覧から削除")),
+        content: CompanyLogoText113(
+          SkoLanguageController.trParams(
+            "{value0}を一覧から外します。履歴・送信済みデータは削除しません。",
+            {"value0": name},
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('一覧から削除'),
+            child: CompanyLogoText113(SkoLanguageController.tr("一覧から削除")),
           ),
         ],
       ),
@@ -985,28 +1165,38 @@ class _CompanySubmittedDocumentsPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('送信内容の最終確認'),
+        title: CompanyLogoText113(SkoLanguageController.tr("送信内容の最終確認")),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('送信先: ' + target),
+              CompanyLogoText113(
+                SkoLanguageController.trParams("送信先: {value0}", {
+                  "value0": target,
+                }),
+              ),
               const SizedBox(height: 8),
               for (final row in selectedRows)
-                Text('・' + (row['name']?.toString() ?? '会社提出書類')),
+                CompanyLogoText113(
+                  '・' +
+                      (row['name']?.toString() ??
+                          SkoLanguageController.tr("会社提出書類")),
+                ),
               const SizedBox(height: 12),
-              const Text('会社提出書類として、出所会社を保持したまま上位会社へ送信します。'),
+              CompanyLogoText113(
+                SkoLanguageController.tr("会社提出書類として、出所会社を保持したまま上位会社へ送信します。"),
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('戻る'),
+            child: CompanyLogoText113(SkoLanguageController.tr("戻る")),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('この内容で送信'),
+            child: CompanyLogoText113(SkoLanguageController.tr("この内容で送信")),
           ),
         ],
       ),
@@ -1024,8 +1214,15 @@ class _CompanySubmittedDocumentsPageState
         note: _note.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(target + 'へ会社提出書類を送信しました')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.trParams("{value0}へ会社提出書類を送信しました", {
+              "value0": target,
+            }),
+          ),
+        ),
+      );
       setState(() {
         _selected.clear();
         _targetCompany = null;

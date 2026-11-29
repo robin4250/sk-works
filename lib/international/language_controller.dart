@@ -4,14 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/supabase_backend.dart';
 import 'core/language_pack.dart';
 import 'language_pack_registry.dart';
+import 'language_location.dart';
 
 class SkoLanguageController {
   SkoLanguageController._();
 
   static const _prefKey = 'sko_language_code';
 
-  static final ValueNotifier<LanguagePack> pack =
-      ValueNotifier<LanguagePack>(LanguagePackRegistry.resolve('ja'));
+  static final ValueNotifier<LanguagePack> pack = ValueNotifier<LanguagePack>(
+    LanguagePackRegistry.resolve('ja'),
+  );
 
   static bool _hasLocalPreference = false;
 
@@ -21,19 +23,47 @@ class SkoLanguageController {
   /// Subscribe an already-open page to locale changes without replacing its
   /// route or controllers. Call at the start of the page's build method.
   static void watch(BuildContext context) {
-    Localizations.localeOf(context);
+    Localizations.maybeLocaleOf(context);
   }
 
   static String tr(String source) => pack.value.translate(source);
 
+  /// Translate known UI errors without modifying unknown server details.
+  static String trError(String source) {
+    final translated = tr(source);
+    if (translated != source || !isEnglish) return translated;
+    for (final prefix in const [
+      'Bad state: ',
+      'Exception: ',
+      'FormatException: ',
+    ]) {
+      if (!source.startsWith(prefix)) continue;
+      final message = source.substring(prefix.length);
+      final localized = tr(message);
+      if (localized != message) return localized;
+    }
+    return source;
+  }
+
   static String trParams(String source, Map<String, Object?> parameters) =>
       pack.value.format(source, parameters);
 
-  static Future<void> loadLocal() async {
+  static Future<void> loadLocal({Uri? launchUri, Locale? deviceLocale}) async {
     final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(_prefKey);
-    _hasLocalPreference = code != null && code.trim().isNotEmpty;
-    pack.value = LanguagePackRegistry.resolve(code);
+    final stored = prefs.getString(_prefKey);
+    final local = stored == 'ja' || stored == 'en' ? stored : null;
+    final requested = (launchUri ?? Uri.base).queryParameters['lang'];
+    final explicit = requested == 'ja' || requested == 'en' ? requested : null;
+    final device =
+        deviceLocale ?? WidgetsBinding.instance.platformDispatcher.locale;
+    final selected =
+        explicit ?? local ?? (device.languageCode == 'en' ? 'en' : 'ja');
+    _hasLocalPreference =
+        explicit != null || local != null;
+    pack.value = LanguagePackRegistry.resolve(selected);
+    if (explicit != null && stored != explicit) {
+      await prefs.setString(_prefKey, explicit);
+    }
   }
 
   static Future<void> syncFromCloud() async {
@@ -62,12 +92,10 @@ class SkoLanguageController {
     await _apply(code);
   }
 
-  static Future<void> setLanguage(
-    String code, {
-    bool saveCloud = true,
-  }) async {
+  static Future<void> setLanguage(String code, {bool saveCloud = true}) async {
     final resolved = LanguagePackRegistry.resolve(code);
     await _apply(resolved.languageCode);
+    writeLanguageLocation(resolved.languageCode);
 
     if (!saveCloud || !SupabaseBackend.isInitialized) return;
     final user = SupabaseBackend.client.auth.currentUser;

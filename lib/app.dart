@@ -1,3 +1,5 @@
+import 'widgets/task_page.dart';
+import 'international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -10,6 +12,7 @@ class SkWorksApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     const seed = Color(0xFF173B57);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -102,6 +105,7 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(title: const Text(ProductBrand.displayName)),
       body: SafeArea(
@@ -116,9 +120,8 @@ class HomePage extends StatelessWidget {
                   children: [
                     Text(
                       ProductBrand.displayName,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 6),
                     const Text(ProductBrand.tagline),
@@ -128,10 +131,10 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              '業務メニュー',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              SkoLanguageController.tr("業務メニュー"),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             for (final module in modules)
@@ -221,7 +224,9 @@ class _ModulePageState extends State<ModulePage> {
       try {
         final decoded = jsonDecode(raw) as List<dynamic>;
         loaded = decoded
-            .map((row) => (row as List<dynamic>).map((e) => e.toString()).toList())
+            .map(
+              (row) => (row as List<dynamic>).map((e) => e.toString()).toList(),
+            )
             .toList();
       } catch (_) {
         loaded = [];
@@ -229,7 +234,9 @@ class _ModulePageState extends State<ModulePage> {
     }
 
     if (loaded.isEmpty) {
-      loaded = widget.module.samples.map((row) => List<String>.from(row)).toList();
+      loaded = widget.module.samples
+          .map((row) => List<String>.from(row))
+          .toList();
     }
 
     if (!mounted) return;
@@ -249,6 +256,7 @@ class _ModulePageState extends State<ModulePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final needle = query.trim().toLowerCase();
     final filtered = records.where((row) {
       if (needle.isEmpty) return true;
@@ -260,7 +268,7 @@ class _ModulePageState extends State<ModulePage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: loading ? null : _addRecord,
         icon: const Icon(Icons.add),
-        label: const Text('新規登録'),
+        label: Text(SkoLanguageController.tr("新規登録")),
       ),
       body: SafeArea(
         child: Column(
@@ -268,9 +276,9 @@ class _ModulePageState extends State<ModulePage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '検索',
+                  hintText: SkoLanguageController.tr("検索"),
                 ),
                 onChanged: (value) => setState(() => query = value),
               ),
@@ -279,28 +287,35 @@ class _ModulePageState extends State<ModulePage> {
               child: loading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
-                      ? const Center(child: Text('該当するデータがありません'))
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final row = filtered[index];
-                            return Card(
-                              child: ListTile(
-                                title: Text(
-                                  row.first,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: Text(
-                                  row.skip(1).where((e) => e.isNotEmpty).join(' / '),
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _showDetails(row),
+                  ? Center(
+                      child: Text(SkoLanguageController.tr("該当するデータがありません")),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final row = filtered[index];
+                        return Card(
+                          child: ListTile(
+                            title: Text(
+                              row.first,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                            subtitle: Text(
+                              row
+                                  .skip(1)
+                                  .where((e) => e.isNotEmpty)
+                                  .join(' / '),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _showDetails(row),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -323,7 +338,8 @@ class _ModulePageState extends State<ModulePage> {
   }
 
   void _showDetails(List<String> row) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Record details" : "登録内容の詳細",
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -335,9 +351,9 @@ class _ModulePageState extends State<ModulePage> {
             children: [
               Text(
                 row.first,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               for (var i = 0; i < widget.module.fields.length; i++)
@@ -364,7 +380,7 @@ class _ModulePageState extends State<ModulePage> {
                   await _saveRecords();
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('削除'),
+                label: Text(SkoLanguageController.tr("削除")),
               ),
             ],
           ),
@@ -375,11 +391,7 @@ class _ModulePageState extends State<ModulePage> {
 }
 
 class RecordFormPage extends StatefulWidget {
-  const RecordFormPage({
-    super.key,
-    required this.title,
-    required this.fields,
-  });
+  const RecordFormPage({super.key, required this.title, required this.fields});
 
   final String title;
   final List<String> fields;
@@ -395,7 +407,10 @@ class _RecordFormPageState extends State<RecordFormPage> {
   @override
   void initState() {
     super.initState();
-    controllers = List.generate(widget.fields.length, (_) => TextEditingController());
+    controllers = List.generate(
+      widget.fields.length,
+      (_) => TextEditingController(),
+    );
   }
 
   @override
@@ -408,6 +423,7 @@ class _RecordFormPageState extends State<RecordFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
@@ -422,8 +438,8 @@ class _RecordFormPageState extends State<RecordFormPage> {
                   decoration: InputDecoration(labelText: widget.fields[i]),
                   validator: i == 0
                       ? (value) => value == null || value.trim().isEmpty
-                          ? '${widget.fields[i]}を入力してください'
-                          : null
+                            ? '${widget.fields[i]}を入力してください'
+                            : null
                       : null,
                 ),
                 const SizedBox(height: 14),
@@ -431,7 +447,7 @@ class _RecordFormPageState extends State<RecordFormPage> {
               FilledButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('登録する'),
+                label: Text(SkoLanguageController.tr("登録する")),
               ),
             ],
           ),
@@ -442,8 +458,8 @@ class _RecordFormPageState extends State<RecordFormPage> {
 
   void _save() {
     if (!(formKey.currentState?.validate() ?? false)) return;
-    Navigator.of(context).pop(
-      controllers.map((controller) => controller.text.trim()).toList(),
-    );
+    Navigator.of(
+      context,
+    ).pop(controllers.map((controller) => controller.text.trim()).toList());
   }
 }

@@ -1,6 +1,52 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
+import 'invitation_session_drafts.dart';
+import 'employee_registration_progress.dart';
+import 'member_card_permission.dart';
+export 'employee_registration_progress.dart';
+
+class MemberInvitationCardOptions {
+  MemberInvitationCardOptions._(
+    this.companyId,
+    Set<String> keys,
+    this._sessionKey,
+  ) : cardKeys = Set.unmodifiable(keys);
+
+  final String companyId;
+  final Set<String> cardKeys;
+  final String _sessionKey;
+
+  factory MemberInvitationCardOptions.fromJson(
+    Object? raw, {
+    required String sessionKey,
+  }) {
+    if (raw is! Map ||
+        raw['contract_version'] != 2 ||
+        !registrationUuid(raw['company_id']) ||
+        raw['cards'] is! List) {
+      throw StateError('招待のカード設定を確認できませんでした。');
+    }
+    final keys = raw['cards'] as List;
+    if (keys.isEmpty ||
+        keys.any((value) => value is! String) ||
+        keys.toSet().length != keys.length ||
+        keys.toSet().difference(knownMemberCardKeys).isNotEmpty) {
+      throw StateError('招待のカード設定を確認できませんでした。');
+    }
+    return MemberInvitationCardOptions._(
+      raw['company_id'] as String,
+      keys.cast<String>().toSet(),
+      sessionKey,
+    );
+  }
+}
+
+class MemberInvitationOutcomeUnconfirmed implements Exception {
+  const MemberInvitationOutcomeUnconfirmed();
+  @override
+  String toString() => '招待の作成結果を確認できません。従業員一覧で招待状態を確認してください。';
+}
 
 class ApprovalAssigneeOption {
   const ApprovalAssigneeOption({
@@ -46,18 +92,68 @@ class InitialRegistrationEmployee {
     required this.name,
     required this.phone,
     required this.invited,
+    this.progress = EmployeeRegistrationProgress.unverified,
+    this.registrationBasis = 'unverified',
+    this.initialPasswordExpired = false,
+    this.invitationId,
+    this.invitationStatus,
+    this.registrationFacts,
+    this.workerActive,
+    this.hasActiveMembership,
   });
 
   final String id;
   final String name;
   final String phone;
   final bool invited;
+  final EmployeeRegistrationProgress progress;
+  final String registrationBasis;
+  final bool initialPasswordExpired;
+  final String? invitationId;
+  final EmployeeInvitationStatus? invitationStatus;
+  final EmployeeRegistrationFacts? registrationFacts;
+  final bool? workerActive, hasActiveMembership;
+  bool get supportComplete =>
+      progress == EmployeeRegistrationProgress.registered &&
+      workerActive == true &&
+      hasActiveMembership == true &&
+      registrationFacts?.accountActive == true &&
+      registrationFacts?.initialSetup?.isComplete == true;
 }
 
 class EmployeeInviteRepository {
   EmployeeInviteRepository._(this._client);
+  EmployeeInviteRepository.forTesting(this._client);
 
   final SupabaseClient _client;
+  String? get actorId => _client.auth.currentUser?.id;
+  String get sessionKey =>
+      '${actorId}/${_client.auth.currentSession?.accessToken}';
+  Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
+  Future<List<InitialRegistrationEmployee>>? _employeeReadInFlight;
+  String? _employeeReadSession;
+  String? _registrationAccess, _registrationCompany, _registrationSession;
+  bool _registrationAdmin = false;
+  bool get registrationCanEdit =>
+      _registrationSession == sessionKey && _registrationAccess == 'edit';
+  bool get registrationIsAdministrator =>
+      _registrationSession == sessionKey && _registrationAdmin;
+  String? get registrationCompanyId =>
+      _registrationSession == sessionKey ? _registrationCompany : null;
+
+  void clearRegistrationSecrets() => _sessionDrafts.clear();
+
+  Future<void> requireRegistrationEdit() async {
+    await loadRegisteredEmployees();
+    if (!registrationCanEdit) {
+      clearRegistrationSecrets();
+      throw StateError('従業員登録の編集権限を確認してください。');
+    }
+  }
+
+  static final _sessionDrafts = InvitationSessionDrafts<EmployeeInviteResult>();
+  static final _unconfirmedWorkerInvitations = <String>{};
+  static String? _unconfirmedSession;
 
   static EmployeeInviteRepository? maybeCreate() {
     if (!SupabaseBackend.isInitialized) return null;
@@ -90,16 +186,19 @@ class EmployeeInviteRepository {
       throw StateError('名前と電話番号を入力してください。');
     }
 
+    await requireRegistrationEdit();
     try {
       await _client.rpc(
-        'register_employee_preregistration',
+        'preregister_employee61',
         params: {
+          'p_company_id': registrationCompanyId,
           'p_name': trimmedName,
           'p_phone': trimmedPhone,
         },
       );
     } on PostgrestException catch (error) {
-      if (error.message.contains('employee phone already registered')) {
+      if ((error.message.contains('employee phone already registered') ||
+          error.message == 'employee_already_registered')) {
         throw StateError('この電話番号の従業員はすでに登録されています。');
       }
       rethrow;
@@ -108,7 +207,9 @@ class EmployeeInviteRepository {
 
   Future<String> loadTestFlightUrl() async {
     final raw = await _client.rpc('initial_registration_distribution_settings');
-    final map = raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+    final map = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     return map['testflight_url']?.toString() ?? '';
   }
 
@@ -119,34 +220,285 @@ class EmployeeInviteRepository {
     );
   }
 
-  Future<List<InitialRegistrationEmployee>> loadRegisteredEmployees() async {
-    final value = await _client.rpc('initial_registration_employee_rows');
-    final rows = value is List ? value : const <dynamic>[];
+  Future<List<InitialRegistrationEmployee>> loadRegisteredEmployees() {
+    final key = sessionKey;
+    if (_employeeReadInFlight != null && _employeeReadSession == key)
+      return _employeeReadInFlight!;
+    final future = _loadRegisteredEmployees();
+    _employeeReadInFlight = future;
+    _employeeReadSession = key;
+    return future.whenComplete(() {
+      if (identical(_employeeReadInFlight, future)) {
+        _employeeReadInFlight = null;
+        _employeeReadSession = null;
+      }
+    });
+  }
 
-    return [
-      for (final raw in rows)
-        if ((raw['phone']?.toString().trim() ?? '').isNotEmpty)
+  Future<List<InitialRegistrationEmployee>> _loadRegisteredEmployees() async {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired)
+      throw StateError('ログイン状態を確認してください。');
+    final key = sessionKey;
+    var changed = false;
+    final subscription = authChanges.listen((event) {
+      if ('${event.session?.user.id}/${event.session?.accessToken}' != key)
+        changed = true;
+    });
+    void current() {
+      if (changed || sessionKey != key)
+        throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+    }
+
+    try {
+      Object? raw;
+      String? observedCompany;
+      var activeRpc = 'employee_registration_context61';
+      try {
+        final context = await _client
+            .rpc('employee_registration_context61')
+            .setHeader('Authorization', 'Bearer ${session.accessToken}');
+        current();
+        if (context is! Map ||
+            context['contract_version'] != 1 ||
+            context['actor_id'] != session.user.id ||
+            !registrationUuid(context['company_id']) ||
+            !['read', 'edit'].contains(context['employee_register_access']) ||
+            context['employee_register_admin'] is! bool ||
+            (context['employee_register_admin'] == true &&
+                context['employee_register_access'] != 'edit')) {
+          throw const FormatException('Registration company is invalid.');
+        }
+        observedCompany = context['company_id'] as String;
+        try {
+          activeRpc = 'employee_registration_progress76';
+          raw = await _client
+              .rpc(
+                'employee_registration_progress76',
+                params: {'p_company_id': context['company_id']},
+              )
+              .setHeader('X-SKO-Employee-Card-Contract', '1')
+              .setHeader('Authorization', 'Bearer ${session.accessToken}');
+          current();
+          if (raw is! Map ||
+              raw['progress_details_version'] != 1 ||
+              raw['employees'] is! List ||
+              (raw['employees'] as List).any(
+                (r) => r is! Map || r['registration_details'] is! Map,
+              ))
+            throw const FormatException(
+              'Registration details contract is invalid.',
+            );
+        } on PostgrestException catch (error) {
+          current();
+          final missingNew =
+              error.code == 'PGRST202' ||
+              (error.code == '42883' &&
+                  error.message.contains('employee_registration_progress76'));
+          if (!missingNew) rethrow;
+          activeRpc = 'employee_registration_progress61';
+          raw = await _client
+              .rpc(
+                'employee_registration_progress61',
+                params: {'p_company_id': context['company_id']},
+              )
+              .setHeader('X-SKO-Employee-Card-Contract', '1')
+              .setHeader('Authorization', 'Bearer ${session.accessToken}');
+        }
+      } on PostgrestException catch (error) {
+        current();
+        final missingLegacy =
+            activeRpc != 'employee_registration_progress76' &&
+            (error.code == 'PGRST202' ||
+                (error.code == '42883' && error.message.contains(activeRpc)));
+        if (!missingLegacy) rethrow;
+        final old = await _client
+            .rpc('initial_registration_employee_rows')
+            .setHeader('Authorization', 'Bearer ${session.accessToken}');
+        current();
+        if (old is! List)
+          throw const FormatException('Registration list is invalid.');
+        // Only the released owner/admin-only endpoint lacks the capability envelope.
+        _registrationAccess = 'edit';
+        _registrationAdmin = true;
+        _registrationCompany = null;
+        _registrationSession = key;
+        // The old endpoint proves a link, never completion. Do not guess.
+        return List.unmodifiable([
+          for (final row in old)
+            if (row is Map &&
+                (row['phone']?.toString().trim() ?? '').isNotEmpty &&
+                (row['id']?.toString() ?? '').isNotEmpty)
+              InitialRegistrationEmployee(
+                id: row['id'].toString(),
+                name: row['name']?.toString() ?? '名前未登録',
+                phone: row['phone'].toString(),
+                invited: (row['user_id']?.toString().trim() ?? '').isNotEmpty,
+              ),
+        ]);
+      }
+      current();
+      if (raw is! Map ||
+          raw['contract_version'] != 1 ||
+          raw['actor_id'] != session.user.id ||
+          !registrationUuid(raw['company_id']) ||
+          raw['company_id'] != observedCompany ||
+          raw['employees'] is! List ||
+          raw['observed_at'] is! String ||
+          DateTime.tryParse(raw['observed_at'] as String) == null)
+        throw const FormatException('Registration list response is invalid.');
+      final result = <InitialRegistrationEmployee>[];
+      final hasAccess = raw.containsKey('employee_register_access');
+      final access = hasAccess ? raw['employee_register_access'] : null;
+      final administrator = hasAccess ? raw['employee_register_admin'] : null;
+      if (!['read', 'edit'].contains(access) ||
+          administrator is! bool ||
+          (administrator && access != 'edit')) {
+        clearRegistrationSecrets();
+        throw const FormatException(
+          'Registration capability response is invalid.',
+        );
+      }
+      if (access != 'edit' ||
+          (_registrationCompany != null &&
+              _registrationCompany != raw['company_id'])) {
+        clearRegistrationSecrets();
+      }
+      _registrationAccess = access as String;
+      _registrationAdmin = administrator;
+      _registrationCompany = raw['company_id'] as String;
+      _registrationSession = key;
+      final seen = <String>{};
+      for (final value in raw['employees'] as List) {
+        final row = EmployeeRegistrationProgressRow.fromJson(value);
+        if (!seen.add(row.id))
+          throw const FormatException(
+            'Duplicate employee registration result.',
+          );
+        if (row.isViewer) continue;
+        result.add(
           InitialRegistrationEmployee(
-            id: raw['id']?.toString() ?? '',
-            name: raw['name']?.toString() ?? '名前未登録',
-            phone: raw['phone']?.toString() ?? '',
-            invited: (raw['user_id']?.toString().trim() ?? '').isNotEmpty,
+            id: row.id,
+            name: row.name,
+            phone: row.phone,
+            invited: row.accountLinked,
+            progress: row.progress,
+            registrationBasis: row.basis,
+            initialPasswordExpired: row.expired,
+            invitationId: row.invitationId,
+            invitationStatus: row.invitationStatus,
+            registrationFacts: row.facts,
+            workerActive: row.workerActive,
+            hasActiveMembership: row.hasActiveMembership,
           ),
-    ].where((item) => item.id.isNotEmpty).toList(growable: false);
+        );
+      }
+      current();
+      return List.unmodifiable(result);
+    } catch (_) {
+      _registrationAccess = null;
+      _registrationAdmin = false;
+      _registrationCompany = null;
+      _registrationSession = null;
+      clearRegistrationSecrets();
+      rethrow;
+    } finally {
+      await subscription.cancel();
+    }
   }
 
   Future<EmployeeInviteResult> createInviteForWorker(
     String workerId, {
     bool deliverSms = true,
   }) async {
-    final response = await _client.functions.invoke(
-      'create-employee-invite',
-      body: {
-        'workerId': workerId,
-        'deliverSms': deliverSms,
-      },
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      throw StateError('ログイン状態を確認してください。');
+    }
+    if (_unconfirmedSession != sessionKey) {
+      _unconfirmedWorkerInvitations.clear();
+      _unconfirmedSession = sessionKey;
+    }
+    final attemptKey = workerId;
+    if (_unconfirmedWorkerInvitations.contains(attemptKey)) {
+      throw const MemberInvitationOutcomeUnconfirmed();
+    }
+    final cached = await resumeInviteForWorker(workerId);
+    if (cached != null) return cached;
+    await requireRegistrationEdit();
+    final company = registrationCompanyId;
+    late FunctionResponse response;
+    try {
+      response = await _client.functions.invoke(
+        'create-employee-invite',
+        body: {'workerId': workerId, 'deliverSms': deliverSms},
+      );
+    } on FunctionException catch (error) {
+      if (error.status >= 500) {
+        _unconfirmedWorkerInvitations.add(attemptKey);
+        throw const MemberInvitationOutcomeUnconfirmed();
+      }
+      rethrow;
+    } catch (_) {
+      _unconfirmedWorkerInvitations.add(attemptKey);
+      throw const MemberInvitationOutcomeUnconfirmed();
+    }
+    if (_client.auth.currentSession?.accessToken != session.accessToken) {
+      throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+    }
+    final result = _resultFromResponse(response);
+    final receipt = response.data is Map
+        ? response.data['ordinaryReceipt']
+        : null;
+    if (receipt is! Map ||
+        receipt['contract_version'] != 1 ||
+        receipt['company_id'] != company ||
+        receipt['worker_id'] != workerId ||
+        receipt['requested_role'] != 'viewer' ||
+        receipt['invitation_id'] != result.inviteId) {
+      _unconfirmedWorkerInvitations.add(attemptKey);
+      throw const MemberInvitationOutcomeUnconfirmed();
+    }
+    await requireRegistrationEdit();
+    _sessionDrafts.remember(
+      session.user.id,
+      session.accessToken,
+      workerId,
+      result,
     );
-    return _resultFromResponse(response);
+    return result;
+  }
+
+  Future<EmployeeInviteResult?> resumeInviteForWorker(String workerId) async {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) return null;
+    final cached = _sessionDrafts.read(
+      session.user.id,
+      session.accessToken,
+      workerId,
+    );
+    if (cached != null) {
+      // Recheck current authorization and recipient before exposing an old draft.
+      final employees = await loadRegisteredEmployees();
+      if (!registrationCanEdit) {
+        clearRegistrationSecrets();
+        throw StateError('従業員登録の編集権限を確認してください。');
+      }
+      final matching = employees
+          .where((entry) => entry.id == workerId)
+          .toList();
+      String digits(String phone) => phone
+          .replaceAll(RegExp(r'[^0-9]'), '')
+          .replaceFirst(RegExp(r'^81'), '0');
+      if (_client.auth.currentSession?.accessToken != session.accessToken ||
+          matching.length != 1 ||
+          matching.single.name != cached.name ||
+          digits(matching.single.phone) != digits(cached.phone)) {
+        throw StateError('従業員の登録状況が変わりました。画面を開き直してください。');
+      }
+      return cached;
+    }
+    return null;
   }
 
   Future<String> issueExistingAccountClaim(String workerId) async {
@@ -154,34 +506,129 @@ class EmployeeInviteRepository {
     if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください。');
     }
-    final token = await _client.rpc(
-      'issue_existing_account_employee_claim',
-      params: {'p_worker': workerId},
-    ).setHeader('Authorization', 'Bearer ${session.accessToken}');
+    final token = await _client
+        .rpc(
+          'issue_existing_account_employee_claim',
+          params: {'p_worker': workerId},
+        )
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_client.auth.currentUser?.id != session.user.id ||
-        token is! String || !RegExp(r'^[a-f0-9]{64}$').hasMatch(token)) {
+        token is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(token)) {
       throw StateError('招待コードを確認できませんでした。');
     }
     return token;
+  }
+
+  Future<MemberInvitationCardOptions> loadMemberInvitationCardOptions() async {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      throw StateError('ログイン状態を確認してください。');
+    }
+    final key = sessionKey;
+    final result = await _client
+        .rpc('member_invitation_card_options')
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (sessionKey != key) {
+      throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+    }
+    return MemberInvitationCardOptions.fromJson(result, sessionKey: key);
   }
 
   Future<EmployeeInviteResult> createInvite({
     required String name,
     required String phone,
     String requestedRole = 'viewer',
+    MemberInvitationCardOptions? memberCardOptions,
+    Map<String, MemberCardAccess>? memberCards,
     bool requestedApprovalAssignee = false,
     String? replaceApprovalAssigneeUserId,
   }) async {
-    final response = await _client.functions.invoke(
-      'create-employee-invite',
-      body: {
-        'name': name.trim(),
-        'phone': phone.trim(),
-        'requestedRole': requestedRole,
-        'requestedApprovalAssignee': requestedApprovalAssignee,
-        'replaceApprovalAssigneeUserId': replaceApprovalAssigneeUserId,
-      },
-    );
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      throw StateError('ログイン状態を確認してください。');
+    }
+    final key = sessionKey;
+    final withCards = requestedRole == 'reader' || requestedRole == 'manager';
+    if (!['viewer', 'reader', 'manager'].contains(requestedRole) ||
+        (withCards &&
+            (memberCardOptions == null ||
+                memberCards == null ||
+                memberCardOptions._sessionKey != key ||
+                memberCards.keys
+                    .toSet()
+                    .difference(memberCardOptions.cardKeys)
+                    .isNotEmpty ||
+                memberCardOptions.cardKeys
+                    .difference(memberCards.keys.toSet())
+                    .isNotEmpty)) ||
+        (!withCards && (memberCards != null || memberCardOptions != null))) {
+      throw StateError('役割とカード設定を確認し、画面を開き直してください。');
+    }
+    if (!withCards) await requireRegistrationEdit();
+    final ordinaryCompany = registrationCompanyId;
+    late FunctionResponse response;
+    try {
+      response = await _client.functions.invoke(
+        'create-employee-invite',
+        headers: {'Authorization': 'Bearer ${session.accessToken}'},
+        body: {
+          'name': name.trim(),
+          'phone': phone.trim(),
+          'requestedRole': requestedRole,
+          if (withCards) 'memberCardsCompanyId': memberCardOptions!.companyId,
+          if (withCards)
+            'memberCards': {
+              for (final entry in memberCards!.entries)
+                entry.key: entry.value.name,
+            },
+          'requestedApprovalAssignee': requestedApprovalAssignee,
+          'replaceApprovalAssigneeUserId': replaceApprovalAssigneeUserId,
+        },
+      );
+    } on FunctionException catch (error) {
+      if (error.status >= 500) {
+        throw const MemberInvitationOutcomeUnconfirmed();
+      }
+      rethrow;
+    } catch (_) {
+      throw const MemberInvitationOutcomeUnconfirmed();
+    }
+    if (sessionKey != key) {
+      throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+    }
+    if (withCards) {
+      final data = response.data;
+      final receipt = data is Map ? data['memberCardReceipt'] : null;
+      final expected = {
+        for (final e in memberCards!.entries) e.key: e.value.name,
+      };
+      if (data is! Map ||
+          receipt is! Map ||
+          receipt['contract_version'] != 2 ||
+          receipt['company_id'] != memberCardOptions!.companyId ||
+          receipt['requested_role'] != requestedRole ||
+          receipt['invitation_id'] != data['inviteId'] ||
+          !registrationUuid(receipt['invitation_id']) ||
+          receipt['cards'] is! Map ||
+          (receipt['cards'] as Map).length != expected.length ||
+          expected.entries.any((e) => receipt['cards'][e.key] != e.value)) {
+        throw const MemberInvitationOutcomeUnconfirmed();
+      }
+    } else {
+      final data = response.data;
+      final receipt = data is Map ? data['ordinaryReceipt'] : null;
+      if (data is! Map ||
+          receipt is! Map ||
+          receipt['contract_version'] != 1 ||
+          receipt['company_id'] != ordinaryCompany ||
+          receipt['requested_role'] != 'viewer' ||
+          receipt['invitation_id'] != data['inviteId'] ||
+          !registrationUuid(receipt['worker_id']) ||
+          !registrationUuid(receipt['invitation_id'])) {
+        throw const MemberInvitationOutcomeUnconfirmed();
+      }
+    }
     return _resultFromResponse(
       response,
       fallbackName: name.trim(),

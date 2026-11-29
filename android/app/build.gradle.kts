@@ -16,7 +16,8 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.skworks.sko"
+        manifestPlaceholders["appLabel"] = if (System.getenv("SKO_SPECIAL_REGISTRATION_TEST") == "1") "SKO 登録検証" else "SKO"
+        applicationId = if (System.getenv("SKO_SPECIAL_REGISTRATION_TEST") == "1") "com.skworks.sko.specialtest" else "com.skworks.sko"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

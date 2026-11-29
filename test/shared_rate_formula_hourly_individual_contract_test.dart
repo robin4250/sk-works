@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/source_contract_matchers.dart' as source_match;
 import 'package:sk_works/domain/rate_formula_settings.dart';
 
 String read(String path) => File(path).readAsStringSync();
@@ -53,14 +54,14 @@ void main() {
         read('lib/features/payroll/individual_payroll_settings_page.dart');
     final widget = read('lib/widgets/rate_formula_editor_card.dart');
 
-    expect(page, contains('RateFormulaEditorCard'));
-    expect(page, contains("..['rate_formula']"));
-    expect(page, contains("..['rate_overrides']"));
-    expect(page, contains("..['hourly_rate_yen']"));
-    expect(widget, contains("label: Text('日給')"));
-    expect(widget, contains("label: Text('時給')"));
-    expect(widget, contains('計算式を変更'));
-    expect(widget, contains('直接入力'));
+    expect(page, source_match.code('RateFormulaEditorCard'));
+    expect(page, source_match.code("..['rate_formula']"));
+    expect(page, source_match.code("..['rate_overrides']"));
+    expect(page, source_match.code("..['hourly_rate_yen']"));
+    expect(widget, source_match.code("label: Text(SkoLanguageController.tr('日給'))"));
+    expect(widget, source_match.code("label: Text(SkoLanguageController.tr('時給'))"));
+    expect(widget, source_match.code('計算式を変更'));
+    expect(widget, source_match.code('直接入力'));
   });
 
   test('invoice and payment settings persist the shared formula contract', () {
@@ -73,13 +74,13 @@ void main() {
       '20261006171219_payment_certificate_formula_allowance_welfare_tax.sql',
     );
 
-    expect(invoiceSql, contains('resolve_rate_formula'));
-    expect(invoiceSql, contains("'base_mode'"));
-    expect(invoiceSql, contains("'hourly_rate_yen'"));
-    expect(invoiceSql, contains('rate_formula_label'));
-    expect(paymentSql, contains('rate_formula'));
-    expect(paymentSql, contains('allowances'));
-    expect(paymentSql, contains('welfare_rate'));
-    expect(paymentSql, contains('tax_rate'));
+    expect(invoiceSql, source_match.code('resolve_rate_formula'));
+    expect(invoiceSql, source_match.code("'base_mode'"));
+    expect(invoiceSql, source_match.code("'hourly_rate_yen'"));
+    expect(invoiceSql, source_match.code('rate_formula_label'));
+    expect(paymentSql, source_match.code('rate_formula'));
+    expect(paymentSql, source_match.code('allowances'));
+    expect(paymentSql, source_match.code('welfare_rate'));
+    expect(paymentSql, source_match.code('tax_rate'));
   });
 }

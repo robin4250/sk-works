@@ -17,10 +17,12 @@ CompanyCommonApplicationStatus? companyCommonApplicationStatus({
   }
   try {
     final source = jsonDecode(sourceJson);
-    if (source is! Map || !source.containsKey('starts_on') ||
+    if (source is! Map ||
+        !source.containsKey('starts_on') ||
         !source.containsKey('publication_version') ||
         !const ['daily', 'hourly', 'monthly'].contains(source['pay_type']) ||
-        source['items'] is! List || (source['items'] as List).isNotEmpty ||
+        source['items'] is! List ||
+        (source['items'] as List).isNotEmpty ||
         !RegExp(r'^\d{4}-(0[1-9]|1[0-2])-01$').hasMatch(month)) {
       return null;
     }
@@ -30,7 +32,8 @@ CompanyCommonApplicationStatus? companyCommonApplicationStatus({
     }
     if (startsOn is String &&
         RegExp(r'^\d{4}-(0[1-9]|1[0-2])-01$').hasMatch(startsOn) &&
-        startsOn.compareTo(month) > 0 && source['publication_version'] == null) {
+        startsOn.compareTo(month) > 0 &&
+        source['publication_version'] == null) {
       return CompanyCommonApplicationStatus.startsLater;
     }
   } on FormatException {

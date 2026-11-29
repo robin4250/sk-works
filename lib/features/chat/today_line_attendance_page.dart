@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'line_release_access.dart';
 import 'package:flutter/material.dart';
 
@@ -12,17 +13,20 @@ class TodayLineAttendancePage extends StatelessWidget {
   const TodayLineAttendancePage({super.key});
 
   @override
-  Widget build(BuildContext context) => LineReleaseBoundary(builder: (_) => _TodayLineAttendancePageContent());
+  Widget build(BuildContext context) =>
+      LineReleaseBoundary(builder: (_) => _TodayLineAttendancePageContent());
 }
 
 class _TodayLineAttendancePageContent extends StatefulWidget {
   const _TodayLineAttendancePageContent();
 
   @override
-  State<_TodayLineAttendancePageContent> createState() => _TodayLineAttendancePageState();
+  State<_TodayLineAttendancePageContent> createState() =>
+      _TodayLineAttendancePageState();
 }
 
-class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageContent> {
+class _TodayLineAttendancePageState
+    extends State<_TodayLineAttendancePageContent> {
   final _lineRepository = TodayLineAttendanceRepository.maybeCreate();
   final _referenceRepository = AttendanceVerificationRepository.maybeCreate();
   final _candidateParser = const LineAttendanceCandidateParser();
@@ -82,6 +86,7 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final today = DateTime.now();
     final historyMessages = _messages
         .map(_toHistoryMessage)
@@ -142,10 +147,10 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('本日のLINE出勤候補'),
+        title: Text(SkoLanguageController.tr("本日のLINE出勤候補")),
         actions: [
           IconButton(
-            tooltip: '再読み込み',
+            tooltip: SkoLanguageController.tr("再読み込み"),
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -165,13 +170,14 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                         children: [
                           Text(
                             _formatDate(today),
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'LINE連携で本日受信したメッセージを読み取り、出勤候補だけを表示します。ここでは正式な勤怠データへの保存は行いません。',
+                          Text(
+                            SkoLanguageController.tr(
+                              "LINE連携で本日受信したメッセージを読み取り、出勤候補だけを表示します。ここでは正式な勤怠データへの保存は行いません。",
+                            ),
                           ),
                         ],
                       ),
@@ -183,7 +189,7 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          _error!,
+                          SkoLanguageController.trError(_error!),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -229,29 +235,33 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                   ),
                   const SizedBox(height: 18),
                   if (_messages.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(18),
                         child: Text(
-                          '本日、SKOに取り込まれたLINEメッセージはまだありません。LINE連携が有効か、グループからメッセージが届いているか確認してください。',
+                          SkoLanguageController.tr(
+                            "本日、SKOに取り込まれたLINEメッセージはまだありません。LINE連携が有効か、グループからメッセージが届いているか確認してください。",
+                          ),
                         ),
                       ),
                     )
                   else if (evaluated.isEmpty)
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(18),
                         child: Text(
-                          '本日のLINEメッセージは届いていますが、今日の日付・現場・作業員を明確に読み取れる出勤候補はまだありません。',
+                          SkoLanguageController.tr(
+                            "本日のLINEメッセージは届いていますが、今日の日付・現場・作業員を明確に読み取れる出勤候補はまだありません。",
+                          ),
                         ),
                       ),
                     )
                   else ...[
                     Text(
-                      '候補一覧',
+                      SkoLanguageController.tr("候補一覧"),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     for (final item in evaluated)
@@ -272,9 +282,7 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            subtitle: Text(
-                              item.statusText,
-                            ),
+                            subtitle: Text(item.statusText),
                             trailing: Text(
                               _formatTime(item.candidate.sourceTimestamp),
                               style: Theme.of(context).textTheme.bodySmall,
@@ -286,10 +294,10 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                   if (statusRows.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     Text(
-                      '勤務状況プレビュー',
+                      SkoLanguageController.tr("勤務状況プレビュー"),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     for (final item in statusRows)
@@ -318,21 +326,25 @@ class _TodayLineAttendancePageState extends State<_TodayLineAttendancePageConten
                           ),
                         ),
                       ),
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(16),
                         child: Text(
-                          '定時・残業・早出・夜勤・鉄骨の表記は読み取り専用プレビューです。正式な勤怠・請求計算にはまだ自動反映しません。',
+                          SkoLanguageController.tr(
+                            "定時・残業・早出・夜勤・鉄骨の表記は読み取り専用プレビューです。正式な勤怠・請求計算にはまだ自動反映しません。",
+                          ),
                         ),
                       ),
                     ),
                   ],
                   const SizedBox(height: 10),
-                  const Card(
+                  Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        '安全のため、未登録名・同名重複・表記ゆれを自動確定しません。正式な勤怠登録は、候補と登録済みデータの対応を確認できるようになってから追加します。',
+                        SkoLanguageController.tr(
+                          "安全のため、未登録名・同名重複・表記ゆれを自動確定しません。正式な勤怠登録は、候補と登録済みデータの対応を確認できるようになってから追加します。",
+                        ),
                       ),
                     ),
                   ),
@@ -450,16 +462,14 @@ class _EvaluatedStatus {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.label,
-    required this.value,
-  });
+  const _SummaryCard({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -468,11 +478,11 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-            Text(label),
+            Text(SkoLanguageController.tr(label)),
           ],
         ),
       ),

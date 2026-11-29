@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,12 +8,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum SiteStatus { preparing, active, paused, completed }
 
 extension SiteStatusLabel on SiteStatus {
+  String get localizedLabel =>
+      this == SiteStatus.preparing && SkoLanguageController.isEnglish
+      ? 'Preparing'
+      : SkoLanguageController.tr(label);
+
   String get label => switch (this) {
-        SiteStatus.preparing => '準備中',
-        SiteStatus.active => '進行中',
-        SiteStatus.paused => '一時停止',
-        SiteStatus.completed => '完了',
-      };
+    SiteStatus.preparing => '準備中',
+    SiteStatus.active => '進行中',
+    SiteStatus.paused => '一時停止',
+    SiteStatus.completed => '完了',
+  };
 }
 
 class SiteRecord {
@@ -56,25 +63,25 @@ class SiteRecord {
   final String updatedAt;
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'name': name,
-        'customerName': customerName,
-        'status': status.name,
-        'customerId': customerId,
-        'managerWorkerId': managerWorkerId,
-        'address': address,
-        'managerName': managerName,
-        'startDate': startDate,
-        'endDate': endDate,
-        'notes': notes,
-        'formalName': formalName,
-        'nearestStation': nearestStation,
-        'representativeName': representativeName,
-        'representativePhone': representativePhone,
-        'creatorName': creatorName,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'name': name,
+    'customerName': customerName,
+    'status': status.name,
+    'customerId': customerId,
+    'managerWorkerId': managerWorkerId,
+    'address': address,
+    'managerName': managerName,
+    'startDate': startDate,
+    'endDate': endDate,
+    'notes': notes,
+    'formalName': formalName,
+    'nearestStation': nearestStation,
+    'representativeName': representativeName,
+    'representativePhone': representativePhone,
+    'creatorName': creatorName,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
 
   factory SiteRecord.fromJson(Map<String, dynamic> json) {
     return SiteRecord(
@@ -180,6 +187,7 @@ class _SitePageState extends State<SitePage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     final needle = _query.trim().toLowerCase();
     final filtered = _sites.where((site) {
       final matchesStatus = _filter == null || site.status == _filter;
@@ -194,11 +202,11 @@ class _SitePageState extends State<SitePage> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('現場管理')),
+      appBar: AppBar(title: Text(SkoLanguageController.tr("現場管理"))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _loading ? null : _add,
         icon: const Icon(Icons.add_business),
-        label: const Text('現場登録'),
+        label: Text(SkoLanguageController.tr("現場登録")),
       ),
       body: SafeArea(
         child: Column(
@@ -206,9 +214,9 @@ class _SitePageState extends State<SitePage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: '現場名・取引先・担当者・住所で検索',
+                  hintText: SkoLanguageController.tr("現場名・取引先・担当者・住所で検索"),
                 ),
                 onChanged: (value) => setState(() => _query = value),
               ),
@@ -219,14 +227,14 @@ class _SitePageState extends State<SitePage> {
               child: Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('すべて'),
+                    label: Text(SkoLanguageController.tr("すべて")),
                     selected: _filter == null,
                     onSelected: (_) => setState(() => _filter = null),
                   ),
                   const SizedBox(width: 8),
                   for (final status in SiteStatus.values) ...[
                     ChoiceChip(
-                      label: Text(status.label),
+                      label: Text(status.localizedLabel),
                       selected: _filter == status,
                       onSelected: (_) => setState(() => _filter = status),
                     ),
@@ -240,35 +248,40 @@ class _SitePageState extends State<SitePage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
-                      ? const Center(child: Text('該当する現場はありません'))
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final site = filtered[index];
-                            return Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.apartment_outlined),
-                                ),
-                                title: Text(
-                                  site.name,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: Text(
-                                  [
-                                    site.customerName,
-                                    site.status.label,
-                                    if (site.managerName.isNotEmpty) site.managerName,
-                                  ].join(' / '),
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _showDetails(site),
+                  ? Center(
+                      child: Text(SkoLanguageController.tr("該当する現場はありません")),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final site = filtered[index];
+                        return Card(
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              child: Icon(Icons.apartment_outlined),
+                            ),
+                            title: Text(
+                              site.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                            subtitle: Text(
+                              [
+                                site.customerName,
+                                site.status.localizedLabel,
+                                if (site.managerName.isNotEmpty)
+                                  site.managerName,
+                              ].join(' / '),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _showDetails(site),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -277,16 +290,17 @@ class _SitePageState extends State<SitePage> {
   }
 
   Future<void> _add() async {
-    final site = await Navigator.of(context).push<SiteRecord>(
-      MaterialPageRoute(builder: (_) => const SiteFormPage()),
-    );
+    final site = await Navigator.of(
+      context,
+    ).push<SiteRecord>(MaterialPageRoute(builder: (_) => const SiteFormPage()));
     if (site == null) return;
     setState(() => _sites.insert(0, site));
     await _save();
   }
 
   void _showDetails(SiteRecord site) {
-    showModalBottomSheet<void>(
+    showTaskSheetPage<void>(
+      pageTitle: SkoLanguageController.isEnglish ? "Site details" : "現場の詳細",
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -298,13 +312,46 @@ class _SitePageState extends State<SitePage> {
             children: [
               Text(site.name, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              Text('取引先: ${site.customerName}'),
-              Text('状態: ${site.status.label}'),
-              if (site.managerName.isNotEmpty) Text('担当者: ${site.managerName}'),
-              if (site.address.isNotEmpty) Text('住所: ${site.address}'),
-              if (site.startDate.isNotEmpty) Text('開始日: ${site.startDate}'),
-              if (site.endDate.isNotEmpty) Text('終了日: ${site.endDate}'),
-              if (site.notes.isNotEmpty) Text('備考: ${site.notes}'),
+              Text(
+                SkoLanguageController.trParams("取引先: {value0}", {
+                  "value0": site.customerName,
+                }),
+              ),
+              Text(
+                SkoLanguageController.trParams("状態: {value0}", {
+                  "value0": site.status.localizedLabel,
+                }),
+              ),
+              if (site.managerName.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("担当者: {value0}", {
+                    "value0": site.managerName,
+                  }),
+                ),
+              if (site.address.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("住所: {value0}", {
+                    "value0": site.address,
+                  }),
+                ),
+              if (site.startDate.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("開始日: {value0}", {
+                    "value0": site.startDate,
+                  }),
+                ),
+              if (site.endDate.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("終了日: {value0}", {
+                    "value0": site.endDate,
+                  }),
+                ),
+              if (site.notes.isNotEmpty)
+                Text(
+                  SkoLanguageController.trParams("備考: {value0}", {
+                    "value0": site.notes,
+                  }),
+                ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -313,7 +360,7 @@ class _SitePageState extends State<SitePage> {
                   await _save();
                 },
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('削除'),
+                label: Text(SkoLanguageController.tr("削除")),
               ),
             ],
           ),
@@ -373,149 +420,189 @@ class _SiteFormPageState extends State<SiteFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-      appBar: AppBar(title: const Text('現場 - 新規登録')),
-      body: SafeArea(
-        child: AbsorbPointer(
-          absorbing: _saving,
-          child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextFormField(
-                enabled: !_saving && !_returning,
-                controller: _name,
-                decoration: const InputDecoration(labelText: '現場名'),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? '現場名を入力してください'
-                    : null,
+        appBar: AppBar(title: Text(SkoLanguageController.tr("現場 - 新規登録"))),
+        body: SafeArea(
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TextFormField(
+                    enabled: !_saving && !_returning,
+                    controller: _name,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("現場名"),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? SkoLanguageController.tr("現場名を入力してください")
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    enabled: !_saving && !_returning,
+                    controller: _customer,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("取引先"),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? SkoLanguageController.tr("取引先を入力してください")
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<SiteStatus>(
+                    initialValue: _status,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("状態"),
+                    ),
+                    items: SiteStatus.values
+                        .map(
+                          (status) => DropdownMenuItem(
+                            value: status,
+                            child: Text(status.localizedLabel),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _saving || _returning
+                        ? null
+                        : (value) => setState(() => _status = value ?? _status),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _formalName,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("現場正式名称"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _manager,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("担当者"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _representativeName,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("現場責任者"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _representativePhone,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("責任者電話番号"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _address,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("現場住所"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _nearestStation,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("最寄りの駅"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _startDate,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("開始日 (YYYY/MM/DD)"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _endDate,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("終了日 (YYYY/MM/DD)"),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    enabled: !_saving && !_returning,
+                    controller: _notes,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: SkoLanguageController.tr("備考"),
+                    ),
+                  ),
+                  if (_saveError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _saveError!,
+                      key: const Key('site-save-error'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _saving || _returning ? null : _submit,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(
+                      _saving
+                          ? SkoLanguageController.tr("保存中…")
+                          : SkoLanguageController.tr("登録する"),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              TextFormField(
-                enabled: !_saving && !_returning,
-                controller: _customer,
-                decoration: const InputDecoration(labelText: '取引先'),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? '取引先を入力してください'
-                    : null,
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<SiteStatus>(
-                initialValue: _status,
-                decoration: const InputDecoration(labelText: '状態'),
-                items: SiteStatus.values
-                    .map((status) => DropdownMenuItem(
-                          value: status,
-                          child: Text(status.label),
-                        ))
-                    .toList(),
-                onChanged: _saving || _returning
-                    ? null
-                    : (value) => setState(() => _status = value ?? _status),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _formalName,
-                decoration: const InputDecoration(labelText: '現場正式名称'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _manager,
-                decoration: const InputDecoration(labelText: '担当者'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _representativeName,
-                decoration: const InputDecoration(labelText: '現場責任者'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _representativePhone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: '責任者電話番号'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _address,
-                decoration: const InputDecoration(labelText: '現場住所'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _nearestStation,
-                decoration: const InputDecoration(labelText: '最寄りの駅'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _startDate,
-                decoration: const InputDecoration(labelText: '開始日 (YYYY/MM/DD)'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _endDate,
-                decoration: const InputDecoration(labelText: '終了日 (YYYY/MM/DD)'),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                enabled: !_saving && !_returning,
-                controller: _notes,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: '備考'),
-              ),
-              if (_saveError != null) ...[
-                const SizedBox(height: 12),
-                Text(_saveError!,
-                    key: const Key('site-save-error'),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ],
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _saving || _returning ? null : _submit,
-                icon: _saving
-                    ? const SizedBox(width: 18, height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.save_outlined),
-                label: Text(_saving ? '保存中…' : '登録する'),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-      ),
       ),
     );
   }
 
   Future<void> _submit() async {
-    if (_saving || _returning || !(_formKey.currentState?.validate() ?? false)) {
+    if (_saving ||
+        _returning ||
+        !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
     _draftId ??= DateTime.now().microsecondsSinceEpoch.toString();
     final draft = SiteRecord(
-        id: _draftId!,
-        name: _name.text.trim(),
-        customerName: _customer.text.trim(),
-        status: _status,
-        address: _address.text.trim(),
-        managerName: _manager.text.trim(),
-        startDate: _startDate.text.trim(),
-        endDate: _endDate.text.trim(),
-        notes: _notes.text.trim(),
-        formalName: _formalName.text.trim(),
-        nearestStation: _nearestStation.text.trim(),
-        representativeName: _representativeName.text.trim(),
-        representativePhone: _representativePhone.text.trim(),
-      );
+      id: _draftId!,
+      name: _name.text.trim(),
+      customerName: _customer.text.trim(),
+      status: _status,
+      address: _address.text.trim(),
+      managerName: _manager.text.trim(),
+      startDate: _startDate.text.trim(),
+      endDate: _endDate.text.trim(),
+      notes: _notes.text.trim(),
+      formalName: _formalName.text.trim(),
+      nearestStation: _nearestStation.text.trim(),
+      representativeName: _representativeName.text.trim(),
+      representativePhone: _representativePhone.text.trim(),
+    );
     final onSave = widget.onSave;
     if (onSave == null) {
       Navigator.of(context).pop(draft);

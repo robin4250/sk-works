@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 
 /// Invalidates permanently on the first session epoch change, including A→B→A.
 class ChatActorGuard extends StatefulWidget {
-  const ChatActorGuard({super.key, required this.epoch, required this.initialEpoch, required this.child});
+  const ChatActorGuard({
+    super.key,
+    required this.epoch,
+    required this.initialEpoch,
+    required this.child,
+  });
   final ValueListenable<int> epoch;
   final int initialEpoch;
   final Widget child;
@@ -30,7 +35,9 @@ class _ChatActorGuardState extends State<ChatActorGuard> {
     }
     setState(() => _invalidated = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true && Navigator.of(context).canPop()) {
+      if (mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
     });
@@ -43,7 +50,6 @@ class _ChatActorGuardState extends State<ChatActorGuard> {
   }
 
   @override
-  Widget build(BuildContext context) => _invalidated
-      ? const SizedBox.shrink()
-      : widget.child;
+  Widget build(BuildContext context) =>
+      _invalidated ? const SizedBox.shrink() : widget.child;
 }

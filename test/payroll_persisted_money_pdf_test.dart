@@ -29,6 +29,11 @@ void main() {
         'finalized_at': '321098',
         'schema_version': 1,
         'snapshot_version': 2,
+        'special_salary_quantity': 9,
+        'special_salary_daily_yen': 4500,
+        'special_salary_gross_yen': 40500,
+        'special_salary_policy_version': 4,
+        'special_salary_principal_deducted_yen': -4500,
         // The SQL scope fixture seal uses synthetic English glyphs; this test
         // verifies financial rows, while dedicated tests verify seal rendering.
         if (name.startsWith('actual_unit_')) 'company_seal_enabled': false,

@@ -91,7 +91,7 @@ class _MasterSelfAuditExportActionState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(
-        SkoLanguageController.isEnglish ? 'Export audit' : '実監査ログの出力',
+        SkoLanguageController.isEnglish ? 'Export audit' : SkoLanguageController.tr("実監査ログの出力"),
       ),
     ),
     body: Center(
@@ -99,7 +99,7 @@ class _MasterSelfAuditExportActionState
           ? Text(
               SkoLanguageController.isEnglish
                   ? 'Export unavailable. Refresh records and retry.'
-                  : '出力できません。記録を更新して開き直してください。',
+                  : SkoLanguageController.tr("出力できません。記録を更新して開き直してください。"),
             )
           : const CircularProgressIndicator(),
     ),

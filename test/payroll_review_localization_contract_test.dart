@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,15 +8,15 @@ void main() {
     final source =
         File('lib/features/payroll/payroll_review_page.dart').readAsStringSync();
 
-    expect(source, contains("import '../../international/language_controller.dart';"));
-    expect(source, contains("'Payroll Review'"));
-    expect(source, contains("'Hide from sub-admins'"));
-    expect(source, contains("'Confirmed'"));
-    expect(source, contains("'Unconfirmed'"));
-    expect(source, contains("'Confirm after reviewing all'"));
+    expect(source, source_match.code("import '../../international/language_controller.dart';"));
+    expect(source, source_match.literal('Payroll Review'));
+    expect(source, source_match.literal('Employees hidden from Sub-administrators'));
+    expect(source, source_match.literal('Confirmed'));
+    expect(source, source_match.literal('Unconfirmed'));
+    expect(source, source_match.literal('Confirm after reviewing all'));
 
     // Keep the existing hide-from-sub-admin semantics.
-    expect(source, contains('value: !worker.visibleToManager'));
-    expect(source, contains('visible: !hidden'));
+    expect(source, source_match.code('value: !worker.visibleToManager'));
+    expect(source, source_match.code('visible: !hidden'));
   });
 }

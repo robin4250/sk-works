@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sk_works/features/sites/site_order_workflow_repository.dart';
+import 'support/site_order_complete_access_fixture64.dart';
 
 const _actor = '10000000-0000-0000-0000-000000000001';
 const _company = '10000000-0000-0000-0000-000000000002';
@@ -27,6 +28,7 @@ class _Wire extends http.BaseClient {
     'can_mutate': true,
   };
   int capabilityStatus = 200;
+  Map<String, dynamic>? complete64;
   int archiveRequests = 0;
   int mutationRequests = 0;
   String token() {
@@ -74,6 +76,12 @@ class _Wire extends http.BaseClient {
           request,
           capabilityStatus == 200 ? capability : {'code': 'PGRST202'},
           status: capabilityStatus,
+        );
+      case '/rest/v1/rpc/site_order_workflow_access64':
+        return reply(
+          request,
+          complete64 ?? {'code': 'PGRST202'},
+          status: complete64 == null ? 404 : 200,
         );
       case '/rest/v1/rpc/standalone_trade_document_access':
         return reply(request, {
@@ -193,17 +201,40 @@ void main() {
     },
   );
 
-  test('ON still requires both explicit create and mutate grants', () async {
+  test('legacy ON cannot authorize complete-v2 creation', () async {
     final wire = _Wire()..capability['master_enabled'] = true;
     final f = await _fixture(wire);
-    expect(await f.$2.canCreateOutgoing(), isTrue);
-    wire.capability['can_mutate'] = false;
     expect(await f.$2.canUseWorkflow(), isTrue);
     expect(await f.$2.canCreateOutgoing(), isFalse);
     await expectLater(f.$2.resume(_package), throwsStateError);
-    wire.capability['can_mutate'] = true;
-    wire.capability['can_create'] = false;
-    expect(await f.$2.canCreateOutgoing(), isFalse);
     expect(wire.mutationRequests, 0);
   });
+
+  test(
+    'future complete-v2 requires both explicit create and mutate grants',
+    () async {
+      final wire = _Wire()
+        ..complete64 = completeSiteOrderFixture64(
+          actor: _actor,
+          company: _company,
+          session: _sid,
+          role: 'manager',
+        );
+      // Legacy master remains OFF; it is never the authority for this fixture.
+      final f = await _fixture(wire);
+      expect(await f.$2.canCreateOutgoing(), isTrue);
+      wire.complete64!.addAll({
+        'can_create': false,
+        'can_mutate': false,
+        'can_edit_saved': false,
+        'can_delete_saved': false,
+      });
+      expect(await f.$2.canUseWorkflow(), isTrue);
+      expect(await f.$2.canCreateOutgoing(), isFalse);
+      await expectLater(f.$2.resume(_package), throwsStateError);
+      wire.complete64!['can_mutate'] = true;
+      expect(await f.$2.canCreateOutgoing(), isFalse);
+      expect(wire.mutationRequests, 0);
+    },
+  );
 }

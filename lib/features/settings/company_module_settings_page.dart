@@ -1,3 +1,4 @@
+import '../../widgets/task_page.dart';
 import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
 
@@ -42,14 +43,11 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
     });
 
     try {
-      final values = await Future.wait([
-        repository.loadOptionalModuleStates(),
-        repository.loadSubAdminHomeStates(),
-      ]);
+      final values = await repository.loadHomeStates();
       if (!mounted) return;
       setState(() {
-        _states = Map<String, bool>.from(values[0] as Map);
-        _subAdminStates = Map<String, bool>.from(values[1] as Map);
+        _states = values.optional;
+        _subAdminStates = values.subAdmin;
         _loading = false;
       });
     } catch (error) {
@@ -62,16 +60,16 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
   }
 
   String _subAdminLabel(String key) => switch (key) {
-        'people' => SkoLanguageController.tr('社員データ'),
-        'company_deliveries' => SkoLanguageController.tr('協力会社'),
-        'vehicle_routes' => SkoLanguageController.tr('車両ルート'),
-        'employee_register' => SkoLanguageController.tr('従業員登録'),
-        'approvals' => SkoLanguageController.tr('承認待ち'),
-        'documents' => SkoLanguageController.tr('必要書類'),
-        'employee_qualifications' => SkoLanguageController.tr('従業員資格'),
-        'signatures' => SkoLanguageController.tr('サイン一覧'),
-        _ => key,
-      };
+    'people' => SkoLanguageController.tr('社員データ'),
+    'company_deliveries' => SkoLanguageController.tr('協力会社'),
+    'vehicle_routes' => SkoLanguageController.tr('車両ルート'),
+    'employee_register' => SkoLanguageController.tr('従業員登録'),
+    'approvals' => SkoLanguageController.tr('承認待ち'),
+    'documents' => SkoLanguageController.tr('必要書類'),
+    'employee_qualifications' => SkoLanguageController.tr('従業員資格'),
+    'signatures' => SkoLanguageController.tr('サイン一覧'),
+    _ => key,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -81,17 +79,21 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
         title: Text(SkoLanguageController.tr('利用機能のON／OFF')),
         actions: [
           IconButton(
-            tooltip: 'この画面について',
+            tooltip: SkoLanguageController.tr("この画面について"),
             icon: const Icon(Icons.help_outline),
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskPage<void>(
               context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('利用機能のON／OFF（保管中）'),
-                content: const Text('既に作成した画面をMaster側に保管しています。用途は今後検討します。現在は所属会社の既存設定を読み取り専用で確認し、会社所属がない場合や取得権限がない場合は表示できません。アプリ全体の機能や公開範囲は変更しません。担当者ごとの業務権限設定とは別です。保存済みの設定・登録データ・履歴は変更しません。'),
+              builder: (context) => TaskPage(
+                title: Text(SkoLanguageController.tr("利用機能のON／OFF（保管中）")),
+                content: Text(
+                  SkoLanguageController.tr(
+                    "既に作成した画面をMaster側に保管しています。用途は今後検討します。現在は所属会社の既存設定を読み取り専用で確認し、会社所属がない場合や取得権限がない場合は表示できません。アプリ全体の機能や公開範囲は変更しません。担当者ごとの業務権限設定とは別です。保存済みの設定・登録データ・履歴は変更しません。",
+                  ),
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('確認'),
+                    child: Text(SkoLanguageController.tr("確認")),
                   ),
                 ],
               ),
@@ -114,7 +116,9 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        SkoLanguageController.tr('Master側に保管中です。用途は今後検討します。既存の会社設定は読み取り専用で、個人別の業務権限ではありません。設定・登録データは変更しません。'),
+                        SkoLanguageController.tr(
+                          'Master側に保管中です。用途は今後検討します。既存の会社設定は読み取り専用で、個人別の業務権限ではありません。設定・登録データは変更しません。',
+                        ),
                       ),
                     ),
                   ),
@@ -136,18 +140,22 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                   Text(
                     SkoLanguageController.tr('常に利用する基本機能'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   SizedBox(height: 8),
-                  for (final module
-                      in [ProductModules.people, ProductModules.settings])
+                  for (final module in [
+                    ProductModules.people,
+                    ProductModules.settings,
+                  ])
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: Icon(Icons.lock_outline),
                         title: Text(SkoLanguageController.tr(module.label)),
-                        subtitle: Text(SkoLanguageController.tr(module.description)),
+                        subtitle: Text(
+                          SkoLanguageController.tr(module.description),
+                        ),
                         trailing: Text(SkoLanguageController.tr('ON')),
                       ),
                     ),
@@ -155,12 +163,14 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                   Text(
                     SkoLanguageController.tr('既存のサブ管理者共通表示設定（保管中）'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   SizedBox(height: 4),
                   Text(
-                    SkoLanguageController.tr('保存済みの共通表示設定です。Aさん・Bさんなど個人別の業務権限を設定するものではありません。'),
+                    SkoLanguageController.tr(
+                      '保存済みの共通表示設定です。Aさん・Bさんなど個人別の業務権限を設定するものではありません。',
+                    ),
                   ),
                   SizedBox(height: 8),
                   for (final key
@@ -168,7 +178,9 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: CheckboxListTile(
-                        title: Text(_subAdminLabel(key)),
+                        title: Text(
+                          SkoLanguageController.tr(_subAdminLabel(key)),
+                        ),
                         value: _subAdminStates[key] ?? false,
                         onChanged: null,
                       ),
@@ -177,8 +189,8 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                   Text(
                     SkoLanguageController.tr('会社で使う機能（ON／OFF）'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   SizedBox(height: 8),
                   for (final module in ProductModules.optional)
@@ -186,7 +198,9 @@ class _CompanyModuleSettingsPageState extends State<CompanyModuleSettingsPage> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: SwitchListTile(
                         title: Text(SkoLanguageController.tr(module.label)),
-                        subtitle: Text(SkoLanguageController.tr(module.description)),
+                        subtitle: Text(
+                          SkoLanguageController.tr(module.description),
+                        ),
                         value: _states[module.key] ?? true,
                         onChanged: null,
                       ),

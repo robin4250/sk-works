@@ -1,3 +1,5 @@
+import '../../widgets/task_page.dart';
+import '../../international/language_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -113,7 +115,7 @@ class _WorkerDocumentChangeReviewPageState
     final generation = _generation;
     setState(() => _busy = true);
     final reason = TextEditingController();
-    DialogRoute<bool>? dialogRoute;
+    TaskPageRoute<bool>? dialogRoute;
     try {
       final current = await widget.repository.detail(entry.command);
       if (!_current ||
@@ -125,11 +127,18 @@ class _WorkerDocumentChangeReviewPageState
       if (!localContext.mounted) return;
       final old = entry.previous;
       final command = entry.command;
-      dialogRoute = DialogRoute<bool>(
+      dialogRoute = TaskPageRoute<bool>(
         context: localContext,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => TaskPage(
           title: Text(
-            '${widget.workerNames[command.workerId] ?? '対象者'} / ${widget.requirementNames[command.requirementId] ?? '書類'}の変更確認',
+            SkoLanguageController.trParams("{value0} / {value1}の変更確認", {
+              "value0":
+                  widget.workerNames[command.workerId] ??
+                  SkoLanguageController.tr("対象者"),
+              "value1":
+                  widget.requirementNames[command.requirementId] ??
+                  SkoLanguageController.tr("書類"),
+            }),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -137,21 +146,47 @@ class _WorkerDocumentChangeReviewPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '有効期限：${old['expires_at'] ?? '未設定'} → ${command.expiresAt ?? '未設定'}',
+                  SkoLanguageController.trParams("有効期限：{value0} → {value1}", {
+                    "value0":
+                        old['expires_at'] ?? SkoLanguageController.tr("未設定"),
+                    "value1":
+                        command.expiresAt ?? SkoLanguageController.tr("未設定"),
+                  }),
                 ),
-                Text('備考（変更前）：${old['notes'] ?? 'なし'}'),
-                Text('備考（変更後）：${command.notes ?? 'なし'}'),
                 Text(
-                  '写真：${workerDocumentPaths(old).length}枚 → ${command.paths.length}枚',
+                  SkoLanguageController.trParams("備考（変更前）：{value0}", {
+                    "value0": old['notes'] ?? SkoLanguageController.tr("なし"),
+                  }),
+                ),
+                Text(
+                  SkoLanguageController.trParams("備考（変更後）：{value0}", {
+                    "value0": command.notes ?? SkoLanguageController.tr("なし"),
+                  }),
+                ),
+                Text(
+                  SkoLanguageController.trParams("写真：{value0}枚 → {value1}枚", {
+                    "value0": workerDocumentPaths(old).length,
+                    "value1": command.paths.length,
+                  }),
                 ),
                 for (var i = 0; i < command.paths.length; i++)
                   Text(
-                    '変更後 ${i + 1}枚目：変更前の${workerDocumentPaths(old).indexOf(command.paths[i]) + 1}枚目',
+                    SkoLanguageController.trParams(
+                      "変更後 {value0}枚目：変更前の{value1}枚目",
+                      {
+                        "value0": i + 1,
+                        "value1":
+                            workerDocumentPaths(old).indexOf(command.paths[i]) +
+                            1,
+                      },
+                    ),
                   ),
-                const Text('承認時に正式な書類へ反映されます。'),
+                Text(SkoLanguageController.tr("承認時に正式な書類へ反映されます。")),
                 TextField(
                   controller: reason,
-                  decoration: const InputDecoration(labelText: '却下理由（却下時必須）'),
+                  decoration: InputDecoration(
+                    labelText: SkoLanguageController.tr("却下理由（却下時必須）"),
+                  ),
                   maxLength: 1000,
                 ),
               ],
@@ -160,15 +195,15 @@ class _WorkerDocumentChangeReviewPageState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('戻る'),
+              child: Text(SkoLanguageController.tr("戻る")),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('却下'),
+              child: Text(SkoLanguageController.tr("却下")),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('承認'),
+              child: Text(SkoLanguageController.tr("承認")),
             ),
           ],
         ),
@@ -232,10 +267,11 @@ class _WorkerDocumentChangeReviewPageState
 
   @override
   Widget build(BuildContext context) {
+    SkoLanguageController.watch(context);
     if (_closed) {
       return Scaffold(
-        appBar: AppBar(title: const Text('書類の変更申請一覧')),
-        body: const Center(child: Text('画面を開き直してください。')),
+        appBar: AppBar(title: Text(SkoLanguageController.tr("書類の変更申請一覧"))),
+        body: Center(child: Text(SkoLanguageController.tr("画面を開き直してください。"))),
       );
     }
     return WorkerDocumentChangeRouteHost(
@@ -246,7 +282,7 @@ class _WorkerDocumentChangeReviewPageState
 
   Widget _content(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('書類の変更申請一覧'),
+      title: Text(SkoLanguageController.tr("書類の変更申請一覧")),
       actions: [
         IconButton(
           onPressed: _loading || _busy || _closed ? null : _load,
@@ -255,29 +291,45 @@ class _WorkerDocumentChangeReviewPageState
       ],
     ),
     body: _closed
-        ? const Center(child: Text('画面を開き直してください。'))
+        ? Center(child: Text(SkoLanguageController.tr("画面を開き直してください。")))
         : _loading
         ? const Center(child: CircularProgressIndicator())
         : ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (_error != null) Text(_error!),
+              if (_error != null) Text(SkoLanguageController.trError(_error!)),
               if (_entries.isEmpty && _error == null)
-                const Text('表示できる変更申請はありません。'),
+                Text(SkoLanguageController.tr("表示できる変更申請はありません。")),
               for (final entry in _entries)
                 Card(
                   child: ListTile(
                     title: Text(
-                      '${widget.workerNames[entry.command.workerId] ?? '対象者'} / ${widget.requirementNames[entry.command.requirementId] ?? '書類'}',
+                      '${widget.workerNames[entry.command.workerId] ?? SkoLanguageController.tr("対象者")} / ${widget.requirementNames[entry.command.requirementId] ?? SkoLanguageController.tr("書類")}',
                     ),
                     subtitle: Text(
-                      '${_hasLabels(entry) ? '' : '対象情報を確認できません。再読み込みしてください。\n'}状態：${switch (entry.receipt.status) {
-                        'pending' => '承認待ち',
-                        'approved' => '承認済み',
-                        'rejected' => '却下',
-                        'cancelled' => '取消済み',
-                        _ => '下書き',
-                      }}\n期限：${entry.command.expiresAt ?? '未設定'}\n備考：${entry.command.notes ?? 'なし'}',
+                      SkoLanguageController.trParams(
+                        "{value0}状態：{value1}\n期限：{value2}\n備考：{value3}",
+                        {
+                          "value0": _hasLabels(entry)
+                              ? ''
+                              : SkoLanguageController.tr(
+                                  "対象情報を確認できません。再読み込みしてください。\n",
+                                ),
+                          "value1": switch (entry.receipt.status) {
+                            'pending' => SkoLanguageController.tr('承認待ち'),
+                            'approved' => SkoLanguageController.tr('承認済み'),
+                            'rejected' => SkoLanguageController.tr('却下'),
+                            'cancelled' => SkoLanguageController.tr('取消済み'),
+                            _ => SkoLanguageController.tr('下書き'),
+                          },
+                          "value2":
+                              entry.command.expiresAt ??
+                              SkoLanguageController.tr("未設定"),
+                          "value3":
+                              entry.command.notes ??
+                              SkoLanguageController.tr("なし"),
+                        },
+                      ),
                     ),
                     trailing:
                         _hasLabels(entry) &&
@@ -287,7 +339,7 @@ class _WorkerDocumentChangeReviewPageState
                             onPressed: _busy
                                 ? null
                                 : () => _review(context, entry),
-                            child: const Text('差分を確認'),
+                            child: Text(SkoLanguageController.tr("差分を確認")),
                           )
                         : null,
                   ),

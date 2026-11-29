@@ -1,3 +1,4 @@
+import 'package:sk_works/domain/company_document_contact.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -69,7 +70,7 @@ void main() {
       r'''
 import fitz,json,sys
 pdf=fitz.open(sys.argv[1])
-print(json.dumps({'pages':[{'width':p.rect.width,'height':p.rect.height,'text':p.get_text(),'company_name_spans':[s['bbox'] for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['color']==0 and 740<s['bbox'][1]<780], 'seal_lefts':[d['rect'].x0 for d in p.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['color'][2]<.1 and d['rect'].width>35], 'recipient_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['bbox'][0]<300 and 100<s['bbox'][1]<180], 'site_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if 62<=s['bbox'][0]<178 and 262<s['bbox'][1]<674], 'unit_price_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if 419<s['bbox'][0]<487 and 262<s['bbox'][1]<674], 'paper_rgba':list(p.get_pixmap(alpha=True).samples[:4]), 'horizontal_lines':[round(d['rect'].y0,2) for d in p.get_drawings() if abs(d['rect'].height)<.4 and d['rect'].width>530]} for p in pdf]},ensure_ascii=False))
+print(json.dumps({'pages':[{'width':p.rect.width,'height':p.rect.height,'text':p.get_text(),'company_name_spans':[s['bbox'] for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['color']==0 and 740<s['bbox'][1]<780], 'issuer_origins':[{'text':s['text'],'origin':s['origin'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['color']!=0xff0000 and 740<s['bbox'][1]<810 and s['bbox'][0]<377.2756], 'issuer_postal_boxes':[s['bbox'] for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['text'].startswith('〒') and s['bbox'][1]>770], 'seal_boxes':[list(d['rect']) for d in p.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['color'][2]<.1 and d['rect'].width>15 and d['rect'].x0<377.2756], 'seal_lefts':[d['rect'].x0 for d in p.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['color'][2]<.1 and d['rect'].width>15 and d['rect'].x0<377.2756], 'recipient_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['bbox'][0]<300 and 100<s['bbox'][1]<180], 'site_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if 62<=s['bbox'][0]<178 and 262<s['bbox'][1]<674], 'unit_price_spans':[{ 'text':s['text'],'bbox':s['bbox']} for b in p.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans'] if 419<s['bbox'][0]<487 and 262<s['bbox'][1]<674], 'paper_rgba':list(p.get_pixmap(alpha=True).samples[:4]), 'horizontal_lines':[round(d['rect'].y0,2) for d in p.get_drawings() if abs(d['rect'].height)<.4 and d['rect'].width>530]} for p in pdf]},ensure_ascii=False))
 ''',
       file.path,
     ]);
@@ -194,7 +195,7 @@ print(json.dumps({'pages':[{'width':p.rect.width,'height':p.rect.height,'text':p
     skip: skipReason,
   );
   test(
-    'company seals follow different registered names with adopted overlap',
+    'smaller company seals slightly overlap the registered company-name edge',
     () async {
       for (final companyName in ['山田建設', '株式会社北日本総合建設']) {
         final documentSettings = InvoiceSettingsData(
@@ -221,44 +222,190 @@ print(json.dumps({'pages':[{'width':p.rect.width,'height':p.rect.height,'text':p
         final sealLefts = page['seal_lefts'] as List;
         expect(sealLefts, isNotEmpty);
         final sealLeft = sealLefts.cast<num>().reduce((a, b) => a < b ? a : b);
-        expect(rightEdge - sealLeft, closeTo(11.8622, .05));
+        expect(sealLeft - rightEdge, closeTo(-2, .7));
       }
     },
     skip: skipReason,
   );
-  test('zero quantities and monetary values are blank without removing detail rows or frames', () async {
-    final report = await inspect(
-      'invoice_zero_amounts.pdf',
-      invoice(const [
-        SiteInvoiceCalculation(
-          siteId: 'zero',
-          siteName: '金額未設定現場',
-          lines: [
-            InvoiceLine(
-              label: '通常作業',
-              quantity: 0,
-              unitPriceYen: 0,
-              unitPriceText: '0',
-            ),
-          ],
-        ),
-      ]),
-    );
-    final page = (report['pages'] as List).single as Map;
-    final text = page['text'] as String;
-    expect(text, contains('金額未設定現場'));
-    expect(text, contains('通常作業'));
-    expect(text, contains('小計'));
-    expect(text, isNot(contains('¥0')));
-    expect(RegExp(r'^0$', multiLine: true).hasMatch(text), isFalse);
-    final lines = (page['horizontal_lines'] as List).cast<num>();
-    for (var row = 1; row <= 35; row++) {
-      expect(
-        lines.any((y) => (y - (262 + row * (669.8898 - 262) / 35)).abs() < .35),
-        isTrue,
+  test(
+    'issuer group is centered with equal row spacing and a smaller separate seal',
+    () async {
+      const longName = '株式会社首都圏建設設備保守管理および共同現場工事支援';
+      for (final name in ['親会社', longName]) {
+        for (final enabled in [true, false]) {
+          final configured = InvoiceSettingsData(
+            companyName: name,
+            taxRate: 10,
+            welfareRate: 0,
+            templateTitle: '請求書',
+            footerNote: '',
+            bankName: '',
+            bankBranch: '',
+            bankAccountType: '',
+            bankAccountNumber: '',
+            bankAccountHolder: '',
+            companyPostalCode: '130-0003',
+            companyAddress: '東京都墨田区横川1-9-1',
+            companyPhone: '03-3633-3110',
+            companyFax: '03-0000-0012',
+            companySealEnabled: enabled,
+          );
+          final report = await inspect(
+            'invoice76_issuer_${name.runes.length}_$enabled.pdf',
+            invoice([], sampleTotals: true),
+            documentSettings: configured,
+          );
+          final page = (report['pages'] as List).single as Map;
+          expect(
+            (page['text'] as String).replaceAll(RegExp(r'\s+'), ''),
+            contains(name),
+          );
+          final nameBox = (page['company_name_spans'] as List).single as List;
+          final postal = (page['issuer_postal_boxes'] as List).single as List;
+          expect(
+            nameBox[0] as num,
+            greaterThanOrEqualTo((postal[0] as num) - .5),
+          );
+          expect(nameBox[0] as num, greaterThanOrEqualTo(40));
+          final origins = (page['issuer_origins'] as List).cast<Map>();
+          num baseline(String prefix) =>
+              (origins.firstWhere(
+                        (r) => (r['text'] as String).startsWith(prefix),
+                      )['origin']
+                      as List)[1]
+                  as num;
+          expect(baseline('〒') - baseline(name), closeTo(14, .1));
+          expect(baseline('TEL') - baseline('〒'), closeTo(14, .1));
+          final seals = page['seal_boxes'] as List;
+          expect(seals.isNotEmpty, enabled);
+          final rightEdges = [
+            for (final row in origins) (row['bbox'] as List)[2] as num,
+            for (final seal in seals) (seal as List)[2] as num,
+          ];
+          expect(
+            rightEdges.reduce((a, b) => a > b ? a : b),
+            lessThanOrEqualTo(366.8),
+          );
+          final leftEdge = origins
+              .map((r) => (r['bbox'] as List)[0] as num)
+              .reduce((a, b) => a < b ? a : b);
+          final rightEdge = rightEdges.reduce((a, b) => a > b ? a : b);
+          expect((leftEdge + rightEdge) / 2, closeTo(202.6378, 2));
+          if (enabled) {
+            final seal = seals.first as List;
+            expect((seal[2] as num) - (seal[0] as num), closeTo(21.0, .7));
+            expect(seal[0] as num, closeTo((nameBox[2] as num) - 2, .7));
+            expect(seal[2] as num, greaterThan(nameBox[0] as num));
+            expect(seal[1] as num, closeTo((nameBox[1] as num) - 2, .7));
+            expect(seal[1] as num, greaterThanOrEqualTo(744.8898));
+            expect(seal[3] as num, lessThanOrEqualTo(814.8898));
+          }
+        }
+      }
+    },
+    skip: skipReason,
+  );
+  test(
+    'long issuer address keeps the left inset and wraps above contact within footer',
+    () async {
+      const address = '東京都墨田区横川一丁目九番一号共同建設設備管理事務所第二工事支援センター連絡受付窓口本館十階東側事務室';
+      final configured = InvoiceSettingsData(
+        companyName: 'すみだ建設株式会社',
+        taxRate: 10,
+        welfareRate: 0,
+        templateTitle: '請求書',
+        footerNote: '',
+        bankName: '',
+        bankBranch: '',
+        bankAccountType: '',
+        bankAccountNumber: '',
+        bankAccountHolder: '',
+        companyPostalCode: '130-0003',
+        companyAddress: address,
+        companyPhone: '03-3633-3110',
+        companyFax: '03-0000-0012',
+        companySealEnabled: true,
       );
-    }
-  }, skip: skipReason);
+      final report = await inspect(
+        'invoice76_long_address.pdf',
+        invoice([], sampleTotals: true),
+        documentSettings: configured,
+      );
+      final page = (report['pages'] as List).single as Map;
+      expect(
+        (page['text'] as String).replaceAll(RegExp(r'\s+'), ''),
+        contains(address),
+      );
+      final rows = (page['issuer_origins'] as List).cast<Map>();
+      final postal = rows.firstWhere(
+        (r) => (r['text'] as String).startsWith('〒'),
+      );
+      final phone = rows.firstWhere(
+        (r) => (r['text'] as String).startsWith('TEL'),
+      );
+      expect((postal['bbox'] as List)[0] as num, greaterThanOrEqualTo(40));
+      expect((phone['origin'] as List)[1] as num, inInclusiveRange(790, 810));
+      final addressRows = rows
+          .where(
+            (r) =>
+                ((r['origin'] as List)[1] as num) < 801 &&
+                ((r['origin'] as List)[1] as num) > 770,
+          )
+          .toList();
+      expect(addressRows.length, greaterThanOrEqualTo(2));
+      expect(
+        addressRows
+            .map((r) => (r['bbox'] as List)[3] as num)
+            .reduce((a, b) => a > b ? a : b),
+        lessThan((phone['bbox'] as List)[1] as num),
+      );
+      for (final row in rows) {
+        expect((row['bbox'] as List)[0] as num, greaterThanOrEqualTo(39.4));
+        expect((row['bbox'] as List)[2] as num, lessThan(366));
+        expect((row['bbox'] as List)[3] as num, lessThan(815));
+      }
+    },
+    skip: skipReason,
+  );
+  test(
+    'zero quantities and monetary values are blank without removing detail rows or frames',
+    () async {
+      final report = await inspect(
+        'invoice_zero_amounts.pdf',
+        invoice(const [
+          SiteInvoiceCalculation(
+            siteId: 'zero',
+            siteName: '金額未設定現場',
+            lines: [
+              InvoiceLine(
+                label: '通常作業',
+                quantity: 0,
+                unitPriceYen: 0,
+                unitPriceText: '0',
+              ),
+            ],
+          ),
+        ]),
+      );
+      final page = (report['pages'] as List).single as Map;
+      final text = page['text'] as String;
+      expect(text, contains('金額未設定現場'));
+      expect(text, contains('通常作業'));
+      expect(text, contains('小計'));
+      expect(text, isNot(contains('¥0')));
+      expect(RegExp(r'^0$', multiLine: true).hasMatch(text), isFalse);
+      final lines = (page['horizontal_lines'] as List).cast<num>();
+      for (var row = 1; row <= 35; row++) {
+        expect(
+          lines.any(
+            (y) => (y - (262 + row * (669.8898 - 262) / 35)).abs() < .35,
+          ),
+          isTrue,
+        );
+      }
+    },
+    skip: skipReason,
+  );
   test('saved welfare rows display each site percentage once', () async {
     final report = await inspect(
       'invoice_welfare_rates.pdf',
@@ -337,29 +484,91 @@ print(json.dumps({'pages':[{'width':p.rect.width,'height':p.rect.height,'text':p
     },
     skip: skipReason,
   );
-  test('site ditto mark is indented geometrically while names retain left alignment', () async {
-    final report = await inspect(
-      'invoice_ditto_indent.pdf',
-      invoice(const [
-        SiteInvoiceCalculation(
-          siteId: 'ditto',
-          siteName: '登録現場名',
-          lines: [
-            InvoiceLine(label: '通常作業', quantity: 1, unitPriceYen: 1000),
-            InvoiceLine(label: '残業', quantity: 1, unitPriceYen: 500),
-          ],
-        ),
-      ]),
-    );
-    final spans =
-        (((report['pages'] as List).single as Map)['site_spans'] as List)
-            .cast<Map>();
-    final site = spans.singleWhere((s) => s['text'] == '登録現場名');
-    final ditto = spans.singleWhere((s) => s['text'] == '〃');
-    final siteX = (site['bbox'] as List)[0] as num;
-    final dittoX = (ditto['bbox'] as List)[0] as num;
-    expect(siteX, closeTo(65, .02));
-    expect(dittoX - siteX, closeTo(5.5 * 5.4, .02));
-    expect((ditto['bbox'] as List)[2] as num, lessThan(178));
-  }, skip: skipReason);
+  test(
+    'site ditto mark is indented geometrically while names retain left alignment',
+    () async {
+      final report = await inspect(
+        'invoice_ditto_indent.pdf',
+        invoice(const [
+          SiteInvoiceCalculation(
+            siteId: 'ditto',
+            siteName: '登録現場名',
+            lines: [
+              InvoiceLine(label: '通常作業', quantity: 1, unitPriceYen: 1000),
+              InvoiceLine(label: '残業', quantity: 1, unitPriceYen: 500),
+            ],
+          ),
+        ]),
+      );
+      final spans =
+          (((report['pages'] as List).single as Map)['site_spans'] as List)
+              .cast<Map>();
+      final site = spans.singleWhere((s) => s['text'] == '登録現場名');
+      final ditto = spans.singleWhere((s) => s['text'] == '〃');
+      final siteX = (site['bbox'] as List)[0] as num;
+      final dittoX = (ditto['bbox'] as List)[0] as num;
+      expect(siteX, closeTo(65, .02));
+      expect(dittoX - siteX, closeTo(5.5 * 5.4, .02));
+      expect((ditto['bbox'] as List)[2] as num, lessThan(178));
+    },
+    skip: skipReason,
+  );
+
+  test(
+    'registered company with website is grouped at the center of the issuer cell',
+    () async {
+      final configured = InvoiceSettingsData(
+        companyName: 'すみだ建設株式会社',
+        taxRate: 10,
+        welfareRate: 0,
+        templateTitle: '請求書',
+        footerNote: '',
+        bankName: '',
+        bankBranch: '',
+        bankAccountType: '',
+        bankAccountNumber: '',
+        bankAccountHolder: '',
+        companyPostalCode: '130-0003',
+        companyAddress: '東京都墨田区横川1-9-1',
+        companyPhone: '03-3633-3110',
+        companyFax: '03-3633-3115',
+        documentContacts: const [
+          CompanyDocumentContact(label: 'ホームページ', value: 'https://sumida.cc'),
+        ],
+      );
+      final report = await inspect(
+        'invoice110_issuer_preview.pdf',
+        invoice([], sampleTotals: true),
+        documentSettings: configured,
+      );
+      final page = (report['pages'] as List).single as Map;
+      final rows = (page['issuer_origins'] as List).cast<Map>();
+      expect((page['text'] as String), contains('すみだ建設株式会社'));
+      final name = rows.firstWhere(
+        (r) => (r['text'] as String).contains('すみだ建設'),
+      );
+      expect((name['bbox'] as List)[0] as num, greaterThan(40));
+      final website = rows.firstWhere(
+        (r) => (r['text'] as String).contains('https://sumida.cc'),
+      );
+      expect(
+        (website['bbox'] as List)[0] as num,
+        lessThanOrEqualTo(((name['bbox'] as List)[0] as num) + .6),
+      );
+      final allBoxes = [
+        ...rows.map((r) => r['bbox'] as List),
+        ...(page['seal_boxes'] as List).cast<List>(),
+      ];
+      final top = allBoxes
+          .map((b) => b[1] as num)
+          .reduce((a, b) => a < b ? a : b);
+      final bottom = allBoxes
+          .map((b) => b[3] as num)
+          .reduce((a, b) => a > b ? a : b);
+      expect(top, greaterThan(750));
+      expect(bottom, lessThan(810));
+      expect((top + bottom) / 2, closeTo(779.8898, 4));
+    },
+    skip: skipReason,
+  );
 }

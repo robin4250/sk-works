@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/supabase_backend.dart';
 import 'app_auth_mutation_gateway.dart';
 import 'apple_session_navigation_binding.dart';
+import 'registered_apple_web.dart' as web;
 
 class AppleRegistrationProbeResult implements Exception {
   const AppleRegistrationProbeResult(this.message);
@@ -16,17 +17,27 @@ class AppleRegistrationProbeResult implements Exception {
 }
 
 class RegisteredAppleLogin {
-  static const registrationProbe =
-      bool.fromEnvironment('SKO_APPLE_REGISTRATION_PROBE');
-  static const _gatewayAnonJwt =
-      String.fromEnvironment('SKO_APPLE_LOGIN_GATEWAY_ANON_JWT');
+  static const registrationProbe = bool.fromEnvironment(
+    'SKO_APPLE_REGISTRATION_PROBE',
+  );
+  static const _gatewayAnonJwt = String.fromEnvironment(
+    'SKO_APPLE_LOGIN_GATEWAY_ANON_JWT',
+  );
   const RegisteredAppleLogin._();
+
+  /// Android uses the shared owned OAuth callback flow, not an iOS channel.
+  static bool get usesAndroidOAuth =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      const bool.fromEnvironment('SKO_ANDROID_REGISTERED_APPLE_LOGIN_ENABLED');
 
   static bool get available =>
       const bool.fromEnvironment('SKO_REGISTERED_APPLE_LOGIN_ENABLED') &&
       (registrationProbe || _gatewayAnonJwt.isNotEmpty) &&
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.iOS &&
+      (kIsWeb
+          ? !registrationProbe && web.available
+          : defaultTargetPlatform == TargetPlatform.iOS ||
+                (!registrationProbe && usesAndroidOAuth)) &&
       SupabaseBackend.isInitialized &&
       SupabaseBackendConfig.url == 'https://ztktgquxvcxcjxtluspu.supabase.co';
 
@@ -34,7 +45,8 @@ class RegisteredAppleLogin {
     if (!registrationProbe) return;
     const channel = MethodChannel('com.skworks.sko/apple_credential');
     try {
-      await channel.invokeMethod<bool>('recordAppleProbe', stage)
+      await channel
+          .invokeMethod<bool>('recordAppleProbe', stage)
           .timeout(const Duration(seconds: 3));
     } on Exception {
       throw const AppleRegistrationProbeResult('iPadに診断を保存できませんでした');
@@ -44,6 +56,9 @@ class RegisteredAppleLogin {
   static Future<void> signIn({required bool Function() isCurrent}) async {
     await _recordProbe('started');
     if (!available) throw StateError('Appleログインは準備中です。');
+    if (usesAndroidOAuth) {
+      throw StateError('Android Apple login requires the owned OAuth flow.');
+    }
     final client = SupabaseBackend.client;
     if (client.auth.currentSession != null) {
       throw StateError('現在のログインを使用してください。');
@@ -55,8 +70,10 @@ class RegisteredAppleLogin {
       (event) {
         // GoTrue replays its last event when a listener attaches. A queued
         // signed-out baseline is not a session change during Apple sign-in.
-        if (drainingReplay && ++replayCount == 1 &&
-            event.session == null && client.auth.currentSession == null &&
+        if (drainingReplay &&
+            ++replayCount == 1 &&
+            event.session == null &&
+            client.auth.currentSession == null &&
             (event.event == AuthChangeEvent.initialSession ||
                 event.event == AuthChangeEvent.signedOut)) {
           return;
@@ -89,11 +106,14 @@ class RegisteredAppleLogin {
       drainingReplay = false;
       check();
       await _recordProbe('native_request');
-      final raw = await channel
-          .invokeMapMethod<String, Object?>('requestAppleCredential', {
-            'request_id': id,
-          })
-          .timeout(const Duration(minutes: 3));
+      final raw =
+          await (kIsWeb
+                  ? web.requestCredential()
+                  : channel.invokeMapMethod<String, Object?>(
+                      'requestAppleCredential',
+                      {'request_id': id},
+                    ))
+              .timeout(const Duration(minutes: 3));
       await _recordProbe('native_returned');
       stage = '本人確認後の画面・セッション照合';
       check();
@@ -189,9 +209,12 @@ class RegisteredAppleLogin {
       transport.close();
       await subscription.cancel();
       try {
-        await channel
-            .invokeMethod<Object?>('cancelAppleCredential', {'request_id': id})
-            .timeout(const Duration(seconds: 2));
+        if (!kIsWeb)
+          await channel
+              .invokeMethod<Object?>('cancelAppleCredential', {
+                'request_id': id,
+              })
+              .timeout(const Duration(seconds: 2));
       } catch (_) {
         // A finished or unavailable native request needs no cleanup.
       }

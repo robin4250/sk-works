@@ -32,26 +32,36 @@ class SecondaryResetSessionGuard {
   bool _closed = false;
 
   static String? identityOf(Session? session) {
-    if (session == null || session.isExpired ||
+    if (session == null ||
+        session.isExpired ||
         session.user.toJson()['is_anonymous'] == true) {
       return null;
     }
     try {
       final parts = session.accessToken.split('.');
       if (parts.length != 3) return null;
-      final claims = jsonDecode(utf8.decode(base64Url.decode(
-        base64Url.normalize(parts[1]))));
+      final claims = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
       final sid = claims is Map ? claims['session_id'] : null;
-      if (claims is! Map || claims['sub'] != session.user.id ||
-          claims['role'] != 'authenticated' || sid is! String || sid.isEmpty) {
+      if (claims is! Map ||
+          claims['sub'] != session.user.id ||
+          claims['role'] != 'authenticated' ||
+          sid is! String ||
+          sid.isEmpty) {
         return null;
       }
       return '${session.user.id}/$sid';
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
 
-  bool get isCurrent => !_closed && !_invalidated &&
-      _identity != null && identityOf(currentSession()) == _identity;
+  bool get isCurrent =>
+      !_closed &&
+      !_invalidated &&
+      _identity != null &&
+      identityOf(currentSession()) == _identity;
 
   void _invalidate() {
     if (_closed || _invalidated) return;

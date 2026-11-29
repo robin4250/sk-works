@@ -1,3 +1,4 @@
+import '../../international/language_controller.dart';
 import 'expense_settlement_choice.dart';
 
 /// Approval, allocation and submission are distinct concepts. These objects do
@@ -51,7 +52,11 @@ class ExpenseClaim {
     this.revision = 1,
     this.withdrawn = false,
     this.settlement,
-    this.reviewedAt, this.reviewedBy, this.reviewMemo, this.receiptObjectPath, this.reviewedByName,
+    this.reviewedAt,
+    this.reviewedBy,
+    this.reviewMemo,
+    this.receiptObjectPath,
+    this.reviewedByName,
   }) : incurredOn = DateTime.utc(
          incurredOn.year,
          incurredOn.month,
@@ -92,7 +97,8 @@ class ExpenseClaim {
 
   /// A candidate only. Period, payment and immutable snapshot rules belong to
   /// the future persistence contract, not to this display model.
-  bool get isSettlementCandidate => !withdrawn && approval == ExpenseApproval.approved;
+  bool get isSettlementCandidate =>
+      !withdrawn && approval == ExpenseApproval.approved;
 
   ExpenseClaim _copy(ExpenseApproval status, ExpenseAllocation destination) =>
       ExpenseClaim(
@@ -109,25 +115,32 @@ class ExpenseClaim {
         revision: revision,
         withdrawn: withdrawn,
         settlement: settlement,
-        reviewedAt: reviewedAt, reviewedBy: reviewedBy, reviewedByName: reviewedByName, reviewMemo: reviewMemo, receiptObjectPath: receiptObjectPath,
+        reviewedAt: reviewedAt,
+        reviewedBy: reviewedBy,
+        reviewedByName: reviewedByName,
+        reviewMemo: reviewMemo,
+        receiptObjectPath: receiptObjectPath,
       );
 
   /// An already approved claim is not silently reassigned by a duplicate event.
   ExpenseClaim approve() {
     if (withdrawn) throw StateError('Withdrawn expenses cannot be approved.');
     return approval == ExpenseApproval.approved
-      ? this
-      : _copy(
-          ExpenseApproval.approved,
-          ExpenseAllocation(ExpenseCategory.ownCompany),
-        );
+        ? this
+        : _copy(
+            ExpenseApproval.approved,
+            ExpenseAllocation(ExpenseCategory.ownCompany),
+          );
   }
+
   ExpenseClaim reject() {
     if (withdrawn) throw StateError('Withdrawn expenses cannot be reviewed.');
     return _copy(ExpenseApproval.rejected, allocation);
   }
+
   ExpenseClaim allocate(ExpenseAllocation destination) {
-    if (withdrawn || approval != ExpenseApproval.approved ||
+    if (withdrawn ||
+        approval != ExpenseApproval.approved ||
         destination.category == ExpenseCategory.unallocated) {
       throw StateError(
         'Only approved claims can be allocated to a destination.',
@@ -148,10 +161,16 @@ class ExpenseClaim {
       approval == other.approval &&
       revision == other.revision &&
       withdrawn == other.withdrawn &&
-      (settlement == null ? other.settlement == null : other.settlement != null && settlement!.sameAs(other.settlement!)) &&
-      reviewedAt == other.reviewedAt && reviewedBy == other.reviewedBy &&
-      reviewedByName == other.reviewedByName && reviewMemo == other.reviewMemo &&
-      receiptObjectPath == other.receiptObjectPath && allocation.sameAs(other.allocation);
+      (settlement == null
+          ? other.settlement == null
+          : other.settlement != null &&
+                settlement!.sameAs(other.settlement!)) &&
+      reviewedAt == other.reviewedAt &&
+      reviewedBy == other.reviewedBy &&
+      reviewedByName == other.reviewedByName &&
+      reviewMemo == other.reviewMemo &&
+      receiptObjectPath == other.receiptObjectPath &&
+      allocation.sameAs(other.allocation);
 }
 
 /// Drafts cannot be supplied to submitted-claim lists or PDF details.
@@ -246,16 +265,17 @@ class ExpenseClaims {
 }
 
 String expenseApprovalLabel(ExpenseApproval status) => switch (status) {
-  ExpenseApproval.pending => '未承認',
-  ExpenseApproval.approved => '承認済み',
-  ExpenseApproval.rejected => '却下',
+  ExpenseApproval.pending => SkoLanguageController.tr('未承認'),
+  ExpenseApproval.approved => SkoLanguageController.tr('承認済み'),
+  ExpenseApproval.rejected => SkoLanguageController.tr('却下'),
 };
 String expenseCategoryLabel(ExpenseCategory category) => switch (category) {
-  ExpenseCategory.unallocated => '未振り分け',
-  ExpenseCategory.ownCompany => '自社',
-  ExpenseCategory.subcontractor => '下請け・協力会社',
-  ExpenseCategory.customer => '取引先',
-  ExpenseCategory.other => 'その他（承認のみ）',
+  ExpenseCategory.unallocated => SkoLanguageController.tr('未振り分け'),
+  ExpenseCategory.ownCompany => SkoLanguageController.tr('自社'),
+  ExpenseCategory.subcontractor => SkoLanguageController.tr('下請け・協力会社'),
+  ExpenseCategory.customer => SkoLanguageController.tr('取引先'),
+  ExpenseCategory.other => SkoLanguageController.tr('その他（承認のみ）'),
 };
 
-String expenseClaimStatusLabel(ExpenseClaim claim) => claim.withdrawn ? '取り下げ（削除済み）' : expenseApprovalLabel(claim.approval);
+String expenseClaimStatusLabel(ExpenseClaim claim) =>
+    claim.withdrawn ? SkoLanguageController.tr('取り下げ（削除済み）') : expenseApprovalLabel(claim.approval);

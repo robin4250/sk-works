@@ -25,8 +25,10 @@ enum NativeReminderScheduleResult {
 /// read; neither the payload nor scheduling success is a checkout/unlock proof.
 class CheckoutNativeReminderBridge {
   CheckoutNativeReminderBridge({MethodChannel? channel, bool? supported})
-      : _channel = channel ?? const MethodChannel(channelName),
-        _supported = supported ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    : _channel = channel ?? const MethodChannel(channelName),
+      _supported =
+          supported ??
+          (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
     if (_supported) _channel.setMethodCallHandler(_handleNativeCall);
   }
 
@@ -43,14 +45,17 @@ class CheckoutNativeReminderBridge {
   bool get isSupported => _supported && !_disposed;
 
   static bool validSourceId(String value) =>
-      value.isNotEmpty && value.length <= 160 && RegExp(r'^[A-Za-z0-9:_-]+$').hasMatch(value);
+      value.isNotEmpty &&
+      value.length <= 160 &&
+      RegExp(r'^[A-Za-z0-9:_-]+$').hasMatch(value);
 
   Future<Object?> _handleNativeCall(MethodCall call) async {
     final source = call.arguments;
     if (_disposed || source is! String || !validSourceId(source)) return false;
     switch (call.method) {
       case 'notificationTapped':
-        if (!_taps.hasListener) return false; // Native retains a cold-start tap.
+        if (!_taps.hasListener)
+          return false; // Native retains a cold-start tap.
         _taps.add(source);
         return false; // A fresh server check must explicitly acknowledge it.
       case 'notificationDue':
@@ -62,10 +67,12 @@ class CheckoutNativeReminderBridge {
     }
   }
 
-  Future<NativeReminderAuthorization> authorizationStatus() => _authorization('status');
+  Future<NativeReminderAuthorization> authorizationStatus() =>
+      _authorization('status');
 
   /// Call only from the user's notification enable action, never on app launch.
-  Future<NativeReminderAuthorization> requestPermission() => _authorization('requestPermission');
+  Future<NativeReminderAuthorization> requestPermission() =>
+      _authorization('requestPermission');
 
   Future<NativeReminderAuthorization> _authorization(String method) async {
     if (!isSupported) return NativeReminderAuthorization.unsupported;
@@ -73,7 +80,9 @@ class CheckoutNativeReminderBridge {
       final result = await _channel.invokeMethod<Object?>(method);
       if (!isSupported) return NativeReminderAuthorization.unavailable;
       return NativeReminderAuthorization.values.firstWhere(
-        (item) => item.name == result && item != NativeReminderAuthorization.unsupported &&
+        (item) =>
+            item.name == result &&
+            item != NativeReminderAuthorization.unsupported &&
             item != NativeReminderAuthorization.unavailable,
         orElse: () => NativeReminderAuthorization.unknown,
       );
@@ -84,22 +93,29 @@ class CheckoutNativeReminderBridge {
     }
   }
 
-  Future<NativeReminderScheduleResult> schedule({required String sourceId, required DateTime fireAt}) async {
-    if (!validSourceId(sourceId)) throw ArgumentError.value(sourceId, 'sourceId');
+  Future<NativeReminderScheduleResult> schedule({
+    required String sourceId,
+    required DateTime fireAt,
+  }) async {
+    if (!validSourceId(sourceId))
+      throw ArgumentError.value(sourceId, 'sourceId');
     if (!isSupported) return NativeReminderScheduleResult.unavailable;
     try {
-      final result = await _channel.invokeMethod<Object?>('schedule', <String, Object>{
-        'sourceId': sourceId,
-        'fireAtEpochMs': fireAt.toUtc().millisecondsSinceEpoch,
-        'title': 'SKO｜退勤の確認',
-        'body': '退勤予定時刻です。勤務状況を確認してください。',
-      });
+      final result = await _channel
+          .invokeMethod<Object?>('schedule', <String, Object>{
+            'sourceId': sourceId,
+            'fireAtEpochMs': fireAt.toUtc().millisecondsSinceEpoch,
+            'title': 'SKO｜退勤の確認',
+            'body': '退勤予定時刻です。勤務状況を確認してください。',
+          });
       return isSupported && result == 'scheduled'
           ? NativeReminderScheduleResult.scheduled
           : NativeReminderScheduleResult.unavailable;
     } on PlatformException catch (error) {
-      if (error.code == 'permission_denied') return NativeReminderScheduleResult.permissionDenied;
-      if (error.code == 'cancelled') return NativeReminderScheduleResult.cancelled;
+      if (error.code == 'permission_denied')
+        return NativeReminderScheduleResult.permissionDenied;
+      if (error.code == 'cancelled')
+        return NativeReminderScheduleResult.cancelled;
       return NativeReminderScheduleResult.unavailable;
     } on MissingPluginException {
       return NativeReminderScheduleResult.unavailable;
@@ -107,18 +123,24 @@ class CheckoutNativeReminderBridge {
   }
 
   Future<bool> cancel(String sourceId) async {
-    if (!validSourceId(sourceId)) throw ArgumentError.value(sourceId, 'sourceId');
+    if (!validSourceId(sourceId))
+      throw ArgumentError.value(sourceId, 'sourceId');
     return _cancel('cancel', <String, String>{'sourceId': sourceId});
   }
 
   /// Must be awaited at logout/account switch before scheduling the next actor.
   /// This feature's native cancellation never deletes unrelated notifications.
-  Future<bool> cancelAll({bool preservePendingTap = false}) =>
-      _cancel('cancelAll', preservePendingTap ? <String, Object>{'preservePendingTap': true} : null);
+  Future<bool> cancelAll({bool preservePendingTap = false}) => _cancel(
+    'cancelAll',
+    preservePendingTap ? <String, Object>{'preservePendingTap': true} : null,
+  );
 
   Future<bool> acknowledgePendingTap(String sourceId) async {
-    if (!validSourceId(sourceId)) throw ArgumentError.value(sourceId, 'sourceId');
-    return _cancel('acknowledgePendingTap', <String, String>{'sourceId': sourceId});
+    if (!validSourceId(sourceId))
+      throw ArgumentError.value(sourceId, 'sourceId');
+    return _cancel('acknowledgePendingTap', <String, String>{
+      'sourceId': sourceId,
+    });
   }
 
   Future<bool> _cancel(String method, Map<String, Object>? arguments) async {
@@ -138,7 +160,9 @@ class CheckoutNativeReminderBridge {
     if (!isSupported) return null;
     try {
       final source = await _channel.invokeMethod<Object?>('consumePendingTap');
-      return isSupported && source is String && validSourceId(source) ? source : null;
+      return isSupported && source is String && validSourceId(source)
+          ? source
+          : null;
     } on MissingPluginException {
       return null;
     } on PlatformException {

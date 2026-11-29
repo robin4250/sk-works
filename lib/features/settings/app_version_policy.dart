@@ -1,8 +1,4 @@
-enum AppUpdateRequirement {
-  none,
-  optional,
-  required,
-}
+enum AppUpdateRequirement { none, optional, required }
 
 class AppVersionPolicy {
   const AppVersionPolicy({

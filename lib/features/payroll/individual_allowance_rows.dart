@@ -11,15 +11,20 @@ int? individualAllowanceSlot(String id) {
   return match == null ? null : int.parse(match.group(1)!);
 }
 
-List<PayrollUnitItemDraft> individualAllowanceRows(Map<String, dynamic> values) => [
+List<PayrollUnitItemDraft> individualAllowanceRows(
+  Map<String, dynamic> values,
+) => [
   for (var slot = 1; slot <= 3; slot++)
     if ((values['allowance_name_$slot']?.toString().trim() ?? '').isNotEmpty ||
         (num.tryParse(values['allowance_$slot']?.toString() ?? '') ?? 0) != 0)
-      PayrollUnitItemDraft(id: '$individualAllowanceSlotPrefix$slot',
-        section: PayrollItemSection.earning, unit: PayrollItemUnit.day,
+      PayrollUnitItemDraft(
+        id: '$individualAllowanceSlotPrefix$slot',
+        section: PayrollItemSection.earning,
+        unit: PayrollItemUnit.day,
         name: values['allowance_name_$slot']?.toString() ?? '',
         rate: values['allowance_$slot']?.toString() ?? '0',
-        source: 'selected_allowance_days'),
+        source: 'selected_allowance_days',
+      ),
 ];
 
 class IndividualAllowanceRows {
@@ -28,10 +33,13 @@ class IndividualAllowanceRows {
   final List<PayrollUnitItemDraft> unitItems;
 }
 
-IndividualAllowanceRows splitIndividualAllowanceRows(List<PayrollUnitItemDraft> items) {
+IndividualAllowanceRows splitIndividualAllowanceRows(
+  List<PayrollUnitItemDraft> items,
+) {
   final values = <String, dynamic>{
     for (var slot = 1; slot <= 3; slot++) ...{
-      'allowance_name_$slot': '', 'allowance_$slot': 0,
+      'allowance_name_$slot': '',
+      'allowance_$slot': 0,
     },
   };
   final seen = <int>{};
@@ -46,23 +54,46 @@ IndividualAllowanceRows splitIndividualAllowanceRows(List<PayrollUnitItemDraft> 
       continue;
     }
     final amount = int.tryParse(item.rate.trim());
-    if (!seen.add(slot) || item.section != PayrollItemSection.earning ||
-        item.unit != PayrollItemUnit.day || item.name.trim().isEmpty ||
-        item.name.trim().length > 100 || amount == null || amount < 0 ||
+    if (!seen.add(slot) ||
+        item.section != PayrollItemSection.earning ||
+        item.unit != PayrollItemUnit.day ||
+        item.name.trim().isEmpty ||
+        item.name.trim().length > 100 ||
+        amount == null ||
+        amount < 0 ||
         amount > 2147483647) {
       throw const FormatException('手当の名称と金額を確認してください');
     }
     values['allowance_name_$slot'] = item.name.trim();
     values['allowance_$slot'] = amount;
   }
-  return IndividualAllowanceRows(Map.unmodifiable(values), List.unmodifiable(unit));
+  return IndividualAllowanceRows(
+    Map.unmodifiable(values),
+    List.unmodifiable(unit),
+  );
 }
 
-
-bool samePayrollUnitItems(List<PayrollUnitItemDraft> a, List<PayrollUnitItemDraft> b) {
-  List<String> values(List<PayrollUnitItemDraft> items) => items.map((item) => jsonEncode([
-    item.id, item.section.name, item.unit.name, item.name.trim(),
-    int.tryParse(item.rate.trim()), item.source, item.quantity.trim(),
-  ])).toList()..sort();
+bool samePayrollUnitItems(
+  List<PayrollUnitItemDraft> a,
+  List<PayrollUnitItemDraft> b,
+) {
+  List<String> values(List<PayrollUnitItemDraft> items) =>
+      items
+          .map(
+            (item) => jsonEncode([
+              item.id,
+              item.section.name,
+              item.unit.name,
+              item.name.trim(),
+              int.tryParse(item.rate.trim()),
+              item.source,
+              item.quantity.trim(),
+              item.includePaidLeave,
+              item.includeInOvertimeBase,
+              item.includeInNightDailyBase,
+            ]),
+          )
+          .toList()
+        ..sort();
   return jsonEncode(values(a)) == jsonEncode(values(b));
 }

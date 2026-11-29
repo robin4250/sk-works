@@ -120,5 +120,13 @@ class SiteOrderOutgoingConsentPreview {
     return jsonEncode(ordered(body)) == jsonEncode(ordered(input));
   }
 
+  Map<String, dynamic> get pureBody {
+    final body =
+        Map<String, dynamic>.from(jsonDecode(jsonEncode(_payload)) as Map)
+          ..remove('company_seal_snapshot')
+          ..remove('company_seal_enabled');
+    return body;
+  }
+
   Future<Uint8List> render() => TradeDocumentFormRenderer.canonical(_payload);
 }

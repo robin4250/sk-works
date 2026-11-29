@@ -47,7 +47,7 @@ void main() {
     expect(find.text('打刻済み・日報未確定'), findsOneWidget);
     SkoLanguageController.pack.value = LanguagePackRegistry.resolve('en');
     await tester.pumpAndSettle();
-    expect(find.text('Clocked In / Daily Report Pending'), findsOneWidget);
+    expect(find.text('Clocking recorded / Report not finalized'), findsOneWidget);
     expect(find.text('打刻済み・日報未確定'), findsNothing);
     expect(controller.text, '現場Aの登録内容');
     SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja');
