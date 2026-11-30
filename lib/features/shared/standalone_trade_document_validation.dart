@@ -36,8 +36,9 @@ void validateStandaloneTradeDocumentDraft(
       if (allowBlankFields && (value == null || value == '')) continue;
       if (draft.flexiblePeriod &&
           entry.key == 'period_end' &&
-          const ['完成まで', '〜'].contains(value))
+          const ['完成まで', '〜'].contains(value)) {
         continue;
+      }
       final parsed = value is String ? DateTime.tryParse(value) : null;
       if (value is! String ||
           !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||

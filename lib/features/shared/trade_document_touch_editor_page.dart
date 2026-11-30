@@ -252,8 +252,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
             if (form['progress_cutoff_day'] == 'month_end' ||
                 values.containsKey('form.issuer_representative_title') ||
                 values.containsKey('form.amount_description')) {
-              if (!widget.allowExtendedFields)
+              if (!widget.allowExtendedFields) {
                 throw StateError('この書類では末日・役職の入力を利用できません。');
+              }
               if (form['schema'] != 3) form['schema'] = 2;
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '下記「施工単価内訳書」による');
@@ -284,8 +285,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     if (_busy ||
         _revoked ||
         _saveUncertain ||
-        widget.onRefreshOwnCompany == null)
+        widget.onRefreshOwnCompany == null) {
       return;
+    }
     final generation = _generation;
     try {
       _check();
@@ -413,8 +415,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
   }
 
   void _tap(TapUpDetails details) {
-    if (_page != 0 || _gestureMoved || _busy || _revoked || _saveUncertain)
+    if (_page != 0 || _gestureMoved || _busy || _revoked || _saveUncertain) {
       return;
+    }
     final point = _transform.toScene(details.localPosition);
     for (final target in _targets(_draft!, _paper)) {
       if (target.rect.contains(point)) {
@@ -543,8 +546,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
                         },
                         onPointerMove: (event) {
                           if (_down != null &&
-                              (event.localPosition - _down!).distance > 8)
+                              (event.localPosition - _down!).distance > 8) {
                             _gestureMoved = true;
+                          }
                         },
                         onPointerUp: (event) => _pointers.remove(event.pointer),
                         onPointerCancel: (event) {
@@ -825,11 +829,12 @@ String _shown(Object? value) {
   if (value == 'yes') return '有';
   if (value == 'no') return '無';
   if (value == 'unspecified') return '未選択';
-  if (value is int)
+  if (value is int) {
     return value.toString().replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (_) => ',',
     );
+  }
   return value.toString();
 }
 
@@ -1549,18 +1554,20 @@ class _FieldSheetState extends State<_FieldSheet> {
       cancelText: '戻る',
       confirmText: '決定',
     );
-    if (result != null && mounted)
+    if (result != null && mounted) {
       setState(
         () => _controllers[spec.path]!.text = result
             .toIso8601String()
             .substring(0, 10),
       );
+    }
   }
 
   bool _disabled(_Spec spec) {
     if (!spec.path.startsWith('form.payments.') ||
-        spec.kind == _InputKind.choice)
+        spec.kind == _InputKind.choice) {
       return false;
+    }
     final prefix = spec.path.substring(0, spec.path.lastIndexOf('.'));
     return _controllers['$prefix.choice']?.text == 'no';
   }

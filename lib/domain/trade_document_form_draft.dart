@@ -8,8 +8,9 @@ Map<String, dynamic> _copy(Map value) =>
 void _invalid() => throw const FormatException('入力内容・日付・文字数を確認してください。');
 void _keys(Map value, Set<String> allowed) {
   if (value.length != allowed.length ||
-      value.keys.any((key) => !allowed.contains(key)))
+      value.keys.any((key) => !allowed.contains(key))) {
     _invalid();
+  }
 }
 
 String _text(Object? value, int max, {bool multiline = false}) {
@@ -17,8 +18,9 @@ String _text(Object? value, int max, {bool multiline = false}) {
       value.runes.length > max ||
       RegExp(
         multiline ? r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]' : r'[\x00-\x1f\x7f]',
-      ).hasMatch(value))
+      ).hasMatch(value)) {
     _invalid();
+  }
   return value as String;
 }
 
@@ -34,8 +36,9 @@ String? _date(Object? value) {
   final text = value as String, d = DateTime.tryParse(text);
   if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
       d == null ||
-      d.toIso8601String().substring(0, 10) != text)
+      d.toIso8601String().substring(0, 10) != text) {
     _invalid();
+  }
   return text;
 }
 
@@ -118,13 +121,15 @@ class TradeDocumentFormFields {
       final row = payments[key];
       if (row is! Map) _invalid();
       _keys(row as Map, {'choice', 'date', 'amount_yen'});
-      if (!const ['unspecified', 'yes', 'no'].contains(row['choice']))
+      if (!const ['unspecified', 'yes', 'no'].contains(row['choice'])) {
         _invalid();
+      }
       _date(row['date']);
       _integer(row['amount_yen'], 0, 2147483647);
       if (row['choice'] == 'no' &&
-          (row['date'] != null || row['amount_yen'] != null))
+          (row['date'] != null || row['amount_yen'] != null)) {
         _invalid();
+      }
     }
     for (final key in [
       'progress_cutoff_day',
@@ -133,8 +138,9 @@ class TradeDocumentFormFields {
     ]) {
       if (schema >= 2 &&
           key == 'progress_cutoff_day' &&
-          value[key] == 'month_end')
+          value[key] == 'month_end') {
         continue;
+      }
       _integer(value[key], 1, 31);
     }
     _integer(value['payment_month_offset'], 0, 2);
@@ -144,8 +150,9 @@ class TradeDocumentFormFields {
       if (ratio != null &&
           (ratio is! String ||
               !RegExp(r'^\d{1,3}(?:\.\d{1,2})?$').hasMatch(ratio) ||
-              double.parse(ratio) > 100))
+              double.parse(ratio) > 100)) {
         _invalid();
+      }
     }
     final rows = value['rows'];
     if (rows is! List || rows.length != 9) _invalid();
@@ -164,8 +171,9 @@ class TradeDocumentFormFields {
       _text(row['note'], 80, multiline: true);
       final quantity = _text(row['quantity'], 16);
       if (quantity.isNotEmpty &&
-          !RegExp(r'^\d+(?:\.\d{1,3})?$').hasMatch(quantity))
+          !RegExp(r'^\d+(?:\.\d{1,3})?$').hasMatch(quantity)) {
         _invalid();
+      }
       _integer(row['unit_price_yen'], 0, 2147483647);
       _integer(row['amount_yen'], 0, 2147483647);
     }
@@ -216,8 +224,9 @@ class TradeDocumentFormDraft {
                 : TradeDocumentFormFields.empty())
             .toJson();
     if (initializeDefaults && !payload.containsKey('form_fields')) {
-      if ((value['notes']?.toString() ?? '').isEmpty)
+      if ((value['notes']?.toString() ?? '').isEmpty) {
         value['notes'] = tradeDocumentDefaultNotes;
+      }
       final fields = Map<String, dynamic>.from(value['form_fields'] as Map);
       fields.addAll({
         'work_content': 'とび工事',
@@ -288,8 +297,9 @@ class TradeDocumentFormDraft {
             previous = _payload['form_fields'] as Map;
         // Registered-company contact data is edited at its normal source screen.
         if (fields['issuer_phone'] != previous['issuer_phone'] ||
-            fields['issuer_fax'] != previous['issuer_fax'])
+            fields['issuer_fax'] != previous['issuer_fax']) {
           _invalid();
+        }
         next[entry.key] = fields;
       } else if (_textLimits.containsKey(entry.key)) {
         next[entry.key] = _text(
@@ -302,16 +312,18 @@ class TradeDocumentFormDraft {
             (entry.value as String).isNotEmpty &&
             !(flexiblePeriod &&
                 entry.key == 'period_end' &&
-                const ['完成まで', '〜'].contains(entry.value)))
+                const ['完成まで', '〜'].contains(entry.value))) {
           _date(entry.value);
+        }
       } else if (const [
             'total_amount_yen',
             'tax_amount_yen',
           ].contains(entry.key) &&
           allowAmountEditing) {
         var money = entry.value;
-        if (money is String && RegExp(r'^\d{1,10}$').hasMatch(money))
+        if (money is String && RegExp(r'^\d{1,10}$').hasMatch(money)) {
           money = int.tryParse(money);
+        }
         if (money == null && !flexiblePeriod) _invalid();
         next[entry.key] = _integer(money, 0, 2147483647);
       } else {
@@ -325,13 +337,14 @@ class TradeDocumentFormDraft {
     TradeDocumentAttachment.fromJson({'version': 1, 'payload': _payload});
     TradeDocumentFormFields.fromJson(_payload['form_fields']);
     for (final entry in _textLimits.entries) {
-      if (_payload[entry.key] != null)
+      if (_payload[entry.key] != null) {
         _text(
           _payload[entry.key],
           entry.value,
           multiline:
               !entry.key.endsWith('_date') && !entry.key.startsWith('period_'),
         );
+      }
     }
     String dateField(String key, {bool allowOpenEnd = false}) {
       final value = _payload[key] as String? ?? '';
@@ -354,8 +367,9 @@ class TradeDocumentFormDraft {
       if (start.isNotEmpty &&
           end.isNotEmpty &&
           !const ['完成まで', '〜'].contains(end) &&
-          start.compareTo(end) > 0)
+          start.compareTo(end) > 0) {
         _invalid();
+      }
       final total = _integer(_payload['total_amount_yen'], 0, 2147483647),
           tax = _integer(_payload['tax_amount_yen'], 0, 2147483647);
       if (allowBlankFields) {
@@ -365,21 +379,25 @@ class TradeDocumentFormDraft {
         if (total == null &&
             ((_payload['form_fields'] as Map)['amount_description'] as String)
                 .trim()
-                .isEmpty)
+                .isEmpty) {
           _invalid();
+        }
       } else if (total == null || tax == null || tax > total)
         _invalid();
       if (!allowBlankFields &&
-          (_payload['payment_conditions'] as String? ?? '').trim().isEmpty)
+          (_payload['payment_conditions'] as String? ?? '').trim().isEmpty) {
         _invalid();
+      }
     }
     if (!isOrder) {
       dateField('order_date');
       if (!allowBlankFields &&
-          (_payload['acceptance_text'] as String? ?? '').trim().isEmpty)
+          (_payload['acceptance_text'] as String? ?? '').trim().isEmpty) {
         _invalid();
+      }
     }
-    if (utf8.encode(jsonEncode(_payload)).length > 16384)
+    if (utf8.encode(jsonEncode(_payload)).length > 16384) {
       throw const FormatException('入力内容が保存できる容量を超えています。明細や特記事項の文字数を確認してください。');
+    }
   }
 }

@@ -14,8 +14,9 @@ TradeDocumentAttachment standaloneTradeDocument({
   final allowBlankFields = fallbackMonth != null;
   String inputText(String key, int max) {
     final value = fields[key]?.trim() ?? '';
-    if ((!allowBlankFields && value.isEmpty) || value.runes.length > max)
+    if ((!allowBlankFields && value.isEmpty) || value.runes.length > max) {
       throw StateError('必須項目・文字数を確認してください。');
+    }
     return value;
   }
 
@@ -46,8 +47,9 @@ TradeDocumentAttachment standaloneTradeDocument({
   };
   for (final party in ['issuer', 'counterparty']) {
     final original = Map<String, dynamic>.from(context[party] as Map);
-    if ((original['name'] as String? ?? '').trim().isEmpty)
+    if ((original['name'] as String? ?? '').trim().isEmpty) {
       throw StateError('会社名を登録してください。');
+    }
     final values = <String, dynamic>{
       'name': original['name'],
       if (party == 'issuer' && original.containsKey('document_contacts'))
@@ -73,8 +75,9 @@ TradeDocumentAttachment standaloneTradeDocument({
               !RegExp(r'^[0-9]{13}$').hasMatch(value))) {
         throw StateError('会社情報の文字数・法人番号を確認してください。');
       }
-      if (!allowBlankFields && key != 'corporate_number' && value.isEmpty)
+      if (!allowBlankFields && key != 'corporate_number' && value.isEmpty) {
         throw StateError('住所・代表者名の不足情報を入力してください。');
+      }
       values[key] = value;
     }
     payload[party] = values;
@@ -86,8 +89,9 @@ TradeDocumentAttachment standaloneTradeDocument({
     'acceptance_text',
   ]) {
     final value = fields[key]?.trim() ?? '';
-    if (value.runes.length > (key == 'notes' ? 600 : 400))
+    if (value.runes.length > (key == 'notes' ? 600 : 400)) {
       throw StateError('文面の文字数を確認してください。');
+    }
     payload[key] = value.replaceAll('{order_date}', order);
   }
   if (!acceptance || allowFlexiblePeriod) {
@@ -95,8 +99,9 @@ TradeDocumentAttachment standaloneTradeDocument({
       // Frozen repository context only; editable fields cannot replace a bank.
       final company = context['company_id'],
           partner = context['partner_company_id'];
-      if (company is! String || partner is! String)
+      if (company is! String || partner is! String) {
         throw StateError('振込先の登録会社を確認できません。');
+      }
       payload['counterparty_bank'] = PartnerCompanyBankAccount.fromJson(
         context['counterparty_bank'],
         companyId: company,
@@ -114,24 +119,27 @@ TradeDocumentAttachment standaloneTradeDocument({
     if (start.isNotEmpty &&
         periodEnd.isNotEmpty &&
         !const ['完成まで', '〜'].contains(periodEnd) &&
-        start.compareTo(periodEnd) > 0)
+        start.compareTo(periodEnd) > 0) {
       throw StateError('工期を確認してください。');
+    }
     for (final key in ['total_amount_yen', 'tax_amount_yen']) {
       if ((allowBlankFields || allowFlexiblePeriod) &&
           (fields[key]?.trim() ?? '').isEmpty) {
         continue;
       }
       final input = inputText(key, 12);
-      if (!RegExp(r'^\d+$').hasMatch(input))
+      if (!RegExp(r'^\d+$').hasMatch(input)) {
         throw StateError('請負代金・消費税額を整数で入力してください。');
+      }
       final value = int.parse(input);
       if (value > 2147483647) throw StateError('金額が帳票の上限を超えています。');
       payload[key] = value;
     }
     final tax = payload['tax_amount_yen'] as int?;
     final total = payload['total_amount_yen'] as int?;
-    if (tax != null && (total == null ? !allowBlankFields : tax > total))
+    if (tax != null && (total == null ? !allowBlankFields : tax > total)) {
       throw StateError('消費税額が請負代金を超えています。');
+    }
   }
   return TradeDocumentAttachment.fromJson({
     'version': 1,

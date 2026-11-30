@@ -20,8 +20,9 @@ class TradeDocumentFormPdfV3 {
     final raw = value?.toString() ?? '', d = DateTime.tryParse(raw);
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw) ||
         d == null ||
-        d.toIso8601String().substring(0, 10) != raw)
+        d.toIso8601String().substring(0, 10) != raw) {
       throw StateError('契約日を確認できません。');
+    }
     return d;
   }
 
@@ -57,8 +58,9 @@ class TradeDocumentFormPdfV3 {
     required pw.Font regularFont,
     required pw.Font boldFont,
   }) async {
-    if (!const ['order', 'acceptance'].contains(p['kind']))
+    if (!const ['order', 'acceptance'].contains(p['kind'])) {
       throw StateError('契約書類の種類を確認できません。');
+    }
     final order = p['kind'] == 'order',
         g =
             tradeDocumentFormGeometry[p['kind'] == 'order'
@@ -293,8 +295,9 @@ class TradeDocumentFormPdfV3 {
     );
     final seal = CompanySealSnapshot.fromJson(p['company_seal_snapshot']);
     final sealOn = p['company_seal_enabled'] == true && seal.name.isNotEmpty;
-    if (sealOn && seal.name != val(issuer['name']))
+    if (sealOn && seal.name != val(issuer['name'])) {
       throw StateError('自社名と登録角印の会社が一致しません。');
+    }
     final sealFont = sealOn
         ? await CompanySealPdf.loadStyleFont(seal.style)
         : regularFont;
@@ -455,7 +458,7 @@ class TradeDocumentFormPdfV3 {
       size: 9,
     );
     label('工 事 内 容', m, n, ys[0], ys[1]);
-    if (fields != null)
+    if (fields != null) {
       text(
         fields['work_content'] as String,
         n + 3,
@@ -464,6 +467,7 @@ class TradeDocumentFormPdfV3 {
         ys[0] - ys[1] - 6,
         size: 8,
       );
+    }
     label('工 事 場 所', left, a, ys[1], ys[2]);
     text(
       val(p['work_address']),
@@ -482,8 +486,9 @@ class TradeDocumentFormPdfV3 {
     ]) {
       text(r.$1, n + 4, r.$3 + 1, 26, r.$4 - r.$3 - 2, size: 7.5);
       date(p[r.$2], n + 30, r.$3 + 1, r.$4 - 1);
-      if (r.$2 == 'period_start')
+      if (r.$2 == 'period_start') {
         text('〜', right - 14, r.$3 + 1, 11, r.$4 - r.$3 - 2, size: 7.5);
+      }
     }
     line(a, ys[2], a, ys[3]);
     label('発 注 金 額', left, a, ys[2], ys[3]);
@@ -553,7 +558,7 @@ class TradeDocumentFormPdfV3 {
           );
         }
         date(payment['date'], when + 3, low + 2, high - 2);
-        if (payment['amount_yen'] != null)
+        if (payment['amount_yen'] != null) {
           text(
             '${money(payment['amount_yen'])} 円',
             n + 3,
@@ -562,6 +567,7 @@ class TradeDocumentFormPdfV3 {
             high - low - 4,
             size: 8,
           );
+        }
       }
     }
     for (final xx in [a, choice, when, m, n]) {
@@ -572,8 +578,9 @@ class TradeDocumentFormPdfV3 {
     label('支　払　日', m, n, ys[6], ys[7]);
     for (final r in [(a, choice), (when, m)]) {
       text('毎月', r.$1 + 7, ys[7] + 3, 26, ys[6] - ys[7] - 6, size: 8);
-      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end')
+      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end') {
         text('日', r.$2 - 12, ys[7] + 3, 10, ys[6] - ys[7] - 6, size: 8);
+      }
     }
     final offset = fields?['payment_month_offset'];
     final months = [
@@ -618,7 +625,7 @@ class TradeDocumentFormPdfV3 {
           center: true,
         );
       }
-      if (fields['cash_ratio_percent'] != null)
+      if (fields['cash_ratio_percent'] != null) {
         text(
           '${fields['cash_ratio_percent']} %',
           choice + 3,
@@ -628,7 +635,8 @@ class TradeDocumentFormPdfV3 {
           size: 8,
           center: true,
         );
-      if (fields['bill_ratio_percent'] != null)
+      }
+      if (fields['bill_ratio_percent'] != null) {
         text(
           '${fields['bill_ratio_percent']} %',
           m + 3,
@@ -638,7 +646,8 @@ class TradeDocumentFormPdfV3 {
           size: 8,
           center: true,
         );
-      if (fields['bill_months'] != null)
+      }
+      if (fields['bill_months'] != null) {
         text(
           '${fields['bill_months']}',
           right - 51,
@@ -648,6 +657,7 @@ class TradeDocumentFormPdfV3 {
           size: 8,
           center: true,
         );
+      }
       text(
         fields['supplies'] as String,
         a + 3,
