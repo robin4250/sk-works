@@ -1,5 +1,6 @@
 import '../../international/language_controller.dart';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../domain/company_seal_image_processing.dart';
 import '../../domain/company_uploaded_seal_png.dart';
@@ -36,6 +37,9 @@ class _CompanySealImageEditorPageState
   SealImportFrame? _original;
   SealImportFrame? _frame;
   CompanyUploadedSealPng? _candidate;
+  // Web's image Blob must receive a native typed buffer, not the immutable
+  // views exposed by the domain models. Cache copies until the image changes.
+  Uint8List? _framePreview, _candidatePreview;
   Rect _crop = const Rect.fromLTRB(0, 0, 1, 1);
   Offset? _start;
   int _page = 0, _generation = 0;
@@ -93,6 +97,7 @@ class _CompanySealImageEditorPageState
       setState(() {
         _original = frame;
         _frame = frame;
+        _framePreview = Uint8List.fromList(frame.previewPng);
         _page = page;
         _crop = const Rect.fromLTRB(0, 0, 1, 1);
         _candidate = null;
@@ -124,6 +129,7 @@ class _CompanySealImageEditorPageState
       }
       setState(() {
         _frame = SealImportFrame(image: rotated, previewPng: png);
+        _framePreview = Uint8List.fromList(png);
         _crop = const Rect.fromLTRB(0, 0, 1, 1);
         _candidate = null;
       });
@@ -171,7 +177,10 @@ class _CompanySealImageEditorPageState
       if (!mounted || generation != _generation || !allowed) {
         return;
       }
-      setState(() => _candidate = png);
+      setState(() {
+        _candidate = png;
+        _candidatePreview = Uint8List.fromList(png.bytes);
+      });
     } catch (error) {
       if (mounted && generation == _generation) {
         setState(() => _error = '$error');
@@ -194,6 +203,137 @@ class _CompanySealImageEditorPageState
   Offset _point(Offset position, Size size) => Offset(
     (position.dx / size.width).clamp(0.0, 1.0),
     (position.dy / size.height).clamp(0.0, 1.0),
+  );
+
+  Widget _comparison(SealImportFrame frame) => LayoutBuilder(
+    builder: (context, constraints) {
+      final sideBySide = constraints.maxWidth >= 600;
+      final width = math.min(
+        sideBySide ? 280.0 : 240.0,
+        sideBySide ? (constraints.maxWidth - 16) / 2 : constraints.maxWidth,
+      );
+      Widget panel(String title, Widget image) => SizedBox(
+        width: width,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(title),
+            ),
+            image,
+          ],
+        ),
+      );
+      final before = panel(
+        SkoLanguageController.isEnglish ? 'Before / crop area' : '元画像・切り抜き範囲',
+        SizedBox(
+          height: width,
+          child: Center(
+            child: SizedBox(
+              width: math.min(
+                width,
+                width * frame.image.width / frame.image.height,
+              ),
+              child: AspectRatio(
+                aspectRatio: frame.image.width / frame.image.height,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final size = Size(box.maxWidth, box.maxHeight);
+                    return GestureDetector(
+                      onPanStart: _busy
+                          ? null
+                          : (details) {
+                              _start = _point(details.localPosition, size);
+                              _invalidate(
+                                () => _crop = Rect.fromPoints(_start!, _start!),
+                              );
+                            },
+                      onPanUpdate: _busy
+                          ? null
+                          : (details) {
+                              final start = _start;
+                              if (start != null) {
+                                _invalidate(
+                                  () => _crop = Rect.fromPoints(
+                                    start,
+                                    _point(details.localPosition, size),
+                                  ),
+                                );
+                              }
+                            },
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.memory(
+                            _framePreview!,
+                            fit: BoxFit.fill,
+                            gaplessPlayback: true,
+                          ),
+                          const IgnorePointer(
+                            child: Center(
+                              child: Divider(color: Colors.blue, thickness: .5),
+                            ),
+                          ),
+                          Positioned(
+                            left: _crop.left * size.width,
+                            top: _crop.top * size.height,
+                            width: math.max(1.0, _crop.width * size.width),
+                            height: math.max(1.0, _crop.height * size.height),
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.blue,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final after = panel(
+        SkoLanguageController.isEnglish ? 'After adjustment' : '調整後',
+        AspectRatio(
+          aspectRatio: 1,
+          child: CustomPaint(
+            painter: _CheckerPainter(),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.memory(
+                  _candidate != null ? _candidatePreview! : _framePreview!,
+                  fit: BoxFit.contain,
+                ),
+                const IgnorePointer(
+                  child: Center(
+                    child: Divider(color: Colors.blue, thickness: .5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: sideBySide
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [before, const SizedBox(width: 16), after],
+              )
+            : Column(children: [before, const SizedBox(height: 16), after]),
+      );
+    },
   );
 
   @override
@@ -246,70 +386,7 @@ class _CompanySealImageEditorPageState
               SkoLanguageController.tr(_error!),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
-          if (frame != null)
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: AspectRatio(
-                  aspectRatio: frame.image.width / frame.image.height,
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final size = Size(box.maxWidth, box.maxHeight);
-                      return GestureDetector(
-                        onPanStart: _busy
-                            ? null
-                            : (details) {
-                                _start = _point(details.localPosition, size);
-                                _invalidate(
-                                  () =>
-                                      _crop = Rect.fromPoints(_start!, _start!),
-                                );
-                              },
-                        onPanUpdate: _busy
-                            ? null
-                            : (details) {
-                                final start = _start;
-                                if (start != null) {
-                                  _invalidate(
-                                    () => _crop = Rect.fromPoints(
-                                      start,
-                                      _point(details.localPosition, size),
-                                    ),
-                                  );
-                                }
-                              },
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.memory(
-                              frame.previewPng,
-                              fit: BoxFit.fill,
-                              gaplessPlayback: true,
-                            ),
-                            Positioned(
-                              left: _crop.left * size.width,
-                              top: _crop.top * size.height,
-                              width: math.max(1.0, _crop.width * size.width),
-                              height: math.max(1.0, _crop.height * size.height),
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: Colors.blue,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
+          if (frame != null) _comparison(frame),
           Wrap(
             spacing: 8,
             children: [
@@ -322,6 +399,9 @@ class _CompanySealImageEditorPageState
                     ? null
                     : () => _invalidate(() {
                         _frame = _original;
+                        _framePreview = Uint8List.fromList(
+                          _original!.previewPng,
+                        );
                         _crop = const Rect.fromLTRB(0, 0, 1, 1);
                         _whiteFloor = 245;
                         _preserveRed = true;
@@ -428,25 +508,6 @@ class _CompanySealImageEditorPageState
                   SkoLanguageController.tr(
                     "1024×1024 PNG・帳票上の角印サイズは共通設定のままです。線や余白を確認してください。",
                   ),
-            ),
-            Center(
-              child: SizedBox(
-                width: 260,
-                height: 260,
-                child: CustomPaint(
-                  painter: _CheckerPainter(),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.memory(candidate.bytes, fit: BoxFit.contain),
-                      if (widget.normalizePaper)
-                        const Center(
-                          child: Divider(color: Colors.blue, thickness: .5),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
             ),
             FilledButton(
               onPressed: _busy
