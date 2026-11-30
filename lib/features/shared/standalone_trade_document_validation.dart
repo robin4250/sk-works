@@ -14,7 +14,10 @@ class StandaloneTradeDateException implements Exception {
   final StandaloneTradeDateError field;
 }
 
-void validateStandaloneTradeDocumentDraft(TradeDocumentFormDraft draft) {
+void validateStandaloneTradeDocumentDraft(
+  TradeDocumentFormDraft draft, {
+  bool allowBlankFields = false,
+}) {
   final payload = draft.payload;
   final order = payload['kind'] == 'order';
   if (order || payload['kind'] == 'acceptance') {
@@ -30,10 +33,12 @@ void validateStandaloneTradeDocumentDraft(TradeDocumentFormDraft draft) {
     };
     for (final entry in dates.entries) {
       final value = payload[entry.key];
+      if (allowBlankFields && (value == null || value == '')) continue;
       if (draft.flexiblePeriod &&
           entry.key == 'period_end' &&
-          const ['完成まで', '〜'].contains(value))
+          const ['完成まで', '〜'].contains(value)) {
         continue;
+      }
       final parsed = value is String ? DateTime.tryParse(value) : null;
       if (value is! String ||
           !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
@@ -43,8 +48,7 @@ void validateStandaloneTradeDocumentDraft(TradeDocumentFormDraft draft) {
       }
     }
   }
-  // Retain every original amount/party/terms/seal/prose validation unchanged.
-  draft.validateForSave();
+  draft.validateForSave(allowBlankFields: allowBlankFields);
 }
 
 String standaloneTradeGenerationMessage(Object error) {

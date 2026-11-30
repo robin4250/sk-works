@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:sk_works/domain/trade_document_form_draft.dart';
+import 'package:sk_works/features/shared/trade_document_form_renderer.dart';
 import 'package:sk_works/features/shared/standalone_trade_document.dart';
 import 'package:sk_works/features/shared/company_seal_pdf.dart';
 import 'package:sk_works/features/payroll/payment_order_pdf.dart';
@@ -47,6 +49,38 @@ void main() {
       expect(() => standaloneTradeDocument(context: context(false), fields: fields()..[entry.key] = entry.value), throwsStateError);
     }
   });
+  for (final acceptance in [false, true]) {
+    test('standalone ${acceptance ? 'acceptance' : 'order'} renders blank inputs',
+        () async {
+      final attachment = standaloneTradeDocument(
+        context: context(acceptance),
+        fields: const {},
+        fallbackMonth: '2026-11',
+        allowFlexiblePeriod: true,
+      );
+      final draft = TradeDocumentFormDraft.fromPayload(
+        attachment.payload,
+        allowAmountEditing: true,
+        initializeDefaults: true,
+        initializeExtendedFields: true,
+        initializeFlexiblePeriod: true,
+      );
+      draft.validateForSave(allowBlankFields: true);
+      expect(draft.payload['issue_date'], '');
+      expect(draft.payload['order_date'], '');
+      expect(draft.payload['period_start'], '');
+      expect(draft.payload['period_end'], '');
+      expect(draft.payload['work_name'], '');
+      expect(draft.payload['total_amount_yen'], isNull);
+      expect(draft.validateForSave, throwsFormatException);
+      final bytes = await TradeDocumentFormRenderer.canonical(draft.payload);
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+      expect(
+        RegExp(r'/Type\s*/Page\b').allMatches(String.fromCharCodes(bytes)),
+        hasLength(2),
+      );
+    });
+  }
   test('both registration generators produce a front and complete terms page', () async {
     final font = await CompanySealPdf.loadFont();
     for (final acceptance in [false, true]) {
