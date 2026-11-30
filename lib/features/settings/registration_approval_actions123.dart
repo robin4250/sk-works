@@ -10,8 +10,10 @@ class RegistrationApprovalActions123 extends StatefulWidget {
     required this.copyCode,
     required this.composeSms,
     required this.shareMessage,
+    this.initialAction = 'display',
   });
   final String code;
+  final String initialAction;
   final bool Function() canUse;
   final Future<void> Function() copyCode, composeSms, shareMessage;
   @override
@@ -19,6 +21,25 @@ class RegistrationApprovalActions123 extends StatefulWidget {
 }
 
 class _ActionsState extends State<RegistrationApprovalActions123> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !RegExp(r'^[a-f0-9]{48}$').hasMatch(widget.code) ||
+          !widget.canUse()) {
+        return;
+      }
+      final action = switch (widget.initialAction) {
+        'copy' => widget.copyCode,
+        'sms' => widget.composeSms,
+        'share' => widget.shareMessage,
+        _ => null,
+      };
+      if (action != null) run(action);
+    });
+  }
+
   bool busy = false;
   String? error;
   String tr(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;

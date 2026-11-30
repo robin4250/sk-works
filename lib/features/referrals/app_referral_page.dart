@@ -22,6 +22,7 @@ class AppReferralPage extends StatefulWidget {
     this.invitationKind = 'app',
     this.guideKind = '',
     this.onInviteCompany,
+    this.onApprovalCode,
   });
   final AppReferralRepository repository;
   final bool master;
@@ -31,6 +32,7 @@ class AppReferralPage extends StatefulWidget {
   final String invitationKind;
   final String guideKind;
   final VoidCallback? onInviteCompany;
+  final void Function(String action)? onApprovalCode;
   @override
   State<AppReferralPage> createState() => _AppReferralPageState();
 }
@@ -332,6 +334,56 @@ class _AppReferralPageState extends State<AppReferralPage> {
                 onPressed: _actorScope.check() ? widget.onInviteCompany : null,
                 icon: const Icon(Icons.business_outlined),
                 label: Text(SkoLanguageController.tr("会社の代表者を招待する")),
+              ),
+            if (widget.onApprovalCode != null)
+              Card(
+                key: const Key('sko-approval-actions127'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        SkoLanguageController.isEnglish
+                            ? 'Administrator registration approval code'
+                            : '管理者登録の承認コード',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        SkoLanguageController.isEnglish
+                            ? 'Master verification is required. Select a request and approve or reissue its code. Reissuing invalidates the old code. The form below sends an installation invitation; administrator registration requires this approval code.'
+                            : 'マスター本人確認後、対象の申請を選んで承認・再発行します。再発行すると前のコードは失効します。下の送信欄はインストール案内です。管理者の初回登録には承認コードが必要です。',
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final e in const <String, (String, String)>{
+                            'display': ('承認コード表示', 'Show approval code'),
+                            'copy': ('承認コードコピー', 'Copy approval code'),
+                            'sms': ('招待SMS送信', 'Invitation SMS'),
+                            'share': ('SMS招待文を共有', 'Share SMS invitation'),
+                          }.entries)
+                            OutlinedButton(
+                              key: Key('sko-approval-${e.key}127'),
+                              onPressed: _actorScope.check()
+                                  ? () {
+                                      if (_actorScope.check()) {
+                                        widget.onApprovalCode!(e.key);
+                                      }
+                                    }
+                                  : null,
+                              child: Text(
+                                SkoLanguageController.isEnglish
+                                    ? e.value.$2
+                                    : e.value.$1,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             if (_error != null) ...[
               Text(SkoLanguageController.trError(_error!)),

@@ -16,6 +16,7 @@ import 'features/chat/line_release_access.dart';
 import 'features/referrals/app_referral_page.dart';
 import 'features/referrals/app_referral_repository.dart';
 import 'features/settings/master_feature_controls_repository.dart';
+import 'features/settings/company_review_access_page.dart';
 import 'features/shared/trade_document_card_page.dart';
 import 'dart:async';
 import 'dart:io';
@@ -1598,6 +1599,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (!SupabaseBackend.isInitialized) return;
         page = AppReferralPage(
           repository: AppReferralRepository(SupabaseBackend.client),
+          onApprovalCode: _isAdmin ? (action) => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => CompanyReviewAccessPage(client:SupabaseBackend.client,approvalAction:action))) : null,
           onInviteCompany: _isAdmin
               ? () => Navigator.of(context).push<void>(
                   MaterialPageRoute(

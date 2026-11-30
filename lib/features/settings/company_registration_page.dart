@@ -22,12 +22,14 @@ class CompanyRegistrationPage extends StatefulWidget {
     this.review = false,
     this.requestPhone,
     this.requestId,
+    this.approvalAction = 'display',
   });
 
   final SupabaseClient client;
   final bool review;
   final String? requestPhone;
   final String? requestId;
+  final String approvalAction;
 
   @override
   State<CompanyRegistrationPage> createState() =>
@@ -246,6 +248,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                 children: [
                   RegistrationApprovalActions123(
                     code: code,
+                    initialAction: widget.approvalAction,
                     canUse: current,
                     copyCode: () async {
                       if (current()) {
