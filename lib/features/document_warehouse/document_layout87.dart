@@ -201,4 +201,38 @@ class DocumentElement87 {
     x: (x + delta.dx).clamp(0, (paper.width - width).clamp(0, paper.width)),
     y: (y + delta.dy).clamp(0, (paper.height - height).clamp(0, paper.height)),
   );
+
+  /// Resize a stamp about its opposite corner, keeping its original aspect.
+  DocumentElement87 resizeStamp(
+    Offset delta,
+    Size paper, {
+    required bool left,
+    required bool top,
+  }) {
+    if (kind != 'stamp' || !delta.dx.isFinite || !delta.dy.isFinite) {
+      return this;
+    }
+    final anchorX = left ? x + width : x;
+    final anchorY = top ? y + height : y;
+    final availableW = left ? anchorX : paper.width - anchorX;
+    final availableH = top ? anchorY : paper.height - anchorY;
+    final maxScale = (availableW / width) < (availableH / height)
+        ? availableW / width
+        : availableH / height;
+    if (maxScale <= 0) return this;
+    final minScale = (12 / width) > (12 / height) ? 12 / width : 12 / height;
+    final scale =
+        (1 +
+                ((left ? -delta.dx : delta.dx) * width +
+                        (top ? -delta.dy : delta.dy) * height) /
+                    (width * width + height * height))
+            .clamp(minScale.clamp(0, maxScale), maxScale);
+    final w = width * scale, h = height * scale;
+    return copy(
+      x: left ? anchorX - w : x,
+      y: top ? anchorY - h : y,
+      width: w,
+      height: h,
+    );
+  }
 }

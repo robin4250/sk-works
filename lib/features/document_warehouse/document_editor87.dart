@@ -1,5 +1,6 @@
 import 'document_company_name_dialog125.dart';
 import 'warehouse_stamp_library117.dart';
+import 'document_stamp_handles128.dart';
 
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -685,6 +686,41 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
                                                     fontSize:
                                                         e.fontSize * scale,
                                                     color: Colors.black,
+                                                  ),
+                                                )
+                                              : e.id == _selected
+                                              ? DocumentStampHandles128(
+                                                  label: warehouseText87(
+                                                    '角をドラッグして印鑑サイズを変更',
+                                                    'Drag corner to resize stamp',
+                                                  ),
+                                                  onResize: (delta, left, top) {
+                                                    if (_busy || _revoked) {
+                                                      return;
+                                                    }
+                                                    setState(() {
+                                                      final index = _elements
+                                                          .indexWhere(
+                                                            (v) => v.id == e.id,
+                                                          );
+                                                      if (index < 0) return;
+                                                      _elements[index] =
+                                                          _elements[index]
+                                                              .resizeStamp(
+                                                                delta / scale,
+                                                                Size(
+                                                                  p.width,
+                                                                  p.height,
+                                                                ),
+                                                                left: left,
+                                                                top: top,
+                                                              );
+                                                      _dirty = true;
+                                                    });
+                                                  },
+                                                  child: Image.memory(
+                                                    _stamps[e.assetId]!,
+                                                    fit: BoxFit.contain,
                                                   ),
                                                 )
                                               : Image.memory(

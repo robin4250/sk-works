@@ -598,19 +598,18 @@ class TradeDocumentFormPdfV4 {
       }
     }
     final offset = fields?['payment_month_offset'];
-    final months = [
-      for (var i = 0; i < 3; i++)
-        offset == i ? '【${['当月', '翌月', '翌々月'][i]}】' : ['当月', '翌月', '翌々月'][i],
-    ].join(' ・ ');
+    final month = {0: '当月', 1: '翌月', 2: '翌々月'}[offset] ?? '';
+    final day = fields?['payment_day'];
+    final paymentDate = '$month${day == null ? '' : '$day日'}';
     text(
-      '（ $months ）',
+      paymentDate,
       n + 3,
       ys[7] + 3,
-      right - n - 18,
+      right - n - 6,
       ys[6] - ys[7] - 6,
-      size: 7.2,
+      size: 9,
+      center: true,
     );
-    text('日', right - 12, ys[7] + 3, 10, ys[6] - ys[7] - 6, size: 8);
     label('支 払 条 件', left, a, ys[7], ys[8]);
     label('現金比率', a, choice, ys[7], ys[8]);
     label('手形比率', when, m, ys[7], ys[8]);
@@ -628,7 +627,6 @@ class TradeDocumentFormPdfV4 {
       for (final row in [
         ('progress_cutoff_day', a + 35, choice - 14),
         ('invoice_cutoff_day', when + 35, m - 14),
-        ('payment_day', right - 29, right - 14),
       ]) {
         text(
           tradeDocumentClosingDay(fields[row.$1]),
