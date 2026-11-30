@@ -2,6 +2,7 @@ import '../document_warehouse/document_warehouse_transport87.dart';
 import 'trade_document_stamp117.dart';
 import 'trade_document_stamp_page117.dart';
 import '../../international/language_controller.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -171,7 +172,9 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
       if (stamps == null) throw StateError('倉庫の印鑑を確認できません。');
       stamps.requireCurrent();
       if (stamps.snapshot?.permits('stamp_use') != true ||
-          _documentStamps.any((s) => !stamps.snapshot!.stamps.containsKey(s.assetId))) {
+          _documentStamps.any(
+            (s) => !stamps.snapshot!.stamps.containsKey(s.assetId),
+          )) {
         throw StateError('倉庫の印鑑権限が変わりました。開き直してください。');
       }
     }
@@ -294,7 +297,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
             widget.site?.address ?? template['work_address']?.toString() ?? '',
         'issue_date': '',
         'order_date': '',
-        if (!widget.acceptance) ...{
+        ...{
           'period_start': '',
           'period_end': '',
           'total_amount_yen': '',
@@ -346,6 +349,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
         allowAmountEditing: true,
         initializeExtendedFields: true,
         initializeDefaults: true,
+        initializeFlexiblePeriod: true,
       );
       setState(() {
         _context = value;
@@ -371,6 +375,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
   ) {
     final attachment = standaloneTradeDocument(
       context: registered,
+      allowFlexiblePeriod: (payload['form_fields'] as Map)['schema'] == 3,
       fields: {
         for (final entry in payload.entries)
           if (entry.value is String || entry.value is int)
@@ -379,9 +384,8 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     );
     return {
       ...attachment.payload,
-      'form_fields': TradeDocumentFormFields.fromJson(
-        payload['form_fields'],
-      ).toJson(),
+      'form_fields': TradeDocumentFormFields.fromJson(payload['form_fields'])
+          .toJson(),
     };
   }
 

@@ -7,6 +7,7 @@ import '../../domain/partner_company_bank_account.dart';
 TradeDocumentAttachment standaloneTradeDocument({
   required Map<String, dynamic> context,
   required Map<String, String> fields,
+  bool allowFlexiblePeriod = false,
 }) {
   final acceptance = context['acceptance'] == true;
   String requiredText(String key, int max) {
@@ -86,7 +87,7 @@ TradeDocumentAttachment standaloneTradeDocument({
       throw StateError('文面の文字数を確認してください。');
     payload[key] = value.replaceAll('{order_date}', order);
   }
-  if (!acceptance) {
+  if (!acceptance || allowFlexiblePeriod) {
     if (context['counterparty_bank'] != null) {
       // Frozen repository context only; editable fields cannot replace a bank.
       final company = context['company_id'],
@@ -100,13 +101,19 @@ TradeDocumentAttachment standaloneTradeDocument({
       ).toJson();
     }
     payload['period_start'] = date('period_start');
-    payload['period_end'] = date('period_end');
-    if ((payload['period_start'] as String).compareTo(
-          payload['period_end'] as String,
-        ) >
-        0)
+    final end = fields['period_end']?.trim();
+    payload['period_end'] =
+        allowFlexiblePeriod && const ['完成まで', '〜'].contains(end)
+        ? end
+        : date('period_end');
+    if (!const ['完成まで', '〜'].contains(payload['period_end']) &&
+        (payload['period_start'] as String).compareTo(
+              payload['period_end'] as String,
+            ) >
+            0)
       throw StateError('工期を確認してください。');
     for (final key in ['total_amount_yen', 'tax_amount_yen']) {
+      if (allowFlexiblePeriod && (fields[key]?.trim() ?? '').isEmpty) continue;
       final input = requiredText(key, 12);
       if (!RegExp(r'^\d+$').hasMatch(input))
         throw StateError('請負代金・消費税額を整数で入力してください。');
@@ -114,8 +121,10 @@ TradeDocumentAttachment standaloneTradeDocument({
       if (value > 2147483647) throw StateError('金額が帳票の上限を超えています。');
       payload[key] = value;
     }
-    if ((payload['tax_amount_yen'] as int) >
-        (payload['total_amount_yen'] as int))
+    if (payload['tax_amount_yen'] != null &&
+        (payload['total_amount_yen'] == null ||
+            (payload['tax_amount_yen'] as int) >
+                (payload['total_amount_yen'] as int)))
       throw StateError('消費税額が請負代金を超えています。');
   }
   return TradeDocumentAttachment.fromJson({

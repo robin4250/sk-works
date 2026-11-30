@@ -23,11 +23,17 @@ void validateStandaloneTradeDocumentDraft(TradeDocumentFormDraft draft) {
           ? StandaloneTradeDateError.orderIssueDate
           : StandaloneTradeDateError.acceptanceIssueDate,
       if (!order) 'order_date': StandaloneTradeDateError.orderDate,
-      if (order) 'period_start': StandaloneTradeDateError.periodStart,
-      if (order) 'period_end': StandaloneTradeDateError.periodEnd,
+      if (order || draft.flexiblePeriod)
+        'period_start': StandaloneTradeDateError.periodStart,
+      if (order || draft.flexiblePeriod)
+        'period_end': StandaloneTradeDateError.periodEnd,
     };
     for (final entry in dates.entries) {
       final value = payload[entry.key];
+      if (draft.flexiblePeriod &&
+          entry.key == 'period_end' &&
+          const ['完成まで', '〜'].contains(value))
+        continue;
       final parsed = value is String ? DateTime.tryParse(value) : null;
       if (value is! String ||
           !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||

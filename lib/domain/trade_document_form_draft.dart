@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import '../features/shared/trade_document_attachment.dart';
 import 'trade_document_terms_snapshot.dart';
 
@@ -92,17 +93,17 @@ class TradeDocumentFormFields {
     if (raw is! Map) _invalid();
     final value = _copy(raw as Map);
     final schema = value['schema'];
-    if (schema is int && schema > 2) {
+    if (schema is int && schema > 3) {
       throw const FormatException('この書類の形式に対応していません。SKOを最新版に更新してください。');
     }
-    if (schema is! int || !const [1, 2].contains(schema)) _invalid();
+    if (schema is! int || !const [1, 2, 3].contains(schema)) _invalid();
     _keys(
       value,
-      schema == 2
+      schema >= 2
           ? {...keys, 'issuer_representative_title', 'amount_description'}
           : keys,
     );
-    if (schema == 2) {
+    if (schema >= 2) {
       _text(value['issuer_representative_title'], 32);
       _text(value['amount_description'], 240);
     }
@@ -130,7 +131,7 @@ class TradeDocumentFormFields {
       'invoice_cutoff_day',
       'payment_day',
     ]) {
-      if (schema == 2 &&
+      if (schema >= 2 &&
           key == 'progress_cutoff_day' &&
           value[key] == 'month_end')
         continue;
@@ -184,6 +185,7 @@ class TradeDocumentFormDraft {
   TradeDocumentFormDraft._(this._payload, this.allowAmountEditing);
   final Map<String, dynamic> _payload;
   final bool allowAmountEditing;
+  bool get flexiblePeriod => (_payload['form_fields'] as Map)['schema'] == 3;
   bool get isOrder => _payload['kind'] == 'order';
   static const _textLimits = {
     'issue_date': 10,
@@ -202,6 +204,7 @@ class TradeDocumentFormDraft {
     required bool allowAmountEditing,
     bool initializeExtendedFields = false,
     bool initializeDefaults = false,
+    bool initializeFlexiblePeriod = false,
   }) {
     TradeDocumentAttachment.fromJson({'version': 1, 'payload': payload});
     // A historical unmarked document must keep its original editor/renderer.
@@ -254,7 +257,7 @@ class TradeDocumentFormDraft {
         !payload.containsKey('form_fields')) {
       value['form_fields'] = {
         ...value['form_fields'] as Map,
-        'schema': 2,
+        'schema': initializeFlexiblePeriod ? 3 : 2,
         'progress_cutoff_day': 'month_end',
         'amount_description': '下記「施工単価内訳書」による',
         'issuer_representative_title':
@@ -266,6 +269,13 @@ class TradeDocumentFormDraft {
             ? '代表取締役'
             : '',
       };
+    }
+    if (initializeFlexiblePeriod &&
+        initializeDefaults &&
+        !payload.containsKey('form_fields')) {
+      for (final key in ['total_amount_yen', 'tax_amount_yen']) {
+        if (value[key] == '') value[key] = null;
+      }
     }
     return TradeDocumentFormDraft._(value, allowAmountEditing);
   }
@@ -289,7 +299,10 @@ class TradeDocumentFormDraft {
               !entry.key.endsWith('_date') && !entry.key.startsWith('period_'),
         );
         if ((entry.key.endsWith('_date') || entry.key.startsWith('period_')) &&
-            (entry.value as String).isNotEmpty)
+            (entry.value as String).isNotEmpty &&
+            !(flexiblePeriod &&
+                entry.key == 'period_end' &&
+                const ['完成まで', '〜'].contains(entry.value)))
           _date(entry.value);
       } else if (const [
             'total_amount_yen',
@@ -299,7 +312,7 @@ class TradeDocumentFormDraft {
         var money = entry.value;
         if (money is String && RegExp(r'^\d{1,10}$').hasMatch(money))
           money = int.tryParse(money);
-        if (money == null) _invalid();
+        if (money == null && !flexiblePeriod) _invalid();
         next[entry.key] = _integer(money, 0, 2147483647);
       } else {
         throw const FormatException('登録会社・角印・元帳票の金額はこの入力欄で変更できません。');
@@ -326,22 +339,35 @@ class TradeDocumentFormDraft {
     _date(_payload['issue_date']);
     if (_payload['issue_date'] == null || _payload['issue_date'] == '')
       _invalid();
-    if (isOrder) {
+    if (isOrder || flexiblePeriod) {
       for (final key in ['period_start', 'period_end']) {
         if (_payload[key] == null || _payload[key] == '') _invalid();
-        _date(_payload[key]);
+        if (!(flexiblePeriod &&
+            key == 'period_end' &&
+            const ['完成まで', '〜'].contains(_payload[key])))
+          _date(_payload[key]);
       }
-      if ((_payload['period_start'] as String).compareTo(
-            _payload['period_end'] as String,
-          ) >
-          0)
+      if (!const ['完成まで', '〜'].contains(_payload['period_end']) &&
+          (_payload['period_start'] as String).compareTo(
+                _payload['period_end'] as String,
+              ) >
+              0)
         _invalid();
       final total = _integer(_payload['total_amount_yen'], 0, 2147483647),
           tax = _integer(_payload['tax_amount_yen'], 0, 2147483647);
-      if (total == null || tax == null || tax > total) _invalid();
+      if (flexiblePeriod) {
+        if (tax != null && (total == null || tax > total)) _invalid();
+        if (total == null &&
+            ((_payload['form_fields'] as Map)['amount_description'] as String)
+                .trim()
+                .isEmpty)
+          _invalid();
+      } else if (total == null || tax == null || tax > total)
+        _invalid();
       if ((_payload['payment_conditions'] as String? ?? '').trim().isEmpty)
         _invalid();
-    } else {
+    }
+    if (!isOrder) {
       if (_payload['order_date'] == null || _payload['order_date'] == '')
         _invalid();
       _date(_payload['order_date']);

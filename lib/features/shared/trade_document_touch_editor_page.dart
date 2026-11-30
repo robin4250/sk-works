@@ -252,7 +252,7 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
                 values.containsKey('form.amount_description')) {
               if (!widget.allowExtendedFields)
                 throw StateError('この書類では末日・役職の入力を利用できません。');
-              form['schema'] = 2;
+              if (form['schema'] != 3) form['schema'] = 2;
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '下記「施工単価内訳書」による');
             }
@@ -734,14 +734,14 @@ List<_Target> _targets(TradeDocumentFormDraft draft, Size paper) {
       row(2, 3, a),
       draft.allowAmountEditing
           ? [
-              const _Spec(
+              _Spec(
                 'base.total_amount_yen',
-                '発注金額（円・必須）',
+                draft.flexiblePeriod ? '発注金額（円・任意）' : '発注金額（円・必須）',
                 kind: _InputKind.integer,
               ),
-              const _Spec(
+              _Spec(
                 'base.tax_amount_yen',
-                'うち消費税等（円・必須）',
+                draft.flexiblePeriod ? 'うち消費税等（円・任意）' : 'うち消費税等（円・必須）',
                 kind: _InputKind.integer,
               ),
             ]
@@ -1165,6 +1165,18 @@ class _Paper extends StatelessWidget {
       } else if (target.id.startsWith('payment_')) {
         value =
             '${target.title}　${target.specs.map((s) => _shown(_readPath(payload, s.path))).where((s) => s.isNotEmpty).join('　')}';
+      } else if (target.id == 'amount' && draft.flexiblePeriod) {
+        final form = payload['form_fields'] as Map;
+        value = [
+          if (payload['total_amount_yen'] is int)
+            '${payload['total_amount_yen']} 円',
+          if (payload['tax_amount_yen'] is int)
+            '（うち消費税等 ${payload['tax_amount_yen']} 円）',
+          form['amount_description']?.toString() ?? '',
+        ].where((s) => s.isNotEmpty).join('　');
+      } else if (target.id == 'period') {
+        value =
+            '${_shown(payload['period_start'])} 〜 ${_shown(payload['period_end'])}';
       } else {
         final values = target.specs
             .map((s) => _shownInputValue(payload, s.path))
@@ -1604,7 +1616,11 @@ class _FieldSheetState extends State<_FieldSheet> {
       );
     }
     if (spec.kind == _InputKind.date) {
-      return ListTile(
+      final flexibleEnd =
+          spec.path == 'base.period_end' &&
+          (widget.payload['form_fields'] as Map)['schema'] == 3;
+      final specialEnd = const ['完成まで', '〜'].contains(controller.text);
+      final tile = ListTile(
         contentPadding: EdgeInsets.zero,
         title: CompanyLogoText113(SkoLanguageController.tr(spec.label)),
         subtitle: CompanyLogoText113(
@@ -1622,6 +1638,34 @@ class _FieldSheetState extends State<_FieldSheet> {
                     : () => setState(controller.clear),
                 icon: const Icon(Icons.clear),
               ),
+      );
+      if (!flexibleEnd) return tile;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CompanyLogoText113(SkoLanguageController.tr(spec.label)),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final option in const ['日付を指定', '完成まで', '〜'])
+                ChoiceChip(
+                  label: CompanyLogoText113(SkoLanguageController.tr(option)),
+                  selected: option == '日付を指定'
+                      ? !specialEnd
+                      : controller.text == option,
+                  onSelected: (_) => setState(() {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    if (option == '日付を指定') {
+                      if (specialEnd) controller.clear();
+                    } else {
+                      controller.text = option;
+                    }
+                  }),
+                ),
+            ],
+          ),
+          if (!specialEnd) tile,
+        ],
       );
     }
     if (spec.kind == _InputKind.choice || spec.kind == _InputKind.month) {

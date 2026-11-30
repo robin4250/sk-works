@@ -4,6 +4,22 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "注文書・請書の金額と工期": "Order and acknowledgement amount and work period",
+    "発注金額の文面を残して金額を併記し、工期の完成日表示を選びます。":
+        "Keep the amount caption alongside an entered amount and choose how to display the end of the work period.",
+    "書類制作 → 注文書・請書 → 入力・設定":
+        "Document creation → Orders / acknowledgements → Input / settings",
+    "発注金額には初期文「下記「施工単価内訳書」による」を表示し、必要に応じて金額と消費税額を入力する":
+        "The amount field starts with the construction unit price breakdown caption; enter the amount and tax if needed.",
+    "工期の着手日をカレンダーで選び、完成日は「日付を指定」「完成まで」「〜」から選ぶ":
+        "Choose the start date with the calendar, then select a date, Until completion, or an open end (〜).",
+    "入力用紙と印刷・PDFで金額と文面、工期の「〜」を確認する":
+        "Check the amount, caption and work-period separator (〜) on the input sheet and printed PDF.",
+    "新規に印刷・保存する注文書・請書の表示設定です。会社や契約を新規登録しません。過去の保存済み帳票は元の表示を保ちます。":
+        "These display options apply to new print-and-save orders and acknowledgements. They do not register a company or contract. Previously saved documents retain their original format.",
+    "完成まで": "Until completion",
+    "発注金額（円・任意）": "Order amount (JPY, optional)",
+    "うち消費税等（円・任意）": "Included tax (JPY, optional)",
     "本人の打刻、日報確定、管理用の勤怠確認は別です。指定された給与確認者は、閲覧できる対象の明細を確認します。 全員一覧では週間の各日に出勤した人の表示用の名字を詰めて表示し、同じ名字は下の名前の1文字で区別します。名前を押すと勤務区分・現場・残業・早出・手当の詳細を確認できます。名前にポインターを当てても現場名と勤務詳細を確認できます。同日日勤・夜勤は名前を分け、人数は重複させません。手当は四角枠、残業・早出のみは下線、両方は太字の四角枠、夜勤は反転表示です。夜勤の手当は内側の枠で示します。人数が多い日は折り畳みを展開します。月内は上下にスクロールし、開いた時は当日付近を表示します。個人の週間表は左右スワイプで週を切り替えます。協力会社の従業員も権限の範囲で同じ週間表示から確認できます。":
         "Personal clock-in, finalized daily reports and management attendance checks are separate. Assigned payroll reviewers check the statements they are allowed to access. In the all-employee weekly view, employees are shown by their display surname, with one given-name character added for duplicate surnames. Tap or hover over a name to see the shift, site, overtime, early work and allowances. Day and night shifts on the same day have separate names, without double-counting people. Allowances use a box, overtime or early work alone uses an underline, both use a bold boxed name, and night shifts use inverted colors. Night-shift allowances have an inner border. Expand busy days. Scroll vertically within a month; the view initially opens near today. Swipe the personal weekly view sideways to change weeks. Partner-company employees use the same weekly display within the permitted scope.",
     "2026-11-30改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。":
