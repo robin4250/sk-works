@@ -1,3 +1,4 @@
+import 'warehouse_stamp_library117.dart';
 import 'dart:typed_data';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -114,7 +115,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
   }
 
   Future<void> _template([WarehouseEntry87? old]) async {
-    final name = await Navigator.of(this.context).push<String>(
+    final name = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => DocumentScopePage87(
           repository: widget.repository,
@@ -166,7 +167,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
       return;
     }
     if (_tab == 1 && (widget.employeeOnly || !entry.canEdit)) {
-      await Navigator.of(this.context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) =>
               DocumentReader87(repository: widget.repository, entry: entry),
@@ -175,7 +176,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
       return;
     }
     if (_tab == 0) {
-      final use = await Navigator.of(this.context).push<bool>(
+      final use = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => DocumentReader87(
             repository: widget.repository,
@@ -218,7 +219,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
     }
     if (!mounted) return;
     if (_tab == 0) {
-      wid = await Navigator.of(this.context).push<String>(
+      wid = await Navigator.of(context).push<String>(
         MaterialPageRoute(
           builder: (_) => DocumentScopePage87(
             repository: widget.repository,
@@ -230,7 +231,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
     if ((_tab == 0 && wid == null) || !mounted) return;
     if (wid == '__company__') wid = null;
     widget.repository.requireCurrent();
-    await Navigator.of(this.context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DocumentEditor87(
           repository: widget.repository,
@@ -305,7 +306,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
               onPressed: _busy
                   ? null
                   : () async {
-                      await Navigator.of(this.context).push(
+                      await Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => DocumentPermissions87(
                             repository: widget.repository,
@@ -315,6 +316,26 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
                       if (mounted) await _load();
                     },
               icon: const Icon(Icons.manage_accounts_outlined),
+            ),
+          if (!widget.employeeOnly && v?.permits('stamp_use') == true)
+            IconButton(
+              tooltip: warehouseText87(
+                '印鑑一覧・背景切り抜きPNG保存',
+                'Stamp library / transparent PNG',
+              ),
+              icon: const Icon(Icons.photo_library_outlined),
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => WarehouseStampLibrary117(
+                            repository: widget.repository,
+                          ),
+                        ),
+                      );
+                      if (mounted) await _load();
+                    },
             ),
           if (!widget.employeeOnly && v?.permits('stamp_register') == true)
             IconButton(
@@ -388,7 +409,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
               onPressed: _busy
                   ? null
                   : () async {
-                      await Navigator.of(this.context).push(
+                      await Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => DocumentStandardTemplatePage87(
                             includeSumidaEmployment35:
@@ -462,7 +483,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
                       : PopupMenuButton<String>(
                           onSelected: (a) async {
                             if (a == 'rename') {
-                              final n = await Navigator.of(this.context)
+                              final n = await Navigator.of(context)
                                   .push<String>(
                                     MaterialPageRoute(
                                       builder: (_) => DocumentScopePage87(
@@ -477,13 +498,13 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
                                 );
                               }
                             }
-                            if (!mounted) return;
+                            if (!mounted || !context.mounted) return;
                             if (a == 'layout') {
                               final full = await widget.repository
                                   .templateVersion(e.id, e.version);
                               widget.repository.requireCurrent();
-                              if (!mounted) return;
-                              await Navigator.of(this.context).push(
+                              if (!mounted || !context.mounted) return;
+                              await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => DocumentEditor87(
                                     repository: widget.repository,
@@ -499,8 +520,8 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
                                 e.id,
                                 e.version,
                               );
-                              if (!mounted) return;
-                              await Navigator.of(this.context).push(
+                              if (!mounted || !context.mounted) return;
+                              await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => DocumentPermissions87(
                                     repository: widget.repository,
@@ -511,8 +532,8 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
                               if (mounted) await _load();
                             }
                             if (a == 'replace-standard') {
-                              if (!mounted) return;
-                              await Navigator.of(this.context).push(
+                              if (!mounted || !context.mounted) return;
+                              await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => DocumentStandardTemplatePage87(
                                     repository: widget.repository,

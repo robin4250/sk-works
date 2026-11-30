@@ -12,8 +12,19 @@ class CompanySealImageEditorPage extends StatefulWidget {
     super.key,
     required this.input,
     required this.canEdit,
+    this.title,
+    this.confirmLabel,
+    this.previewHint,
+    this.initialRemoveWhite,
+    this.initialWhiteFloor = 245,
+    this.initialPreserveRed = true,
+    this.normalizePaper = false,
   });
   final SealImportInput input;
+  final String? title, confirmLabel, previewHint;
+  final bool? initialRemoveWhite;
+  final double initialWhiteFloor;
+  final bool initialPreserveRed, normalizePaper;
   final Future<bool> Function() canEdit;
   @override
   State<CompanySealImageEditorPage> createState() =>
@@ -31,11 +42,16 @@ class _CompanySealImageEditorPageState
   bool _busy = false, _removeWhite = true, _preserveRed = true;
   double _whiteFloor = 245;
   String? _error;
+  String _photoInk = 'auto';
 
   @override
   void initState() {
     super.initState();
-    _removeWhite = !widget.input.name.toLowerCase().endsWith('.png');
+    _removeWhite =
+        widget.initialRemoveWhite ??
+        !widget.input.name.toLowerCase().endsWith('.png');
+    _whiteFloor = widget.initialWhiteFloor;
+    _preserveRed = widget.initialPreserveRed;
     _load(0);
   }
 
@@ -143,6 +159,7 @@ class _CompanySealImageEditorPageState
       final png = await CompanySealImageImport.prepare(
         image,
         crop,
+        photoInk: widget.normalizePaper ? _photoInk : null,
         options: SealImageOptions(
           removeWhite: _removeWhite,
           whiteFloor: _whiteFloor.round(),
@@ -183,7 +200,9 @@ class _CompanySealImageEditorPageState
     SkoLanguageController.watch(context);
     final frame = _frame;
     return Scaffold(
-      appBar: AppBar(title: Text(SkoLanguageController.tr("角印を切り抜いてPNG化"))),
+      appBar: AppBar(
+        title: Text(widget.title ?? SkoLanguageController.tr("角印を切り抜いてPNG化")),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -340,6 +359,33 @@ class _CompanySealImageEditorPageState
                   : (value) => _invalidate(() => _preserveRed = value),
             ),
           ],
+          if (widget.normalizePaper)
+            DropdownButtonFormField<String>(
+              initialValue: _photoInk,
+              decoration: InputDecoration(
+                labelText: SkoLanguageController.isEnglish
+                    ? 'Stamp ink'
+                    : '印影の色',
+              ),
+              items: [
+                for (final entry in [
+                  ('auto', '自動（赤・黒）', 'Auto (red / black)'),
+                  ('red', '赤い印影', 'Red ink'),
+                  ('black', '黒い印影', 'Black ink'),
+                ])
+                  DropdownMenuItem(
+                    value: entry.$1,
+                    child: Text(
+                      SkoLanguageController.isEnglish ? entry.$3 : entry.$2,
+                    ),
+                  ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) {
+                      if (value != null) _invalidate(() => _photoInk = value);
+                    },
+            ),
           FilledButton(
             onPressed: _busy || frame == null ? null : _prepare,
             child: Text(SkoLanguageController.tr("選んだ範囲をPNG化")),
@@ -347,9 +393,10 @@ class _CompanySealImageEditorPageState
           if (_candidate case final candidate?) ...[
             const SizedBox(height: 12),
             Text(
-              SkoLanguageController.tr(
-                "1024×1024 PNG・帳票上の角印サイズは共通設定のままです。線や余白を確認してください。",
-              ),
+              widget.previewHint ??
+                  SkoLanguageController.tr(
+                    "1024×1024 PNG・帳票上の角印サイズは共通設定のままです。線や余白を確認してください。",
+                  ),
             ),
             Center(
               child: SizedBox(
@@ -373,7 +420,10 @@ class _CompanySealImageEditorPageState
                       }
                       Navigator.of(context).pop(candidate);
                     },
-              child: Text(SkoLanguageController.tr("このPNGを追加候補にする（まだ保存しない）")),
+              child: Text(
+                widget.confirmLabel ??
+                    SkoLanguageController.tr("このPNGを追加候補にする（まだ保存しない）"),
+              ),
             ),
           ],
         ],

@@ -1,3 +1,6 @@
+import '../document_warehouse/document_warehouse_transport87.dart';
+import 'trade_document_stamp117.dart';
+import 'trade_document_stamp_page117.dart';
 import '../../international/language_controller.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -61,6 +64,8 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
   late final Listenable _operationChanges;
   final ValueNotifier<int> _retirementChanges = ValueNotifier<int>(0);
   Map<String, dynamic>? _context;
+  List<TradeDocumentStamp117> _documentStamps = const [];
+  DocumentWarehouseTransport87? _stampRepository117;
   Uint8List? _bytes, _canonicalBytes;
   Map<String, dynamic>? _renderedPayload;
   TradeDocumentOutputLayout _layout = TradeDocumentOutputLayout.a4TwoPages;
@@ -161,6 +166,15 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
       );
     }
     _repository!.verify();
+    if (_documentStamps.isNotEmpty) {
+      final stamps = _stampRepository117;
+      if (stamps == null) throw StateError('倉庫の印鑑を確認できません。');
+      stamps.requireCurrent();
+      if (stamps.snapshot?.permits('stamp_use') != true ||
+          _documentStamps.any((s) => !stamps.snapshot!.stamps.containsKey(s.assetId))) {
+        throw StateError('倉庫の印鑑権限が変わりました。開き直してください。');
+      }
+    }
     final gate = _operationGate;
     if (gate != null) {
       try {
@@ -190,6 +204,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     _verify();
     try {
       await _operationGate?.refresh();
+      if (_documentStamps.isNotEmpty) await _stampRepository117!.load();
       await widget.verifySite?.call();
       _verify();
     } catch (_) {
@@ -206,6 +221,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     _revoked = true;
     _printScope.invalidate();
     _generation++;
+    _documentStamps = const [];
     _bytes = null;
     _canonicalBytes = null;
     _renderedPayload = null;
@@ -436,13 +452,27 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
       if (draft == null) throw StateError('入力内容を確認してください。');
       validateStandaloneTradeDocumentDraft(draft);
       final payload = _validatedPayload(draft.payload, context);
-      final canonical = await TradeDocumentFormRenderer.canonical(payload);
+      final canonical = _documentStamps.isEmpty
+          ? await TradeDocumentFormRenderer.canonical(payload)
+          : await renderTradeDocumentStamps117(
+              payload,
+              _documentStamps,
+              TradeDocumentOutputLayout.a4TwoPages,
+            );
       await _refreshOperationGate();
-      final bytes = await TradeDocumentFormRenderer.output(
-        payload,
-        layout: _layout,
-        canonicalBytes: canonical,
-      );
+      final bytes = _documentStamps.isEmpty
+          ? await TradeDocumentFormRenderer.output(
+              payload,
+              layout: _layout,
+              canonicalBytes: canonical,
+            )
+          : _layout == TradeDocumentOutputLayout.a4TwoPages
+          ? canonical
+          : await renderTradeDocumentStamps117(
+              payload,
+              _documentStamps,
+              _layout,
+            );
       await _refreshOperationGate();
       if (!mounted || generation != _generation) {
         return;
@@ -481,11 +511,13 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     setState(() => _busy = true);
     try {
       _verify();
-      final bytes = await TradeDocumentFormRenderer.output(
-        payload,
-        layout: next,
-        canonicalBytes: canonical,
-      );
+      final bytes = _documentStamps.isEmpty
+          ? await TradeDocumentFormRenderer.output(
+              payload,
+              layout: next,
+              canonicalBytes: canonical,
+            )
+          : await renderTradeDocumentStamps117(payload, _documentStamps, next);
       await _refreshOperationGate();
       if (mounted && generation == _generation) {
         setState(() {
@@ -498,6 +530,59 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _attachStamps() async {
+    if (_busy || _revoked || _renderedPayload == null) return;
+    setState(() => _busy = true);
+    DocumentWarehouseTransport87? warehouse;
+    List<TradeDocumentStamp117>? selected;
+    try {
+      await _refreshOperationGate();
+      final company = _context!['company_id'] as String;
+      final client =
+          widget.clientOverride ??
+          (SupabaseBackend.isInitialized ? SupabaseBackend.client : null);
+      if (client == null) throw StateError('ログイン状態を確認してください。');
+      warehouse = DocumentWarehouseTransport87(
+        client,
+        companyId: company,
+        currentCompany: () => _context?['company_id'] as String?,
+      );
+      // Start from the unstamped canonical form so editing never duplicates ink.
+      final base = await TradeDocumentFormRenderer.canonical(_renderedPayload!);
+      await _refreshOperationGate();
+      if (!mounted) return;
+      final routeWarehouse = warehouse;
+      selected = await Navigator.of(context).push<List<TradeDocumentStamp117>>(
+        MaterialPageRoute(
+          builder: (_) => TradeDocumentStampPage117(
+            repository: routeWarehouse,
+            canonicalBytes: base,
+            initial: _documentStamps,
+            requireSource: _verify,
+            refreshSource: _refreshOperationGate,
+            sourceChanges: _operationChanges,
+          ),
+        ),
+      );
+      await _refreshOperationGate();
+      if (selected != null && mounted) {
+        _stampRepository117?.removeListener(_gateChanged);
+        _stampRepository117?.dispose();
+        _stampRepository117 = selected.isEmpty ? null : warehouse;
+        _stampRepository117?.addListener(_gateChanged);
+        setState(() => _documentStamps = selected!);
+      }
+    } catch (_) {
+      if (mounted && !_revoked) {
+        setState(() => _error = '書類・倉庫の印鑑権限を確認できません。開き直してください。');
+      }
+    } finally {
+      if (!identical(warehouse, _stampRepository117)) warehouse?.dispose();
+      if (mounted && !_revoked) setState(() => _busy = false);
+    }
+    if (selected != null && mounted && !_revoked) await _generate();
   }
 
   Future<void> _print({bool share = false}) async {
@@ -548,6 +633,8 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     _repository?.invalidate();
     _auth?.cancel();
     _repository?.dispose();
+    _stampRepository117?.removeListener(_gateChanged);
+    _stampRepository117?.dispose();
     _operationGate?.removeListener(_gateChanged);
     _retirementChanges.dispose();
     _session?.removeListener(_invalidate);
@@ -638,6 +725,15 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
                     if (_busy) const LinearProgressIndicator(),
                     if (bytes != null) ...[
                       const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _attachStamps,
+                        icon: const Icon(Icons.approval_outlined),
+                        label: Text(
+                          SkoLanguageController.isEnglish
+                              ? 'Attach / resize warehouse stamp'
+                              : '印鑑添付（倉庫から選択・大きさ調整）',
+                        ),
+                      ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _print(),
                         icon: const Icon(Icons.print_outlined),

@@ -194,3 +194,180 @@ SealRgbaImage rotateCompanySealImage(SealRgbaImage image, int quarterTurns) {
   }
   return SealRgbaImage(width: width, height: height, pixels: pixels);
 }
+
+/// Warehouse-only photo extraction. Local paper brightness removes shadows in
+/// black stamps; red-ink selection rejects neutral/cyan paper. All work uses a
+/// copy. Already-transparent images and the legacy company editor are untouched.
+SealRgbaImage normalizeSealPaper117(
+  SealRgbaImage image, {
+  String ink = 'auto',
+  int noiseFloor = 210,
+  bool preservePaleRed = false,
+}) {
+  if (!const {'auto', 'red', 'black'}.contains(ink) ||
+      noiseFloor < 180 ||
+      noiseFloor > 255) {
+    throw const FormatException('印影の色・背景の調整値を確認してください。');
+  }
+  final source = image.pixels;
+  final hist = List.generate(3, (_) => List<int>.filled(256, 0));
+  final step = math.max(1, image.width * image.height ~/ 20000);
+  var count = 0, transparent = 0;
+  for (var p = 0; p < image.width * image.height; p += step) {
+    final i = p * 4;
+    if (source[i + 3] < 250) {
+      transparent++;
+      continue;
+    }
+    count++;
+    for (var c = 0; c < 3; c++) {
+      hist[c][source[i + c]]++;
+    }
+  }
+  if (count == 0 || transparent > (count + transparent) ~/ 100) return image;
+  final paper = <int>[];
+  for (final channel in hist) {
+    var sum = 0, value = 255;
+    for (var i = 0; i < 256; i++) {
+      sum += channel[i];
+      if (sum >= (count * .90).ceil()) {
+        value = i;
+        break;
+      }
+    }
+    paper.add(math.max(128, value));
+  }
+  final rg = paper[0] - paper[1], rb = paper[0] - paper[2];
+  var redSamples = 0;
+  for (var p = 0; p < image.width * image.height; p += step) {
+    final i = p * 4;
+    if (source[i] - source[i + 1] > rg + 6 &&
+        source[i] - source[i + 2] > rb + 6) {
+      redSamples++;
+    }
+  }
+  final red = ink == 'red' || ink == 'auto' && redSamples > count * .008;
+  final pixels = Uint8List(source.length);
+  if (red) {
+    final floor = preservePaleRed ? 1 : 4;
+    for (var i = 0; i < pixels.length; i += 4) {
+      if (source[i] - source[i + 1] <= rg + floor ||
+          source[i] - source[i + 2] <= rb + floor) {
+        continue;
+      }
+      for (var c = 0; c < 3; c++) {
+        pixels[i + c] = (source[i + c] * 255 / paper[c])
+            .round()
+            .clamp(0, 255)
+            .toInt();
+      }
+      pixels[i + 3] = source[i + 3];
+    }
+  } else {
+    final gray = Uint8List(image.width * image.height);
+    for (var p = 0; p < gray.length; p++) {
+      final i = p * 4;
+      gray[p] = ((source[i] + source[i + 1] + source[i + 2]) / 3).round();
+    }
+    final radius = (math.max(image.width, image.height) ~/ 64)
+        .clamp(12, 32)
+        .toInt();
+    final horizontal = _sealLocalMax117(
+      gray,
+      image.width,
+      image.height,
+      radius,
+      false,
+    );
+    final background = _sealLocalMax117(
+      horizontal,
+      image.width,
+      image.height,
+      radius,
+      true,
+    );
+    final noise = math.max(2, 255 - noiseFloor);
+    for (var p = 0; p < gray.length; p++) {
+      final difference = background[p] - gray[p] - noise;
+      if (difference <= 0) continue;
+      pixels[p * 4 +
+          3] = (difference * 255 / math.max(1, background[p] - noise))
+          .round()
+          .clamp(0, 255)
+          .toInt();
+    }
+  }
+  return SealRgbaImage(
+    width: image.width,
+    height: image.height,
+    pixels: pixels,
+  );
+}
+
+Uint8List _sealLocalMax117(
+  Uint8List values,
+  int width,
+  int height,
+  int radius,
+  bool vertical,
+) {
+  final result = Uint8List(values.length);
+  final count = vertical ? width : height, length = vertical ? height : width;
+  final queue = List<int>.filled(length, 0);
+  for (var line = 0; line < count; line++) {
+    int at(int position) =>
+        vertical ? position * width + line : line * width + position;
+    var head = 0, tail = 0, next = 0;
+    for (var position = 0; position < length; position++) {
+      final end = math.min(length - 1, position + radius);
+      while (next <= end) {
+        while (tail > head && values[at(queue[tail - 1])] <= values[at(next)]) {
+          tail--;
+        }
+        queue[tail++] = next++;
+      }
+      while (tail > head && queue[head] < position - radius) {
+        head++;
+      }
+      result[at(position)] = values[at(queue[head])];
+    }
+  }
+  return result;
+}
+
+SealRgbaImage prepareWarehouseSealImage117(
+  SealRgbaImage image,
+  SealPixelCrop crop, {
+  SealImageOptions options = const SealImageOptions(),
+  String ink = 'auto',
+}) {
+  crop.validate(image);
+  final pixels = Uint8List(crop.width * crop.height * 4);
+  for (var y = 0; y < crop.height; y++) {
+    final source = ((y + crop.top) * image.width + crop.left) * 4;
+    pixels.setRange(
+      y * crop.width * 4,
+      (y + 1) * crop.width * 4,
+      image.pixels,
+      source,
+    );
+  }
+  final cropped = SealRgbaImage(
+    width: crop.width,
+    height: crop.height,
+    pixels: pixels,
+  );
+  final extracted = options.removeWhite
+      ? normalizeSealPaper117(
+          cropped,
+          ink: ink,
+          noiseFloor: options.whiteFloor,
+          preservePaleRed: options.preservePaleRed,
+        )
+      : cropped;
+  return prepareCompanySealImage(
+    extracted,
+    SealPixelCrop.full(extracted),
+    options: options,
+  );
+}

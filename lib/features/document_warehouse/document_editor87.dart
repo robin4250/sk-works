@@ -1,14 +1,13 @@
+import 'warehouse_stamp_library117.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
 import '../../international/language_controller.dart';
 import 'document_layout87.dart';
 import 'document_warehouse_help87.dart';
-import 'document_scope_page87.dart';
 import 'document_pdf87.dart';
 import 'document_image_cache88.dart';
 import 'document_warehouse_repository87.dart';
@@ -268,38 +267,17 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
     try {
       final snapshot = widget.repository.snapshot;
       if (snapshot?.permits('stamp_use') != true) return;
-      final choice = await Navigator.of(context).push<String>(
-        MaterialPageRoute(
-          builder: (_) => DocumentScopePage87(
-            repository: widget.repository,
-            child: _StampChoice87(
-              stamps: snapshot!.stamps,
-              canRegister: snapshot.permits('stamp_register'),
+      final choice = await Navigator.of(context)
+          .push<WarehouseStampSelection117>(
+            MaterialPageRoute(
+              builder: (_) => WarehouseStampLibrary117(
+                repository: widget.repository,
+                choose: true,
+              ),
             ),
-          ),
-        ),
-      );
+          );
       if (choice == null || !mounted || _revoked) return;
-      widget.repository.requireCurrent();
-      late final Uint8List bytes;
-      late final String id;
-      if (choice == '__upload__') {
-        final result = await FilePicker.pickFile(
-          type: FileType.custom,
-          allowedExtensions: ['png', 'jpg', 'jpeg'],
-        );
-        if (result == null || _revoked) return;
-        widget.repository.requireCurrent();
-        final selected = await result.readAsBytes();
-        if (selected.length > 8 * 1024 * 1024) {
-          throw StateError('Invalid image');
-        }
-        bytes = selected;
-        id = await widget.repository.uploadStamp(bytes);
-      } else {
-        id = choice;
-        bytes = await widget.repository.asset(id);
-      }
+      final bytes = choice.png, id = choice.id;
       widget.repository.requireCurrent();
       if (!mounted || _revoked) return;
       setState(() {
@@ -848,29 +826,4 @@ class _TextFieldPage87State extends State<_TextFieldPage87> {
             ],
           ),
         );
-}
-
-class _StampChoice87 extends StatelessWidget {
-  const _StampChoice87({required this.stamps, required this.canRegister});
-  final Map<String, String> stamps;
-  final bool canRegister;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(warehouseText87('使用する印鑑', 'Choose stamp'))),
-    body: ListView(
-      children: [
-        for (final e in stamps.entries)
-          ListTile(
-            title: Text(e.value),
-            onTap: () => Navigator.pop(context, e.key),
-          ),
-        if (canRegister)
-          ListTile(
-            leading: const Icon(Icons.upload),
-            title: Text(warehouseText87('印鑑画像を登録', 'Register stamp image')),
-            onTap: () => Navigator.pop(context, '__upload__'),
-          ),
-      ],
-    ),
-  );
 }
