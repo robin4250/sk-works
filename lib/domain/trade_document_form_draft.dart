@@ -321,7 +321,7 @@ class TradeDocumentFormDraft {
     return TradeDocumentFormDraft._(next, allowAmountEditing);
   }
 
-  void validateForSave() {
+  void validateForSave({bool allowBlankFields = false}) {
     TradeDocumentAttachment.fromJson({'version': 1, 'payload': _payload});
     TradeDocumentFormFields.fromJson(_payload['form_fields']);
     for (final entry in _textLimits.entries) {
@@ -333,29 +333,34 @@ class TradeDocumentFormDraft {
               !entry.key.endsWith('_date') && !entry.key.startsWith('period_'),
         );
     }
-    for (final key in ['work_name', 'work_address']) {
-      if ((_payload[key] as String? ?? '').trim().isEmpty) _invalid();
+    String dateField(String key, {bool allowOpenEnd = false}) {
+      final value = _payload[key] as String? ?? '';
+      if (allowBlankFields && value.isEmpty) return value;
+      if (allowOpenEnd && const ['完成まで', '〜'].contains(value)) return value;
+      _date(value);
+      return value;
     }
-    _date(_payload['issue_date']);
-    if (_payload['issue_date'] == null || _payload['issue_date'] == '')
-      _invalid();
-    if (isOrder || flexiblePeriod) {
-      for (final key in ['period_start', 'period_end']) {
-        if (_payload[key] == null || _payload[key] == '') _invalid();
-        if (!(flexiblePeriod &&
-            key == 'period_end' &&
-            const ['完成まで', '〜'].contains(_payload[key])))
-          _date(_payload[key]);
+
+    if (!allowBlankFields) {
+      for (final key in ['work_name', 'work_address']) {
+        if ((_payload[key] as String? ?? '').trim().isEmpty) _invalid();
       }
-      if (!const ['完成まで', '〜'].contains(_payload['period_end']) &&
-          (_payload['period_start'] as String).compareTo(
-                _payload['period_end'] as String,
-              ) >
-              0)
+    }
+    dateField('issue_date');
+    if (allowBlankFields && isOrder) dateField('order_date');
+    if (isOrder || flexiblePeriod) {
+      final start = dateField('period_start');
+      final end = dateField('period_end', allowOpenEnd: flexiblePeriod);
+      if (start.isNotEmpty &&
+          end.isNotEmpty &&
+          !const ['完成まで', '〜'].contains(end) &&
+          start.compareTo(end) > 0)
         _invalid();
       final total = _integer(_payload['total_amount_yen'], 0, 2147483647),
           tax = _integer(_payload['tax_amount_yen'], 0, 2147483647);
-      if (flexiblePeriod) {
+      if (allowBlankFields) {
+        if (tax != null && total != null && tax > total) _invalid();
+      } else if (flexiblePeriod) {
         if (tax != null && (total == null || tax > total)) _invalid();
         if (total == null &&
             ((_payload['form_fields'] as Map)['amount_description'] as String)
@@ -364,14 +369,14 @@ class TradeDocumentFormDraft {
           _invalid();
       } else if (total == null || tax == null || tax > total)
         _invalid();
-      if ((_payload['payment_conditions'] as String? ?? '').trim().isEmpty)
+      if (!allowBlankFields &&
+          (_payload['payment_conditions'] as String? ?? '').trim().isEmpty)
         _invalid();
     }
     if (!isOrder) {
-      if (_payload['order_date'] == null || _payload['order_date'] == '')
-        _invalid();
-      _date(_payload['order_date']);
-      if ((_payload['acceptance_text'] as String? ?? '').trim().isEmpty)
+      dateField('order_date');
+      if (!allowBlankFields &&
+          (_payload['acceptance_text'] as String? ?? '').trim().isEmpty)
         _invalid();
     }
     if (utf8.encode(jsonEncode(_payload)).length > 16384)

@@ -375,6 +375,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
   ) {
     final attachment = standaloneTradeDocument(
       context: registered,
+      fallbackMonth: payload['month'] as String,
       allowFlexiblePeriod: (payload['form_fields'] as Map)['schema'] == 3,
       fields: {
         for (final entry in payload.entries)
@@ -400,6 +401,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
           builder: (_) => TradeDocumentTouchEditorPage(
             initial: _draft!,
             allowExtendedFields: true,
+            allowBlankFields: true,
             requireScope: _verify,
             scopeChanges: _operationChanges,
             canEdit: true,
@@ -418,7 +420,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
                 validated,
                 allowAmountEditing: true,
               );
-              next.validateForSave();
+              next.validateForSave(allowBlankFields: true);
               await _refreshOperationGate();
               setState(() {
                 _draft = next;
@@ -454,7 +456,7 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
       await _refreshOperationGate();
       final draft = _draft;
       if (draft == null) throw StateError('入力内容を確認してください。');
-      validateStandaloneTradeDocumentDraft(draft);
+      validateStandaloneTradeDocumentDraft(draft, allowBlankFields: true);
       final payload = _validatedPayload(draft.payload, context);
       final canonical = _documentStamps.isEmpty
           ? await TradeDocumentFormRenderer.canonical(payload)

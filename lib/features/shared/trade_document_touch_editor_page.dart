@@ -33,6 +33,7 @@ class TradeDocumentTouchEditorPage extends StatefulWidget {
     this.onEditOwnCompany,
     this.onEditCounterparty,
     this.allowExtendedFields = false,
+    this.allowBlankFields = false,
     this.onRefreshOwnCompany,
   });
   final TradeDocumentFormDraft initial;
@@ -41,6 +42,7 @@ class TradeDocumentTouchEditorPage extends StatefulWidget {
   final Future<void> Function(Map<String, dynamic>) onSave;
   final bool canEdit;
   final bool allowExtendedFields;
+  final bool allowBlankFields;
   final Future<TradeDocumentFormDraft> Function(TradeDocumentFormDraft)?
   onRefreshOwnCompany;
   final Listenable? scopeChanges;
@@ -332,7 +334,7 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     if (_busy || _saveUncertain) return;
     try {
       _check();
-      _draft!.validateForSave();
+      _draft!.validateForSave(allowBlankFields: widget.allowBlankFields);
       final generation = _generation, payload = _draft!.payload;
       setState(() {
         _busy = true;
@@ -373,7 +375,7 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     var submitted = false;
     try {
       _check();
-      _draft!.validateForSave();
+      _draft!.validateForSave(allowBlankFields: widget.allowBlankFields);
       final generation = _generation, payload = _draft!.payload;
       FocusManager.instance.primaryFocus?.unfocus();
       setState(() {

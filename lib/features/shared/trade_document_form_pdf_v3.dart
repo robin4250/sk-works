@@ -26,6 +26,7 @@ class TradeDocumentFormPdfV3 {
   }
 
   static String _fullDate(Object? value) {
+    if (value == null || value == '') return '';
     final d = _date(value);
     return '${d.year}年${d.month}月${d.day}日';
   }

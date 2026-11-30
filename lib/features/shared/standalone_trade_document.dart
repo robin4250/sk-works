@@ -8,17 +8,20 @@ TradeDocumentAttachment standaloneTradeDocument({
   required Map<String, dynamic> context,
   required Map<String, String> fields,
   bool allowFlexiblePeriod = false,
+  String? fallbackMonth,
 }) {
   final acceptance = context['acceptance'] == true;
-  String requiredText(String key, int max) {
+  final allowBlankFields = fallbackMonth != null;
+  String inputText(String key, int max) {
     final value = fields[key]?.trim() ?? '';
-    if (value.isEmpty || value.runes.length > max)
+    if ((!allowBlankFields && value.isEmpty) || value.runes.length > max)
       throw StateError('必須項目・文字数を確認してください。');
     return value;
   }
 
   String date(String key) {
-    final value = requiredText(key, 10);
+    final value = inputText(key, 10);
+    if (allowBlankFields && value.isEmpty) return value;
     final parsed = DateTime.tryParse(value);
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
         parsed == null ||
@@ -33,11 +36,11 @@ TradeDocumentAttachment standaloneTradeDocument({
   final payload = <String, dynamic>{
     'version': 1,
     'kind': acceptance ? 'acceptance' : 'order',
-    'month': issue.substring(0, 7),
+    'month': issue.isEmpty ? fallbackMonth : issue.substring(0, 7),
     'issue_date': issue,
     'order_date': order,
-    'work_name': requiredText('work_name', 240),
-    'work_address': requiredText('work_address', 240),
+    'work_name': inputText('work_name', 240),
+    'work_address': inputText('work_address', 240),
     'company_seal_snapshot': context['company_seal_snapshot'],
     'company_seal_enabled': context['company_seal_enabled'] == true,
   };
@@ -70,7 +73,7 @@ TradeDocumentAttachment standaloneTradeDocument({
               !RegExp(r'^[0-9]{13}$').hasMatch(value))) {
         throw StateError('会社情報の文字数・法人番号を確認してください。');
       }
-      if (key != 'corporate_number' && value.isEmpty)
+      if (!allowBlankFields && key != 'corporate_number' && value.isEmpty)
         throw StateError('住所・代表者名の不足情報を入力してください。');
       values[key] = value;
     }
@@ -100,31 +103,34 @@ TradeDocumentAttachment standaloneTradeDocument({
         partnerCompanyId: partner,
       ).toJson();
     }
-    payload['period_start'] = date('period_start');
-    final end = fields['period_end']?.trim();
-    payload['period_end'] =
+    final start = date('period_start');
+    payload['period_start'] = start;
+    final end = fields['period_end']?.trim() ?? '';
+    final periodEnd =
         allowFlexiblePeriod && const ['完成まで', '〜'].contains(end)
         ? end
         : date('period_end');
-    if (!const ['完成まで', '〜'].contains(payload['period_end']) &&
-        (payload['period_start'] as String).compareTo(
-              payload['period_end'] as String,
-            ) >
-            0)
+    payload['period_end'] = periodEnd;
+    if (start.isNotEmpty &&
+        periodEnd.isNotEmpty &&
+        !const ['完成まで', '〜'].contains(periodEnd) &&
+        start.compareTo(periodEnd) > 0)
       throw StateError('工期を確認してください。');
     for (final key in ['total_amount_yen', 'tax_amount_yen']) {
-      if (allowFlexiblePeriod && (fields[key]?.trim() ?? '').isEmpty) continue;
-      final input = requiredText(key, 12);
+      if ((allowBlankFields || allowFlexiblePeriod) &&
+          (fields[key]?.trim() ?? '').isEmpty) {
+        continue;
+      }
+      final input = inputText(key, 12);
       if (!RegExp(r'^\d+$').hasMatch(input))
         throw StateError('請負代金・消費税額を整数で入力してください。');
       final value = int.parse(input);
       if (value > 2147483647) throw StateError('金額が帳票の上限を超えています。');
       payload[key] = value;
     }
-    if (payload['tax_amount_yen'] != null &&
-        (payload['total_amount_yen'] == null ||
-            (payload['tax_amount_yen'] as int) >
-                (payload['total_amount_yen'] as int)))
+    final tax = payload['tax_amount_yen'] as int?;
+    final total = payload['total_amount_yen'] as int?;
+    if (tax != null && (total == null ? !allowBlankFields : tax > total))
       throw StateError('消費税額が請負代金を超えています。');
   }
   return TradeDocumentAttachment.fromJson({

@@ -118,9 +118,10 @@ void main(){
    await expectLater(pending,throwsStateError);await t.pumpAndSettle();expect(find.byKey(const Key('trade-touch-save')),findsNothing);expect(printer.prints,0);expect(t.takeException(),isNull);
   }finally{await f.close(t);g.dispose();}
  });
- testWidgets('native print callback rechecks the gate and cannot return bytes after master OFF',(t)async{
-  final f=_Fixture(),g=_Gate();try{await f.mount(t,gate:g);final editor=await f.edit(t);
-   await editor.onSave(f.valid(editor));Navigator.of(t.element(find.byType(TradeDocumentTouchEditorPage))).pop();await t.pumpAndSettle();
+ testWidgets('blank order saves and prints while native print still rechecks the gate',(t)async{
+  final f=_Fixture(),g=_Gate();try{await f.mount(t,gate:g);await f.edit(t);
+   await t.tap(find.byKey(const Key('trade-touch-save')));await t.pumpAndSettle();
+   expect(find.byType(TradeDocumentTouchEditorPage),findsNothing);
    final generate=t.widget<FilledButton>(find.widgetWithText(FilledButton,'帳票を確認')).onPressed;
    await t.runAsync(()async{await (generate as dynamic)();});await t.pumpAndSettle();
    expect(find.byType(PdfPreview),findsOneWidget);
