@@ -19,14 +19,12 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    for (final action in ['display', 'copy', 'sms', 'share']) {
-      final f = find.byKey(Key('sko-approval-${action}127'));
-      await t.ensureVisible(f);
-      await t.tap(f);
-      await t.pumpAndSettle();
-    }
-    expect(actions, ['display', 'copy', 'sms', 'share']);
-    expect(find.textContaining('マスター本人確認後'), findsOneWidget);
+    final entry = find.byKey(const Key('sko-approval-manage130'));
+    await t.ensureVisible(entry);
+    await t.tap(entry);
+    await t.pumpAndSettle();
+    expect(actions, ['display']);
+    expect(find.text('承認コードコピー'), findsNothing);
     await t.pumpWidget(
       MaterialApp(
         home: AppReferralPage(

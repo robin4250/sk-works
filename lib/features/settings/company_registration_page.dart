@@ -47,6 +47,8 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   String? _error;
   bool _busy = true;
   final _approvalAlive123 = ValueNotifier(true);
+  String _tr130(String ja, String en) =>
+      SkoLanguageController.isEnglish ? en : ja;
 
   @override
   void initState() {
@@ -198,6 +200,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
     String code, {
     required bool workPass,
     required String phone,
+    String? initialAction,
   }) async {
     if (!RegExp(r'^[a-f0-9]{48}$').hasMatch(code)) {
       throw const FormatException('登録承認コードを確認できません。');
@@ -248,7 +251,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                 children: [
                   RegistrationApprovalActions123(
                     code: code,
-                    initialAction: widget.approvalAction,
+                    initialAction: initialAction ?? widget.approvalAction,
                     canUse: current,
                     copyCode: () async {
                       if (current()) {
@@ -263,7 +266,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                       final uri = Uri(
                         scheme: 'sms',
                         path: phone,
-                        queryParameters: {'body': message},
+                        query: 'body=${Uri.encodeComponent(message)}',
                       );
                       if (!await launchUrl(uri)) {
                         throw StateError('SMS unavailable');
@@ -295,6 +298,118 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
             child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _approvalAction130(
+    Map<String, dynamic> request,
+    String action,
+  ) async {
+    if (_busy ||
+        !widget.review ||
+        request['decision'] != 'approved' ||
+        request['registered'] == true) {
+      return;
+    }
+    final actor = widget.client.auth.currentUser?.id;
+    await _run(
+      () async {
+        final value = await widget.client.rpc(
+          'company_registration_approval_code130',
+          params: {'p_request_id': request['id']},
+        );
+        if (!mounted || widget.client.auth.currentUser?.id != actor) return;
+        if (value is! Map || value['status'] != 'available') {
+          setState(
+            () => _error = value is Map && value['status'] == 'not_stored'
+                ? _tr130(
+                    '以前に発行した承認コードは文字列が保存されていないため表示できません。この1回だけ「コード再発行」が必要です。自動再発行はしていません。',
+                    'This older approval code was not stored for retrieval. Reissue it once to enable these actions. It has not been automatically reissued.',
+                  )
+                : _tr130(
+                    '承認コードを使用できません。期限・登録状況を再確認してください。自動再発行はしていません。',
+                    'Approval code unavailable. Check its expiry and registration status. It has not been automatically reissued.',
+                  ),
+          );
+          return;
+        }
+        final code = value['code'],
+            expiry = DateTime.tryParse(value['expires_at']?.toString() ?? '');
+        if (code is! String ||
+            !RegExp(r'^[a-f0-9]{48}$').hasMatch(code) ||
+            expiry == null ||
+            !expiry.isAfter(DateTime.now())) {
+          throw const FormatException('Invalid approval code response');
+        }
+        bool current() =>
+            mounted &&
+            _approvalAlive123.value &&
+            widget.client.auth.currentUser?.id == actor &&
+            DateTime.now().isBefore(expiry);
+        if (!current()) return;
+        final workPass = request['purpose'] == 'work_pass';
+        if (action == 'display') {
+          await _showCode(
+            code,
+            workPass: workPass,
+            phone: request['phone']?.toString() ?? '',
+            initialAction: 'display',
+          );
+        } else if (action == 'copy') {
+          await Clipboard.setData(ClipboardData(text: code));
+          if (mounted && current()) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  _tr130(
+                    '48文字の承認コードをコピーしました。',
+                    'Copied the 48-character approval code.',
+                  ),
+                ),
+              ),
+            );
+          }
+        } else {
+          final invite =
+              (skoInvitationGuideLink(code) ??
+                      companySignupInvitationLink(code, workPass: workPass))
+                  .toString();
+          final message = registrationApprovalMessage123(
+            code,
+            invite,
+            workPass: workPass,
+          );
+          if (action == 'sms') {
+            final phone = request['phone']?.toString() ?? '';
+            if (!JapanPhoneRules.isSupportedMobile(phone)) {
+              throw StateError('Recipient unavailable');
+            }
+            if (!await launchUrl(
+              Uri(
+                scheme: 'sms',
+                path: phone,
+                query: 'body=${Uri.encodeComponent(message)}',
+              ),
+            )) {
+              throw StateError('SMS unavailable');
+            }
+          } else if (action == 'share') {
+            final box = context.findRenderObject() as RenderBox?;
+            await SharePlus.instance.share(
+              ShareParams(
+                text: message,
+                sharePositionOrigin: box == null
+                    ? null
+                    : box.localToGlobal(Offset.zero) & box.size,
+              ),
+            );
+          }
+        }
+      },
+      failure: _tr130(
+        '承認コードの操作を実行できませんでした。本人確認と登録状況を確認してください。',
+        'Unable to perform the approval-code action. Verify your identity and registration status.',
       ),
     );
   }
@@ -354,7 +469,22 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                           SkoLanguageController.tr("承認"),
                         ),
                       ),
-                    ] else
+                    ] else ...[
+                      for (final entry in const <String, (String, String)>{
+                        'display': ('承認コード表示', 'Show approval code'),
+                        'copy': ('承認コードコピー', 'Copy approval code'),
+                        'sms': ('SMS送信', 'Send SMS'),
+                        'share': ('SMS招待文を共有', 'Share SMS invitation'),
+                      }.entries)
+                        OutlinedButton(
+                          key: ValueKey(
+                            'approval130-${request['id']}-${entry.key}',
+                          ),
+                          onPressed: _busy
+                              ? null
+                              : () => _approvalAction130(request, entry.key),
+                          child: Text(_tr130(entry.value.$1, entry.value.$2)),
+                        ),
                       OutlinedButton(
                         onPressed: _busy
                             ? null
@@ -363,6 +493,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                           SkoLanguageController.tr("コード再発行"),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),

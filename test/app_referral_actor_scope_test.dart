@@ -49,7 +49,7 @@ void main(){
   }
   testWidgets('open page hides loaded history after stream failure',(tester) async {
     final repo=_Repository();addTearDown(repo.changes.close);
-    await tester.pumpWidget(MaterialApp(home:AppReferralPage(repository:repo)));
+    await tester.pumpWidget(MaterialApp(home:AppReferralPage(repository:repo,master:true)));
     await tester.pumpAndSettle();
     expect(find.textContaining('PRIVATE-HISTORY'),findsOneWidget);
     // An error invalidates the page even if the user id has not changed.
