@@ -68,10 +68,25 @@ class WarehouseSnapshot87 {
   bool permits(String action) => permissions.contains(action);
 }
 
+class WarehouseStampRecord119 {
+  const WarehouseStampRecord119(this.id, this.name, this.revision, this.hidden);
+  final String id, name;
+  final int revision;
+  final bool hidden;
+}
+
 /// Concrete transport must obtain fresh server authorization for every asset and
 /// mutation. No public URL, browser persistence or cross-company fallback exists.
 abstract class DocumentWarehouseRepository87 extends ChangeNotifier {
   void requireCurrent();
+  Future<List<WarehouseStampRecord119>> stampCatalog119() async => const [];
+  Future<void> updateStamp119(String id, {String? name, bool? hidden}) async =>
+      throw StateError('Stamp management unavailable');
+  Future<String> uploadNamedStamp119(Uint8List bytes, String name) async {
+    final id = await uploadStamp(bytes);
+    await updateStamp119(id, name: name);
+    return id;
+  }
 
   /// Retains reauthorization only while a route owns the returned release.
   VoidCallback retainDocument({

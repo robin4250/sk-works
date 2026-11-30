@@ -194,8 +194,9 @@ class DocumentWarehouseTransport87 extends DocumentWarehouseRepository87 {
     required int version,
   }) {
     requireCurrent();
-    if (!{'template', 'draft'}.contains(kind) || id.isEmpty || version < 1)
+    if (!{'template', 'draft'}.contains(kind) || id.isEmpty || version < 1) {
       throw ArgumentError('Invalid document watch');
+    }
     final key = '$kind/$id/$version';
     final watch = _watched.putIfAbsent(
       key,
@@ -243,8 +244,9 @@ class DocumentWarehouseTransport87 extends DocumentWarehouseRepository87 {
           .timeout(const Duration(seconds: 15));
       if (!_watchActive(watch)) return;
       final value = _receipt(response);
-      if (value['id'] != watch.id || value['version'] != watch.version)
+      if (value['id'] != watch.id || value['version'] != watch.version) {
         throw const FormatException('Document watch mismatch');
+      }
     } catch (_) {
       if (_watchActive(watch)) _invalidate();
     }
@@ -710,6 +712,44 @@ class DocumentWarehouseTransport87 extends DocumentWarehouseRepository87 {
       'id': e.id,
       if (enabled) 'version': e.version,
     }, e.revision);
+  }
+
+  @override
+  Future<List<WarehouseStampRecord119>> stampCatalog119() async {
+    final reply = await _rpc('document_warehouse_stamp_catalog119', {
+      'p_include_hidden': true,
+    });
+    final rows = reply['stamps'];
+    if (rows is! List) throw const FormatException('Invalid stamp catalog');
+    return List.unmodifiable(
+      rows.map(
+        (r) => WarehouseStampRecord119(
+          r['id'] as String,
+          r['name'] as String,
+          (r['revision'] as num).toInt(),
+          r['hidden'] == true,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateStamp119(String id, {String? name, bool? hidden}) async {
+    final catalog = await stampCatalog119();
+    requireCurrent();
+    final rows = catalog.where((s) => s.id == id);
+    if (rows.length != 1) throw StateError('Stamp not available');
+    final receipt = await _rpc('document_warehouse_stamp_update119', {
+      'p_asset_id': id,
+      'p_revision': rows.single.revision,
+      'p_name': name,
+      'p_hidden': hidden,
+    });
+    if (receipt['asset_id'] != id ||
+        receipt['revision'] != rows.single.revision + 1) {
+      throw const FormatException('Invalid stamp update receipt');
+    }
+    requireCurrent();
   }
 
   @override

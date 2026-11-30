@@ -371,3 +371,59 @@ SealRgbaImage prepareWarehouseSealImage117(
     options: options,
   );
 }
+
+/// Fine deskew of the already-extracted working copy. Bilinear sampling uses
+/// premultiplied color weights so transparent edges do not become dark halos.
+SealRgbaImage rotatePreparedSeal119(SealRgbaImage image, double degrees) {
+  if (!degrees.isFinite ||
+      degrees.abs() > 15 ||
+      image.width > 1024 ||
+      image.height > 1024) {
+    throw const FormatException('水平調整は左右15度以内で指定してください。');
+  }
+  if (degrees == 0) return image;
+  final angle = degrees * math.pi / 180,
+      c = math.cos(degrees * math.pi / 180),
+      s = math.sin(angle);
+  final width = (image.width * c.abs() + image.height * s.abs()).ceil();
+  final height = (image.height * c.abs() + image.width * s.abs()).ceil();
+  final source = image.pixels, pixels = Uint8List(width * height * 4);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final dx = x + .5 - width / 2, dy = y + .5 - height / 2;
+      final sx = c * dx + s * dy + image.width / 2 - .5;
+      final sy = -s * dx + c * dy + image.height / 2 - .5;
+      final left = sx.floor(), top = sy.floor();
+      var alpha = 0.0, red = 0.0, green = 0.0, blue = 0.0;
+      for (var yy = 0; yy <= 1; yy++) {
+        for (var xx = 0; xx <= 1; xx++) {
+          final px = left + xx, py = top + yy;
+          if (px < 0 || py < 0 || px >= image.width || py >= image.height) {
+            continue;
+          }
+          final weight =
+              (xx == 0 ? 1 - (sx - left) : sx - left) *
+              (yy == 0 ? 1 - (sy - top) : sy - top);
+          final i = (py * image.width + px) * 4,
+              coverage = source[i + 3] * weight;
+          alpha += coverage;
+          red += source[i] * coverage;
+          green += source[i + 1] * coverage;
+          blue += source[i + 2] * coverage;
+        }
+      }
+      if (alpha <= 0) continue;
+      final i = (y * width + x) * 4;
+      pixels[i] = (red / alpha).round().clamp(0, 255);
+      pixels[i + 1] = (green / alpha).round().clamp(0, 255);
+      pixels[i + 2] = (blue / alpha).round().clamp(0, 255);
+      pixels[i + 3] = alpha.round().clamp(0, 255);
+    }
+  }
+  final rotated = SealRgbaImage(width: width, height: height, pixels: pixels);
+  return prepareCompanySealImage(
+    rotated,
+    SealPixelCrop.full(rotated),
+    options: const SealImageOptions(removeWhite: false),
+  );
+}

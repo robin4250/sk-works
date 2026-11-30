@@ -40,7 +40,7 @@ class _CompanySealImageEditorPageState
   Offset? _start;
   int _page = 0, _generation = 0;
   bool _busy = false, _removeWhite = true, _preserveRed = true;
-  double _whiteFloor = 245;
+  double _whiteFloor = 245, _fineRotation = 0;
   String? _error;
   String _photoInk = 'auto';
 
@@ -160,6 +160,7 @@ class _CompanySealImageEditorPageState
         image,
         crop,
         photoInk: widget.normalizePaper ? _photoInk : null,
+        fineRotationDegrees: widget.normalizePaper ? _fineRotation : 0,
         options: SealImageOptions(
           removeWhite: _removeWhite,
           whiteFloor: _whiteFloor.round(),
@@ -386,6 +387,36 @@ class _CompanySealImageEditorPageState
                       if (value != null) _invalidate(() => _photoInk = value);
                     },
             ),
+          if (widget.normalizePaper) ...[
+            Text(
+              SkoLanguageController.isEnglish
+                  ? 'Level adjustment: ${_fineRotation.toStringAsFixed(1)}°'
+                  : '水平調整：${_fineRotation.toStringAsFixed(1)}°',
+            ),
+            Slider(
+              min: -15,
+              max: 15,
+              divisions: 300,
+              value: _fineRotation,
+              onChanged: _busy
+                  ? null
+                  : (v) => _invalidate(() => _fineRotation = v),
+              onChangeEnd: _busy ? null : (_) => _prepare(),
+            ),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      _invalidate(() => _fineRotation = 0);
+                      _prepare();
+                    },
+              child: Text(
+                SkoLanguageController.isEnglish
+                    ? 'Reset level adjustment'
+                    : '水平調整をリセット',
+              ),
+            ),
+          ],
           FilledButton(
             onPressed: _busy || frame == null ? null : _prepare,
             child: Text(SkoLanguageController.tr("選んだ範囲をPNG化")),
@@ -404,7 +435,16 @@ class _CompanySealImageEditorPageState
                 height: 260,
                 child: CustomPaint(
                   painter: _CheckerPainter(),
-                  child: Image.memory(candidate.bytes, fit: BoxFit.contain),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.memory(candidate.bytes, fit: BoxFit.contain),
+                      if (widget.normalizePaper)
+                        const Center(
+                          child: Divider(color: Colors.blue, thickness: .5),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

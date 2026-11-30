@@ -1,7 +1,10 @@
 import 'package:file_picker/file_picker.dart';
+import '../../data/supabase_backend.dart';
+import 'warehouse_stamp_order119.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../domain/company_uploaded_seal_png.dart';
+import '../../domain/company_seal_image_processing.dart';
 import '../settings/company_seal_image_editor_page.dart';
 import '../settings/company_seal_image_import.dart';
 import 'document_scope_page87.dart';
@@ -33,6 +36,11 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
   bool _busy = true, _revoked = false, _uncertain = false;
   String? _error;
   WarehouseSnapshot87? _value;
+  late final WarehouseStampOrder119 _order = WarehouseStampOrder119(
+    SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentUser?.id ?? 'local'
+        : 'local',
+  );
   String t(String ja, String en) => warehouseText87(ja, en);
   @override
   void initState() {
@@ -68,6 +76,7 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
   Future<void> _load() async {
     try {
       final value = await widget.repository.load();
+      await _order.load();
       _require('stamp_use');
       if (mounted && !_revoked) {
         setState(() {
@@ -132,7 +141,10 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
       if (candidate == null || !mounted) return;
       _require('stamp_register');
       uploadStarted = true;
-      await widget.repository.uploadStamp(candidate.bytes);
+      await widget.repository.uploadNamedStamp119(
+        candidate.bytes,
+        _fileLabel119(input.name),
+      );
       _require('stamp_register');
       await _load();
       if (mounted) {
@@ -210,7 +222,14 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
         if (!clear || !ink) {
           throw StateError('A transparent PNG with ink is required.');
         }
-        candidates.add((file.name, bytes));
+        final png = bytes.length <= 1024 * 1024
+            ? bytes
+            : (await CompanySealImageImport.prepare(
+                frame.image,
+                SealPixelCrop.full(frame.image),
+                options: const SealImageOptions(removeWhite: false),
+              )).bytes;
+        candidates.add((file.name, png));
       }
       _require('stamp_register');
       if (!mounted) return;
@@ -220,6 +239,8 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
           repository: widget.repository,
           child: AlertDialog(
             title: Text(t('透明PNGを倉庫に登録', 'Register transparent PNGs')),
+            // Large originals remain on the device; the existing 1MB server
+            // stamp limit is honored by a transparent 1024px working copy.
             content: SizedBox(
               width: 420,
               height: 360,
@@ -254,7 +275,10 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
       for (final item in candidates) {
         _require('stamp_register');
         started = true;
-        await widget.repository.uploadStamp(item.$2);
+        await widget.repository.uploadNamedStamp119(
+          item.$2,
+          _fileLabel119(item.$1),
+        );
         _require('stamp_register');
       }
       await _load();
@@ -278,6 +302,231 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
     }
   }
 
+  String _fileLabel119(String name) => name
+      .replaceFirst(RegExp(r'\.[^.]+$'), '')
+      .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
+      .trim()
+      .characters
+      .take(120)
+      .toString();
+
+  Future<void> _edit119(String id, String name) async {
+    if (_busy || _revoked || _uncertain) return;
+    setState(() => _busy = true);
+    var uploadStarted = false;
+    try {
+      _require('stamp_register');
+      final bytes = await widget.repository.asset(id);
+      _require('stamp_register');
+      if (!mounted) return;
+      final png = await Navigator.of(context).push<CompanyUploadedSealPng>(
+        MaterialPageRoute(
+          builder: (_) => DocumentScopePage87(
+            repository: widget.repository,
+            child: CompanySealImageEditorPage(
+              input: SealImportInput(name: '$name.png', bytes: bytes),
+              normalizePaper: true,
+              initialRemoveWhite: false,
+              initialWhiteFloor: 210,
+              initialPreserveRed: false,
+              title: t('印鑑の水平・背景調整', 'Level and background adjustment'),
+              confirmLabel: t('調整したPNGに入れ替える', 'Replace with adjusted PNG'),
+              previewHint: t(
+                '市松模様は透明、青線は水平の目安です。元の印影は過去の書類用に残します。',
+                'Checkerboard means transparency; blue line is a level guide. Previous documents keep the original stamp.',
+              ),
+              canEdit: () async {
+                try {
+                  _require('stamp_register');
+                  return true;
+                } catch (_) {
+                  return false;
+                }
+              },
+            ),
+          ),
+        ),
+      );
+      if (png == null || !mounted) return;
+      _require('stamp_register');
+      uploadStarted = true;
+      final next = await widget.repository.uploadNamedStamp119(png.bytes, name);
+      _require('stamp_register');
+      await widget.repository.updateStamp119(id, hidden: true);
+      _require('stamp_register');
+      await _order.replaced(id, next);
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _uncertain = uploadStarted;
+          _error = t(
+            uploadStarted
+                ? '保存結果を確認できません。一覧を開き直して確認してください。'
+                : 'この印鑑を調整できません。開き直してください。',
+            uploadStarted
+                ? 'Save result uncertain. Reopen the list and check.'
+                : 'Unable to adjust this stamp. Reopen the list.',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _manage119(
+    String id,
+    String current, {
+    bool remove = false,
+  }) async {
+    if (_busy || _revoked) return;
+    var editedName = current;
+    try {
+      _require('stamp_register');
+      final value = await showDialog<String>(
+        context: context,
+        builder: (c) => DocumentScopePage87(
+          repository: widget.repository,
+          child: AlertDialog(
+            title: Text(
+              t(
+                remove ? '印鑑を削除' : '印鑑の名前変更',
+                remove ? 'Remove stamp' : 'Rename stamp',
+              ),
+            ),
+            content: remove
+                ? Text(
+                    t(
+                      '選択一覧から外します。過去の書類の印影は残り、削除済みから戻せます。',
+                      'Remove from selection. Past documents keep their stamps; restore from removed stamps.',
+                    ),
+                  )
+                : TextFormField(
+                    initialValue: current,
+                    onChanged: (v) => editedName = v,
+                    maxLength: 120,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: t('印鑑の名前', 'Stamp name'),
+                    ),
+                  ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text(t('戻る', 'Back')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(c, remove ? 'remove' : editedName.trim()),
+                child: Text(
+                  t(remove ? '削除する' : '保存', remove ? 'Remove' : 'Save'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (value == null || value.isEmpty || !mounted) return;
+      setState(() => _busy = true);
+      _require('stamp_register');
+      await widget.repository.updateStamp119(
+        id,
+        name: remove ? null : value,
+        hidden: remove ? true : null,
+      );
+      _require('stamp_register');
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = t(
+            '印鑑を変更できません。一覧を開き直してください。',
+            'Unable to update stamp. Reopen the list.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removed119() async {
+    if (_busy || _revoked) return;
+    setState(() => _busy = true);
+    try {
+      _require('stamp_register');
+      final removed = (await widget.repository.stampCatalog119())
+          .where((s) => s.hidden)
+          .toList();
+      _require('stamp_register');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final id = await showDialog<String>(
+        context: context,
+        builder: (c) => DocumentScopePage87(
+          repository: widget.repository,
+          child: AlertDialog(
+            title: Text(t('削除済みの印鑑', 'Removed stamps')),
+            content: SizedBox(
+              width: 420,
+              height: 300,
+              child: ListView(
+                children: [
+                  if (removed.isEmpty)
+                    Text(t('削除済みの印鑑はありません。', 'No removed stamps.')),
+                  for (final stamp in removed)
+                    ListTile(
+                      title: Text(stamp.name),
+                      trailing: Text(t('戻す', 'Restore')),
+                      onTap: () => Navigator.pop(c, stamp.id),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text(t('閉じる', 'Close')),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (id != null) {
+        if (mounted) setState(() => _busy = true);
+        _require('stamp_register');
+        await widget.repository.updateStamp119(id, hidden: false);
+        _require('stamp_register');
+        await _load();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = t('削除済みの印鑑を確認できません。', 'Unable to check removed stamps.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _favorite(String id) async {
+    if (_busy || _revoked) return;
+    setState(() => _busy = true);
+    try {
+      _require('stamp_use');
+      if (_value?.stamps.containsKey(id) != true) return;
+      await _order.toggle(id);
+      _require('stamp_use');
+    } catch (_) {
+      _changed();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _select(String id) async {
     if (_busy || _revoked) return;
     setState(() => _busy = true);
@@ -287,6 +536,9 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
       _require('stamp_use');
       if (!mounted) return;
       if (widget.choose) {
+        await _order.used(id);
+        _require('stamp_use');
+        if (!mounted) return;
         Navigator.of(context).pop(WarehouseStampSelection117(id, bytes));
       } else {
         await showDialog<void>(
@@ -339,6 +591,14 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
           widget.choose ? 'Choose a stamp' : 'Warehouse stamps',
         ),
       ),
+      actions: [
+        if (_value?.permits('stamp_register') == true)
+          IconButton(
+            tooltip: t('削除済みの印鑑', 'Removed stamps'),
+            onPressed: _busy ? null : _removed119,
+            icon: const Icon(Icons.restore_from_trash_outlined),
+          ),
+      ],
     ),
     body: _revoked
         ? Center(
@@ -403,8 +663,17 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   t(
-                    '写真の印影を囲み、背景を切り抜いてPNGで保存できます。元画像は変更しません。',
-                    'Crop the stamp from a photo and save a transparent PNG. The original image stays unchanged.',
+                    '写真の印影を囲み、背景を切り抜いてPNGで保存できます。大きなPNGは保存用に1024pxへ調整します。元画像は変更しません。',
+                    'Crop a photo and save a transparent PNG. Large PNGs use a 1024px working copy; originals stay unchanged.',
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  t(
+                    '☆で先頭に固定できます。以降は使用回数の多い順です（この端末）。',
+                    'Star favorites to pin them first; others follow usage frequency on this device.',
                   ),
                 ),
               ),
@@ -421,16 +690,66 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
               Expanded(
                 child: ListView(
                   children: [
-                    for (final entry
-                        in _value?.stamps.entries ??
-                            <MapEntry<String, String>>[])
+                    for (final entry in _order.sorted(
+                      _value?.stamps ?? const {},
+                    ))
                       ListTile(
                         leading: const Icon(Icons.approval_outlined),
                         title: Text(entry.value),
-                        trailing: Icon(
-                          widget.choose
-                              ? Icons.add_circle_outline
-                              : Icons.visibility_outlined,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_value?.permits('stamp_register') == true)
+                              PopupMenuButton<String>(
+                                enabled: !_busy,
+                                tooltip: t('印鑑の管理', 'Manage stamp'),
+                                onSelected: (value) => value == 'edit'
+                                    ? _edit119(entry.key, entry.value)
+                                    : _manage119(
+                                        entry.key,
+                                        entry.value,
+                                        remove: value == 'remove',
+                                      ),
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text(
+                                      t('水平・背景調整', 'Level / background'),
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Text(t('名前変更', 'Rename')),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'remove',
+                                    child: Text(t('削除', 'Remove')),
+                                  ),
+                                ],
+                              ),
+                            IconButton(
+                              tooltip: t(
+                                'よく使う印鑑を先頭に固定',
+                                'Pin favorite stamp to top',
+                              ),
+                              icon: Icon(
+                                _order.favorite(entry.key)
+                                    ? Icons.star
+                                    : Icons.star_border,
+                                color: _order.favorite(entry.key)
+                                    ? Colors.amber.shade800
+                                    : null,
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _favorite(entry.key),
+                            ),
+                            Icon(
+                              widget.choose
+                                  ? Icons.add_circle_outline
+                                  : Icons.visibility_outlined,
+                            ),
+                          ],
                         ),
                         onTap: _busy ? null : () => _select(entry.key),
                       ),
@@ -453,8 +772,29 @@ class _StampPreview117 extends StatelessWidget {
   const _StampPreview117(this.bytes);
   final Uint8List bytes;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(color: Color(0xffdddddd)),
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _StampTransparencyBackground119(),
     child: Image.memory(bytes, fit: BoxFit.contain, cacheWidth: 400),
   );
+}
+
+class _StampTransparencyBackground119 extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    final paint = Paint()..color = const Color(0xffd9d9d9);
+    for (var y = 0; y < size.height; y += 12) {
+      for (var x = 0; x < size.width; x += 12) {
+        if ((x ~/ 12 + y ~/ 12).isEven) {
+          canvas.drawRect(
+            Rect.fromLTWH(x.toDouble(), y.toDouble(), 12, 12),
+            paint,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

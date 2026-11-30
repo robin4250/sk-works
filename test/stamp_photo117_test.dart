@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/domain/company_seal_image_processing.dart';
 import 'package:sk_works/features/shared/trade_document_stamp117.dart';
@@ -20,6 +21,45 @@ SealRgbaImage photograph({required bool red, bool transparent = false}) {
 }
 
 void main() {
+  test(
+    'fine rotation levels ink, preserves source and transparent red edges',
+    () {
+      final pixels = Uint8List(128 * 128 * 4);
+      for (var x = 16; x < 112; x++) {
+        final y = (64 + (x - 64) * math.tan(5 * math.pi / 180)).round();
+        for (var dy = -1; dy <= 1; dy++) {
+          final i = ((y + dy) * 128 + x) * 4;
+          pixels[i] = 255;
+          pixels[i + 3] = 255;
+        }
+      }
+      final source = SealRgbaImage(width: 128, height: 128, pixels: pixels);
+      final before = Uint8List.fromList(source.pixels);
+      expect(identical(rotatePreparedSeal119(source, 0), source), true);
+      final rotated = rotatePreparedSeal119(source, -5),
+          rgba = rotatePreparedSeal119(source, -5).pixels;
+      var mass = 0.0, sx = 0.0, sy = 0.0, sxy = 0.0, sxx = 0.0;
+      for (var y = 0; y < rotated.height; y++) {
+        for (var x = 0; x < rotated.width; x++) {
+          final i = (y * rotated.width + x) * 4, a = rgba[i + 3] / 255;
+          mass += a;
+          sx += a * x;
+          sy += a * y;
+          sxy += a * x * y;
+          sxx += a * x * x;
+          if (a > 0) expect(rgba[i], 255);
+        }
+      }
+      expect(
+        ((sxy - sx * sy / mass) / (sxx - sx * sx / mass)).abs(),
+        lessThan(.01),
+      );
+      expect(rgba[3], 0);
+      expect(source.pixels, before);
+      expect(() => rotatePreparedSeal119(source, 16), throwsFormatException);
+    },
+  );
+
   for (final red in [true, false]) {
     test(
       'photo ${red ? 'red' : 'black'} extraction removes gray shadow and keeps source ink geometry',

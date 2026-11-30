@@ -269,19 +269,29 @@ class CompanySealImageImport {
     SealPixelCrop crop, {
     SealImageOptions options = const SealImageOptions(),
     String? photoInk,
+    double fineRotationDegrees = 0,
   }) async {
-    final processed = await compute(_prepare, (frame, crop, options, photoInk));
+    final processed = await compute(_prepare, (
+      frame,
+      crop,
+      options,
+      photoInk,
+      fineRotationDegrees,
+    ));
     return CompanyUploadedSealPng.fromBytes(await encode(processed));
   }
 
   static SealRgbaImage _prepare(
-    (SealRgbaImage, SealPixelCrop, SealImageOptions, String?) request,
-  ) => request.$4 == null
-      ? prepareCompanySealImage(request.$1, request.$2, options: request.$3)
-      : prepareWarehouseSealImage117(
-          request.$1,
-          request.$2,
-          options: request.$3,
-          ink: request.$4!,
-        );
+    (SealRgbaImage, SealPixelCrop, SealImageOptions, String?, double) request,
+  ) {
+    final extracted = request.$4 == null
+        ? prepareCompanySealImage(request.$1, request.$2, options: request.$3)
+        : prepareWarehouseSealImage117(
+            request.$1,
+            request.$2,
+            options: request.$3,
+            ink: request.$4!,
+          );
+    return rotatePreparedSeal119(extracted, request.$5);
+  }
 }

@@ -107,6 +107,22 @@ void main() {
               },
             ],
           };
+        } else if (r.url.path.endsWith(
+          '/rpc/document_warehouse_stamp_catalog119',
+        )) {
+          expect(jsonDecode(r.body)['p_company_id'], 'company-one');
+          data = {
+            ...context(),
+            'stamps': [
+              {'id': 'stamp-one', 'name': '丸印', 'revision': 7, 'hidden': false},
+            ],
+          };
+        } else if (r.url.path.endsWith(
+          '/rpc/document_warehouse_stamp_update119',
+        )) {
+          mutations++;
+          lastCommand = Map<String, dynamic>.from(jsonDecode(r.body));
+          data = {...context(), 'asset_id': 'stamp-one', 'revision': 8};
         } else if (r.url.path.contains('mutate')) {
           mutations++;
           lastCommand = Map<String, dynamic>.from(jsonDecode(r.body) as Map);
@@ -290,4 +306,29 @@ void main() {
       expect(mutations, 1);
     },
   );
+  test(
+    'stamp metadata uses fresh revision and captured company without image writes',
+    () async {
+      await repo.updateStamp119(
+        'stamp-one',
+        name: 'すみだ建設株式会社・丸印',
+        hidden: true,
+      );
+      expect(lastCommand!['p_company_id'], 'company-one');
+      expect(lastCommand!['p_revision'], 7);
+      expect(lastCommand!['p_name'], 'すみだ建設株式会社・丸印');
+      expect(lastCommand!['p_hidden'], true);
+      expect(mutations, 1);
+      expect(assets, 0);
+    },
+  );
+  test('foreign stamp catalog receipt prevents metadata mutation', () async {
+    responseSid = 'foreign-session';
+    await expectLater(
+      repo.updateStamp119('stamp-one', hidden: true),
+      throwsFormatException,
+    );
+    expect(mutations, 0);
+    expect(assets, 0);
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/document_warehouse/document_layout87.dart';
 import 'package:sk_works/features/shared/trade_document_stamp117.dart';
@@ -10,6 +11,7 @@ import 'package:sk_works/international/language_pack_registry.dart';
 import 'warehouse_stamp117_test.dart' show StampRepo;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUp(
     () => SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja'),
   );

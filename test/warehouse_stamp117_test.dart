@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/document_warehouse/warehouse_stamp_library117.dart';
 import 'package:sk_works/features/document_warehouse/document_warehouse_repository87.dart';
@@ -40,6 +41,7 @@ class StampRepo extends Repo {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUp(
     () => SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja'),
   );
