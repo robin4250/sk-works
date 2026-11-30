@@ -103,9 +103,22 @@ class TradeDocumentFormFields {
     _keys(
       value,
       schema >= 2
-          ? {...keys, 'issuer_representative_title', 'amount_description'}
-          : keys,
+          ? {
+              ...keys,
+              'issuer_representative_title',
+              'amount_description',
+              if (value.containsKey('issuer_display_name'))
+                'issuer_display_name',
+            }
+          : {
+              ...keys,
+              if (value.containsKey('issuer_display_name'))
+                'issuer_display_name',
+            },
     );
+    if (value.containsKey('issuer_display_name')) {
+      _text(value['issuer_display_name'], 200);
+    }
     if (schema >= 2) {
       _text(value['issuer_representative_title'], 32);
       _text(value['amount_description'], 240);

@@ -1,4 +1,6 @@
+import 'document_company_name_dialog125.dart';
 import 'warehouse_stamp_library117.dart';
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -215,6 +217,34 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
     _fields.clear();
     _name.dispose();
     super.dispose();
+  }
+
+  Future<void> _changeCompanyName125() async {
+    if (_busy || _loading || _revoked || widget.templateMode) return;
+    final names = _elements
+        .where((e) => e.kind == 'text' && e.field == 'company.name')
+        .toList();
+    if (names.isEmpty) return;
+    try {
+      final value = await editDocumentCompanyName125(
+        context,
+        initial: names.first.text,
+        requireScope: widget.repository.requireCurrent,
+      );
+      if (value == null || !mounted || _revoked) return;
+      widget.repository.requireCurrent();
+      setState(() {
+        for (var i = 0; i < _elements.length; i++) {
+          if (_elements[i].kind == 'text' &&
+              _elements[i].field == 'company.name') {
+            _elements[i] = _elements[i].copy(text: value);
+          }
+        }
+        _dirty = true;
+      });
+    } catch (error) {
+      _outputError(error);
+    }
   }
 
   Future<void> _edit(DocumentElement87? original) async {
@@ -533,6 +563,20 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(warehouseText87('書類の入力・確認', 'Edit document')),
+          actions: [
+            if (!widget.templateMode &&
+                _elements.any(
+                  (e) => e.kind == 'text' && e.field == 'company.name',
+                ))
+              TextButton.icon(
+                key: const Key('warehouse-company-name125'),
+                onPressed: _busy || _loading || _revoked
+                    ? null
+                    : _changeCompanyName125,
+                icon: const Icon(Icons.business),
+                label: Text(warehouseText87('会社名を変更', 'Change company name')),
+              ),
+          ],
         ),
         body: AbsorbPointer(
           absorbing: _busy,

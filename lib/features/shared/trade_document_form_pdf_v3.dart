@@ -1,3 +1,4 @@
+import 'trade_document_issuer_name125.dart';
 import '../../branding/company_logo113.dart';
 import '../../branding/company_logo_pdf113.dart';
 import 'document_publisher_footer114.dart';
@@ -287,8 +288,11 @@ class TradeDocumentFormPdfV3 {
       bold: true,
     );
     final seal = CompanySealSnapshot.fromJson(p['company_seal_snapshot']);
-    final sealOn = p['company_seal_enabled'] == true && seal.name.isNotEmpty;
-    if (sealOn && seal.name != val(issuer['name'])) {
+    final registeredSeal =
+        p['company_seal_enabled'] == true && seal.name.isNotEmpty;
+    final displayName = tradeDocumentIssuerName125(p);
+    final sealOn = registeredSeal && displayName == val(issuer['name']);
+    if (registeredSeal && seal.name != val(issuer['name'])) {
       throw StateError('自社名と登録角印の会社が一致しません。');
     }
     final sealFont = sealOn
@@ -315,7 +319,7 @@ class TradeDocumentFormPdfV3 {
               child: pw.LayoutBuilder(
                 builder: (context, constraints) {
                   final available = constraints!.maxWidth,
-                      registered = val(issuer['name']);
+                      registered = displayName;
                   final natural = boldFont
                       .getFont(context)
                       .stringMetrics(registered)

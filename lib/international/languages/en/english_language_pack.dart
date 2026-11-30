@@ -4,6 +4,10 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "会社名を変更（この書類だけ）": "Change company name for this document",
+    "会社名はこの書類だけ変更できます。会社データは変更しません。": "Change the name for this document only. Company data stays unchanged.",
+    "会社名は200文字以内の1行で入力してください。": "Enter a single-line company name, up to 200 characters.",
+
     "管理者の登録申請が届きました。本人確認後に内容を確認し、承認または却下してください。":
         "An administrator registration application has arrived. Verify your identity, review it, then approve or reject it.",
     "工期：完成日を着手日以降にしてください。":

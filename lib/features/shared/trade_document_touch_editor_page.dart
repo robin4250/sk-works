@@ -1,3 +1,4 @@
+import 'trade_document_issuer_name125.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import '../../domain/company_document_contact.dart';
@@ -177,9 +178,23 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
         useSafeArea: true,
         builder: (sheet) => _CompanySheet(
           title: target.title,
-          data: Map<String, dynamic>.from(
-            _draft!.payload[target.company] as Map,
-          ),
+          data: Map<String, dynamic>.from({
+            ..._draft!.payload[target.company] as Map,
+            if (target.company == 'issuer')
+              'name': tradeDocumentIssuerName125(_draft!.payload),
+          }),
+          onName: target.company == 'issuer'
+              ? () => unawaited(
+                  _open(
+                    const _Target(
+                      'issuer_display_name',
+                      '会社名を変更（この書類だけ）',
+                      Rect.zero,
+                      [_Spec('form.issuer_display_name', '会社名', max: 200)],
+                    ),
+                  ),
+                )
+              : null,
           onEdit: target.company == 'issuer'
               ? widget.onEditOwnCompany
               : widget.onEditCounterparty,
@@ -268,7 +283,8 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
             if (form['progress_cutoff_day'] == 'month_end' ||
                 values.containsKey('form.issuer_representative_title') ||
                 values.containsKey('form.amount_description')) {
-              if (!widget.allowExtendedFields) {
+              if (!widget.allowExtendedFields &&
+                  !values.containsKey('form.issuer_display_name')) {
                 throw StateError('この書類では末日・役職の入力を利用できません。');
               }
               if (form['schema'] != 3 && form['schema'] != 4) {
@@ -276,6 +292,11 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
               }
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '下記「施工単価内訳書」による');
+            }
+            if (values.containsKey('form.issuer_display_name')) {
+              form['schema'] = draft.allowAmountEditing ? 3 : 4;
+              form.putIfAbsent('issuer_representative_title', () => '');
+              form.putIfAbsent('amount_description', () => '');
             }
             changes['form_fields'] = form;
           }
@@ -655,6 +676,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
 }
 
 Object? _readPath(Map<String, dynamic> payload, String path) {
+  if (path == 'form.issuer_display_name') {
+    return tradeDocumentIssuerName125(payload);
+  }
   if (path == 'base.notes') {
     return CompanyDocumentContact.notesWithContacts(
       payload['notes']?.toString() ?? '',
@@ -1254,8 +1278,11 @@ class _Paper extends StatelessWidget {
                         height: 11.25,
                       ),
                       _InputCompanyName(
-                        name: party['name']?.toString() ?? '',
-                        enabled: payload['company_seal_enabled'] == true,
+                        name: tradeDocumentIssuerName125(payload),
+                        enabled:
+                            payload['company_seal_enabled'] == true &&
+                            tradeDocumentIssuerName125(payload) ==
+                                party['name'],
                         snapshot: payload['company_seal_snapshot'],
                         requireScope: requireScope,
                       ),
@@ -1890,12 +1917,13 @@ class _CompanySheet extends StatelessWidget {
     required this.requireScope,
     this.onEdit,
     this.onTitle,
+    this.onName,
     this.onRefresh,
   });
   final String title;
   final Map<String, dynamic> data;
   final VoidCallback requireScope;
-  final VoidCallback? onEdit, onTitle, onRefresh;
+  final VoidCallback? onEdit, onTitle, onName, onRefresh;
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
@@ -1929,8 +1957,24 @@ class _CompanySheet extends StatelessWidget {
                   ),
                 ),
             CompanyLogoText113(
-              SkoLanguageController.tr("登録会社の情報です。この書類の入力欄では変更しません。"),
+              SkoLanguageController.tr(
+                onName == null
+                    ? '登録会社の情報です。この書類の入力欄では変更しません。'
+                    : '会社名はこの書類だけ変更できます。会社データは変更しません。',
+              ),
             ),
+            if (onName != null)
+              TextButton(
+                key: const Key('trade-document-company-name125'),
+                onPressed: () {
+                  requireScope();
+                  Navigator.of(context).pop();
+                  onName!();
+                },
+                child: CompanyLogoText113(
+                  SkoLanguageController.tr('会社名を変更（この書類だけ）'),
+                ),
+              ),
             if (onRefresh != null)
               TextButton(
                 onPressed: () {
