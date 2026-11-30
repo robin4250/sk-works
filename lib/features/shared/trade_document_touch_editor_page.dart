@@ -160,7 +160,7 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
       ? error.message
       : error.toString().replaceFirst('Bad state: ', '');
 
-  Future<void> _open(_Target target) async {
+  Future<void> _open(_Target target, {String? focusPath}) async {
     if (_busy || _revoked || _saveUncertain) return;
     try {
       _check();
@@ -240,7 +240,10 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
       useRootNavigator: false,
       useSafeArea: true,
       builder: (_) => _FieldSheet(
-        title: target.title,
+        title: focusPath == null
+            ? target.title
+            : '${target.title}：${target.specs.firstWhere((s) => s.path == focusPath).label}',
+        initialFocusPath: focusPath,
         specs: target.specs,
         payload: draft.payload,
         allowExtendedFields: widget.allowExtendedFields,
@@ -436,7 +439,22 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     final point = _transform.toScene(details.localPosition);
     for (final target in _targets(_draft!, _paper)) {
       if (target.rect.contains(point)) {
-        unawaited(_open(target));
+        String? focusPath;
+        if (target.id.startsWith('row_')) {
+          final columns =
+              (tradeDocumentFormGeometry[_draft!.isOrder
+                          ? 'order'
+                          : 'acceptance']!['grid_columns']
+                      as List)
+                  .cast<num>();
+          for (var i = 0; i < target.specs.length; i++) {
+            if (point.dx >= columns[i] && point.dx < columns[i + 1]) {
+              focusPath = target.specs[i].path;
+              break;
+            }
+          }
+        }
+        unawaited(_open(target, focusPath: focusPath));
         return;
       }
     }
@@ -1484,7 +1502,9 @@ class _FieldSheet extends StatefulWidget {
     required this.payload,
     required this.confirm,
     required this.allowExtendedFields,
+    this.initialFocusPath,
   });
+  final String? initialFocusPath;
   final String title;
   final bool allowExtendedFields;
   final List<_Spec> specs;
@@ -1835,7 +1855,12 @@ class _FieldSheetState extends State<_FieldSheet> {
             for (var i = 0; i < widget.specs.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _field(widget.specs[i], i == 0),
+                child: _field(
+                  widget.specs[i],
+                  widget.initialFocusPath == null
+                      ? i == 0
+                      : widget.specs[i].path == widget.initialFocusPath,
+                ),
               ),
           ],
         ),

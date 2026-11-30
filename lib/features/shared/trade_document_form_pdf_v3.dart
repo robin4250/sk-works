@@ -7,12 +7,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/company_seal_snapshot.dart';
-import '../../domain/partner_company_bank_account.dart';
 import '../../domain/trade_document_form_draft.dart';
 import 'company_seal_pdf.dart';
 import 'trade_document_form_geometry.dart';
 
-/// Frozen schema-3 front. Keep this renderer unchanged for saved schema-3 originals.
+/// Schema-3 front; entered remarks stay separate from registered party data.
 /// Existing saved documents without a terms marker never enter this renderer.
 class TradeDocumentFormPdfV3 {
   const TradeDocumentFormPdfV3._();
@@ -24,12 +23,6 @@ class TradeDocumentFormPdfV3 {
       throw StateError('契約日を確認できません。');
     }
     return d;
-  }
-
-  static String _fullDate(Object? value) {
-    if (value == null || value == '') return '';
-    final d = _date(value);
-    return '${d.year}年${d.month}月${d.day}日';
   }
 
   static Future<void> append(
@@ -716,46 +709,17 @@ class TradeDocumentFormPdfV3 {
         }
       }
     }
-    final notes = CompanyDocumentContact.displayedNotes(val(p['notes']));
+    final notes = CompanyDocumentContact.notesWithContacts(
+      val(p['notes']),
+      const [],
+    );
     final hasDefaultNote = notes.startsWith(tradeDocumentDefaultNotes);
     final notesBody = hasDefaultNote
         ? notes.substring(tradeDocumentDefaultNotes.length).trimLeft()
         : notes;
+    text('特記事項', left + 3, ys[20] - 13, width - 6, 12, size: 7.4, bold: true);
     text(
-      hasDefaultNote
-          ? tradeDocumentDefaultNotes
-          : '［特記事項］（右記工事請負契約条項に記載されていない事項を記入）',
-      left + 3,
-      ys[20] - 13,
-      width - 6,
-      12,
-      size: 7.4,
-      bold: true,
-    );
-    final bank = order && p['counterparty_bank'] != null
-        ? PartnerCompanyBankAccount.fromJson(p['counterparty_bank'])
-        : null;
-    final details = [
-      if (p['intro_text']?.toString().trim().isNotEmpty == true)
-        val(p['intro_text']),
-      if (!order && p['acceptance_text']?.toString().trim().isNotEmpty == true)
-        val(p['acceptance_text']),
-      '支払条件：${val(p['payment_conditions'])}',
-      if (p['tax_amount_yen'] != null) 'うち消費税等：${money(p['tax_amount_yen'])} 円',
-      if (bank != null) '受注者の振込先：${bank.display}',
-      if (notesBody.trim().isNotEmpty) '特記：$notesBody',
-      '対象月：${val((p['issue_date']?.toString() ?? '').isEmpty ? '' : p['month'])} 月分　発行日：${val(p['issue_date'])}　注文日：${val(p['order_date'])}',
-      if (!order) '承諾日：${_fullDate(p['issue_date'])}',
-      '自社法人番号：${val(issuer['corporate_number'])}　相手法人番号：${val(counter['corporate_number'])}',
-      '自社代表者名：${val(issuer['representative_name'])}',
-      ...CompanyDocumentContact.parse(
-        issuer['document_contacts'],
-      ).map((e) => e.displayLine),
-      if (!sealOn) '角印：無印',
-      '相手住所：${val(counter['address'])}　相手代表者名：${val(counter['representative_name'])}',
-    ].join('\n');
-    text(
-      details,
+      notesBody,
       left + 4,
       ys.last + 4,
       width - 8,

@@ -59,6 +59,7 @@ Future<Harness> mount(
   Map<String, dynamic>? payload,
   bool amount = false,
   bool extended = false,
+  Future<Uint8List> Function(Map<String, dynamic>)? preview,
 }) async {
   t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   t.view.devicePixelRatio = 1;
@@ -84,7 +85,7 @@ Future<Harness> mount(
                   scopeChanges: h.scope,
                   canEdit: true,
                   allowExtendedFields: extended,
-                  buildPreview: (_) async => Uint8List.fromList([1]),
+                  buildPreview: preview ?? (_) async => Uint8List.fromList([1]),
                   onSave: (value) async {
                     h.saves.add(value);
                     await h.save?.call(value);
