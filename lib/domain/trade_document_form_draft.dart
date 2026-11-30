@@ -382,8 +382,9 @@ class TradeDocumentFormDraft {
                 .isEmpty) {
           _invalid();
         }
-      } else if (total == null || tax == null || tax > total)
+      } else if (total == null || tax == null || tax > total) {
         _invalid();
+      }
       if (!allowBlankFields &&
           (_payload['payment_conditions'] as String? ?? '').trim().isEmpty) {
         _invalid();
