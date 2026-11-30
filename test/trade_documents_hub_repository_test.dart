@@ -84,6 +84,16 @@ void main(){
    }finally{await f.close(t);}
   }
  });
+ testWidgets('document-only mode accepts no directory entry but still enforces company and master access',(t)async{
+  final f=_Fixture();try{await f.open(t);f.wire.removeParty=true;await f.load(t);
+   f.repository!.requireOperation(company,'',false,documentOnly:true);
+   await t.runAsync(()=>f.repository!.refreshOperation(company,'',true,documentOnly:true));
+   expect(()=>f.repository!.requireOperation(company,party,false,documentOnly:true),throwsStateError);
+   expect(()=>f.repository!.requireOperation(party,'',false,documentOnly:true),throwsStateError);
+   f.wire.enabled=false;
+   await t.runAsync(()=>expectLater(f.repository!.refreshOperation(company,'',false,documentOnly:true),throwsStateError));
+  }finally{await f.close(t);}
+ });
  testWidgets('logout retires captured session and prevents all later reads',(t)async{
   final f=_Fixture();try{await f.open(t);await f.load(t);
    await t.runAsync(()=>f.client.auth.signOut(scope:SignOutScope.local));await t.pump();

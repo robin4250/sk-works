@@ -47,21 +47,21 @@ class _Repository extends ChangeNotifier
   }
 
   @override
-  void requireOperation(String company, String party, bool acceptance) {
+  void requireOperation(String company, String party, bool acceptance, {bool documentOnly = false}) {
     requireCurrent();
     if (!enabled ||
         company != 'self' ||
-        (acceptance ? party != 'customer' : party != 'supplier')) {
+        (documentOnly ? party.isNotEmpty : (acceptance ? party != 'customer' : party != 'supplier'))) {
       throw StateError('unavailable');
     }
   }
 
   @override
-  Future<void> refreshOperation(String c, String p, bool a) async {
+  Future<void> refreshOperation(String c, String p, bool a, {bool documentOnly = false}) async {
     refreshes++;
-    requireOperation(c, p, a);
+    requireOperation(c, p, a, documentOnly: documentOnly);
     await pendingRefresh?.future;
-    requireOperation(c, p, a);
+    requireOperation(c, p, a, documentOnly: documentOnly);
   }
 
   void off() {

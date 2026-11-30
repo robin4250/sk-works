@@ -30,8 +30,10 @@ class TradeDocumentsHubParty {
     required this.id,
     required this.name,
     required this.role,
+    this.documentOnlyParty,
   });
   final String id, name, role;
+  final Map<String, String>? documentOnlyParty;
   bool permits(bool acceptance) =>
       (acceptance
               ? const {'customer', 'both'}

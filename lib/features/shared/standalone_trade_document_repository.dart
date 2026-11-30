@@ -6,6 +6,7 @@ import '../../domain/company_seal_snapshot.dart';
 import '../../domain/partner_company_bank_account.dart';
 import '../auth/secondary_reset_session_guard.dart';
 import 'standalone_trade_document_managed_context.dart';
+import 'trade_documents_hub_contract.dart';
 
 /// Read-only registration context. No financial rows, contract saves or uploads.
 class StandaloneTradeDocumentRepository {
@@ -90,10 +91,25 @@ class StandaloneTradeDocumentRepository {
   Future<Map<String, dynamic>> load({
     required String tradeCompanyId,
     required bool acceptance,
+  }) => _load(tradeCompanyId: tradeCompanyId, acceptance: acceptance);
+
+  Future<Map<String, dynamic>> loadDocumentOnly({
+    required bool acceptance,
+    required Map<String, String> party,
+  }) => _load(
+    tradeCompanyId: '',
+    acceptance: acceptance,
+    documentOnlyParty: Map.unmodifiable(party),
+  );
+
+  Future<Map<String, dynamic>> _load({
+    required String tradeCompanyId,
+    required bool acceptance,
+    Map<String, String>? documentOnlyParty,
   }) async {
     await _session?.ready();
     verify();
-    if (_managedCompanyId != null) {
+    if (_managedCompanyId != null && documentOnlyParty == null) {
       try {
         final identity = _managedIdentity;
         if (identity == null ||
@@ -143,20 +159,58 @@ class StandaloneTradeDocumentRepository {
       throw StateError('会社を一意に確認できる管理者として開いてください。');
     }
     final companyId = memberships.single['company_id'].toString();
-    final raw = await _rpc('trade_company_contact_workspace', {});
-    if (raw is! List) throw StateError('登録会社を確認できません。');
-    final matches = raw
-        .whereType<Map>()
-        .where((v) => v['id'] == tradeCompanyId)
-        .toList();
-    if (matches.length != 1 ||
-        !(acceptance
-                ? const {'customer', 'both'}
-                : const {'subcontractor', 'both'})
-            .contains(matches.single['trade_role'])) {
-      throw StateError('選択した登録会社を確認できません。');
+    Map<String, dynamic> partner;
+    if (documentOnlyParty != null) {
+      if (_managedCompanyId != companyId ||
+          _session == null ||
+          tradeCompanyId.isNotEmpty) {
+        throw StateError('書類作成の会社を確認できません。');
+      }
+      final access = await _rpc(
+        useCardContext
+            ? 'trade_document_generate_access61'
+            : 'standalone_trade_document_access',
+        {if (useCardContext) 'p_company_id': companyId},
+      );
+      final identity = _managedIdentity;
+      if (identity == null) throw StateError('本人確認が必要です。');
+      TradeDocumentsHubAccess.fromJson(
+        access,
+        actorId: _actor!,
+        companyId: companyId,
+        sessionId: identity.substring(_actor.length + 1),
+        role: memberships.single['role'] as String,
+      );
+      for (final entry in [
+        ('name', 200),
+        ('address', 240),
+        ('representative_name', 80),
+      ]) {
+        final text = documentOnlyParty[entry.$1];
+        if (text == null ||
+            text.trim().isEmpty ||
+            text.runes.length > entry.$2 ||
+            RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) {
+          throw StateError('相手先情報を確認してください。');
+        }
+      }
+      partner = {for (final key in ['name', 'address', 'representative_name']) key: documentOnlyParty[key]};
+    } else {
+      final raw = await _rpc('trade_company_contact_workspace', {});
+      if (raw is! List) throw StateError('登録会社を確認できません。');
+      final matches = raw
+          .whereType<Map>()
+          .where((v) => v['id'] == tradeCompanyId)
+          .toList();
+      if (matches.length != 1 ||
+          !(acceptance
+                  ? const {'customer', 'both'}
+                  : const {'subcontractor', 'both'})
+              .contains(matches.single['trade_role'])) {
+        throw StateError('選択した登録会社を確認できません。');
+      }
+      partner = Map<String, dynamic>.from(matches.single);
     }
-    final partner = Map<String, dynamic>.from(matches.single);
     final profileRaw = await _rpc('read_partner_company_profile', {
       'p_company_id': companyId,
     });

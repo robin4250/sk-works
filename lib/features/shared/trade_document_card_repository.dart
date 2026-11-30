@@ -233,11 +233,13 @@ class TradeDocumentCardGenerationLease extends ChangeNotifier
   TradeDocumentCardGenerationLease(
     this.repository,
     this.tradeCompanyId,
-    this.acceptance,
-  ) {
+    this.acceptance, {
+    this.documentOnly = false,
+  }) {
     repository.addListener(_changed);
   }
   final TradeDocumentCardRepository repository;
+  final bool documentOnly;
   @override
   String get companyId => repository.companyId;
   @override
@@ -253,16 +255,18 @@ class TradeDocumentCardGenerationLease extends ChangeNotifier
   void requireCurrent() {
     repository.requireCurrent();
     if (_closed ||
+        (documentOnly && tradeCompanyId.isNotEmpty) ||
         !repository.canEdit ||
         !repository.canGenerate ||
-        !repository.parties.any(
-          (p) =>
-              p['id'] == tradeCompanyId &&
-              (acceptance
-                      ? const {'customer', 'both'}
-                      : const {'subcontractor', 'both'})
-                  .contains(p['trade_role']),
-        )) {
+        (!documentOnly &&
+            !repository.parties.any(
+              (p) =>
+                  p['id'] == tradeCompanyId &&
+                  (acceptance
+                          ? const {'customer', 'both'}
+                          : const {'subcontractor', 'both'})
+                      .contains(p['trade_role']),
+            ))) {
       throw StateError('生成権限を確認できません。');
     }
   }

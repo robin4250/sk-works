@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 
 const _actor = '00000000-0000-0000-0000-000000000001';
 const _company = '00000000-0000-0000-0000-000000000002';
-const _partner = '00000000-0000-0000-0000-000000000003';
+const _partner = '00000000-0000-4000-8000-000000000003';
 String _jwt() {
   String part(Object value) =>
       base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
@@ -54,6 +54,18 @@ class _Fixture extends http.BaseClient {
           {'company_id': _company, 'role': 'admin'},
           if (multi) {'company_id': _partner, 'role': 'owner'},
         ];
+      } else if (path.endsWith('/trade_document_generate_access61') ||
+          path.endsWith('/standalone_trade_document_access')) {
+        value = {
+          'contract_version': 1,
+          'context_contract_version': 1,
+          'actor_id': _actor,
+          'company_id': _company,
+          'session_id': _partner,
+          'role': 'admin',
+          'master_enabled': true,
+          'can_generate': true,
+        };
       } else if (path.endsWith('/trade_company_contact_workspace')) {
         value = [
           {
@@ -116,6 +128,66 @@ void main() {
   setUp(
     () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
   );
+  for (final card in [false, true]) {
+    for (final acceptance in [false, true]) {
+      test(
+        'document-only contact uses reads only, without a directory or bank lookup ($card/$acceptance)',
+        () async {
+          final fixture = _Fixture();
+          final client = SupabaseClient(
+            'https://fixture.invalid',
+            'fixture-public',
+            httpClient: fixture,
+            authOptions: const AuthClientOptions(autoRefreshToken: false),
+          );
+          TradeDocumentFormSession? scope;
+          StandaloneTradeDocumentRepository? repository;
+          try {
+            await client.auth.signInWithPassword(
+              email: 'fixture@example.invalid',
+              password: 'fixture-password',
+            );
+            scope = TradeDocumentFormSession(client);
+            repository = StandaloneTradeDocumentRepository(
+              client,
+              session: scope,
+              managedCompanyId: _company,
+              useCardContext: card,
+            );
+            final result = await repository.loadDocumentOnly(
+              acceptance: acceptance,
+              party: {
+                'name': '今回だけの相手先',
+                'address': '相手住所',
+                'representative_name': '相手代表',
+              },
+            );
+            expect(result['counterparty']['name'], '今回だけの相手先');
+            expect(result['trade_company_id'], '');
+            expect(result.containsKey('partner_company_id'), false);
+            expect(result.containsKey('counterparty_bank'), false);
+            final paths = fixture.calls.map((r) => r.url.path).toList();
+            expect(
+              paths.any(
+                (p) =>
+                    p.contains('trade_company_contact_workspace') ||
+                    p.contains('partner_company_bank') ||
+                    p.contains('save') ||
+                    p.contains('sync') ||
+                    p.contains('upsert'),
+              ),
+              false,
+            );
+            expect(result['issuer']['name'], '自社会社');
+          } finally {
+            await repository?.dispose();
+            scope?.dispose();
+            await client.dispose();
+          }
+        },
+      );
+    }
+  }
   for (final scoped in [false, true]) {
     test(
       'old profile missing phone/FAX uses only the same scoped company row ($scoped)',

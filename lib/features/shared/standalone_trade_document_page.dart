@@ -27,6 +27,7 @@ class StandaloneTradeDocumentPage extends StatefulWidget {
     super.key,
     required this.tradeCompanyId,
     required this.acceptance,
+    this.documentOnlyParty,
     this.site,
     this.verifySite,
     this.clientOverride,
@@ -35,6 +36,7 @@ class StandaloneTradeDocumentPage extends StatefulWidget {
     this.operationGate,
   });
   final String tradeCompanyId;
+  final Map<String, String>? documentOnlyParty;
   final bool acceptance;
   final ({String id, String name, String address})? site;
   final Future<void> Function()? verifySite;
@@ -143,7 +145,8 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
   @override
   void didUpdateWidget(covariant StandaloneTradeDocumentPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tradeCompanyId != widget.tradeCompanyId ||
+    if (!identical(oldWidget.documentOnlyParty, widget.documentOnlyParty) ||
+        oldWidget.tradeCompanyId != widget.tradeCompanyId ||
         oldWidget.site != widget.site ||
         oldWidget.acceptance != widget.acceptance ||
         !identical(oldWidget.operationGate, widget.operationGate)) {
@@ -244,10 +247,15 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
     try {
       await _session?.ready();
       await _refreshOperationGate();
-      final value = await _repository!.load(
-        tradeCompanyId: widget.tradeCompanyId,
-        acceptance: widget.acceptance,
-      );
+      final value = widget.documentOnlyParty == null
+          ? await _repository!.load(
+              tradeCompanyId: widget.tradeCompanyId,
+              acceptance: widget.acceptance,
+            )
+          : await _repository!.loadDocumentOnly(
+              acceptance: widget.acceptance,
+              party: widget.documentOnlyParty!,
+            );
       await _refreshOperationGate();
       if (value['trade_company_id'] != widget.tradeCompanyId ||
           value['acceptance'] != widget.acceptance ||
@@ -575,7 +583,9 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
                   if (!_revoked && _context != null) ...[
                     Text(
                       SkoLanguageController.tr(
-                        "帳票をタップして工事内容・日付・明細を入力してください。会社の不足情報は会社登録から修正してください。",
+                        widget.documentOnlyParty == null
+                            ? "帳票をタップして工事内容・日付・明細を入力してください。会社の不足情報は会社登録から修正してください。"
+                            : "相手先を会社登録せずに注文書・請書を作成します。内容を確認して印刷・PDF保存してください。",
                       ),
                     ),
                     ExpansionTile(
@@ -606,7 +616,9 @@ class _StandaloneState extends State<StandaloneTradeDocumentPage>
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                         SkoLanguageController.tr(
-                          "会社情報は登録データを使用します。入力の確定はこの画面の下書きだけに反映されます。",
+                          widget.documentOnlyParty == null
+                              ? "会社情報は登録データを使用します。入力の確定はこの画面の下書きだけに反映されます。"
+                              : "相手先はこの書類だけの入力情報です。会社登録・契約登録は行いません。印刷・保存できます。",
                         ),
                       ),
                     ),

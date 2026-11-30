@@ -175,16 +175,16 @@ class _CardState extends State<TradeDocumentCardPage> {
                 ),
             ],
             onCreateNewCompany: () async {
-              final id = await enterDocumentCompany115(
+              final details = await enterDocumentCompany115(
                 context,
-                companyId: repo.companyId,
-                acceptance: acceptance,
                 requireScope: repo.requireCurrent,
               );
-              if (id == null) return null;
-              await repo.load();
-              repo.requireCurrent();
-              return repo.parties.singleWhere((p) => p['id'] == id);
+              if (details == null) return null;
+              return <String, dynamic>{
+                'id': '',
+                'name': details['name'],
+                'document_only_party': details,
+              };
             },
             scopeChanges: repo,
             requireScope: repo.requireCurrent,
@@ -196,6 +196,7 @@ class _CardState extends State<TradeDocumentCardPage> {
         repo,
         party['id'] as String,
         acceptance,
+        documentOnly: party['document_only_party'] != null,
       );
       lease = active;
       await active.refresh();
@@ -206,6 +207,8 @@ class _CardState extends State<TradeDocumentCardPage> {
           builder: (_) => StandaloneTradeDocumentPage(
             tradeCompanyId: party['id'] as String,
             acceptance: acceptance,
+            documentOnlyParty:
+                party['document_only_party'] as Map<String, String>?,
             operationGate: active,
           ),
         ),

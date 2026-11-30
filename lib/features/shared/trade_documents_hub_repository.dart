@@ -158,30 +158,40 @@ class TradeDocumentsHubRepository extends ChangeNotifier {
   Future<void> refreshOperation(
     String companyId,
     String partyId,
-    bool acceptance,
-  ) async {
+    bool acceptance, {
+    bool documentOnly = false,
+  }) async {
     final value = await load();
     requireCurrent();
-    if (value.companyId != companyId ||
+    if ((documentOnly && partyId.isNotEmpty) ||
+        value.companyId != companyId ||
         !value.availability.enabled ||
-        value.parties
-                .where((p) => p.id == partyId && p.permits(acceptance))
-                .length !=
-            1) {
+        (!documentOnly &&
+            value.parties
+                    .where((p) => p.id == partyId && p.permits(acceptance))
+                    .length !=
+                1)) {
       throw StateError('注文・請書の利用状態が変わりました。開き直してください。');
     }
   }
 
-  void requireOperation(String companyId, String partyId, bool acceptance) {
+  void requireOperation(
+    String companyId,
+    String partyId,
+    bool acceptance, {
+    bool documentOnly = false,
+  }) {
     requireCurrent();
     final value = _snapshot;
-    if (value == null ||
+    if ((documentOnly && partyId.isNotEmpty) ||
+        value == null ||
         value.companyId != companyId ||
         !value.availability.enabled ||
-        value.parties
-                .where((p) => p.id == partyId && p.permits(acceptance))
-                .length !=
-            1) {
+        (!documentOnly &&
+            value.parties
+                    .where((p) => p.id == partyId && p.permits(acceptance))
+                    .length !=
+                1)) {
       throw StateError('注文・請書の利用状態が変わりました。開き直してください。');
     }
   }

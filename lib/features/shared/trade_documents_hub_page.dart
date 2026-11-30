@@ -157,17 +157,16 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
                 ),
             ],
             onCreateNewCompany: () async {
-              final id = await enterDocumentCompany115(
+              final details = await enterDocumentCompany115(
                 context,
-                companyId: value.companyId,
-                acceptance: acceptance,
                 requireScope: repository.requireCurrent,
               );
-              if (id == null) return null;
-              final refreshed = await repository.load();
-              repository.requireCurrent();
-              return refreshed.parties.singleWhere(
-                (p) => p.id == id && p.permits(acceptance),
+              if (details == null) return null;
+              return TradeDocumentsHubParty(
+                id: '',
+                name: details['name']!,
+                role: acceptance ? 'customer' : 'subcontractor',
+                documentOnlyParty: details,
               );
             },
             scopeChanges: repository,
@@ -183,6 +182,7 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
         companyId: value.companyId,
         tradeCompanyId: party.id,
         acceptance: acceptance,
+        documentOnly: party.documentOnlyParty != null,
       );
       lease = activeLease;
       _activeLease = activeLease;
@@ -197,6 +197,7 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
               StandaloneTradeDocumentPage(
                 tradeCompanyId: party.id,
                 acceptance: acceptance,
+                documentOnlyParty: party.documentOnlyParty,
                 operationGate: activeLease,
               ),
         ),
@@ -335,11 +336,13 @@ class TradeDocumentsOperationLease extends ChangeNotifier
     required this.companyId,
     required this.tradeCompanyId,
     required this.acceptance,
+    this.documentOnly = false,
     Stopwatch? stopwatch,
   }) : _freshness = stopwatch ?? Stopwatch() {
     repository.addListener(_changed);
   }
   final TradeDocumentsHubRepository repository;
+  final bool documentOnly;
   @override
   final String companyId, tradeCompanyId;
   @override
@@ -361,7 +364,12 @@ class TradeDocumentsOperationLease extends ChangeNotifier
 
   void _changed() {
     try {
-      repository.requireOperation(companyId, tradeCompanyId, acceptance);
+      repository.requireOperation(
+        companyId,
+        tradeCompanyId,
+        acceptance,
+        documentOnly: documentOnly,
+      );
     } catch (_) {
       _retire();
     }
@@ -373,7 +381,12 @@ class TradeDocumentsOperationLease extends ChangeNotifier
       _retire();
       throw StateError('注文・請書の確認期限が切れました。開き直してください。');
     }
-    repository.requireOperation(companyId, tradeCompanyId, acceptance);
+    repository.requireOperation(
+      companyId,
+      tradeCompanyId,
+      acceptance,
+      documentOnly: documentOnly,
+    );
   }
 
   @override
@@ -385,7 +398,12 @@ class TradeDocumentsOperationLease extends ChangeNotifier
       throw StateError('注文・請書を開き直してください。');
     }
     try {
-      await repository.refreshOperation(companyId, tradeCompanyId, acceptance);
+      await repository.refreshOperation(
+        companyId,
+        tradeCompanyId,
+        acceptance,
+        documentOnly: documentOnly,
+      );
       if (_retired || _disposed || _expired) {
         throw StateError('注文・請書を開き直してください。');
       }
