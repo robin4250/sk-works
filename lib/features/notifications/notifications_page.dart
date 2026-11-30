@@ -46,6 +46,7 @@ import '../payroll/payroll_review_repository.dart';
 import '../payroll/payment_certificates_page.dart';
 import '../payroll/site_contract_notification_page.dart';
 import '../settings/settings_page.dart';
+import '../settings/company_review_access_page.dart';
 import '../settings/master_protected_page.dart';
 import '../security/security_incident_page.dart';
 import '../security/security_actor_boundary.dart';
@@ -434,6 +435,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 }
                 session.requireCurrent();
                 return true;
+              }
+              if (key == 'company_registration_request') {
+                if (id == null) return false;
+                final result =
+                    await (widget.notificationClient ?? SupabaseBackend.client)
+                        .rpc(
+                          'company_registration_notice123',
+                          params: {'p_request_id': id},
+                        );
+                session.requireCurrent();
+                if (result is! Map || result['id'] != id) return false;
               }
               if (key == 'employee_onboarding_approval') {
                 final repository = EmployeeOnboardingRepository.maybeCreate();
@@ -1135,6 +1147,13 @@ Widget? _notificationDestination(
       ? CommonAllowanceEntryAccess(SupabaseBackend.client, companyId)
       : null;
   return switch (item.actionKey) {
+    'company_registration_request' =>
+      SupabaseBackend.isInitialized
+          ? CompanyReviewAccessPage(
+              client: SupabaseBackend.client,
+              requestId: item.actionId,
+            )
+          : null,
     'site_order_package' => SiteOrderSiteActionsPage.notification(
       api: siteOrderApi,
       packageId: item.actionId!,

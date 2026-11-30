@@ -363,11 +363,23 @@ class _EditorState extends State<TradeDocumentAttachmentEditorPage> {
             _workspace?['source_locked'] == false &&
             _workspace?['form_fields_schema_version'] == 2,
       );
+      final printable = draft.withChanges({
+        'form_fields': {
+          ...draft.payload['form_fields'] as Map,
+          'schema': 4,
+          'issuer_representative_title':
+              (draft.payload['form_fields']
+                  as Map)['issuer_representative_title'] ??
+              '',
+          'amount_description':
+              (draft.payload['form_fields'] as Map)['amount_description'] ?? '',
+        },
+      });
       _typedLaunched = true;
       final saved = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => TradeDocumentTouchEditorPage(
-            initial: draft,
+            initial: printable,
             allowExtendedFields: _workspace?['form_fields_schema_version'] == 2,
             onRefreshOwnCompany: _workspace?['form_fields_schema_version'] == 2
                 ? _refreshOwnCompany
@@ -375,6 +387,7 @@ class _EditorState extends State<TradeDocumentAttachmentEditorPage> {
             requireScope: _requireScope,
             scopeChanges: _scope,
             canEdit: true,
+            allowBlankFields: true,
             buildPreview: _preview,
             onSave: _saveTyped,
           ),

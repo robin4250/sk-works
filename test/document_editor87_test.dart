@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:image/image.dart' as img;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +6,9 @@ import 'package:sk_works/features/document_warehouse/document_editor87.dart';
 import 'package:sk_works/features/document_warehouse/document_layout87.dart';
 import 'package:sk_works/features/document_warehouse/document_warehouse_repository87.dart';
 import 'document_warehouse_page87_test.dart' show Repo;
+import 'document_blank_matrix123_test.dart' show MatrixPrinting;
+// ignore: implementation_imports
+import 'package:printing/src/interface.dart' show PrintingPlatform;
 
 class EditorRepo extends Repo {
   @override
@@ -51,9 +54,7 @@ class PartialRepo87 extends EditorRepo {
   }
 }
 
-final png = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
-);
+final png = Uint8List.fromList(img.encodePng(img.Image(width:8,height:8)..clear(img.ColorRgb8(255,255,255))));
 void main() {
   testWidgets(
     'phone full-page text entry and approved autofill affect document only; revocation clears',
@@ -97,49 +98,56 @@ void main() {
       expect(repo.writes, 0);
     },
   );
-  testWidgets(
-    'missing actual amount saves editable private draft only, without completed PDF or printing',
-    (t) async {
-      final repo = PartialRepo87();
-      await t.pumpWidget(
-        MaterialApp(
-          home: DocumentEditor87(
-            repository: repo,
-            template: const WarehouseEntry87(
-              id: 'receipt',
-              name: '領収書',
-              version: 1,
-              assetId: 'source',
-              elements: [
-                DocumentElement87(
-                  id: 'required-receipt-amount',
-                  page: 0,
-                  kind: 'text',
-                  x: 20,
-                  y: 30,
-                  width: 200,
-                  height: 40,
-                ),
-              ],
-            ),
-            pageLoader: (_) async* {
-              yield DocumentPage87(595, 842, png);
-            },
+  testWidgets('blank actual amount saves a private PDF and allows printing', (
+    t,
+  ) async {
+    final original = PrintingPlatform.instance;
+    PrintingPlatform.instance = MatrixPrinting();
+    addTearDown(() => PrintingPlatform.instance = original);
+    final repo = PartialRepo87();
+    await t.pumpWidget(
+      MaterialApp(
+        home: DocumentEditor87(
+          repository: repo,
+          template: const WarehouseEntry87(
+            id: 'receipt',
+            name: '領収書',
+            version: 1,
+            assetId: 'source',
+            elements: [
+              DocumentElement87(
+                id: 'required-receipt-amount',
+                page: 0,
+                kind: 'text',
+                x: 20,
+                y: 30,
+                width: 200,
+                height: 40,
+              ),
+            ],
           ),
+          pageLoader: (_) async* {
+            yield DocumentPage87(595, 842, png);
+          },
         ),
-      );
-      await t.pumpAndSettle();
-      expect(find.textContaining('必須欄が未入力'), findsOneWidget);
-      await t.tap(find.text('非公開で保存'));
-      await t.pumpAndSettle();
-      expect(repo.saves, 1);
-      expect(repo.output, isNull);
-      expect(repo.layout, hasLength(1));
-      expect(repo.worker, isNull);
-      final printButton = t.widget<TextButton>(
-        find.widgetWithText(TextButton, '印刷'),
-      );
-      expect(printButton.onPressed, isNull);
-    },
-  );
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('必須欄が未入力'), findsNothing);
+    final dynamic save = t
+        .widget<FilledButton>(find.widgetWithText(FilledButton, '非公開で保存'))
+        .onPressed;
+    await t.runAsync(() async {
+      await save();
+    });
+    await t.pumpAndSettle();
+    expect(repo.saves, 1);
+    expect(String.fromCharCodes(repo.output!.take(5)), '%PDF-');
+    expect(repo.layout, hasLength(1));
+    expect(repo.worker, isNull);
+    final printButton = t.widget<TextButton>(
+      find.widgetWithText(TextButton, '印刷'),
+    );
+    expect(printButton.onPressed, isNotNull);
+  });
 }

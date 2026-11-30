@@ -100,7 +100,7 @@ void main() {
       final body = employeeExistingAccountInviteMessage(claim);
       expect(body, contains('従業員の招待を受け取る'));
       expect(body, contains('Receive employee invitation'));
-      expect(body, contains('招待コード / Invitation code: $claim'));
+      expect(body, contains('招待コード / Invitation code\n\n$claim\n\n'));
       expect(body.split(claim).length - 1, 1);
       expect(body, isNot(contains(invite.temporaryPassword)));
       expect(links(body).map((uri) => uri.queryParameters['lang']), [

@@ -32,16 +32,9 @@ class InvitationCode107 extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(english ? 'Issued invitation number' : '発行済みの招待番号'),
-        SelectableText(code),
         Wrap(
           spacing: 8,
           children: [
-            TextButton.icon(
-              onPressed: () => copy(code),
-              icon: const Icon(Icons.copy),
-              label: Text(english ? 'Copy number' : '番号をコピー'),
-            ),
             TextButton.icon(
               onPressed: () => copy(link.toString()),
               icon: const Icon(Icons.link),

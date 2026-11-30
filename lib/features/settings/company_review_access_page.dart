@@ -12,9 +12,11 @@ class CompanyReviewAccessPage extends StatefulWidget {
     super.key,
     required this.client,
     this.requestPhone,
+    this.requestId,
   });
   final SupabaseClient client;
   final String? requestPhone;
+  final String? requestId;
 
   @override
   State<CompanyReviewAccessPage> createState() =>
@@ -110,6 +112,7 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
         client: widget.client,
         review: true,
         requestPhone: widget.requestPhone,
+        requestId: widget.requestId,
       );
     }
     return Scaffold(

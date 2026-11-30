@@ -65,3 +65,13 @@ String appendSkoInstallationInvitation(
   );
   return parts.join('\n\n');
 }
+
+/// Display formatting only; never alter the issued identifier or its destination.
+String separateInvitationCodeForCopy123(
+  String message,
+) => message.replaceAllMapped(
+  RegExp(
+    r'(^|\n)(招待番号|招待コード|Invitation code|Invitation number)[:：][ \t]*([a-fA-F0-9-]{36,64})(?=\s|$)',
+  ),
+  (m) => m[3]!.length == 36 ? (m[1] ?? '') : '${m[1]}${m[2]}\n\n${m[3]}\n\n',
+);

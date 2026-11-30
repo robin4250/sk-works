@@ -126,7 +126,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(reviewed, {'p_request_id': 'request-a', 'p_action': 'approve'});
       expect(find.text('ワークパス登録リンク'), findsOneWidget);
-      expect(find.text('招待リンクをコピー'), findsOneWidget);
+      expect(find.text('承認コード表示'), findsOneWidget);
+      expect(find.text('承認コードコピー'), findsOneWidget);
+      expect(find.text('招待SMS送信'), findsOneWidget);
+      expect(find.text('SMS招待文を共有'), findsOneWidget);
+      expect(find.text(code), findsOneWidget);
       await tester.tap(find.text('閉じる'));
       await tester.pumpAndSettle();
     },
@@ -177,6 +181,7 @@ void main() {
             client: client,
             review: true,
             requestPhone: '090-0000-0001',
+            requestId: 'one',
           ),
         ),
       );

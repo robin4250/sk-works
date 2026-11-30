@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 
 import '../../international/language_controller.dart';
 import 'document_layout87.dart';
+import 'document_input_validation123.dart';
 import 'document_warehouse_help87.dart';
 import 'document_pdf87.dart';
 import 'document_image_cache88.dart';
@@ -112,20 +113,6 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
       _saveUncertain = false;
   String? _error, _selected;
   int _page = 0, _serial = 0;
-  bool _amountConfirmed = false;
-  bool get _hasAmount => _elements.any(
-    (e) => e.id.startsWith('required-') && e.id.endsWith('-amount'),
-  );
-  bool get _requiredComplete => _elements
-      .where((e) => e.id.startsWith('required-') && e.kind == 'text')
-      .every(
-        (e) =>
-            e.text.trim().isNotEmpty &&
-            (!e.id.endsWith('-amount') ||
-                RegExp(
-                  r'^\d+$',
-                ).hasMatch(e.text.replaceAll(RegExp(r'[,，円￥¥\s]'), ''))),
-      );
   @override
   void initState() {
     super.initState();
@@ -257,7 +244,6 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
       _elements.add(edited);
       _selected = edited.id;
       _dirty = true;
-      _amountConfirmed = false;
     });
   }
 
@@ -322,10 +308,16 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
     var writeStarted = false;
     try {
       widget.repository.requireCurrent();
+      if (submittedName.runes.length > 160) {
+        throw FormatException(
+          warehouseText87(
+            '書類名：160文字以内にしてください。',
+            'Document name: Use no more than 160 characters.',
+          ),
+        );
+      }
       Uint8List? pdf, thumb;
-      if (!widget.templateMode &&
-          _requiredComplete &&
-          (!_hasAmount || _amountConfirmed)) {
+      if (!widget.templateMode) {
         final rendered = <DocumentPage87>[];
         if (widget.template.pageGeometry.isNotEmpty && _source != null) {
           for (var i = 0; i < _pageCount; i++) {
@@ -382,34 +374,115 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
           _error = null;
         });
       }
-    } catch (_) {
-      if (writeStarted && mounted) setState(() => _saveUncertain = true);
-      _fail();
+    } catch (error) {
+      if (writeStarted && mounted) {
+        setState(() => _saveUncertain = true);
+        _fail();
+      } else {
+        _outputError(error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _print() async {
-    if (_dirty ||
-        _saved == null ||
-        _saved!.assetId.isEmpty ||
-        _busy ||
-        _revoked) {
-      return;
+  Future<Uint8List> _currentPdf() async {
+    widget.repository.requireCurrent();
+    final rendered = <DocumentPage87>[];
+    if (widget.template.pageGeometry.isNotEmpty && _source != null) {
+      for (var i = 0; i < _pageCount; i++) {
+        rendered.add(
+          _cache[i] ??
+              await DocumentPdf87.page(
+                _source!,
+                i,
+                width: widget.template.pageGeometry[i].width,
+                height: widget.template.pageGeometry[i].height,
+              ),
+        );
+        widget.repository.requireCurrent();
+      }
+    } else {
+      rendered.addAll(_pages);
     }
+    final bytes = await DocumentPdf87.flatten(
+      rendered,
+      List.of(_elements),
+      _stamps,
+    );
+    widget.repository.requireCurrent();
+    return bytes;
+  }
+
+  Future<void> _preview() async {
+    if (_busy || _revoked || _saveUncertain || _pageCount == 0) return;
     setState(() => _busy = true);
     try {
-      final bytes = await widget.repository.asset(_saved!.assetId);
-      widget.repository.requireCurrent();
+      final bytes = await _currentPdf();
+      if (!mounted || _revoked) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(warehouseText87('PDF確認', 'Review PDF'))),
+            body: ListenableBuilder(
+              listenable: widget.repository,
+              builder: (_, _) {
+                try {
+                  widget.repository.requireCurrent();
+                } catch (_) {
+                  return const SizedBox.shrink();
+                }
+                return PdfPreview(
+                  build: (_) async {
+                    widget.repository.requireCurrent();
+                    return bytes;
+                  },
+                  allowPrinting: false,
+                  allowSharing: false,
+                  canChangePageFormat: false,
+                  canChangeOrientation: false,
+                  canDebug: false,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      _outputError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _outputError(Object error) {
+    if (mounted) {
+      setState(
+        () => _error = error is FormatException
+            ? error.message
+            : error is StateError && error.message.toString().startsWith('入力欄')
+            ? error.message.toString()
+            : warehouseText87(
+                'PDFを作成できません。書類の権限・配置を確認してください。',
+                'Unable to create PDF. Check document access and field placement.',
+              ),
+      );
+    }
+  }
+
+  Future<void> _print() async {
+    if (_busy || _revoked || _saveUncertain || _pageCount == 0) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await _currentPdf();
       await Printing.layoutPdf(
         onLayout: (_) async {
           widget.repository.requireCurrent();
           return bytes;
         },
       );
-    } catch (_) {
-      _fail();
+    } catch (error) {
+      _outputError(error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -601,32 +674,6 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
                     ],
                   ],
                 ),
-              if (!widget.templateMode && !_requiredComplete)
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(
-                    warehouseText87(
-                      '必須欄が未入力です。入力途中の非公開下書きとして保存します。完成PDF・共有・印刷は入力完了後です。',
-                      'Required fields are incomplete. Save as a private editable draft. Complete the fields before generating, sharing or printing a PDF.',
-                    ),
-                  ),
-                ),
-              if (!widget.templateMode && _hasAmount)
-                CheckboxListTile(
-                  title: Text(
-                    warehouseText87(
-                      '実額と書類内容を確認しました',
-                      'I checked the actual amount and document contents',
-                    ),
-                  ),
-                  value: _amountConfirmed,
-                  onChanged: _busy || !_requiredComplete
-                      ? null
-                      : (v) => setState(() {
-                          _amountConfirmed = v == true;
-                          _dirty = true;
-                        }),
-                ),
               SafeArea(
                 top: false,
                 child: Wrap(
@@ -655,13 +702,20 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
                         ),
                       ),
                     ),
+                    if (!widget.templateMode)
+                      TextButton(
+                        key: const Key('warehouse-pdf-preview123'),
+                        onPressed: p == null || _busy || _saveUncertain
+                            ? null
+                            : _preview,
+                        child: Text(warehouseText87('PDF確認', 'Review PDF')),
+                      ),
                     TextButton(
                       onPressed:
                           widget.templateMode ||
-                              _dirty ||
-                              _saved == null ||
-                              _saved!.assetId.isEmpty ||
-                              _busy
+                              p == null ||
+                              _busy ||
+                              _saveUncertain
                           ? null
                           : _print,
                       child: Text(warehouseText87('印刷', 'Print')),
@@ -723,6 +777,7 @@ class _TextFieldPage87State extends State<_TextFieldPage87> {
     text: (widget.element.rotation * 180 / math.pi).round().toString(),
   );
   String? _field;
+  String? _inputError;
   @override
   void dispose() {
     widget.repository.removeListener(_scope);
@@ -746,6 +801,8 @@ class _TextFieldPage87State extends State<_TextFieldPage87> {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (_inputError != null)
+                Text(_inputError!, style: const TextStyle(color: Colors.red)),
               if (widget.element.kind == 'text')
                 TextField(
                   controller: _text,
@@ -807,6 +864,20 @@ class _TextFieldPage87State extends State<_TextFieldPage87> {
                       f < 4 ||
                       f > 144 ||
                       !{0.0, 90.0, 180.0, 270.0}.contains(r)) {
+                    return;
+                  }
+                  final candidate = widget.element.copy(
+                    text: _text.text,
+                    width: w,
+                    height: h,
+                    fontSize: f,
+                    rotation: r * math.pi / 180,
+                    field: _field,
+                  );
+                  try {
+                    validateDocumentInput123(candidate);
+                  } on FormatException catch (error) {
+                    setState(() => _inputError = error.message);
                     return;
                   }
                   Navigator.pop(

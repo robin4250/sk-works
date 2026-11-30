@@ -744,12 +744,13 @@ class TradeDocumentFormPdfV3 {
       if (p['tax_amount_yen'] != null) 'うち消費税等：${money(p['tax_amount_yen'])} 円',
       if (bank != null) '受注者の振込先：${bank.display}',
       if (notesBody.trim().isNotEmpty) '特記：$notesBody',
-      '対象月：${val(p['month'])} 月分　発行日：${val(p['issue_date'])}　注文日：${val(p['order_date'])}',
+      '対象月：${val((p['issue_date']?.toString() ?? '').isEmpty ? '' : p['month'])} 月分　発行日：${val(p['issue_date'])}　注文日：${val(p['order_date'])}',
       if (!order) '承諾日：${_fullDate(p['issue_date'])}',
       '自社法人番号：${val(issuer['corporate_number'])}　相手法人番号：${val(counter['corporate_number'])}',
       '自社代表者名：${val(issuer['representative_name'])}',
-      ...CompanyDocumentContact.parse(issuer['document_contacts'])
-          .map((e) => e.displayLine),
+      ...CompanyDocumentContact.parse(
+        issuer['document_contacts'],
+      ).map((e) => e.displayLine),
       if (!sealOn) '角印：無印',
       '相手住所：${val(counter['address'])}　相手代表者名：${val(counter['representative_name'])}',
     ].join('\n');

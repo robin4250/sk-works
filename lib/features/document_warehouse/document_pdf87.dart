@@ -1,12 +1,12 @@
 import '../../branding/company_logo113.dart';
 import '../../branding/company_logo_pdf113.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/painting.dart' as ui;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'document_layout87.dart';
+import 'document_input_validation123.dart';
 
 class DocumentPdf87 {
   static (double, double) _paper(double width, double height) {
@@ -55,7 +55,15 @@ class DocumentPdf87 {
   ) async {
     await CompanyLogo113.ensureLoaded();
     if (pages.isEmpty) throw StateError('PDF pages unavailable');
+    final font = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/web-ui/NotoSansJP-Regular.ttf'),
+    );
+    final pdf = pw.Document();
+    final measureContext = pw.Context(
+      document: pdf.document,
+    ).inheritFrom(pw.ThemeData.base());
     for (final e in elements) {
+      validateDocumentInput123(e);
       if (e.page < 0 || e.page >= pages.length) {
         throw StateError('Invalid page');
       }
@@ -67,27 +75,27 @@ class DocumentPdf87 {
         throw StateError('Placement exceeds paper bounds');
       }
       if (e.kind == 'text' && e.displayText.isNotEmpty) {
-        final measure = ui.TextPainter(
-          text: ui.TextSpan(
-            text: e.displayText,
-            style: ui.TextStyle(fontFamily: 'SkoWebUI', fontSize: e.fontSize),
-          ),
-          textDirection: ui.TextDirection.ltr,
-          textAlign: e.uiTextAlign,
-        )..layout(maxWidth: e.width);
-        final overflow = measure.height > e.height;
-        measure.dispose();
+        // Measure with the same PDF font/layout engine as output. Flutter's
+        // extra line leading incorrectly rejected short original kana fields.
+        final measure = CompanyLogoPdf113.text(
+          e.displayText,
+          tightBounds: true,
+          textAlign: switch (e.textAlign) {
+            'right' => pw.TextAlign.right,
+            'center' => pw.TextAlign.center,
+            _ => pw.TextAlign.left,
+          },
+          style: pw.TextStyle(font: font, fontSize: e.fontSize),
+        );
+        measure.layout(measureContext, pw.BoxConstraints(maxWidth: e.width));
+        final overflow = measure.box!.height > e.height;
         if (overflow) {
           throw StateError(
-            'Text exceeds the field; increase its size (${e.id})',
+            '入力欄「${documentFieldLabel123(e)}」：文字が枠に収まりません。文字を減らすか枠・文字サイズを調整してください。',
           );
         }
       }
     }
-    final font = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/web-ui/NotoSansJP-Regular.ttf'),
-    );
-    final pdf = pw.Document();
     for (var i = 0; i < pages.length; i++) {
       final page = pages[i];
       pdf.addPage(

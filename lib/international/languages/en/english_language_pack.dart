@@ -4,6 +4,15 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "管理者の登録申請が届きました。本人確認後に内容を確認し、承認または却下してください。":
+        "An administrator registration application has arrived. Verify your identity, review it, then approve or reject it.",
+    "工期：完成日を着手日以降にしてください。":
+        "Work period: Set the completion date on or after the start date.",
+    "うち消費税等：発注金額以下の金額にしてください。":
+        "Tax: Enter an amount no greater than the order amount.",
+    "1.「開く」でマスター本人確認へ進みます。\n2. ログイン用・第2パスワードで確認後、対象の利用申請を表示します。\n3. 本人と電話番号を確認して承認すると、登録承認コードが発行されます。通知を開くだけでは承認しません。":
+        "1. Open the master identity check.\n2. Verify with your sign-in and second passwords to view this application.\n3. Confirm the applicant and phone number, then approve to issue a registration approval code. Opening the notification does not approve the application.",
+
     "注文書・請書の金額と工期": "Order and acknowledgement amount and work period",
     "発注金額の文面を残して金額を併記し、工期の完成日表示を選びます。":
         "Keep the amount caption alongside an entered amount and choose how to display the end of the work period.",

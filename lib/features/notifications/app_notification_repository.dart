@@ -49,6 +49,7 @@ class AppNotificationRecord {
         'expense_review_request',
         'checkout_report_registration',
         'employee_onboarding_approval',
+        'company_registration_request',
         sharedCompanyRequestAction75,
       }.contains(actionKey);
 
@@ -163,6 +164,27 @@ class AppNotificationRepository {
               : NotificationBusinessState.pending,
           targetName: '${target.fiscalYear}年度 住民税',
           targetDate: DateTime(target.fiscalYear, 6, 1),
+        );
+      } catch (_) {
+        return const NotificationBusinessStatus();
+      }
+    }
+    if (item.actionKey == 'company_registration_request') {
+      try {
+        final row = await _client.rpc(
+          'company_registration_notice123',
+          params: {'p_request_id': id},
+        );
+        if (row is! Map || row['id'] != id) {
+          return const NotificationBusinessStatus();
+        }
+        return NotificationBusinessStatus(
+          state: switch (row['decision']) {
+            'pending' => NotificationBusinessState.pending,
+            'approved' => NotificationBusinessState.completed,
+            'rejected' => NotificationBusinessState.rejected,
+            _ => NotificationBusinessState.unknown,
+          },
         );
       } catch (_) {
         return const NotificationBusinessStatus();

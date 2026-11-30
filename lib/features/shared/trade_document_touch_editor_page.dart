@@ -221,6 +221,19 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
       );
       return;
     }
+    if (widget.allowBlankFields) {
+      target = _Target(target.id, target.title, target.rect, [
+        for (final spec in target.specs)
+          _Spec(
+            spec.path,
+            spec.label.replaceAll('（必須）', ''),
+            kind: spec.kind,
+            max: spec.max,
+            lines: spec.lines,
+            nullable: spec.nullable,
+          ),
+      ], company: target.company);
+    }
     final draft = _draft!;
     final confirmed = await showTaskPage<TradeDocumentFormDraft>(
       context: context,
@@ -255,7 +268,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
               if (!widget.allowExtendedFields) {
                 throw StateError('この書類では末日・役職の入力を利用できません。');
               }
-              if (form['schema'] != 3) form['schema'] = 2;
+              if (form['schema'] != 3 && form['schema'] != 4) {
+                form['schema'] = 2;
+              }
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '下記「施工単価内訳書」による');
             }
@@ -1508,6 +1523,65 @@ class _FieldSheetState extends State<_FieldSheet> {
       final values = <String, Object?>{};
       for (final spec in widget.specs) {
         final text = _controllers[spec.path]!.text;
+        void invalid(String ja, String en) => throw FormatException(
+          '${SkoLanguageController.tr(spec.label).replaceAll('（必須）', '')}：${SkoLanguageController.isEnglish ? en : ja}',
+        );
+        if (text.runes.length > spec.max) {
+          invalid(
+            '${spec.max}文字以内にしてください。',
+            'Use no more than ${spec.max} characters.',
+          );
+        }
+        if (text.isNotEmpty) {
+          if (spec.kind == _InputKind.date &&
+              !(spec.path == 'base.period_end' &&
+                  const ['完成まで', '〜'].contains(text))) {
+            final date = DateTime.tryParse(text);
+            if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
+                date == null ||
+                date.toIso8601String().substring(0, 10) != text) {
+              invalid(
+                'YYYY-MM-DD形式の実在する日付を入力してください。',
+                'Enter a valid date as YYYY-MM-DD.',
+              );
+            }
+          }
+          if (spec.kind == _InputKind.integer ||
+              spec.kind == _InputKind.month ||
+              (spec.kind == _InputKind.closingDay && text != 'month_end')) {
+            final number = int.tryParse(text);
+            final day = spec.path.endsWith('_day');
+            final max = day
+                ? 31
+                : spec.path.endsWith('bill_months')
+                ? 120
+                : spec.kind == _InputKind.month
+                ? 2
+                : 2147483647;
+            final min = day ? 1 : 0;
+            if (number == null || number < min || number > max) {
+              invalid(
+                '$min〜$maxの整数で入力してください。',
+                'Enter a whole number from $min to $max.',
+              );
+            }
+          }
+          if (spec.kind == _InputKind.decimal &&
+              (!RegExp(r'^\d{1,3}(?:\.\d{1,2})?$').hasMatch(text) ||
+                  (double.tryParse(text) ?? 101) > 100)) {
+            invalid(
+              '0〜100の数値（小数2桁まで）で入力してください。',
+              'Enter 0–100, with at most two decimal places.',
+            );
+          }
+          if (spec.path.endsWith('.quantity') &&
+              !RegExp(r'^\d+(?:\.\d{1,3})?$').hasMatch(text)) {
+            invalid(
+              '0以上の数値（小数3桁まで）で入力してください。',
+              'Enter a non-negative number with at most three decimal places.',
+            );
+          }
+        }
         values[spec.path] = switch (spec.kind) {
           _InputKind.closingDay =>
             text == 'month_end'

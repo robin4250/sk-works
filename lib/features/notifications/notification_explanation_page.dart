@@ -33,6 +33,8 @@ class NotificationExplanationPage extends StatefulWidget {
 
 String notificationExplanationSteps(String? actionKey) {
   final steps = switch (actionKey) {
+    'company_registration_request' =>
+      '1.「開く」でマスター本人確認へ進みます。\n2. ログイン用・第2パスワードで確認後、対象の利用申請を表示します。\n3. 本人と電話番号を確認して承認すると、登録承認コードが発行されます。通知を開くだけでは承認しません。',
     'company_profile_review' =>
       '1. 連携会社の旧情報と更新候補を確認します。\n2.「開く」で対象の会社情報更新確認へ進みます。\n3. 更新または見送りを選びます。確認前に登録内容は変わらず、旧情報・契約単価・過去帳票は保持します。',
     'company_link_request' =>
@@ -153,7 +155,7 @@ class _NotificationExplanationPageState
     if (_closed || !(widget.isCurrent?.call() ?? true)) {
       return Scaffold(
         appBar: AppBar(title: Text(SkoLanguageController.tr('お知らせ'))),
-        body:  Center(child: Text(SkoLanguageController.tr("通知一覧を開き直してください。"))),
+        body: Center(child: Text(SkoLanguageController.tr("通知一覧を開き直してください。"))),
       );
     }
     final item = widget.item;

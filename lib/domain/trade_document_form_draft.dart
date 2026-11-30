@@ -96,10 +96,10 @@ class TradeDocumentFormFields {
     if (raw is! Map) _invalid();
     final value = _copy(raw as Map);
     final schema = value['schema'];
-    if (schema is int && schema > 3) {
+    if (schema is int && schema > 4) {
       throw const FormatException('この書類の形式に対応していません。SKOを最新版に更新してください。');
     }
-    if (schema is! int || !const [1, 2, 3].contains(schema)) _invalid();
+    if (schema is! int || !const [1, 2, 3, 4].contains(schema)) _invalid();
     _keys(
       value,
       schema >= 2
@@ -350,7 +350,13 @@ class TradeDocumentFormDraft {
       final value = _payload[key] as String? ?? '';
       if (allowBlankFields && value.isEmpty) return value;
       if (allowOpenEnd && const ['完成まで', '〜'].contains(value)) return value;
-      _date(value);
+      try {
+        _date(value);
+      } on FormatException {
+        throw FormatException(
+          '${const {'issue_date': '発行日・承諾日', 'order_date': '注文書の日付', 'period_start': '着手日', 'period_end': '完成日'}[key] ?? key}：YYYY-MM-DD形式の実在する日付を入力してください。',
+        );
+      }
       return value;
     }
 
@@ -361,19 +367,21 @@ class TradeDocumentFormDraft {
     }
     dateField('issue_date');
     if (allowBlankFields && isOrder) dateField('order_date');
-    if (isOrder || flexiblePeriod) {
+    if (isOrder || flexiblePeriod || allowBlankFields) {
       final start = dateField('period_start');
       final end = dateField('period_end', allowOpenEnd: flexiblePeriod);
       if (start.isNotEmpty &&
           end.isNotEmpty &&
           !const ['完成まで', '〜'].contains(end) &&
           start.compareTo(end) > 0) {
-        _invalid();
+        throw const FormatException('工期：完成日を着手日以降にしてください。');
       }
       final total = _integer(_payload['total_amount_yen'], 0, 2147483647),
           tax = _integer(_payload['tax_amount_yen'], 0, 2147483647);
       if (allowBlankFields) {
-        if (tax != null && total != null && tax > total) _invalid();
+        if (tax != null && total != null && tax > total) {
+          throw const FormatException('うち消費税等：発注金額以下の金額にしてください。');
+        }
       } else if (flexiblePeriod) {
         if (tax != null && (total == null || tax > total)) _invalid();
         if (total == null &&

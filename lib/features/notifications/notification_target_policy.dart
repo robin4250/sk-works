@@ -3,6 +3,7 @@
 /// Dedicated map, invitation and vehicle pages validate their own saved targets.
 bool notificationTargetIsValid(String? actionKey, String? actionId) {
   const requiredTargets = <String>{
+    'company_registration_request',
     'site_share_approval',
     'site_order_package',
     'paid_leave_request',

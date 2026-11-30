@@ -1,6 +1,10 @@
 import '../../branding/company_logo_text113.dart';
 import '../../international/language_controller.dart';
 import '../../widgets/invitation_deadline107.dart';
+import 'registration_approval_message123.dart';
+import 'registration_approval_actions123.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -17,11 +21,13 @@ class CompanyRegistrationPage extends StatefulWidget {
     required this.client,
     this.review = false,
     this.requestPhone,
+    this.requestId,
   });
 
   final SupabaseClient client;
   final bool review;
   final String? requestPhone;
+  final String? requestId;
 
   @override
   State<CompanyRegistrationPage> createState() =>
@@ -38,6 +44,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   String _purpose = 'sko';
   String? _error;
   bool _busy = true;
+  final _approvalAlive123 = ValueNotifier(true);
 
   @override
   void initState() {
@@ -47,6 +54,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
 
   @override
   void dispose() {
+    _approvalAlive123.value = false;
     _name.dispose();
     _phone.dispose();
     super.dispose();
@@ -92,9 +100,13 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
       _requests = List<Map<String, dynamic>>.from(result['requests'] as List)
           .where(
             (request) =>
-                widget.requestPhone == null ||
-                JapanPhoneRules.normalize(request['phone']?.toString() ?? '') ==
-                    JapanPhoneRules.normalize(widget.requestPhone!),
+                (widget.requestId == null ||
+                    request['id'] == widget.requestId) &&
+                (widget.requestPhone == null ||
+                    JapanPhoneRules.normalize(
+                          request['phone']?.toString() ?? '',
+                        ) ==
+                        JapanPhoneRules.normalize(widget.requestPhone!)),
           )
           .toList();
       if (!_companies.any((company) => company['id'] == _company)) {
@@ -170,13 +182,24 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
       );
       if (!mounted || widget.client.auth.currentUser?.id != actor) return;
       if (code is String) {
-        await _showCode(code, workPass: request['purpose'] == 'work_pass');
+        await _showCode(
+          code,
+          workPass: request['purpose'] == 'work_pass',
+          phone: request['phone']?.toString() ?? '',
+        );
       }
       if (mounted) await _refresh();
     }, failure: '審査結果を確認できませんでした。一覧を更新してご確認ください。');
   }
 
-  Future<void> _showCode(String code, {required bool workPass}) async {
+  Future<void> _showCode(
+    String code, {
+    required bool workPass,
+    required String phone,
+  }) async {
+    if (!RegExp(r'^[a-f0-9]{48}$').hasMatch(code)) {
+      throw const FormatException('登録承認コードを確認できません。');
+    }
     final invite =
         (skoInvitationGuideLink(code) ??
                 companySignupInvitationLink(code, workPass: workPass))
@@ -188,8 +211,9 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
         'invitation_guide_context',
         params: {'p_code': code},
       );
-      if (metadata is Map)
+      if (metadata is Map) {
         expiry = DateTime.tryParse(metadata['expires_at']?.toString() ?? '');
+      }
     } catch (_) {
       /* Do not reissue because a display-only lookup failed. */
     }
@@ -202,27 +226,67 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
               ? SkoLanguageController.tr("ワークパス登録リンク")
               : SkoLanguageController.tr("SKO招待リンク"),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CompanyLogoText113(SkoLanguageController.tr("確認済みの連絡先から招待する本人にリンクを渡してください。")),
-            InvitationDeadline107(expiresAt: expiry),
-          ],
+        content: ValueListenableBuilder<bool>(
+          valueListenable: _approvalAlive123,
+          builder: (_, alive, _) {
+            bool current() =>
+                alive &&
+                mounted &&
+                widget.client.auth.currentUser?.id == actor &&
+                (expiry == null || DateTime.now().isBefore(expiry));
+            if (!current()) return const SizedBox.shrink();
+            final message = registrationApprovalMessage123(
+              code,
+              invite,
+              workPass: workPass,
+            );
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RegistrationApprovalActions123(
+                    code: code,
+                    canUse: current,
+                    copyCode: () async {
+                      if (current()) {
+                        await Clipboard.setData(ClipboardData(text: code));
+                      }
+                    },
+                    composeSms: () async {
+                      if (!current()) return;
+                      if (!JapanPhoneRules.isSupportedMobile(phone)) {
+                        throw StateError('Recipient unavailable');
+                      }
+                      final uri = Uri(
+                        scheme: 'sms',
+                        path: phone,
+                        queryParameters: {'body': message},
+                      );
+                      if (!await launchUrl(uri)) {
+                        throw StateError('SMS unavailable');
+                      }
+                    },
+                    shareMessage: () async {
+                      if (!current()) return;
+                      final box =
+                          dialogContext.findRenderObject() as RenderBox?;
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          text: message,
+                          sharePositionOrigin: box == null
+                              ? null
+                              : box.localToGlobal(Offset.zero) & box.size,
+                        ),
+                      );
+                    },
+                  ),
+                  InvitationDeadline107(expiresAt: expiry),
+                ],
+              ),
+            );
+          },
         ),
         actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: invite));
-              if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(
-                    content: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピーしました。")),
-                  ),
-                );
-              }
-            },
-            child: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピー")),
-          ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: CompanyLogoText113(SkoLanguageController.tr("閉じる")),
@@ -275,20 +339,26 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'reject'),
-                        child: CompanyLogoText113(SkoLanguageController.tr("却下")),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("却下"),
+                        ),
                       ),
                       FilledButton(
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'approve'),
-                        child: CompanyLogoText113(SkoLanguageController.tr("承認")),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("承認"),
+                        ),
                       ),
                     ] else
                       OutlinedButton(
                         onPressed: _busy
                             ? null
                             : () => _review(request, 'reissue'),
-                        child: CompanyLogoText113(SkoLanguageController.tr("コード再発行")),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("コード再発行"),
+                        ),
                       ),
                   ],
                 ),

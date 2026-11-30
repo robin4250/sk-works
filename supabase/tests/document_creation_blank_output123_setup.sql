@@ -1,0 +1,33 @@
+-- Isolated fixture only. Do not install this setup in a live database.
+create role anon; create role authenticated; create role service_role;
+create schema private;create schema auth;create schema document_warehouse87_private;create schema company_document_contacts76_private;
+create function auth.uid() returns uuid language sql as $$select '10000000-0000-4000-8000-000000000001'::uuid$$;
+create function private.begin_trade_document_write61() returns void language sql as $$select$$;
+create function private.trade_document_source(text,uuid,text) returns jsonb language sql as $$select current_setting('test.source')::jsonb$$;
+create function private.trade_document_write_guard61(uuid,text,uuid,text) returns void language sql as $$select$$;
+create function company_document_contacts76_private.normalize(jsonb) returns jsonb language sql as $$select $1$$;
+create table private.trade_document_attachments(subject_kind text,subject_id uuid,company_id uuid,source_revision text,source_fingerprint text,month date,version integer,payload jsonb,created_by uuid,updated_by uuid,updated_at timestamptz default now(),primary key(subject_kind,subject_id));
+create table private.trade_document_attachment_history(subject_kind text,subject_id uuid,version integer,company_id uuid,source_revision text,source_fingerprint text,month date,payload jsonb,updated_by uuid,updated_at timestamptz);
+create table document_warehouse87_private.operations(company_id uuid,actor_id uuid,session_id uuid,operation_id uuid,request_hash text,reply jsonb,created_at timestamptz);
+create table document_warehouse87_private.templates(id uuid,company_id uuid,creator_id uuid,name text,current_version int default 1,revision bigint default 1,trashed boolean default false,updated_at timestamptz);
+create table document_warehouse87_private.template_versions(template_id uuid,version int,company_id uuid,name text,asset_id uuid,thumbnail_id uuid,page_geometry jsonb,layout jsonb,created_by uuid);
+create table document_warehouse87_private.drafts(id uuid,company_id uuid,creator_id uuid,worker_id uuid,template_id uuid,template_version int,name text constraint drafts_name_check check(length(btrim(name)) between 1 and 160),current_version int default 1,revision bigint default 1,shared_version int,shared_uid uuid,trashed boolean default false,updated_at timestamptz);
+create table document_warehouse87_private.draft_versions(draft_id uuid,version int,company_id uuid,asset_id uuid,thumbnail_id uuid,layout jsonb,finalized boolean default false,created_by uuid);
+create function document_warehouse87_private.actor(uuid,boolean) returns uuid language sql as $$select auth.uid()$$;
+create function document_warehouse87_private.caps(uuid) returns jsonb language sql as $$select '{"draft_create":true,"draft_edit":true,"template_create":true,"template_edit":true}'::jsonb$$;
+create function document_warehouse87_private.draft_access(uuid,uuid,boolean) returns boolean language sql as $$select true$$;
+create function document_warehouse87_private.entry(uuid,text,uuid,integer default null) returns jsonb language sql as $$select '{}'::jsonb$$;
+create function document_warehouse87_private.validate_layout(jsonb,jsonb) returns void language sql as $$select$$;
+create function document_warehouse87_private.verify_geometry(uuid,jsonb) returns void language sql as $$select$$;
+create function document_warehouse87_private.attach(uuid,uuid,text,text,uuid,bigint) returns void language sql as $$select$$;
+create function document_warehouse87_private.layout_stamps(uuid,jsonb,text,uuid,bigint) returns void language sql as $$select$$;
+create function document_warehouse87_private.scope_reply(uuid,jsonb) returns jsonb language sql as $$select $2$$;
+create table private.master_admins(user_id uuid,enabled boolean);
+create table public.company_members(user_id uuid,company_id uuid,role text,employment_ended_at timestamptz);
+create table private.company_registration_requests(id uuid default gen_random_uuid(),company_id uuid,decision text default 'pending',submitted_at timestamptz default now());
+create table public.app_notifications(company_id uuid,recipient_user_id uuid,title text,body text,action_key text,action_id uuid);
+create function public.is_current_user_master_admin() returns boolean language sql as $$select exists(select from private.master_admins where user_id=auth.uid() and enabled)$$;
+create function private.account_access_allowed() returns boolean language sql as $$select true$$;
+create function private.enqueue_notification(uuid,uuid,text,text,text,text,uuid) returns uuid language plpgsql as $$begin insert into public.app_notifications values($1,$2,$4,$5,$6,$7);return gen_random_uuid();end$$;
+
+create table document_warehouse87_private.events(company_id uuid,actor_id uuid,session_id uuid,operation text,subject_id uuid);

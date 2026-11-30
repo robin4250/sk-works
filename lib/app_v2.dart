@@ -2166,6 +2166,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   };
 
   Set<String> get _availableActionKeys => {
+    // Receipt is recipient-scoped; opening independently verifies master review access.
+    'company_registration_request',
     ..._menuItems.map((item) => item.key),
     ..._employeeResourceKeys,
     ..._nestedActionKeys,

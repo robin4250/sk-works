@@ -9,8 +9,8 @@ import '../../international/language_controller.dart';
 String? appReferralReceiptCode76(String text) {
   final matches = RegExp(
     r'[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89abAB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}',
-  ).allMatches(text);
-  return matches.length == 1 ? matches.single.group(0)!.toLowerCase() : null;
+  ).allMatches(text).map((m) => m.group(0)!.toLowerCase()).toSet();
+  return matches.length == 1 ? matches.single : null;
 }
 
 /// No caller may supply a recipient UID, phone, registration status or points.
@@ -231,8 +231,8 @@ class _AppReferralReceiptSection76State
                 enabled: !_busy,
                 decoration: InputDecoration(
                   labelText: tr(
-                    '招待番号（SMS・案内リンクの貼り付け可）',
-                    'Invitation number (or paste the message/link)',
+                    '案内リンク・SMSを貼り付け',
+                    'Paste the invitation link or SMS',
                   ),
                   border: const OutlineInputBorder(),
                 ),

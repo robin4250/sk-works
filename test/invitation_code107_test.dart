@@ -27,16 +27,14 @@ void main() {
           ),
         ),
       );
-      expect(find.text(code), findsOneWidget);
-      await t.tap(find.text('番号をコピー'));
-      await t.pump();
-      expect(copied, code);
+      expect(find.text(code), findsNothing);
+      expect(find.text('番号をコピー'), findsNothing);
       await t.tap(find.text('招待リンクをコピー'));
       await t.pump();
       expect(copied, 'https://skojapan.com/install/invite/#invite=$code');
       current = false;
       copied = null;
-      await t.tap(find.text('番号をコピー'));
+      await t.tap(find.text('招待リンクをコピー'));
       await t.pump();
       expect(copied, isNull);
     },
