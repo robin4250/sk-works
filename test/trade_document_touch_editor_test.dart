@@ -1,3 +1,4 @@
+import 'package:sk_works/branding/company_logo_text113.dart';
 import 'package:sk_works/widgets/task_page.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -160,7 +161,7 @@ void main() {
           findsOneWidget,
         );
         final shown = t
-            .widget<Text>(find.byKey(const Key('trade-touch-terms-text')))
+            .widget<CompanyLogoText113>(find.byKey(const Key('trade-touch-terms-text')))
             .data!;
         final terms = TradeDocumentTermsSnapshot.fromJson(
           payload['contract_terms'],
@@ -198,6 +199,15 @@ void main() {
     },
   );
 
+  testWidgets('amount caption is the first field and retains the new-document default', (t) async {
+    final payload = TradeDocumentFormDraft.fromPayload(body(), allowAmountEditing: true,
+      initializeDefaults: true, initializeExtendedFields: true).payload;
+    await mount(t, payload: payload, extended: true, amount: true);
+    await t.tap(target('amount')); await t.pumpAndSettle();
+    final caption = input('form.amount_description');
+    expect(t.widget<TextField>(caption).controller!.text, '下記「施工単価内訳書」による');
+    expect(t.getTopLeft(caption).dy, lessThan(t.getTopLeft(input('base.total_amount_yen')).dy));
+  });
   testWidgets(
     'month-end selection stays distinct from numeric 31 and saves only on explicit confirm',
     (t) async {

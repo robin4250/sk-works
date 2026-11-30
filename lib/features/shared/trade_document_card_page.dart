@@ -1,7 +1,10 @@
+import 'document_creation_new_company115.dart';
 import '../document_warehouse/document_warehouse_page87.dart';
 import '../document_warehouse/document_warehouse_transport87.dart';
 import 'document_creation_party_page86.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../data/supabase_backend.dart';
 import '../../international/language_controller.dart';
 import 'trade_document_card_repository.dart';
@@ -171,6 +174,18 @@ class _CardState extends State<TradeDocumentCardPage> {
                   value: p,
                 ),
             ],
+            onCreateNewCompany: () async {
+              final id = await enterDocumentCompany115(
+                context,
+                companyId: repo.companyId,
+                acceptance: acceptance,
+                requireScope: repo.requireCurrent,
+              );
+              if (id == null) return null;
+              await repo.load();
+              repo.requireCurrent();
+              return repo.parties.singleWhere((p) => p['id'] == id);
+            },
             scopeChanges: repo,
             requireScope: repo.requireCurrent,
           ),
@@ -221,7 +236,10 @@ class _CardState extends State<TradeDocumentCardPage> {
     try {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DocumentWarehousePage87(repository: transport, companyId: widget.companyId),
+          builder: (_) => DocumentWarehousePage87(
+            repository: transport,
+            companyId: widget.companyId,
+          ),
         ),
       );
     } finally {

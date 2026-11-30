@@ -1,3 +1,4 @@
+import 'document_creation_new_company115.dart';
 import 'trade_document_card_page.dart';
 import '../document_warehouse/document_warehouse_page87.dart';
 import '../document_warehouse/document_warehouse_transport87.dart';
@@ -109,7 +110,10 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
     try {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DocumentWarehousePage87(repository: transport, companyId: company),
+          builder: (_) => DocumentWarehousePage87(
+            repository: transport,
+            companyId: company,
+          ),
         ),
       );
     } finally {
@@ -138,9 +142,6 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
       final parties = value.parties
           .where((p) => p.permits(acceptance))
           .toList();
-      if (parties.isEmpty) {
-        throw StateError('対象の登録会社がありません。');
-      }
       final party = await Navigator.of(context).push<TradeDocumentsHubParty>(
         MaterialPageRoute(
           builder: (_) => DocumentCreationPartyPage86<TradeDocumentsHubParty>(
@@ -155,6 +156,20 @@ class _TradeDocumentsHubPageState extends State<TradeDocumentsHubPage> {
                   value: party,
                 ),
             ],
+            onCreateNewCompany: () async {
+              final id = await enterDocumentCompany115(
+                context,
+                companyId: value.companyId,
+                acceptance: acceptance,
+                requireScope: repository.requireCurrent,
+              );
+              if (id == null) return null;
+              final refreshed = await repository.load();
+              repository.requireCurrent();
+              return refreshed.parties.singleWhere(
+                (p) => p.id == id && p.permits(acceptance),
+              );
+            },
             scopeChanges: repository,
             requireScope: repository.requireCurrent,
           ),

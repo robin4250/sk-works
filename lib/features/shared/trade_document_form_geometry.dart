@@ -8,7 +8,7 @@ const tradeDocumentFormGeometry = <String, Map<String, dynamic>>{
     'grid_columns': [
       34,
       262.4571339620439,
-      314.5766322043353,
+      304.5766322043353,
       336.29308980529,
       390.58423380767687,
       452.69330254640744,
@@ -48,7 +48,7 @@ const tradeDocumentFormGeometry = <String, Map<String, dynamic>>{
     'grid_columns': [
       34,
       263.5984849995017,
-      316.5485232067511,
+      306.5485232067511,
       338.7964384198811,
       392.6363932356557,
       456.26543074520754,

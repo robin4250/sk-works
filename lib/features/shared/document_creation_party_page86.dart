@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../international/language_controller.dart';
 
 class DocumentCreationPartyChoice86<T> {
@@ -21,18 +22,35 @@ class DocumentCreationPartyPage86<T> extends StatefulWidget {
     required this.choices,
     this.scopeChanges,
     this.requireScope,
+    this.onCreateNewCompany,
   });
   final String documentTitle;
   final List<DocumentCreationPartyChoice86<T>> choices;
   final Listenable? scopeChanges;
   final VoidCallback? requireScope;
+  final Future<T?> Function()? onCreateNewCompany;
   @override
   State<DocumentCreationPartyPage86<T>> createState() => _PartyPageState86<T>();
 }
 
 class _PartyPageState86<T> extends State<DocumentCreationPartyPage86<T>> {
   final _search = TextEditingController();
-  bool _retired = false;
+  bool _retired = false, _creating = false;
+
+  Future<void> _create() async {
+    if (_creating || !_verify()) return;
+    setState(() => _creating = true);
+    try {
+      final value = await widget.onCreateNewCompany!();
+      if (!mounted) return;
+      if (_verify() && value != null) Navigator.of(context).pop<T>(value);
+    } catch (_) {
+      _retired = true;
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
   bool _verify() {
     if (_retired) return false;
     try {
@@ -109,6 +127,15 @@ class _PartyPageState86<T> extends State<DocumentCreationPartyPage86<T>> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (widget.onCreateNewCompany != null) ...[
+                    OutlinedButton.icon(
+                      key: const Key('document-new-company'),
+                      onPressed: _retired || _creating ? null : _create,
+                      icon: const Icon(Icons.add_business_outlined),
+                      label: Text(t('新規会社を手入力', 'Enter a new company')),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   TextField(
                     controller: _search,
                     enabled: !_retired,

@@ -2,15 +2,18 @@ import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import '../../domain/company_document_contact.dart';
 import '../../international/language_controller.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
 import '../../domain/company_seal_snapshot.dart';
 import 'company_seal_pdf.dart';
 import '../../domain/trade_document_form_draft.dart';
@@ -202,8 +205,8 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     }
     if (target.id == 'amount' && widget.allowExtendedFields) {
       target = _Target(target.id, target.title, target.rect, [
-        ...target.specs,
         const _Spec('form.amount_description', '発注金額の文面', max: 240),
+        ...target.specs,
       ]);
     }
     if (target.specs.isEmpty) {
@@ -342,7 +345,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
       await _navigator.currentState!.push<void>(
         MaterialPageRoute(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("正式PDFの確認"))),
+            appBar: AppBar(
+              title: CompanyLogoText113(SkoLanguageController.tr("正式PDFの確認")),
+            ),
             body: PdfPreview(
               build: (_) async {
                 _check();
@@ -422,9 +427,13 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
     SkoLanguageController.watch(context);
     if (_revoked) {
       return Scaffold(
-        appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr("書類入力"))),
+        appBar: AppBar(
+          title: CompanyLogoText113(SkoLanguageController.tr("書類入力")),
+        ),
         body: Center(
-          child: CompanyLogoText113(SkoLanguageController.tr("入力を停止しました。元の画面から開き直してください。")),
+          child: CompanyLogoText113(
+            SkoLanguageController.tr("入力を停止しました。元の画面から開き直してください。"),
+          ),
         ),
       );
     }
@@ -578,7 +587,9 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
                   children: [
                     OutlinedButton(
                       onPressed: _busy || _saveUncertain ? null : _preview,
-                      child: CompanyLogoText113(SkoLanguageController.tr("PDF確認")),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr("PDF確認"),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1626,7 +1637,9 @@ class _FieldSheetState extends State<_FieldSheet> {
             children: [
               for (final entry in choices.entries)
                 ChoiceChip(
-                  label: CompanyLogoText113(SkoLanguageController.tr(entry.value)),
+                  label: CompanyLogoText113(
+                    SkoLanguageController.tr(entry.value),
+                  ),
                   selected: controller.text == entry.key,
                   onSelected: (_) => setState(() {
                     controller.text = entry.key;
@@ -1763,7 +1776,9 @@ class _CompanySheet extends StatelessWidget {
                     ],
                   ),
                 ),
-            CompanyLogoText113(SkoLanguageController.tr("登録会社の情報です。この書類の入力欄では変更しません。")),
+            CompanyLogoText113(
+              SkoLanguageController.tr("登録会社の情報です。この書類の入力欄では変更しません。"),
+            ),
             if (onRefresh != null)
               TextButton(
                 onPressed: () {
@@ -1780,7 +1795,9 @@ class _CompanySheet extends StatelessWidget {
                   Navigator.of(context).pop();
                   onTitle!();
                 },
-                child: CompanyLogoText113(SkoLanguageController.tr("代表者の役職を入力")),
+                child: CompanyLogoText113(
+                  SkoLanguageController.tr("代表者の役職を入力"),
+                ),
               ),
           ],
         ),
