@@ -222,13 +222,24 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
   Future<void> _changeCompanyName125() async {
     if (_busy || _loading || _revoked || widget.templateMode) return;
     final names = _elements
-        .where((e) => e.kind == 'text' && e.field == 'company.name')
+        .where(
+          (e) =>
+              e.kind == 'text' &&
+              const {
+                'company.name',
+                'company.address',
+                'company.postal_code',
+                'company.representative_name',
+                'company.phone',
+                'company.fax',
+              }.contains(e.field),
+        )
         .toList();
     if (names.isEmpty) return;
     try {
       final value = await editDocumentCompanyName125(
         context,
-        initial: names.first.text,
+        initial: {for (final e in names) e.field!: e.text},
         requireScope: widget.repository.requireCurrent,
       );
       if (value == null || !mounted || _revoked) return;
@@ -236,8 +247,8 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
       setState(() {
         for (var i = 0; i < _elements.length; i++) {
           if (_elements[i].kind == 'text' &&
-              _elements[i].field == 'company.name') {
-            _elements[i] = _elements[i].copy(text: value);
+              value.containsKey(_elements[i].field)) {
+            _elements[i] = _elements[i].copy(text: value[_elements[i].field]!);
           }
         }
         _dirty = true;
@@ -566,7 +577,16 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
           actions: [
             if (!widget.templateMode &&
                 _elements.any(
-                  (e) => e.kind == 'text' && e.field == 'company.name',
+                  (e) =>
+                      e.kind == 'text' &&
+                      const {
+                        'company.name',
+                        'company.address',
+                        'company.postal_code',
+                        'company.representative_name',
+                        'company.phone',
+                        'company.fax',
+                      }.contains(e.field),
                 ))
               TextButton.icon(
                 key: const Key('warehouse-company-name125'),
@@ -574,7 +594,9 @@ class _DocumentEditor87State extends State<DocumentEditor87> {
                     ? null
                     : _changeCompanyName125,
                 icon: const Icon(Icons.business),
-                label: Text(warehouseText87('会社名を変更', 'Change company name')),
+                label: Text(
+                  warehouseText87('会社情報を変更', 'Change company information'),
+                ),
               ),
           ],
         ),

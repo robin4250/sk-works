@@ -1,4 +1,5 @@
 import 'trade_document_issuer_name125.dart';
+import '../../domain/trade_document_party_display126.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import '../../domain/company_document_contact.dart';
@@ -178,23 +179,28 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
         useSafeArea: true,
         builder: (sheet) => _CompanySheet(
           title: target.title,
-          data: Map<String, dynamic>.from({
-            ..._draft!.payload[target.company] as Map,
-            if (target.company == 'issuer')
-              'name': tradeDocumentIssuerName125(_draft!.payload),
-          }),
-          onName: target.company == 'issuer'
-              ? () => unawaited(
-                  _open(
-                    const _Target(
-                      'issuer_display_name',
-                      '会社名を変更（この書類だけ）',
-                      Rect.zero,
-                      [_Spec('form.issuer_display_name', '会社名', max: 200)],
-                    ),
+          data: tradePartyDisplay126(_draft!.payload, target.company!),
+          onName: () => unawaited(
+            _open(
+              _Target('party_display126', '会社情報を変更（この書類だけ）', Rect.zero, [
+                for (final entry in tradePartyDisplayLimits126.entries)
+                  _Spec(
+                    'form.${target.company}_display_${entry.key}',
+                    const {
+                      'name': '会社名',
+                      'address': '住所',
+                      'postal_code': '郵便番号',
+                      'representative_name': '氏名・代表者名',
+                      'representative_title': '役職',
+                      'phone': '電話番号',
+                      'fax': 'FAX',
+                      'corporate_number': '法人番号',
+                    }[entry.key]!,
+                    max: entry.value,
                   ),
-                )
-              : null,
+              ]),
+            ),
+          ),
           onEdit: target.company == 'issuer'
               ? widget.onEditOwnCompany
               : widget.onEditCounterparty,
@@ -206,9 +212,13 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
           onTitle: target.company == 'issuer' && widget.allowExtendedFields
               ? () => unawaited(
                   _open(
-                    const _Target('issuer_title', '代表者の役職', Rect.zero, [
+                    _Target('issuer_title', '代表者の役職', Rect.zero, [
                       _Spec(
-                        'form.issuer_representative_title',
+                        (_draft!.payload['form_fields'] as Map).containsKey(
+                              'issuer_display_representative_title',
+                            )
+                            ? 'form.issuer_display_representative_title'
+                            : 'form.issuer_representative_title',
                         '役職（この書類の表示）',
                         max: 32,
                       ),
@@ -284,7 +294,11 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
                 values.containsKey('form.issuer_representative_title') ||
                 values.containsKey('form.amount_description')) {
               if (!widget.allowExtendedFields &&
-                  !values.containsKey('form.issuer_display_name')) {
+                  !values.keys.any(
+                    (key) =>
+                        key.startsWith('form.issuer_display_') ||
+                        key.startsWith('form.counterparty_display_'),
+                  )) {
                 throw StateError('この書類では末日・役職の入力を利用できません。');
               }
               if (form['schema'] != 3 && form['schema'] != 4) {
@@ -293,7 +307,11 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '下記「施工単価内訳書」による');
             }
-            if (values.containsKey('form.issuer_display_name')) {
+            if (values.keys.any(
+              (key) =>
+                  key.startsWith('form.issuer_display_') ||
+                  key.startsWith('form.counterparty_display_'),
+            )) {
               form['schema'] = draft.allowAmountEditing ? 3 : 4;
               form.putIfAbsent('issuer_representative_title', () => '');
               form.putIfAbsent('amount_description', () => '');
@@ -676,8 +694,14 @@ class _TouchEditorState extends State<TradeDocumentTouchEditorPage>
 }
 
 Object? _readPath(Map<String, dynamic> payload, String path) {
-  if (path == 'form.issuer_display_name') {
-    return tradeDocumentIssuerName125(payload);
+  for (final party in ['issuer', 'counterparty']) {
+    final prefix = 'form.${party}_display_';
+    if (path.startsWith(prefix)) {
+      return tradePartyDisplay126(payload, party)[path.substring(
+            prefix.length,
+          )] ??
+          '';
+    }
   }
   if (path == 'base.notes') {
     return CompanyDocumentContact.notesWithContacts(
@@ -1184,7 +1208,7 @@ class _Paper extends StatelessWidget {
     for (final target in targets) {
       String value;
       if (target.company != null) {
-        final party = Map<String, dynamic>.from(payload[target.company] as Map);
+        final party = tradePartyDisplay126(payload, target.company!);
         value =
             '${target.title}\n\n${party['name'] ?? ''}\n${party['address'] ?? ''}\n${target.company == 'issuer' ? (payload['form_fields'] as Map)['issuer_representative_title'] ?? '' : ''} ${party['representative_name'] ?? ''}';
         if (target.company == 'issuer') {
@@ -1251,7 +1275,7 @@ class _Paper extends StatelessWidget {
         }
       }
       if (target.company == 'issuer') {
-        final party = Map<String, dynamic>.from(payload['issuer'] as Map);
+        final party = tradePartyDisplay126(payload, 'issuer');
         children.add(
           Positioned.fromRect(
             rect: target.rect.deflate(3),
@@ -1282,13 +1306,13 @@ class _Paper extends StatelessWidget {
                         enabled:
                             payload['company_seal_enabled'] == true &&
                             tradeDocumentIssuerName125(payload) ==
-                                party['name'],
+                                (payload['issuer'] as Map)['name'],
                         snapshot: payload['company_seal_snapshot'],
                         requireScope: requireScope,
                       ),
                       for (final line in [
                         party['address']?.toString() ?? '',
-                        '${(payload['form_fields'] as Map)['issuer_representative_title'] ?? ''} ${party['representative_name'] ?? ''}',
+                        '${(payload['form_fields'] as Map).containsKey('issuer_display_representative_title') ? party['representative_title'] ?? '' : (payload['form_fields'] as Map)['issuer_representative_title'] ?? party['representative_title'] ?? ''} ${party['representative_name'] ?? ''}',
                         'TEL ${party['phone'] ?? ''}　FAX ${party['fax'] ?? ''}',
                       ])
                         CompanyLogoText113(
@@ -1960,7 +1984,7 @@ class _CompanySheet extends StatelessWidget {
               SkoLanguageController.tr(
                 onName == null
                     ? '登録会社の情報です。この書類の入力欄では変更しません。'
-                    : '会社名はこの書類だけ変更できます。会社データは変更しません。',
+                    : '会社名・住所・氏名・電話番号などをこの書類だけ変更できます。会社データは変更しません。',
               ),
             ),
             if (onName != null)
@@ -1972,7 +1996,7 @@ class _CompanySheet extends StatelessWidget {
                   onName!();
                 },
                 child: CompanyLogoText113(
-                  SkoLanguageController.tr('会社名を変更（この書類だけ）'),
+                  SkoLanguageController.tr('会社情報を変更（この書類だけ）'),
                 ),
               ),
             if (onRefresh != null)

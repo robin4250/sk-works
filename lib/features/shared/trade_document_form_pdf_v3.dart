@@ -1,4 +1,5 @@
 import 'trade_document_issuer_name125.dart';
+import '../../domain/trade_document_party_display126.dart';
 import '../../branding/company_logo113.dart';
 import '../../branding/company_logo_pdf113.dart';
 import 'document_publisher_footer114.dart';
@@ -223,8 +224,8 @@ class TradeDocumentFormPdfV3 {
       );
     }
 
-    final issuer = Map<String, dynamic>.from(p['issuer'] as Map),
-        counter = Map<String, dynamic>.from(p['counterparty'] as Map);
+    final issuer = tradePartyDisplay126(p, 'issuer'),
+        counter = tradePartyDisplay126(p, 'counterparty');
     final glyphs = order ? '注文書' : '請書', gap = order ? 23.0 : 28.0;
     final titleWidth = glyphs.length * 15 + (glyphs.length - 1) * gap;
     for (var index = 0; index < glyphs.length; index++) {
@@ -291,8 +292,9 @@ class TradeDocumentFormPdfV3 {
     final registeredSeal =
         p['company_seal_enabled'] == true && seal.name.isNotEmpty;
     final displayName = tradeDocumentIssuerName125(p);
-    final sealOn = registeredSeal && displayName == val(issuer['name']);
-    if (registeredSeal && seal.name != val(issuer['name'])) {
+    final sealOn =
+        registeredSeal && displayName == val((p['issuer'] as Map)['name']);
+    if (registeredSeal && seal.name != val((p['issuer'] as Map)['name'])) {
       throw StateError('自社名と登録角印の会社が一致しません。');
     }
     final sealFont = sealOn
@@ -334,7 +336,12 @@ class TradeDocumentFormPdfV3 {
                           .toDouble();
                   final representative = val(issuer['representative_name']);
                   final title =
-                      val(fields?['issuer_representative_title']).isNotEmpty
+                      fields?.containsKey(
+                            'issuer_display_representative_title',
+                          ) ==
+                          true
+                      ? val(issuer['representative_title'])
+                      : val(fields?['issuer_representative_title']).isNotEmpty
                       ? val(fields?['issuer_representative_title'])
                       : val(issuer['representative_title']).isNotEmpty
                       ? val(issuer['representative_title'])

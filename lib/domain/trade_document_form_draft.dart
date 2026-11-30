@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'trade_document_party_display126.dart';
 
 import '../features/shared/trade_document_attachment.dart';
 import 'trade_document_terms_snapshot.dart';
@@ -100,24 +101,22 @@ class TradeDocumentFormFields {
       throw const FormatException('この書類の形式に対応していません。SKOを最新版に更新してください。');
     }
     if (schema is! int || !const [1, 2, 3, 4].contains(schema)) _invalid();
-    _keys(
-      value,
-      schema >= 2
-          ? {
-              ...keys,
-              'issuer_representative_title',
-              'amount_description',
-              if (value.containsKey('issuer_display_name'))
-                'issuer_display_name',
-            }
-          : {
-              ...keys,
-              if (value.containsKey('issuer_display_name'))
-                'issuer_display_name',
-            },
-    );
-    if (value.containsKey('issuer_display_name')) {
-      _text(value['issuer_display_name'], 200);
+    final displayKeys = <String>{
+      for (final party in ['issuer', 'counterparty'])
+        for (final field in tradePartyDisplayLimits126.keys)
+          if (value.containsKey('${party}_display_$field'))
+            '${party}_display_$field',
+    };
+    _keys(value, {
+      ...keys,
+      if (schema >= 2) ...{'issuer_representative_title', 'amount_description'},
+      ...displayKeys,
+    });
+    for (final party in ['issuer', 'counterparty']) {
+      for (final entry in tradePartyDisplayLimits126.entries) {
+        final key = '${party}_display_${entry.key}';
+        if (value.containsKey(key)) _text(value[key], entry.value);
+      }
     }
     if (schema >= 2) {
       _text(value['issuer_representative_title'], 32);

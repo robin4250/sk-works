@@ -1,7 +1,7 @@
 class ManualVersion {
   const ManualVersion._();
 
-  static const appVersion = '0.2.0+125';
+  static const appVersion = '0.2.0+126';
   static const revisionDate = '2026-11-30';
   static const edition = 'ベータ版';
   static const revisionLabel = '$edition 改訂 $revisionDate';
