@@ -38,7 +38,7 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
   Uint8List? _bytes;
   bool _revoked = false;
   bool _suspended = false;
-  bool _failed = false;
+  bool _failed = false, _original = false;
   int _generation = 0;
 
   @override
@@ -104,7 +104,7 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
       (SupabaseBackend.isInitialized &&
           SupabaseBackend.client.auth.currentUser?.id == _actor);
 
-  Future<void> _load() async {
+  Future<void> _load({bool original = false}) async {
     if (!mounted || _revoked || _suspended) return;
     if (!_sameActor) {
       _revoke();
@@ -113,6 +113,7 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
     setState(() {
       _clear();
       _failed = false;
+      _original = original;
     });
     final generation = _generation;
     // Start expiry before the request, so network latency never extends the lease.
@@ -129,7 +130,9 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
               downloadAuthenticatedStorageObject(
                 SupabaseBackend.client,
                 bucket: 'expense-receipts',
-                path: widget.objectPath,
+                path: original
+                    ? widget.objectPath
+                    : '${widget.objectPath}.thumb.jpg',
               ));
       if (!mounted || generation != _generation || _revoked || _suspended)
         return;
@@ -183,7 +186,23 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
       return Text(SkoLanguageController.tr("本人確認が必要です。領収書を開き直してください。"));
     }
     if (_failed) {
-      return Text(SkoLanguageController.tr("領収書の写真を取得できません。開き直して確認してください。"));
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(SkoLanguageController.tr('領収書の写真を取得できません。開き直して確認してください。')),
+          TextButton.icon(
+            onPressed: () => _load(original: true),
+            icon: const Icon(Icons.open_in_full),
+            label: Text(
+              _original
+                  ? SkoLanguageController.tr('再読み込み')
+                  : (SkoLanguageController.isEnglish
+                        ? 'Open original receipt'
+                        : '原本を開く（サムネイル未作成）'),
+            ),
+          ),
+        ],
+      );
     }
     final bytes = _bytes;
     if (bytes == null) {
@@ -192,13 +211,33 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
         child: CircularProgressIndicator(),
       );
     }
-    return widget.imageBuilder?.call(bytes) ??
+    final image =
+        widget.imageBuilder?.call(bytes) ??
         Image.memory(
           bytes,
           height: 220,
+          cacheWidth: _original ? 1600 : 480,
           fit: BoxFit.contain,
           errorBuilder: (_, error, stack) =>
-              Text(SkoLanguageController.tr("領収書の写真を表示できません。")),
+              Text(SkoLanguageController.tr('領収書の写真を表示できません。')),
         );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: _original ? null : () => _load(original: true),
+          child: image,
+        ),
+        if (!_original)
+          TextButton(
+            onPressed: () => _load(original: true),
+            child: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Open original receipt'
+                  : 'タップして原本を開く',
+            ),
+          ),
+      ],
+    );
   }
 }

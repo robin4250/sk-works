@@ -2,6 +2,7 @@ import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import '../../international/language_controller.dart';
 import 'dart:io';
+import '../document_scan/document_scan129.dart';
 import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,7 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
   List<ExpenseClaim> _history = [];
   ExpenseSubmission? _pending;
   ExpenseReceiptAttachment? _receipt;
+  int _descriptionRevision = 0;
   DateTime _date = DateTime.now(), _month = DateTime.now();
   bool _busy = true, _ready = false;
   bool _submitting = false;
@@ -60,6 +62,7 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _amount.addListener(() => _amountRevision++);
+    _description.addListener(() => _descriptionRevision++);
     try {
       _access = widget.access ?? ExpenseSubmissionRepository();
       _changes =
@@ -104,6 +107,8 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
     final generation = _generation, actor = _actor;
     final company = _scope?['company_id'], worker = _scope?['worker_id'];
     final initialAmount = _amount.text, amountRevision = _amountRevision;
+    final initialDescription = _description.text,
+        descriptionRevision = _descriptionRevision;
     bool current() =>
         _current(generation) &&
         request == _ocrGeneration &&
@@ -130,6 +135,12 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
         _ocrReading = false;
         _amountCandidates = result.candidates;
         _candidateReceipt = photo;
+        if (initialDescription.trim().isEmpty &&
+            _description.text == initialDescription &&
+            _descriptionRevision == descriptionRevision &&
+            result.itemization.isNotEmpty) {
+          _description.text = result.itemization;
+        }
         final total = result.unambiguousTotal;
         final untouched =
             _amountRevision == amountRevision && _amount.text == initialAmount;
@@ -377,6 +388,23 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
       ExpenseReceiptAttachment? photo;
       if (widget.pickReceipt != null) {
         photo = await widget.pickReceipt!(source);
+      } else if (source == ImageSource.camera) {
+        final scan = await DocumentScan129.capture(
+          context,
+          imageOnly: true,
+          isCurrent: () =>
+              _current(generation) && actor == _actor && scope == _scope,
+        );
+        if (!_current(generation) || actor != _actor || scope != _scope) return;
+        if (scan != null) {
+          photo = await ExpenseReceiptAttachment.capture(
+            XFile.fromData(
+              scan.pages.single,
+              name: 'receipt.jpg',
+              mimeType: 'image/jpeg',
+            ),
+          );
+        }
       } else {
         final selected = await ImagePicker().pickImage(
           source: source,
@@ -574,7 +602,9 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: CompanyLogoText113(SkoLanguageController.tr(_error!)),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr(_error!),
+                      ),
                     ),
                   if (_scopes.length > 1)
                     DropdownButtonFormField<String>(
@@ -651,7 +681,9 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                           }),
                         ),
                       ),
-                      CompanyLogoText113(SkoLanguageController.tr("領収書の写真（任意）")),
+                      CompanyLogoText113(
+                        SkoLanguageController.tr("領収書の写真（任意）"),
+                      ),
                       Row(
                         children: [
                           Expanded(
@@ -704,14 +736,16 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                         ],
                       ),
                       if (_receipt != null) ...[
-                        CompanyLogoText113(SkoLanguageController.tr("申請前の領収書プレビュー")),
+                        CompanyLogoText113(
+                          SkoLanguageController.tr("申請前の領収書プレビュー"),
+                        ),
                         Image.file(
                           File(_receipt!.localPath),
                           height: 180,
+                          cacheWidth: 600,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, error, stack) => CompanyLogoText113(
-                            SkoLanguageController.tr("写真を確認できません。選び直してください。"),
-                          ),
+                          errorBuilder: (_, error, stack) =>
+                              const Icon(Icons.error_outline),
                         ),
                         TextButton(
                           onPressed: editable
@@ -720,7 +754,9 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                                   _clearOcr();
                                 })
                               : null,
-                          child: CompanyLogoText113(SkoLanguageController.tr("写真を外す")),
+                          child: CompanyLogoText113(
+                            SkoLanguageController.tr("写真を外す"),
+                          ),
                         ),
                         if (_ocrReading)
                           CompanyLogoText113(
@@ -728,7 +764,8 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                               "写真から金額候補を読み取り中です。金額は手入力もできます。",
                             ),
                           ),
-                        if (_ocrMessage != null) CompanyLogoText113(_ocrMessage!),
+                        if (_ocrMessage != null)
+                          CompanyLogoText113(_ocrMessage!),
                         if (_amountCandidates.isNotEmpty)
                           Wrap(
                             spacing: 8,
@@ -804,7 +841,9 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                         onPressed: _busy
                             ? null
                             : () => _sendChange(_pendingChange!),
-                        child: CompanyLogoText113(SkoLanguageController.tr("確認中の変更を再確認")),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("確認中の変更を再確認"),
+                        ),
                       ),
                     const Divider(height: 32),
                     OutlinedButton(
@@ -1035,13 +1074,19 @@ class _ExpensePersonalPageState extends State<ExpensePersonalPage>
                             ),
                           ),
                         ),
-                        child: CompanyLogoText113(SkoLanguageController.tr("個人の経費一覧を開く")),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr("個人の経費一覧を開く"),
+                        ),
                       ),
                   ] else if (!_busy && _error == null)
-                    CompanyLogoText113(SkoLanguageController.tr("申請できる本人の従業員登録がありません。")),
+                    CompanyLogoText113(
+                      SkoLanguageController.tr("申請できる本人の従業員登録がありません。"),
+                    ),
                   TextButton(
                     onPressed: _busy ? null : _reload,
-                    child: CompanyLogoText113(SkoLanguageController.tr("再読み込み")),
+                    child: CompanyLogoText113(
+                      SkoLanguageController.tr("再読み込み"),
+                    ),
                   ),
                 ],
               ),

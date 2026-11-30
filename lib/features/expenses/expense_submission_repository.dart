@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import '../document_scan/receipt_thumbnail129.dart';
 import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'expense_receipt_attachment.dart';
@@ -329,6 +331,25 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
         sha256.convert(uploaded).toString() != photo.sha256Hex) {
       throw StateError('領収書の保存内容が一致しません。');
     }
+    final thumbnail = await compute(receiptThumbnail129, uploaded);
+    _check(draft.actor);
+    final thumbnailPath = '$expectedPath.thumb.jpg';
+    try {
+      await bucket.uploadBinary(
+        thumbnailPath,
+        thumbnail,
+        fileOptions: const FileOptions(
+          contentType: 'image/jpeg',
+          upsert: false,
+        ),
+      );
+    } on StorageException {
+      // Exact retries keep the first thumbnail; never overwrite another claim.
+      final previous = await bucket.download(thumbnailPath);
+      _check(draft.actor);
+      if (!listEquals(previous, thumbnail)) rethrow;
+    }
+    _check(draft.actor);
   }
 
   Future<void> _submit(ExpenseSubmission draft) async {

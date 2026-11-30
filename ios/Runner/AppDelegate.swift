@@ -5,6 +5,7 @@ import CoreLocation
 import ImageIO
 import PDFKit
 import UserNotifications
+import VisionKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -17,12 +18,16 @@ import UserNotifications
   private var skoCaptureChannel: FlutterMethodChannel?
   private var skoNotificationChannel: FlutterMethodChannel?
   private var skoCheckoutReminders: SkoCheckoutReminders?
+  private var skoDocumentScan129: SKODocumentScan129?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = self.registrar(forPlugin: "SkoDocumentScan129") {
+      skoDocumentScan129 = SKODocumentScan129(messenger: registrar.messenger())
+    }
     if let registrar = self.registrar(forPlugin: "SkoSecondaryBiometric113") {
       skoSecondaryBiometric113 = SKOSecondaryBiometric113(messenger: registrar.messenger())
     }
@@ -1393,6 +1398,85 @@ private final class SKOSecondaryBiometric113 {
         if UIApplication.shared.applicationState == .background {
           result(FlutterError(code: "background", message: "Authentication interrupted", details: nil))
         } else if let failure = failure { result(failure) } else { result(output) }
+      }
+    }
+  }
+}
+
+
+/// On-device document detection, perspective correction and multi-page capture.
+private final class SKODocumentScan129: NSObject, VNDocumentCameraViewControllerDelegate {
+  private let channel: FlutterMethodChannel
+  private var pending: FlutterResult?
+  private var maxPages = 8
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "sko.document_scan129", binaryMessenger: messenger)
+    super.init()
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "scan" else { result(FlutterMethodNotImplemented); return }
+      guard let self = self else { result(nil); return }
+      guard VNDocumentCameraViewController.isSupported else {
+        result(FlutterError(code: "unsupported", message: "Document camera is unavailable", details: nil)); return
+      }
+      guard self.pending == nil else {
+        result(FlutterError(code: "busy", message: "A document scan is already open", details: nil)); return
+      }
+      DispatchQueue.main.async {
+        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
+              var presenter = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else {
+          result(FlutterError(code: "unavailable", message: "Camera presentation unavailable", details: nil)); return
+        }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        let camera = VNDocumentCameraViewController()
+        camera.delegate = self
+        camera.modalPresentationStyle = .fullScreen
+        self.pending = result
+        self.maxPages = ((call.arguments as? [String: Any])?["maxPages"] as? Int) == 1 ? 1 : 8
+        presenter.present(camera, animated: true)
+      }
+    }
+  }
+  func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+    let result = pending; pending = nil
+    controller.dismiss(animated: true) { result?(nil) }
+  }
+  func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+    let result = pending; pending = nil
+    controller.dismiss(animated: true) {
+      result?(FlutterError(code: "scan_failed", message: "Unable to capture document", details: nil))
+    }
+  }
+  func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+    let result = pending; pending = nil
+    guard scan.pageCount > 0 && scan.pageCount <= maxPages else {
+      controller.dismiss(animated: true) {
+        result?(FlutterError(code: "page_limit", message: "Capture within the page limit", details: nil))
+      }; return
+    }
+    let images = (0..<scan.pageCount).map { scan.imageOfPage(at: $0) }
+    controller.dismiss(animated: true) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        var pages: [FlutterStandardTypedData] = []
+        var total = 0
+        for image in images {
+          let longest = max(image.size.width, image.size.height)
+          let factor = min(1, 2200 / max(1, longest))
+          let size = CGSize(width: image.size.width * factor, height: image.size.height * factor)
+          let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
+          let normalized = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            UIColor.white.setFill(); ctx.fill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(origin: .zero, size: size))
+          }
+          guard let bytes = normalized.jpegData(compressionQuality: 0.88) else {
+            DispatchQueue.main.async { result?(FlutterError(code: "scan_failed", message: "Unable to process document", details: nil)) }; return
+          }
+          total += bytes.count
+          guard total <= 18 * 1024 * 1024 else {
+            DispatchQueue.main.async { result?(FlutterError(code: "size_limit", message: "Document images are too large", details: nil)) }; return
+          }
+          pages.append(FlutterStandardTypedData(bytes: bytes))
+        }
+        DispatchQueue.main.async { result?(pages) }
       }
     }
   }

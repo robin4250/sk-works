@@ -13,7 +13,8 @@ class ExpenseReceiptAmountCandidate {
 }
 
 class ExpenseReceiptAmountResult {
-  const ExpenseReceiptAmountResult(this.candidates);
+  const ExpenseReceiptAmountResult(this.candidates, {this.itemization = ''});
+  final String itemization;
   final List<ExpenseReceiptAmountCandidate> candidates;
   int? get unambiguousTotal {
     final totals = candidates
@@ -155,6 +156,26 @@ class ExpenseReceiptAmountRecognition {
       );
     // Never truncate competing totals into an apparently unambiguous result.
     if (values.length > 12) return const ExpenseReceiptAmountResult([]);
-    return ExpenseReceiptAmountResult(List.unmodifiable(values));
+    final items = lines
+        .where(
+          (line) =>
+              !excluded.hasMatch(line) &&
+              !total.hasMatch(line) &&
+              !RegExp(
+                r'電話|TEL|カード|会員|番号|登録|領収|お預|お釣|住所|〒|https?://',
+                caseSensitive: false,
+              ).hasMatch(line) &&
+              RegExp(r'[A-Za-zぁ-んァ-ン一-龠]').hasMatch(line) &&
+              RegExp(
+                r'(?:[¥￥]\s*[0-9][0-9,]*|[0-9][0-9,]*\s*円|[ \t]+[0-9][0-9,]*\s*$)',
+              ).hasMatch(line),
+        )
+        .toList();
+    // Never truncate a receipt into a misleading partial itemization.
+    final detail = items.join('\n');
+    return ExpenseReceiptAmountResult(
+      List.unmodifiable(values),
+      itemization: detail.length <= 1000 ? detail : '',
+    );
   }
 }

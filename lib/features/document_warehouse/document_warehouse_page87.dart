@@ -1,3 +1,4 @@
+import '../document_scan/document_scan129.dart';
 import 'warehouse_stamp_library117.dart';
 import 'dart:typed_data';
 import 'package:url_launcher/url_launcher.dart';
@@ -111,6 +112,69 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _addPdf() async {
+    final camera = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: Text(warehouseText87('PDFファイルを追加', 'Add PDF file')),
+              onTap: () => Navigator.pop(context, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner),
+              title: Text(
+                warehouseText87('カメラで書類をスキャン', 'Scan document with camera'),
+              ),
+              onTap: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (camera == null || !mounted) return;
+    if (!camera) {
+      await _template();
+      return;
+    }
+    try {
+      widget.repository.requireCurrent();
+      final scan = await Navigator.of(context).push<DocumentScan129>(
+        MaterialPageRoute(
+          builder: (_) => DocumentScopePage87(
+            repository: widget.repository,
+            child: _ScanStart129(widget.repository),
+          ),
+        ),
+      );
+      if (scan == null || !mounted) return;
+      widget.repository.requireCurrent();
+      final name = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => DocumentScopePage87(
+            repository: widget.repository,
+            child: _NamePage87(name: ''),
+          ),
+        ),
+      );
+      if (name == null || !mounted) return;
+      await _action(() async {
+        await widget.repository.saveTemplate(name: name, pdf: scan.pdf);
+      });
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error = warehouseText87(
+            'スキャンできませんでした。カメラの許可と書類を確認してください。',
+            'Unable to scan. Check camera permission and the document.',
+          ),
+        );
     }
   }
 
@@ -682,7 +746,7 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
       floatingActionButton:
           _tab == 0 && !_trash && v?.permits('template_create') == true
           ? FloatingActionButton.extended(
-              onPressed: _busy ? null : () => _template(),
+              onPressed: _busy ? null : () => _addPdf(),
               icon: const Icon(Icons.add),
               label: Text(warehouseText87('PDFを追加', 'Add PDF')),
             )
@@ -800,4 +864,50 @@ class _PrivateThumbnail87State extends State<_PrivateThumbnail87> {
   Widget build(BuildContext context) => _bytes == null
       ? const Icon(Icons.picture_as_pdf)
       : Image.memory(_bytes!, fit: BoxFit.contain);
+}
+
+class _ScanStart129 extends StatefulWidget {
+  const _ScanStart129(this.repository);
+  final DocumentWarehouseRepository87 repository;
+  @override
+  State<_ScanStart129> createState() => _ScanStart129State();
+}
+
+class _ScanStart129State extends State<_ScanStart129> {
+  bool _error = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final scan = await DocumentScan129.capture(
+          context,
+          isCurrent: () {
+            widget.repository.requireCurrent();
+            return true;
+          },
+          scope: (child) =>
+              DocumentScopePage87(repository: widget.repository, child: child),
+        );
+        if (mounted) Navigator.pop(context, scan);
+      } catch (_) {
+        if (mounted) setState(() => _error = true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _error ? AppBar() : null,
+    body: Center(
+      child: _error
+          ? Text(
+              warehouseText87(
+                'スキャンできませんでした。カメラの許可を確認してください。',
+                'Unable to scan. Check camera permission.',
+              ),
+            )
+          : const CircularProgressIndicator(),
+    ),
+  );
 }

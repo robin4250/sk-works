@@ -62,6 +62,20 @@ void main() {
     await tester.tap(find.text('申請履歴を確認'));
     await tester.pumpAndSettle();
   });
+  testWidgets('OCR suggests editable itemization and preserves manual description edits', (tester) async {
+    final photo=await _photo(tester), access=_Access(), result=Completer<String>();
+    await _open(tester,access,photo,(_) => result.future);await _capture(tester);
+    await tester.enterText(find.widgetWithText(TextField,'内容'),'現場用・手入力');
+    result.complete('養生テープ 600円\n手袋 400円\n合計 1000円');await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.widgetWithText(TextField,'内容')).controller!.text,'現場用・手入力');
+    expect(tester.widget<TextField>(_amount).controller!.text,'1000');expect(access.sent,isEmpty);
+  });
+  testWidgets('OCR puts item candidates in the editable description without submitting', (tester) async {
+    final photo=await _photo(tester), access=_Access();
+    await _open(tester,access,photo,(_) async => '養生テープ 600円\n手袋 400円\n合計 1000円');await _capture(tester);
+    expect(tester.widget<TextField>(find.widgetWithText(TextField,'内容')).controller!.text,'養生テープ 600円\n手袋 400円');
+    expect(access.sent,isEmpty);
+  });
   testWidgets('late result cannot overwrite a manually edited amount', (tester) async {
     final photo=await _photo(tester), access=_Access(), result=Completer<String>();
     await _open(tester,access,photo,(_) => result.future);
