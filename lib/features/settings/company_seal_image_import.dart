@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:image/image.dart' as im;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -105,6 +106,7 @@ class CompanySealImageImport {
         throw const FormatException('このPDFページを読み込めません。ページ番号かファイルを確認してください。');
       }
     }
+    if (kIsWeb) return decodePortableRaster(encoded);
     final buffer = await ui.ImmutableBuffer.fromUint8List(encoded);
     ui.ImageDescriptor? descriptor;
     ui.Codec? codec;
@@ -167,7 +169,66 @@ class CompanySealImageImport {
     }
   }
 
+  // Web ImageDescriptor.encoded does not expose dimensions. Validate headers
+  // before decoding, and preserve straight RGBA without double alpha matting.
+  @visibleForTesting
+  static SealImportFrame decodePortableRaster(Uint8List encoded) {
+    if (encoded.length < 8) throw const FormatException('画像を読み込めません。');
+    final im.Decoder? decoder =
+        encoded[0] == 137 &&
+            encoded[1] == 80 &&
+            encoded[2] == 78 &&
+            encoded[3] == 71
+        ? im.PngDecoder()
+        : encoded[0] == 255 && encoded[1] == 216
+        ? im.JpegDecoder()
+        : null;
+    final info = decoder?.startDecode(encoded);
+    if (info == null ||
+        info.width < 32 ||
+        info.height < 32 ||
+        info.width > 8192 ||
+        info.height > 8192 ||
+        info.width * info.height > 32 * 1024 * 1024 ||
+        info.numFrames != 1) {
+      throw const FormatException('JPEG・PNGの静止画（32px以上・3200万画素以下）を選んでください。');
+    }
+    var decoded = decoder!.decodeFrame(0);
+    if (decoded == null) throw const FormatException('画像を読み込めません。');
+    if (decoded.width > SealRgbaImage.maxDimension ||
+        decoded.height > SealRgbaImage.maxDimension) {
+      final ratio =
+          SealRgbaImage.maxDimension /
+          (decoded.width > decoded.height ? decoded.width : decoded.height);
+      decoded = im.copyResize(
+        decoded,
+        width: (decoded.width * ratio).round(),
+        height: (decoded.height * ratio).round(),
+      );
+    }
+    final rgba = decoded.convert(numChannels: 4);
+    return SealImportFrame(
+      image: SealRgbaImage(
+        width: rgba.width,
+        height: rgba.height,
+        pixels: rgba.getBytes(order: im.ChannelOrder.rgba),
+      ),
+      previewPng: im.encodePng(rgba),
+    );
+  }
+
+  @visibleForTesting
+  static Uint8List encodePortableRaster(SealRgbaImage frame) => im.encodePng(
+    im.Image.fromBytes(
+      width: frame.width,
+      height: frame.height,
+      bytes: frame.pixels.buffer,
+      numChannels: 4,
+    ),
+  );
+
   static Future<Uint8List> encode(SealRgbaImage frame) async {
+    if (kIsWeb) return encodePortableRaster(frame);
     // ImageDescriptor.raw consumes premultiplied RGBA. The processing model is
     // straight RGBA so alpha must be applied exactly once at this boundary.
     final rgba = Uint8List.fromList(frame.pixels);
