@@ -663,8 +663,8 @@ class _StampLibraryState117 extends State<WarehouseStampLibrary117> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   t(
-                    '写真の印影を囲み、背景を切り抜いてPNGで保存できます。大きなPNGは保存用に1024pxへ調整します。元画像は変更しません。',
-                    'Crop a photo and save a transparent PNG. Large PNGs use a 1024px working copy; originals stay unchanged.',
+                    '写真の印影を囲み、背景を切り抜いてPNGで保存できます。大きなPNGは保存用に1024pxへ調整します。元画像は変更しません。各印鑑のメニュー→水平・背景調整で、元画像と調整後を比較できます。',
+                    'Crop a photo and save a transparent PNG. Large PNGs use a 1024px working copy; originals stay unchanged. Use a stamp menu → Level / background to compare the original and adjusted images.',
                   ),
                 ),
               ),

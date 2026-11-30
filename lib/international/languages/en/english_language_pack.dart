@@ -4,6 +4,29 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "本人の打刻、日報確定、管理用の勤怠確認は別です。指定された給与確認者は、閲覧できる対象の明細を確認します。 全員一覧では週間の各日に出勤した人の表示用の名字を詰めて表示し、同じ名字は下の名前の1文字で区別します。名前を押すと勤務区分・現場・残業・早出・手当の詳細を確認できます。名前にポインターを当てても現場名と勤務詳細を確認できます。同日日勤・夜勤は名前を分け、人数は重複させません。手当は四角枠、残業・早出のみは下線、両方は太字の四角枠、夜勤は反転表示です。夜勤の手当は内側の枠で示します。人数が多い日は折り畳みを展開します。月内は上下にスクロールし、開いた時は当日付近を表示します。個人の週間表は左右スワイプで週を切り替えます。協力会社の従業員も権限の範囲で同じ週間表示から確認できます。":
+        "Personal clock-in, finalized daily reports and management attendance checks are separate. Assigned payroll reviewers check the statements they are allowed to access. In the all-employee weekly view, employees are shown by their display surname, with one given-name character added for duplicate surnames. Tap or hover over a name to see the shift, site, overtime, early work and allowances. Day and night shifts on the same day have separate names, without double-counting people. Allowances use a box, overtime or early work alone uses an underline, both use a bold boxed name, and night shifts use inverted colors. Night-shift allowances have an inner border. Expand busy days. Scroll vertically within a month; the view initially opens near today. Swipe the personal weekly view sideways to change weeks. Partner-company employees use the same weekly display within the permitted scope.",
+    "2026-11-30改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。":
+        "This beta was revised on November 30, 2026. Internal test results will be reflected in a final revision of all role manuals and the brochure before public launch.",
+    "2026-11-30改訂のベータ版です。公開前に実機操作と照合して最終改訂します。":
+        "This beta was revised on November 30, 2026. The manual will receive a final revision after checking the workflows on actual devices before public launch.",
+    "出勤表一覧は「開けない」「閲覧のみ」の2つから選びます。勤務の登録・変更・取消はこのカードでは行えず、別の編集権限と承認手順に従います。 全員一覧では週間の各日に出勤した人の表示用の名字を詰めて表示し、同じ名字は下の名前の1文字で区別します。名前を押すと勤務区分・現場・残業・早出・手当の詳細を確認できます。名前にポインターを当てても現場名と勤務詳細を確認できます。同日日勤・夜勤は名前を分け、人数は重複させません。手当は四角枠、残業・早出のみは下線、両方は太字の四角枠、夜勤は反転表示です。夜勤の手当は内側の枠で示します。人数が多い日は折り畳みを展開します。月内は上下にスクロールし、開いた時は当日付近を表示します。個人の週間表は左右スワイプで週を切り替えます。協力会社の従業員も権限の範囲で同じ週間表示から確認できます。":
+        "Attendance list access offers No access and View only. This card does not register, change or cancel work records; separate editing permissions and approval steps apply. In the all-employee weekly view, employees are shown by their display surname, with one given-name character added for duplicate surnames. Tap or hover over a name to see the shift, site, overtime, early work and allowances. Day and night shifts on the same day have separate names, without double-counting people. Allowances use a box, overtime or early work alone uses an underline, both use a bold boxed name, and night shifts use inverted colors. Night-shift allowances have an inner border. Expand busy days. Scroll vertically within a month; the view initially opens near today. Swipe the personal weekly view sideways to change weeks. Partner-company employees use the same weekly display within the permitted scope.",
+    "印鑑の登録・水平調整・比較表示": "Register stamps, level them and compare images",
+    "倉庫の印鑑を透明PNGで管理し、元画像と調整後を見比べて調整します。":
+        "Manage warehouse stamps as transparent PNGs and compare the original with the adjusted image.",
+    "書類制作 → 書類倉庫 → 倉庫の印鑑":
+        "Document creation → Document warehouse → Warehouse stamps",
+    "印鑑は「倉庫の印鑑」から登録・選択します。各印鑑のメニューから「水平・背景調整」を開くと、元画像と調整後を左右または上下で比較できます。青線を目安に角度を調整し、透明部分は市松模様で確認します。角度の操作を終えるとプレビューが更新されます。「調整したPNGに入れ替える」で保存します。☆はこの端末の先頭固定です。名前変更と削除は印鑑のメニューから、復元は右上の削除済みの印鑑から操作できます。過去の書類の印影は変更しません。":
+        "Register and choose stamps in Warehouse stamps. Open Level / background from a stamp menu to compare Before / crop area with After adjustment side by side or vertically. Use the blue line to judge the angle and the checkerboard to check transparency. Release the angle slider to update the preview. Save with Replace with adjusted PNG. A star pins a favorite first on this device. Rename and remove stamps from their menu; restore removed stamps from the removed-stamps button. Existing documents keep their original stamp.",
+    "JPEG・PNGファイル、写真、または透明PNGから印鑑を登録する":
+        "Register a stamp from a JPEG / PNG file, a photo or a transparent PNG.",
+    "印鑑のメニューから「水平・背景調整」を開き、元画像と調整後を比較する":
+        "Open Level / background from the stamp menu and compare the original with the adjusted image.",
+    "青い水平線を目安に角度を調整し、市松模様で透明部分を確認する":
+        "Adjust the angle against the blue level guide and check transparent areas against the checkerboard.",
+    "プレビューを確認して「調整したPNGに入れ替える」を押す":
+        "Review the preview, then press Replace with adjusted PNG.",
     "マイナンバーカードまたは住民票": "My Number card or residence certificate",
     "免許証をアップロードするか、「持っていない」を選ぶと、この項目は完了します。":
         "Upload a driver’s license or select “I do not have one” to complete this item.",
