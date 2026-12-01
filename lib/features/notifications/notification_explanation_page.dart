@@ -33,6 +33,12 @@ class NotificationExplanationPage extends StatefulWidget {
 
 String notificationExplanationSteps(String? actionKey) {
   final steps = switch (actionKey) {
+    'invitation_final_completed131' => SkoLanguageController.isEnglish
+        ? '1. Open to verify approval.\n2. Select Start using SKO.\n3. Follow the initial guide for your role. Employees can then register attendance; viewers do not need to.'
+        : '1.「開く」で登録の承認状態を確認します。\n2.「利用開始」でSKOを開きます。\n3. 権限に合った初期ガイドへ進みます。従業員は準備後に出勤を登録します。閲覧者の出勤登録は不要です。',
+    'invitation_final_approval131' => SkoLanguageController.isEnglish
+        ? '1. Open the registration prepared by the recipient.\n2. Check their name, company and access level.\n3. Select Approve registration to allow access. Opening this notification does not approve it.'
+        : '1.「開く」で相手が準備した登録内容を表示します。\n2. 名前・会社・登録する権限を確認します。\n3.「登録を承認」で利用を許可します。通知を開くだけでは承認しません。',
     'company_registration_request' =>
       '1.「開く」でマスター本人確認へ進みます。\n2. ログイン用・第2パスワードで確認後、対象の利用申請を表示します。\n3. 本人と電話番号を確認して承認すると、登録承認コードが発行されます。通知を開くだけでは承認しません。',
     'company_profile_review' =>
@@ -56,6 +62,11 @@ String notificationExplanationSteps(String? actionKey) {
     null || '' => 'この通知の内容をご確認ください。操作が必要なリンクはありません。',
     _ => '1. この通知の内容と対象を確認します。\n2.「開く」から対象画面へ進みます。\n3. 対象画面で内容を確認し、必要な操作を行います。',
   };
+  if (SkoLanguageController.isEnglish &&
+      (actionKey == 'invitation_final_approval131' ||
+          actionKey == 'invitation_final_completed131')) {
+    return '$steps\nBack returns to this explanation.';
+  }
   return '$steps\n戻ると、この説明ページに戻れます。';
 }
 

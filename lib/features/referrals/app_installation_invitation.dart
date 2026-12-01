@@ -26,44 +26,43 @@ String skoGuideLinkForLanguage(String guideUrl, String languageCode) {
       .toString();
 }
 
+/// A single destination lets the recipient choose language and device there.
 String skoBilingualGuideLinks(String guideUrl) =>
-    '日本語で開く\n${skoGuideLinkForLanguage(guideUrl, 'ja')}\n\n'
-    'Open in English\n${skoGuideLinkForLanguage(guideUrl, 'en')}';
+    'SKOダウンロード案内 / Download SKO\n$guideUrl';
 
-/// App installation is separate from the registration or company-link action.
-/// Called only after the caller has prepared an authorized invitation.
-/// Recipient language selection is independent of the sender's app language.
+/// Only use a credential already issued by the invitation's protected flow.
+/// The guide URL never contains an employee temporary password.
+String skoInitialCodeMessage131(String code, String guideUrl) {
+  if (code.trim().isEmpty || code.contains(RegExp(r'[\r\n]'))) {
+    throw const FormatException('コードを確認できません。');
+  }
+  return 'コード / Code\n\n$code\n\n'
+      '先にコードをコピーしてから、下の案内を開いてください。\n'
+      'Copy the code first, then open the guide below.\n\n'
+      '${skoBilingualGuideLinks(guideUrl)}\n\n'
+      '言語・機種を選びSKOを入れ、アプリの初回画面にコードを貼り付けてください。\n'
+      'Choose language and device, install SKO, then paste the code on its first-use screen.';
+}
+
+/// Installation-only invitations do not contain an approval credential.
 String appendSkoInstallationInvitation(
   String message, {
   required String guideUrl,
   bool english = false,
   bool includeTestFlight = true,
 }) {
-  final parts = <String>[message];
-  if (includeTestFlight && !message.contains(skoTestFlightInvitationUrl)) {
-    parts.add('iPhone / iPad TestFlight:\n$skoTestFlightInvitationUrl');
-  }
-  if (guideUrl.isNotEmpty) {
-    final languageLinks = skoBilingualGuideLinks(guideUrl);
-    final bareGuide = RegExp(r'(^|\s)' + RegExp.escape(guideUrl) + r'(?=\s|$)');
-    final messageWithLanguageLinks = message.replaceAllMapped(
-      bareGuide,
-      (match) => '${match.group(1)}$languageLinks',
-    );
-    parts[0] = messageWithLanguageLinks;
-    final alreadyHasBothLanguages =
-        message.contains(skoGuideLinkForLanguage(guideUrl, 'ja')) &&
-        message.contains(skoGuideLinkForLanguage(guideUrl, 'en'));
-    if (messageWithLanguageLinks == message && !alreadyHasBothLanguages) {
-      parts.add(languageLinks);
-    }
-  }
-  parts.add(
-    'インストールだけでは登録・会社連携は完了しません。招待の種類に合った案内に沿って進めてください。その他の端末の対応状況は案内ページで確認してください。\n'
-    'Installing the app does not complete registration or company linking. '
-    'Follow the guide for your invitation. Check the guide for other supported devices.',
+  final lines = message.split(RegExp(r'\r?\n|\\n'));
+  final retained = lines.where(
+    (line) =>
+        !line.contains(RegExp(r'https?://')) &&
+        !line.contains(RegExp(r'招待番号|Invitation number')),
   );
-  return parts.join('\n\n');
+  return [
+    retained.join('\n').trim(),
+    skoBilingualGuideLinks(guideUrl),
+    'コードがまだ届いていない場合は、招待元に確認してください。登録済みの方は通常ログインしてください。\n'
+        'No code yet? Contact the sender. Existing users: use your normal sign-in.',
+  ].where((part) => part.isNotEmpty).join('\n\n');
 }
 
 /// Display formatting only; never alter the issued identifier or its destination.

@@ -10,6 +10,8 @@ import 'checkout_report_notification_repository.dart';
 import 'checkout_report_notification_page.dart';
 import 'notification_explanation_page.dart';
 import 'notification_target_policy.dart';
+import 'invitation_final_approval131.dart';
+import 'invitation_final_completion131.dart';
 import '../../international/language_controller.dart';
 
 import 'package:flutter/material.dart';
@@ -444,6 +446,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           'company_registration_notice123',
                           params: {'p_request_id': id},
                         );
+                session.requireCurrent();
+                if (result is! Map || result['id'] != id) return false;
+              }
+              if (key == invitationFinalApprovalAction131) {
+                final result = await (widget.notificationClient ?? SupabaseBackend.client)
+                    .rpc('invitation_final_notice131', params: {'p_invitation_id': id});
                 session.requireCurrent();
                 if (result is! Map || result['id'] != id) return false;
               }
@@ -1147,6 +1155,10 @@ Widget? _notificationDestination(
       ? CommonAllowanceEntryAccess(SupabaseBackend.client, companyId)
       : null;
   return switch (item.actionKey) {
+    invitationFinalCompletedAction131 => InvitationFinalCompletionPage131(invitationId: item.actionId!),
+    invitationFinalApprovalAction131 => InvitationFinalApprovalEntry131(
+      invitationId: item.actionId!,
+    ),
     'company_registration_request' =>
       SupabaseBackend.isInitialized
           ? CompanyReviewAccessPage(

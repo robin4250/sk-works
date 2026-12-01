@@ -1,3 +1,6 @@
+import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
+import '../settings/registration_approval_actions123.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../international/language_switcher.dart';
 import '../../widgets/invitation_deadline107.dart';
@@ -64,6 +67,8 @@ class _TradeCompanyInvitationPageState
   DateTime _start = DateTime.now();
   String? _link;
   String? _guideLink;
+  String? _code131;
+  String? _actor131;
   DateTime? _expiresAt;
   String? _error;
   bool _busy = false;
@@ -87,7 +92,7 @@ class _TradeCompanyInvitationPageState
     });
     try {
       final code = await widget.client.rpc(
-        'prepare_trade_company_invitation',
+        'prepare_trade_company_invitation131',
         params: {
           'p_trade_company_id': widget.contact.id,
           'p_sender_role': widget.mode.name,
@@ -100,7 +105,8 @@ class _TradeCompanyInvitationPageState
       );
       if (!mounted ||
           actor != widget.client.auth.currentUser?.id ||
-          code is! String) {
+          code is! String ||
+          !RegExp(r'^[a-f0-9]{48}$').hasMatch(code)) {
         return;
       }
       DateTime? expiry;
@@ -109,8 +115,9 @@ class _TradeCompanyInvitationPageState
           'invitation_guide_context',
           params: {'p_code': code},
         );
-        if (metadata is Map)
+        if (metadata is Map) {
           expiry = DateTime.tryParse(metadata['expires_at']?.toString() ?? '');
+        }
       } catch (_) {
         /* The issued invitation remains valid; show unknown expiry. */
       }
@@ -120,6 +127,8 @@ class _TradeCompanyInvitationPageState
         '/',
       ).replace(fragment: '/?${widget.mode.name}_invite=$code');
       setState(() {
+        _code131 = code;
+        _actor131 = actor;
         _expiresAt = expiry;
         _link = link.toString();
         _guideLink = skoInvitationGuideLink(code)?.toString();
@@ -188,6 +197,8 @@ class _TradeCompanyInvitationPageState
                         setState(() {
                           _start = date;
                           _link = null;
+                          _code131 = null;
+                          _guideLink = null;
                         });
                       }
                     },
@@ -199,7 +210,8 @@ class _TradeCompanyInvitationPageState
               ),
             ),
             const SizedBox(height: 12),
-            if (_error != null) CompanyLogoText113(SkoLanguageController.trError(_error!)),
+            if (_error != null)
+              CompanyLogoText113(SkoLanguageController.trError(_error!)),
             if (_link == null)
               FilledButton(
                 onPressed: _busy ? null : _prepare,
@@ -212,23 +224,44 @@ class _TradeCompanyInvitationPageState
                   "招待リンクを確認済みの連絡先から代表者本人に渡してください。有効期限は24時間です。",
                 ),
               ),
-              FilledButton(
-                onPressed: () async {
-                  await Clipboard.setData(
-                    ClipboardData(text: _guideLink ?? _link!),
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: CompanyLogoText113(
-                          SkoLanguageController.tr("招待リンクをコピーしました。"),
-                        ),
+              if (_code131 != null && _guideLink != null)
+                RegistrationApprovalActions123(
+                  code: _code131!,
+                  canUse: () =>
+                      mounted &&
+                      _actor131 != null &&
+                      _actor131 == widget.client.auth.currentUser?.id &&
+                      (_expiresAt == null ||
+                          DateTime.now().isBefore(_expiresAt!)),
+                  copyCode: () =>
+                      Clipboard.setData(ClipboardData(text: _code131!)),
+                  composeSms: () async {
+                    final message = skoInitialCodeMessage131(
+                      _code131!,
+                      _guideLink!,
+                    );
+                    if (!await launchUrl(
+                      Uri(
+                        scheme: 'sms',
+                        path: JapanPhoneRules.normalize(_phone.text),
+                        query: 'body=${Uri.encodeComponent(message)}',
+                      ),
+                    )) {
+                      throw StateError('SMS unavailable');
+                    }
+                  },
+                  shareMessage: () async {
+                    final box = context.findRenderObject() as RenderBox?;
+                    await SharePlus.instance.share(
+                      ShareParams(
+                        text: skoInitialCodeMessage131(_code131!, _guideLink!),
+                        sharePositionOrigin: box == null
+                            ? null
+                            : box.localToGlobal(Offset.zero) & box.size,
                       ),
                     );
-                  }
-                },
-                child: CompanyLogoText113(SkoLanguageController.tr("招待リンクをコピー")),
-              ),
+                  },
+                ),
             ],
           ],
         ),
@@ -241,13 +274,15 @@ class TradeCompanyInvitationAcceptancePage extends StatefulWidget {
   const TradeCompanyInvitationAcceptancePage({
     super.key,
     required this.client,
-    required this.code,
+    this.code = '',
+    this.approvedRequestId131,
     required this.onDone,
     required this.title,
     this.onOpenDirectory,
-  });
+  }) : assert(code != '' || approvedRequestId131 != null);
   final SupabaseClient client;
   final String code;
+  final String? approvedRequestId131;
   final VoidCallback onDone;
   final String title;
   final VoidCallback? onOpenDirectory;
@@ -277,8 +312,10 @@ class _TradeCompanyInvitationAcceptancePageState
     });
     try {
       final data = await widget.client.rpc(
-        'trade_company_invitation',
-        params: {'p_code': widget.code, 'p_accept': accept},
+        widget.approvedRequestId131 == null ? 'trade_company_invitation' : 'approved_trade_invitation_resume131',
+        params: widget.approvedRequestId131 == null
+          ? {'p_code': widget.code, 'p_accept': accept}
+          : {'p_request_id': widget.approvedRequestId131!, 'p_accept': accept},
       );
       if (mounted && actor == widget.client.auth.currentUser?.id) {
         setState(() => _invite = data as Map);
@@ -311,7 +348,7 @@ class _TradeCompanyInvitationAcceptancePageState
         ? widget.title
         : SkoLanguageController.trParams('{sender}から{kind}のご案内です', {
             'sender': sender,
-            'kind': SkoLanguageController.tr('${receiverRole}登録'),
+            'kind': SkoLanguageController.tr('$receiverRole登録'),
           });
     return Scaffold(
       appBar: AppBar(
@@ -325,7 +362,8 @@ class _TradeCompanyInvitationAcceptancePageState
             padding: const EdgeInsets.all(20),
             children: [
               if (_busy) const LinearProgressIndicator(),
-              if (_error != null) CompanyLogoText113(SkoLanguageController.trError(_error!)),
+              if (_error != null)
+                CompanyLogoText113(SkoLanguageController.trError(_error!)),
               if (invite != null) ...[
                 CompanyLogoText113(
                   accepted
@@ -365,7 +403,9 @@ class _TradeCompanyInvitationAcceptancePageState
                 else
                   FilledButton(
                     onPressed: _busy ? null : () => _load(accept: true),
-                    child: CompanyLogoText113(SkoLanguageController.tr("④ 承認して連携する")),
+                    child: CompanyLogoText113(
+                      SkoLanguageController.tr("④ 承認して連携する"),
+                    ),
                   ),
               ] else if (!_busy)
                 OutlinedButton(
@@ -375,14 +415,18 @@ class _TradeCompanyInvitationAcceptancePageState
               if (accepted && widget.onOpenDirectory != null)
                 OutlinedButton(
                   onPressed: _busy ? null : widget.onOpenDirectory,
-                  child: CompanyLogoText113(SkoLanguageController.tr("連携会社登録を開く")),
+                  child: CompanyLogoText113(
+                    SkoLanguageController.tr("連携会社登録を開く"),
+                  ),
                 ),
               if (accepted && kIsWeb && !_busy)
                 RegistrationCompletionActions(onContinue: widget.onDone)
               else if (accepted)
                 FilledButton(
                   onPressed: _busy ? null : widget.onDone,
-                  child: CompanyLogoText113(SkoLanguageController.tr("⑤ 完了して進む")),
+                  child: CompanyLogoText113(
+                    SkoLanguageController.tr("⑤ 完了して進む"),
+                  ),
                 )
               else if (_error != null)
                 TextButton(

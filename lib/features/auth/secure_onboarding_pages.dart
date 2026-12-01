@@ -1,3 +1,4 @@
+import 'invited_first_access_page131.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../international/language_switcher.dart';
 import '../../international/language_controller.dart';
@@ -27,6 +28,7 @@ class SecureAuthPage extends StatefulWidget {
     required this.onAuthenticated,
     this.repository,
     this.googleLogin,
+    this.onTradeInvitation131,
     this.companyInvitationCode,
     this.employeeInvitationOnly = false,
     this.entry = SecureAuthEntry.signIn,
@@ -35,6 +37,7 @@ class SecureAuthPage extends StatefulWidget {
   final VoidCallback onAuthenticated;
   final SecureOnboardingRepository? repository;
   final ExistingGoogleLogin? googleLogin;
+  final void Function(String code, String kind)? onTradeInvitation131;
   final String? companyInvitationCode;
   final bool employeeInvitationOnly;
   final SecureAuthEntry entry;
@@ -65,6 +68,7 @@ class _SecureAuthPageState extends State<SecureAuthPage>
     final invitation = SkoInvitationFlowScope.maybeOf(context);
     final choice = InitialRegistrationChoicePage(
       repository: _repository,
+      onTradeInvitation131: widget.onTradeInvitation131,
       onAuthenticated: () {
         if (!mounted || _completionNotified) return;
         navigator.popUntil((route) => route == origin);
@@ -310,6 +314,7 @@ class _SecureAuthPageState extends State<SecureAuthPage>
 
   bool _registerMode = false;
   bool _emailLogin = false;
+  bool _otherLoginMethods131 = false;
   String? _scannedInviteId;
   final _loginPhoneField = GlobalKey();
   bool _employeePasswordPasted = false;
@@ -579,7 +584,9 @@ class _SecureAuthPageState extends State<SecureAuthPage>
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : CompanyLogoText113(SkoLanguageController.tr('ログイン')),
+                              : CompanyLogoText113(
+                                  SkoLanguageController.tr('ログイン'),
+                                ),
                         ),
                       ),
                     ],
@@ -649,15 +656,33 @@ class _SecureAuthPageState extends State<SecureAuthPage>
                             ? SkoLanguageController.tr(
                                 "届いたSMSの電話番号と初回パスワードを使います。",
                               )
-                            : SkoLanguageController.tr(
-                                "登録済みの方法でログインしてください。初めて使う方は下の初回登録へ進んでください。",
-                              ),
+                            : (SkoLanguageController.isEnglish
+                                  ? 'Sign in with your phone number and password.'
+                                  : '電話番号とパスワードでログインしてください。'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           height: 1.5,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
                       if (!_isEmployeeEntry &&
+                          !_registerMode &&
+                          !_passwordResetMode)
+                        TextButton(
+                          key: const ValueKey('other-login-methods131'),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(
+                                  () => _otherLoginMethods131 =
+                                      !_otherLoginMethods131,
+                                ),
+                          child: Text(
+                            SkoLanguageController.isEnglish
+                                ? 'Other sign-in methods'
+                                : '他のログイン方法',
+                          ),
+                        ),
+                      if (_otherLoginMethods131 &&
+                          !_isEmployeeEntry &&
                           _canUseGoogle &&
                           !_registerMode &&
                           !_passwordResetMode) ...[
@@ -672,12 +697,13 @@ class _SecureAuthPageState extends State<SecureAuthPage>
                           ),
                         ),
                         CompanyLogoText113(
-                          SkoLanguageController.tr(
-                            "SKOで使用していたGoogleアカウントを選んでください。別のアカウントを選ぶと新規登録される場合があります。",
-                          ),
+                          SkoLanguageController.isEnglish
+                              ? 'Use an account already linked to SKO.'
+                              : '連携済みのアカウントを使います。',
                         ),
                       ],
-                      if (!_isEmployeeEntry &&
+                      if (_otherLoginMethods131 &&
+                          !_isEmployeeEntry &&
                           !_registerMode &&
                           !_passwordResetMode) ...[
                         const SizedBox(height: 12),
@@ -723,7 +749,8 @@ class _SecureAuthPageState extends State<SecureAuthPage>
                         ),
                       ],
                       const SizedBox(height: 24),
-                      if (!_isEmployeeEntry &&
+                      if (_otherLoginMethods131 &&
+                          !_isEmployeeEntry &&
                           !_registerMode &&
                           !_passwordResetMode) ...[
                         CompanyLogoText113(
@@ -909,15 +936,6 @@ class _SecureAuthPageState extends State<SecureAuthPage>
                         ),
                         if (!_isFirstTimeForm && !_passwordResetMode) ...[
                           const SizedBox(height: 24),
-                          CompanyLogoText113(
-                            SkoLanguageController.tr("初めて使う方"),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          CompanyLogoText113(SkoLanguageController.tr("初回登録は専用ページで進めます。")),
-                          const SizedBox(height: 12),
                           SizedBox(
                             height: 50,
                             child: OutlinedButton.icon(
@@ -1034,80 +1052,20 @@ class InitialRegistrationChoicePage extends StatelessWidget {
     super.key,
     required this.onAuthenticated,
     this.repository,
+    this.onTradeInvitation131,
   });
 
   final VoidCallback onAuthenticated;
   final SecureOnboardingRepository? repository;
-
-  void _open(BuildContext context, SecureAuthEntry entry) {
-    final invitation = SkoInvitationFlowScope.maybeOf(context);
-    final page = SecureAuthPage(
-      entry: entry,
-      repository: repository,
-      onAuthenticated: onAuthenticated,
-    );
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => invitation?.wrapRoute(page) ?? page),
-    );
-  }
+  final void Function(String code, String kind)? onTradeInvitation131;
 
   @override
-  Widget build(BuildContext context) {
-    SkoLanguageController.watch(context);
-    return Scaffold(
-      appBar: AppBar(
-        bottom: skoLanguageAppBarBottom(context),
-        title: CompanyLogoText113(SkoLanguageController.tr('初回登録')),
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  CompanyLogoText113(SkoLanguageController.tr('初めて利用する方はこちらから進んでください。')),
-                  const SizedBox(height: 24),
-                  OutlinedButton.icon(
-                    key: const ValueKey('initial-choice-administrator'),
-                    onPressed: () => _open(
-                      context,
-                      SecureAuthEntry.administratorRegistration,
-                    ),
-                    icon: const Icon(Icons.business_outlined),
-                    label: CompanyLogoText113(
-                      SkoLanguageController.tr('管理者として初めて登録する'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    key: const ValueKey('initial-choice-employee'),
-                    onPressed: () =>
-                        _open(context, SecureAuthEntry.employeeRegistration),
-                    icon: const Icon(Icons.badge_outlined),
-                    label: CompanyLogoText113(
-                      SkoLanguageController.tr('従業員として初めて利用する'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  CompanyLogoText113(
-                    SkoLanguageController.tr(
-                      '会社から届いたSMSの初回パスワードや従業員登録QRは、従業員の初回登録で使います。',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => InvitedFirstAccessPage131(
+    repository: repository,
+    onTradeInvitation: onTradeInvitation131,
+    onAuthenticated: onAuthenticated,
+    onExistingUser: () => Navigator.of(context).pop(),
+  );
 }
 
 class SecondaryPasswordSetupPage extends StatefulWidget {
@@ -1295,12 +1253,16 @@ class _SecondaryPasswordSetupPageState
                         FilledButton.icon(
                           onPressed: _busy ? null : widget.onContinue,
                           icon: const Icon(Icons.business_outlined),
-                          label: CompanyLogoText113(SkoLanguageController.tr("ユーザー・会社情報登録へ")),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr("ユーザー・会社情報登録へ"),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton(
                           onPressed: _busy ? null : _deferCompanySetup,
-                          child: CompanyLogoText113(SkoLanguageController.tr("会社情報は後で登録する")),
+                          child: CompanyLogoText113(
+                            SkoLanguageController.tr("会社情報は後で登録する"),
+                          ),
                         ),
                       ],
                     ),
@@ -1397,7 +1359,9 @@ class _SecondaryPasswordSetupPageState
                       FilledButton.icon(
                         onPressed: _busy ? null : _save,
                         icon: const Icon(Icons.lock_reset_outlined),
-                        label: CompanyLogoText113(SkoLanguageController.tr("第2パスワードを登録")),
+                        label: CompanyLogoText113(
+                          SkoLanguageController.tr("第2パスワードを登録"),
+                        ),
                       ),
                     ],
                   ),
@@ -1609,7 +1573,9 @@ class _CompanyProfileSetupPageState extends State<CompanyProfileSetupPage> {
               OutlinedButton.icon(
                 onPressed: _busy ? null : _acceptEmployeeInvite,
                 icon: const Icon(Icons.badge_outlined),
-                label: CompanyLogoText113(SkoLanguageController.tr("従業員の招待を受け取る")),
+                label: CompanyLogoText113(
+                  SkoLanguageController.tr("従業員の招待を受け取る"),
+                ),
               ),
               const SizedBox(height: 14),
             ],
@@ -1731,7 +1697,9 @@ class _CompanyProfileSetupPageState extends State<CompanyProfileSetupPage> {
                     ),
                     DropdownMenuItem(
                       value: 'その他',
-                      child: CompanyLogoText113(SkoLanguageController.tr("その他")),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr("その他"),
+                      ),
                     ),
                   ],
                   onChanged: _busy
@@ -1836,7 +1804,9 @@ class DeferredCompanySetupPage extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: onResume,
                         icon: const Icon(Icons.edit_outlined),
-                        label: CompanyLogoText113(SkoLanguageController.tr("ユーザー・会社登録を続ける")),
+                        label: CompanyLogoText113(
+                          SkoLanguageController.tr("ユーザー・会社登録を続ける"),
+                        ),
                       ),
                     ],
                   ),

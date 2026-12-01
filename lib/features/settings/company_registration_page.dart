@@ -20,15 +20,19 @@ class CompanyRegistrationPage extends StatefulWidget {
     super.key,
     required this.client,
     this.review = false,
+    this.invitationFlow = false,
     this.requestPhone,
     this.requestId,
+    this.invitationId,
     this.approvalAction = 'display',
   });
 
   final SupabaseClient client;
   final bool review;
+  final bool invitationFlow;
   final String? requestPhone;
   final String? requestId;
+  final String? invitationId;
   final String approvalAction;
 
   @override
@@ -46,6 +50,7 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   String _purpose = 'sko';
   String? _error;
   bool _busy = true;
+  bool _initialActionTaken131 = false;
   final _approvalAlive123 = ValueNotifier(true);
   String _tr130(String ja, String en) =>
       SkoLanguageController.isEnglish ? en : ja;
@@ -92,15 +97,22 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
 
   Future<void> _refresh() async {
     final actor = widget.client.auth.currentUser?.id;
-    final result =
-        await widget.client.rpc(
-              'company_registration_inbox',
-              params: {'p_master': widget.review},
-            )
-            as Map;
+    final result = widget.invitationId != null
+        ? await widget.client.rpc(
+                'app_invitation_request131',
+                params: {'p_invitation_id': widget.invitationId},
+              )
+              as Map
+        : await widget.client.rpc(
+                'company_registration_inbox',
+                params: {'p_master': widget.review},
+              )
+              as Map;
     if (!mounted || widget.client.auth.currentUser?.id != actor) return;
     setState(() {
-      _companies = List<Map<String, dynamic>>.from(result['companies'] as List);
+      _companies = List<Map<String, dynamic>>.from(
+        result['companies'] as List? ?? [],
+      );
       _requests = List<Map<String, dynamic>>.from(result['requests'] as List)
           .where(
             (request) =>
@@ -119,10 +131,61 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
             : null;
       }
     });
+    if (widget.requestId != null &&
+        !_initialActionTaken131 &&
+        _requests.length == 1 &&
+        _requests.single['decision'] == 'approved' &&
+        _requests.single['registered'] != true) {
+      _initialActionTaken131 = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _approvalAction130(_requests.single, widget.approvalAction);
+        }
+      });
+    }
   }
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    if (widget.invitationFlow) {
+      Map? prepared;
+      final actor = widget.client.auth.currentUser?.id;
+      await _run(() async {
+        final value = await widget.client.rpc(
+          'submit_company_invitation131',
+          params: {
+            'p_company_id': _company,
+            'p_person_name': _name.text.trim(),
+            'p_phone': JapanPhoneRules.normalize(_phone.text),
+          },
+        );
+        if (!mounted || widget.client.auth.currentUser?.id != actor) return;
+        if (value is! Map ||
+            value['request_id'] is! String ||
+            value['invitation_id'] is! String ||
+            value['state'] != 'pending_registration' ||
+            value['code'] is! String ||
+            !RegExp(r'^[a-f0-9]{48}$').hasMatch(value['code'])) {
+          throw const FormatException('Invalid invitation request');
+        }
+        prepared = value;
+      }, failure: '招待申請を作成できませんでした。登録済みの申請をご確認ください。');
+      if (!mounted ||
+          prepared == null ||
+          widget.client.auth.currentUser?.id != actor) {
+        return;
+      }
+      _name.clear();
+      _phone.clear();
+      await _showCode(
+        prepared!['code'] as String,
+        workPass: false,
+        phone: prepared!['phone'] as String? ?? '',
+        initialAction: 'display',
+      );
+      if (mounted) await _run(_refresh, failure: '招待申請の状態を確認できませんでした。');
+      return;
+    }
     await _run(() async {
       await widget.client.rpc(
         'submit_company_registration',
@@ -417,6 +480,22 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
   String _purposeLabel(Object? purpose) =>
       SkoLanguageController.tr(purpose == 'work_pass' ? 'ワークパス' : 'SKO通常利用');
 
+  Future<void> _linkInvitation131(Map<String, dynamic> request) async {
+    var linked = false;
+    await _run(() async {
+      await widget.client.rpc(
+        'app_invitation_request131',
+        params: {
+          'p_invitation_id': widget.invitationId,
+          'p_request_id': request['id'],
+        },
+      );
+      await _refresh();
+      linked = true;
+    }, failure: '申請を関連付けできませんでした。会社と電話番号を確認してください。');
+    if (mounted && linked) Navigator.of(context).pop();
+  }
+
   Widget _requestCard(Map<String, dynamic> request) {
     final decision = request['decision'];
     final pending = decision == 'pending';
@@ -445,6 +524,13 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
                   ? SkoLanguageController.tr(status)
                   : '${SkoLanguageController.tr(status)} · ${MaterialLocalizations.of(context).formatShortDate(submitted)}',
             ),
+            if (widget.invitationId != null && widget.requestId == null)
+              OutlinedButton(
+                onPressed: _busy ? null : () => _linkInvitation131(request),
+                child: Text(
+                  _tr130('この申請を招待に関連付け', 'Link this request to the invitation'),
+                ),
+              ),
             if (widget.review &&
                 (pending || (decision == 'approved' && !registered)))
               Padding(
@@ -508,6 +594,16 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.invitationFlow)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              _tr130(
+                '氏名・電話番号を登録するとコードを発行します。SMSで渡し、相手がアプリで登録準備を終えると承認者に通知が届きます。最後の登録承認後に利用できます。',
+                'Enter the recipient’s name and phone to issue a code. Send it by SMS. Once the recipient prepares registration in the app, the reviewer receives a notification for final approval.',
+              ),
+            ),
+          ),
         DropdownButtonFormField<String>(
           initialValue: _company,
           isExpanded: true,
@@ -528,25 +624,26 @@ class _CompanyRegistrationPageState extends State<CompanyRegistrationPage> {
               : null,
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _purpose,
-          decoration: InputDecoration(
-            labelText: SkoLanguageController.tr("利用目的"),
+        if (!widget.invitationFlow)
+          DropdownButtonFormField<String>(
+            initialValue: _purpose,
+            decoration: InputDecoration(
+              labelText: SkoLanguageController.tr("利用目的"),
+            ),
+            items: [
+              DropdownMenuItem(
+                value: 'sko',
+                child: CompanyLogoText113(SkoLanguageController.tr("SKO通常利用")),
+              ),
+              DropdownMenuItem(
+                value: 'work_pass',
+                child: CompanyLogoText113(SkoLanguageController.tr("ワークパス")),
+              ),
+            ],
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _purpose = value!),
           ),
-          items: [
-            DropdownMenuItem(
-              value: 'sko',
-              child: CompanyLogoText113(SkoLanguageController.tr("SKO通常利用")),
-            ),
-            DropdownMenuItem(
-              value: 'work_pass',
-              child: CompanyLogoText113(SkoLanguageController.tr("ワークパス")),
-            ),
-          ],
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _purpose = value!),
-        ),
         const SizedBox(height: 12),
         TextFormField(
           controller: _name,

@@ -18,10 +18,7 @@ String? employeeRegistrationSms77({
     return null;
   }
   String tr(String ja, String en) => english ? en : ja;
-  final heading = tr(
-    '【SKO 登録サポート】\n$nameさん\n\n',
-    'SKO registration support\n$name\n\n',
-  );
+  final heading = tr('【SKO 登録サポート】\n\n', 'SKO registration support\n\n');
   if (expired && invitation == EmployeeInvitationStatus.invited) {
     return heading +
         tr(
@@ -32,8 +29,8 @@ String? employeeRegistrationSms77({
   if (invitation == EmployeeInvitationStatus.invited) {
     return heading +
         tr(
-          '会社から届いた招待案内を開き、初回パスワードを設定してください。続いて本人情報を入力し、登録申請を送ってください。画面で止まった場合は、どの画面で止まったか会社の担当者へお知らせください。パスワードを返信する必要はありません。',
-          'Open the invitation from your company and set your initial password. Then complete your personal details and submit the registration request. If you get stuck, tell your company contact which screen you see. Do not send your password in a reply.',
+          '先に届いたコードをコピーし、案内からSKOをダウンロードしてください。アプリの初回画面にコードを貼り付け、電話番号と本パスワードを入力してください。続いて本人情報を入力し、登録申請を送ってください。画面で止まった場合は、どの画面で止まったか会社の担当者へお知らせください。パスワードを返信する必要はありません。',
+          'Copy the code from your invitation, download SKO from its guide, then paste the code on the app’s first-use screen and enter your phone number and new password. Then complete your personal details and submit the registration request. If you get stuck, tell your company contact which screen you see. Do not send your password in a reply.',
         );
   }
   if (invitation == EmployeeInvitationStatus.passwordChanged ||

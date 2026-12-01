@@ -376,6 +376,19 @@ class AppAuthMutationGateway {
     );
   });
 
+  Future<void> refreshCurrentSession131() => _run<void>((before) async {
+    final response = await _client.auth.refreshSession();
+    if (response.session == null || _binding(response.session) != before) {
+      throw StateError('Session refresh did not preserve the account.');
+    }
+    return _Result<void>(
+      null,
+      before,
+      event: AuthChangeEvent.tokenRefreshed,
+      eventSession: response.session,
+    );
+  }, requiresSession: true);
+
   Future<bool> signUp({
     required String phone,
     required String password,

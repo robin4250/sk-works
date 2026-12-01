@@ -32,7 +32,7 @@ class AppReferralRepository {
     bool friendInvite = false,
   }) async {
     final raw = await client.rpc(
-      'app_referral_prepare',
+      'app_referral_prepare131',
       params: {
         'p_name': name.trim(),
         'p_phone': phone.trim(),
@@ -49,7 +49,7 @@ class AppReferralRepository {
     String kind,
   ) async {
     final raw = await client.rpc(
-      'app_distribution_prepare',
+      'app_distribution_prepare131',
       params: {
         'p_name': name.trim(),
         'p_phone': phone.trim(),

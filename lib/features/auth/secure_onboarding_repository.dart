@@ -1,3 +1,4 @@
+import 'invitation_registration_state131.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
@@ -35,7 +36,6 @@ class EmployeeOnboardingState {
 
 class SecureOnboardingRepository {
   SecureOnboardingRepository._(this._client);
-
   SecureOnboardingRepository.forClient(this._client);
   SupabaseClient get ownerClient => _client;
 
@@ -184,6 +184,77 @@ class SecureOnboardingRepository {
       password: password,
       captchaToken: captchaToken,
     );
+  }
+
+  /// Prepare an invitation without granting the invited company membership.
+  /// Authentication and password validation remain in Edge/GoTrue.
+  Future<void> prepareInvitationRegistration131({
+    required String code,
+    required String phone,
+    required String password,
+  }) async {
+    final normalized = normalizeJapanesePhone(phone);
+    const preparationGatewayKey131 = String.fromEnvironment(
+      'SKO_EMPLOYEE_LOGIN_GATEWAY_ANON_JWT',
+    );
+    await _auth.signInThroughBroker(() async {
+      final response = await _client.functions
+          .invoke(
+            'prepare-invitation-registration131',
+            headers: preparationGatewayKey131.isEmpty
+                ? null
+                : {'Authorization': 'Bearer $preparationGatewayKey131'},
+            body: {'code': code, 'phone': normalized, 'password': password},
+          )
+          .timeout(const Duration(seconds: 30));
+      final data = response.data;
+      final session = data is Map<String, dynamic>
+          ? Session.fromJson(data)
+          : null;
+      final registration = data is Map ? data['registration'] : null;
+      if (session == null ||
+          session.refreshToken?.isNotEmpty != true ||
+          registration is! Map ||
+          registration['phone'] is! String ||
+          normalizeJapanesePhone(registration['phone'] as String) !=
+              normalized ||
+          ((session.user.phone?.isNotEmpty ?? false) &&
+              normalizeJapanesePhone(session.user.phone!) != normalized) ||
+          registration['state'] != 'pending_approval' ||
+          !const {
+            'employee',
+            'viewer',
+            'sko',
+            'trade',
+          }.contains(registration['kind']) ||
+          registration['id'] is! String ||
+          !RegExp(
+            r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
+          ).hasMatch(registration['id'] as String)) {
+        throw StateError('Invitation preparation could not be verified.');
+      }
+      return session;
+    }, isCurrent: () => _client.auth.currentSession == null);
+  }
+
+  Future<InvitationRegistrationState131>
+  invitationRegistrationState131() async {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      throw StateError('Sign in again.');
+    }
+    final raw = await _client
+        .rpc('invitation_registration_gate131')
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (_client.auth.currentSession?.accessToken != session.accessToken) {
+      throw StateError('Registration session changed.');
+    }
+    return InvitationRegistrationState131.fromJson(raw);
+  }
+
+  Future<void> refreshExpiredSession131() async {
+    if (_client.auth.currentSession?.isExpired != true) return;
+    await _auth.refreshCurrentSession131();
   }
 
   Future<void> updatePrimaryPassword(String password) async {

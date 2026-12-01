@@ -74,7 +74,7 @@ class _ActionsState extends State<RegistrationApprovalActions123> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(tr('承認コード表示', 'Approval code')),
+        Text(tr('コード', 'Code')),
         const SizedBox(height: 12),
         SelectableText(
           widget.code,
@@ -85,11 +85,11 @@ class _ActionsState extends State<RegistrationApprovalActions123> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            TextButton.icon(
+            FilledButton.icon(
               key: const ValueKey('registration-approval-copy123'),
               onPressed: busy ? null : () => run(widget.copyCode),
               icon: const Icon(Icons.copy),
-              label: Text(tr('承認コードコピー', 'Copy approval code')),
+              label: Text(tr('コードをコピー', 'Copy code')),
             ),
             OutlinedButton.icon(
               key: const ValueKey('registration-approval-sms123'),

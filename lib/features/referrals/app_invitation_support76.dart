@@ -1,3 +1,9 @@
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
+import '../settings/registration_approval_actions123.dart';
+import 'app_installation_invitation.dart';
+import '../settings/company_review_access_page.dart';
 import 'dart:async';
 import 'invitation_code107.dart';
 import '../../widgets/invitation_deadline107.dart';
@@ -22,7 +28,33 @@ class AppInvitationSupportItem76 {
         (raw['account_active'] != null && raw['account_active'] is! bool)) {
       throw const FormatException('Invitation progress is invalid.');
     }
+    if ((raw['approval_request_id'] != null &&
+            !registrationUuid(raw['approval_request_id'])) ||
+        (raw['approval_state'] != null &&
+            !const {
+              'pending_registration',
+              'pending_approval',
+              'approved',
+              'unlinked',
+              'pending',
+              'rejected',
+              'registered',
+              'expired',
+              'not_stored',
+              'available',
+            }.contains(raw['approval_state']))) {
+      throw const FormatException('Invitation approval routing is invalid.');
+    }
+    finalInvitationId = registrationUuid(raw['final_invitation_id'])
+        ? raw['final_invitation_id'] as String
+        : null;
     id = raw['id'] as String;
+    approvalRequestId = registrationUuid(raw['approval_request_id'])
+        ? raw['approval_request_id'] as String
+        : null;
+    approvalState = raw['approval_state'] is String
+        ? raw['approval_state'] as String
+        : 'unlinked';
     expiresAt = DateTime.parse(
       raw['created_at'] as String,
     ).toUtc().add(const Duration(days: 14));
@@ -35,6 +67,9 @@ class AppInvitationSupportItem76 {
     }
   }
   late final String id, name;
+  late final String? approvalRequestId;
+  late final String? finalInvitationId;
+  late final String approvalState;
   late final DateTime expiresAt;
   late final bool registrationConfirmed;
   late final bool? accountActive;
@@ -101,9 +136,11 @@ class AppInvitationSupportSection76 extends StatefulWidget {
     super.key,
     required this.client,
     required this.refreshGeneration,
+    this.canManageApproval = false,
   });
   final SupabaseClient client;
   final int refreshGeneration;
+  final bool canManageApproval;
   @override
   State<AppInvitationSupportSection76> createState() =>
       _AppInvitationSupportSection76State();
@@ -196,6 +233,109 @@ class _AppInvitationSupportSection76State
     }
   }
 
+  Future<void> _openApproval131(
+    AppInvitationSupportItem76 item,
+    String action,
+  ) async {
+    if (_retired || _guard?.isCurrent != true) return;
+    if (item.finalInvitationId != null) {
+      try {
+        final raw = await widget.client.rpc(
+          'invitation_sender_code131',
+          params: {'p_invitation_id': item.finalInvitationId},
+        );
+        if (!mounted ||
+            _retired ||
+            _guard?.isCurrent != true ||
+            raw is! Map ||
+            raw['code'] is! String ||
+            !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code'])) {
+          return;
+        }
+        final code = raw['code'] as String;
+        final expiry = DateTime.tryParse(raw['expires_at']?.toString() ?? '');
+        bool current() =>
+            mounted &&
+            !_retired &&
+            _guard?.isCurrent == true &&
+            expiry != null &&
+            DateTime.now().isBefore(expiry);
+        final message = skoInitialCodeMessage131(
+          code,
+          skoInvitationGuideLink(item.id)!.toString(),
+        );
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+              SkoLanguageController.isEnglish ? 'Invitation code' : '招待コード',
+            ),
+            content: SingleChildScrollView(
+              child: RegistrationApprovalActions123(
+                code: code,
+                canUse: current,
+                initialAction: action,
+                copyCode: () => Clipboard.setData(ClipboardData(text: code)),
+                composeSms: () async {
+                  if (!await launchUrl(
+                    Uri(
+                      scheme: 'sms',
+                      path: raw['phone'] as String,
+                      query: 'body=${Uri.encodeComponent(message)}',
+                    ),
+                  )) {
+                    throw StateError('SMS unavailable');
+                  }
+                },
+                shareMessage: () async {
+                  final box = dialogContext.findRenderObject() as RenderBox?;
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      text: message,
+                      sharePositionOrigin: box == null
+                          ? null
+                          : box.localToGlobal(Offset.zero) & box.size,
+                    ),
+                  );
+                },
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(SkoLanguageController.isEnglish ? 'Close' : '閉じる'),
+              ),
+            ],
+          ),
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                SkoLanguageController.isEnglish
+                    ? 'The code is unavailable. Check its state and expiry.'
+                    : 'コードを使用できません。登録状態・期限を確認してください。',
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CompanyReviewAccessPage(
+          client: widget.client,
+          requestId: item.approvalRequestId,
+          invitationId: item.approvalRequestId == null ? item.id : null,
+          approvalAction: action,
+        ),
+      ),
+    );
+    if (mounted && !_retired && _guard?.isCurrent == true) await _load();
+  }
+
   @override
   void didUpdateWidget(covariant AppInvitationSupportSection76 old) {
     super.didUpdateWidget(old);
@@ -271,6 +411,57 @@ class _AppInvitationSupportSection76State
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
+                  if ((widget.canManageApproval ||
+                          item.finalInvitationId != null) &&
+                      !item.registrationConfirmed) ...[
+                    Text(
+                      en
+                          ? 'Registration code: ${item.approvalState}'
+                          : '登録コード：${switch (item.approvalState) {
+                              'pending' => '承認待ち',
+                              'pending_registration' => 'コード発行済み・本人の登録準備待ち',
+                              'pending_approval' => '本人の登録準備済み・最後の承認待ち',
+                              'approved' => '最終承認済み',
+                              'available' => '発行済み',
+                              'expired' => '期限切れ',
+                              'not_stored' => '再発行が必要',
+                              _ => '申請の確認・関連付けが必要',
+                            }}',
+                    ),
+                    if (item.finalInvitationId != null &&
+                        item.approvalState != 'pending_registration')
+                      const SizedBox.shrink()
+                    else if (item.finalInvitationId == null &&
+                        (item.approvalRequestId == null ||
+                            item.approvalState != 'available'))
+                      OutlinedButton(
+                        onPressed: () => _openApproval131(item, 'display'),
+                        child: Text(
+                          en
+                              ? 'Check the registration request'
+                              : '本人確認して登録申請を確認',
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final action in const {
+                            'display': ('コード表示', 'Show code'),
+                            'copy': ('コードコピー', 'Copy code'),
+                            'sms': ('SMS送信', 'Send SMS'),
+                            'share': ('SMS招待文を共有', 'Share SMS invitation'),
+                          }.entries)
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _openApproval131(item, action.key),
+                              child: Text(
+                                en ? action.value.$2 : action.value.$1,
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
                   InvitationCode107(
                     code: item.id,
                     english: en,

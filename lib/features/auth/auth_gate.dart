@@ -1,3 +1,7 @@
+import 'invitation_registration_refresh131.dart';
+import 'invitation_approval_waiting131.dart';
+import 'first_access_policy131.dart';
+import 'initial_or_returning_auth131.dart';
 import 'invitation_launch_context.dart';
 import '../../startup/overlapping_read.dart';
 import 'prepared_company_repository.dart';
@@ -47,13 +51,41 @@ class SupabaseAuthGate extends StatefulWidget {
   State<SupabaseAuthGate> createState() => _SupabaseAuthGateState();
 }
 
-class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
+class _SupabaseAuthGateState extends State<SupabaseAuthGate>
+    with WidgetsBindingObserver {
+  bool _awaitingRegistrationApproval131 = false;
   late Future<_GateState> _state;
   String? _retiredCompanySetupActor;
   late final _invitationLifecycle =
       widget.invitationLifecycle ?? InvitationGuideLifecycle();
   bool get _completedInvitationGuide => _invitationLifecycle.completed;
-  late var _companyInvitation = widget.companyInvitation;
+  late var _companyInvitation =
+      widget.companyInvitation ?? _pendingTradeInvitation131();
+
+  ({String code, String title})? _pendingTradeInvitation131() {
+    final pending = readCompanyInvitationTab();
+    if (pending == null) return null;
+    final uri = Uri.tryParse('https://app.skojapan.com/#$pending');
+    return uri == null ? null : readTradeCompanyInvitation(uri);
+  }
+
+  void _retainTradeInvitation131(String code, String kind) {
+    final customer = kind == 'customer';
+    _companyInvitation = (
+      code: code,
+      title: customer ? customerInvitationTitle : '協力会社への招待',
+    );
+    writeCompanyInvitationTab(
+      '/?${customer ? 'customer' : 'subcontractor'}_invite=$code',
+    );
+  }
+
+  void _completeApprovedTrade131() {
+    writeCompanyInvitationTab(null);
+    _companyInvitation = null;
+    _invitationLifecycle.completed = true;
+    _reload();
+  }
 
   void _closeCompanyInvitation() {
     writeCompanyInvitationTab(null);
@@ -93,7 +125,24 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    invitationRegistrationRefresh131.addListener(_reload);
     _state = _loadState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    invitationRegistrationRefresh131.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _awaitingRegistrationApproval131) {
+      _reload();
+    }
   }
 
   Future<_GateState> _loadState() async {
@@ -102,6 +151,13 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
 
     if (repository == null || user == null) {
       return const _GateState.unauthenticated();
+    }
+
+    await repository.refreshExpiredSession131();
+    final registration = await repository.invitationRegistrationState131();
+    _awaitingRegistrationApproval131 = registration.mustWait;
+    if (registration.mustWait) {
+      return _GateState.invitationApprovalPending(registration.reviewState);
     }
 
     final publisherSlot = SkoAnnouncementSlot.fromMetadata(
@@ -172,7 +228,14 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
       writeCompanyInvitationTab(null);
       _invitationLifecycle.completed = true;
     }
-    return const _GateState.authenticated();
+    await FirstAccessPresentation131.remember();
+    return _GateState.authenticated(
+      pendingInvitation: registration.awaitingApproval,
+      approvedTradeRequestId:
+          registration.status == 'approved' && registration.kind == 'trade'
+          ? registration.requestId
+          : null,
+    );
   }
 
   void _reload() {
@@ -248,7 +311,11 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
 
         if (snapshot.hasError) {
           return _withLanguageControls(
-            _ErrorScreen(message: snapshot.error.toString(), onRetry: _reload),
+            _ErrorScreen(
+              message: snapshot.error.toString(),
+              onRetry: _reload,
+              onSignIn: _signOut,
+            ),
           );
         }
 
@@ -272,11 +339,17 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
             dedicatedSlot: state.publisherSlot!,
             onSignOut: _signOut,
           ),
-          _GateStatus.unauthenticated => SecureAuthPage(
+          _GateStatus.unauthenticated => InitialOrReturningAuth131(
             onAuthenticated: _reload,
             companyInvitationCode: invitation?.code,
+            onTradeInvitation: _retainTradeInvitation131,
             employeeInvitationOnly:
                 widget.employeeInvitationOnly && !_completedInvitationGuide,
+          ),
+          _GateStatus.invitationApprovalPending => InvitationApprovalWaiting131(
+            reviewState: state.reviewState,
+            onRefresh: _reload,
+            onSignOut: _signOut,
           ),
           _GateStatus.employeePassword => EmployeePrimaryPasswordPage(
             name: state.employee!.name,
@@ -353,9 +426,10 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
           ),
           _GateStatus.authenticated =>
             SupabaseBackend.client.auth.currentUser == null
-                ? SecureAuthPage(
+                ? InitialOrReturningAuth131(
                     onAuthenticated: _reload,
                     companyInvitationCode: invitation?.code,
+                    onTradeInvitation: _retainTradeInvitation131,
                     employeeInvitationOnly:
                         widget.employeeInvitationOnly &&
                         !_completedInvitationGuide,
@@ -364,10 +438,28 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate> {
                     key: ValueKey(binding),
                     actorId: SupabaseBackend.client.auth.currentUser!.id,
                     onReauthenticate: _signOut,
-                    child:
-                        invitation == null ||
-                            invitation.title == companySignupInvitationTitle ||
-                            invitation.title == workPassInvitationTitle
+                    child: state.approvedTradeRequestId != null
+                        ? TradeCompanyInvitationAcceptancePage(
+                            key: ValueKey((
+                              binding,
+                              state.approvedTradeRequestId,
+                            )),
+                            client: SupabaseBackend.client,
+                            approvedRequestId131: state.approvedTradeRequestId,
+                            title: SkoLanguageController.isEnglish
+                                ? 'Confirm company connection'
+                                : '会社連携の確認',
+                            onDone: _completeApprovedTrade131,
+                            onOpenDirectory: () {
+                              _completeApprovedTrade131();
+                              _openCompanyDirectory();
+                            },
+                          )
+                        : state.pendingInvitation ||
+                              invitation == null ||
+                              invitation.title ==
+                                  companySignupInvitationTitle ||
+                              invitation.title == workPassInvitationTitle
                         ? widget.homeBuilder(_signOut)
                         : TradeCompanyInvitationAcceptancePage(
                             key: ValueKey((binding, invitation.code)),
@@ -412,10 +504,15 @@ class _LoadingScreen extends StatelessWidget {
 }
 
 class _ErrorScreen extends StatelessWidget {
-  const _ErrorScreen({required this.message, required this.onRetry});
+  const _ErrorScreen({
+    required this.message,
+    required this.onRetry,
+    this.onSignIn,
+  });
 
   final String message;
   final VoidCallback onRetry;
+  final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -444,6 +541,15 @@ class _ErrorScreen extends StatelessWidget {
                 icon: const Icon(Icons.refresh),
                 label: Text(SkoLanguageController.tr("再試行")),
               ),
+              if (onSignIn != null)
+                TextButton(
+                  onPressed: onSignIn,
+                  child: Text(
+                    SkoLanguageController.isEnglish
+                        ? 'Sign in again'
+                        : 'ログインし直す',
+                  ),
+                ),
             ],
           ),
         ),
@@ -455,6 +561,7 @@ class _ErrorScreen extends StatelessWidget {
 enum _GateStatus {
   announcementPublisher,
   unauthenticated,
+  invitationApprovalPending,
   employeePassword,
   employeeProfile,
   employeeApprovalPending,
@@ -474,6 +581,9 @@ class _GateState {
     this.employee,
     this.publisherSlot,
     this.preparedOffers,
+    this.pendingInvitation = false,
+    this.reviewState,
+    this.approvedTradeRequestId,
   ]);
   const _GateState.preparedCompany(List<PreparedCompanyOffer> offers)
     : this._(_GateStatus.preparedCompany, null, null, offers);
@@ -481,6 +591,15 @@ class _GateState {
     : this._(_GateStatus.announcementPublisher, null, slot);
 
   const _GateState.unauthenticated() : this._(_GateStatus.unauthenticated);
+  const _GateState.invitationApprovalPending([String? reviewState])
+    : this._(
+        _GateStatus.invitationApprovalPending,
+        null,
+        null,
+        null,
+        false,
+        reviewState,
+      );
   const _GateState.employeePassword(EmployeeOnboardingState employee)
     : this._(_GateStatus.employeePassword, employee);
   const _GateState.employeeProfile(EmployeeOnboardingState employee)
@@ -495,8 +614,22 @@ class _GateState {
   const _GateState.companyDeferred() : this._(_GateStatus.companyDeferred);
   const _GateState.needsAdminInitialSetup()
     : this._(_GateStatus.needsAdminInitialSetup);
-  const _GateState.authenticated() : this._(_GateStatus.authenticated);
+  const _GateState.authenticated({
+    bool pendingInvitation = false,
+    String? approvedTradeRequestId,
+  }) : this._(
+         _GateStatus.authenticated,
+         null,
+         null,
+         null,
+         pendingInvitation,
+         null,
+         approvedTradeRequestId,
+       );
 
+  final String? reviewState;
+  final String? approvedTradeRequestId;
+  final bool pendingInvitation;
   final List<PreparedCompanyOffer>? preparedOffers;
   final _GateStatus status;
   final EmployeeOnboardingState? employee;

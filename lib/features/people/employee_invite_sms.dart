@@ -37,17 +37,16 @@ String employeeInviteSms(
   final guide = employeeInvitationDeviceSelectionLink(
     invite.inviteId,
   ).toString();
-  return '${skoBilingualGuideLinks(guide)}\n\n'
-      '初回ログインパスワード / First sign-in password\n\n'
-      '${invite.temporaryPassword}';
+  return skoInitialCodeMessage131(invite.temporaryPassword, guide);
 }
 
 String employeeExistingAccountInviteMessage(String code) =>
+    'コード / Code\n\n$code\n\n'
+    '先にコードをコピーしてください / Copy the code first.\n\n'
     '【SKO 従業員招待 / Employee invitation】\n\n'
     '${skoBilingualGuideLinks(employeeInviteGuideUrl)}\n\n'
     'SKOに登録済みの方法でログインし、「従業員の招待を受け取る」を選んでください。\n'
-    'Sign in with your existing SKO method and choose Receive employee invitation.\n'
-    '招待コード / Invitation code\n\n$code\n\n';
+    'Sign in with your existing SKO method and choose Receive employee invitation.\n';
 
 /// Keeps one generated invitation while the sender cancels/reopens the OS composer.
 /// Each instance is bound to the loaded actor and the exact preregistered worker.

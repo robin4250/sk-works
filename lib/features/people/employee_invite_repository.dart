@@ -446,7 +446,7 @@ class EmployeeInviteRepository {
     if (_client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン情報が変わりました。画面を開き直してください。');
     }
-    final result = _resultFromResponse(response);
+    var result = _resultFromResponse(response);
     final receipt = response.data is Map
         ? response.data['ordinaryReceipt']
         : null;
@@ -460,6 +460,13 @@ class EmployeeInviteRepository {
       throw const MemberInvitationOutcomeUnconfirmed();
     }
     await requireRegistrationEdit();
+    _sessionDrafts.remember(
+      session.user.id,
+      session.accessToken,
+      workerId,
+      result,
+    );
+    result = await _withUnifiedCode131(result);
     _sessionDrafts.remember(
       session.user.id,
       session.accessToken,
@@ -496,7 +503,7 @@ class EmployeeInviteRepository {
           digits(matching.single.phone) != digits(cached.phone)) {
         throw StateError('従業員の登録状況が変わりました。画面を開き直してください。');
       }
-      return cached;
+      return _withUnifiedCode131(cached);
     }
     return null;
   }
@@ -629,10 +636,46 @@ class EmployeeInviteRepository {
         throw const MemberInvitationOutcomeUnconfirmed();
       }
     }
-    return _resultFromResponse(
-      response,
-      fallbackName: name.trim(),
-      fallbackPhone: phone.trim(),
+    return _withUnifiedCode131(
+      _resultFromResponse(
+        response,
+        fallbackName: name.trim(),
+        fallbackPhone: phone.trim(),
+      ),
+    );
+  }
+
+  Future<EmployeeInviteResult> _withUnifiedCode131(
+    EmployeeInviteResult result,
+  ) async {
+    if (RegExp(r'^[a-f0-9]{48}$').hasMatch(result.temporaryPassword))
+      return result;
+    final token = _client.auth.currentSession?.accessToken;
+    if (token == null) throw StateError('ログイン状態を確認してください。');
+    final raw = await _client
+        .rpc(
+          'employee_invitation_code131',
+          params: {'p_invitation_id': result.inviteId},
+        )
+        .setHeader('Authorization', 'Bearer $token');
+    if (_client.auth.currentSession?.accessToken != token ||
+        raw is! Map ||
+        raw['id'] != result.inviteId ||
+        raw['code'] is! String ||
+        !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code'])) {
+      throw StateError('招待コードを確認できませんでした。再読み込みしてください。');
+    }
+    return EmployeeInviteResult(
+      inviteId: result.inviteId,
+      name: result.name,
+      phone: result.phone,
+      temporaryPassword: raw['code'] as String,
+      qrPayload: result.qrPayload,
+      smsSent: result.smsSent,
+      testFlightUrl: result.testFlightUrl,
+      googlePlayUrl: result.googlePlayUrl,
+      webUrl: result.webUrl,
+      deliveryMessage: result.deliveryMessage,
     );
   }
 

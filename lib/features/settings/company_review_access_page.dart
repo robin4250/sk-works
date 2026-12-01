@@ -13,12 +13,16 @@ class CompanyReviewAccessPage extends StatefulWidget {
     required this.client,
     this.requestPhone,
     this.requestId,
+    this.invitationId,
     this.approvalAction = 'display',
+    this.unlockedChild,
   });
   final SupabaseClient client;
   final String? requestPhone;
   final String? requestId;
+  final String? invitationId;
   final String approvalAction;
+  final Widget? unlockedChild;
 
   @override
   State<CompanyReviewAccessPage> createState() =>
@@ -110,11 +114,13 @@ class _CompanyReviewAccessPageState extends State<CompanyReviewAccessPage> {
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     if (_unlocked && _guard?.isCurrent == true) {
+      if (widget.unlockedChild != null) return widget.unlockedChild!;
       return CompanyRegistrationPage(
         client: widget.client,
         review: true,
         requestPhone: widget.requestPhone,
         requestId: widget.requestId,
+        invitationId: widget.invitationId,
         approvalAction: widget.approvalAction,
       );
     }

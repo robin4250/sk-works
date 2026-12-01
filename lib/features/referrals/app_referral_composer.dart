@@ -108,16 +108,26 @@ class AppReferralComposer {
                 '$skoInvitationGuideUrl#general',
                 specificGuide,
               );
-        final body = separateInvitationCodeForCopy123(
-          guideUrl.isNotEmpty
-              ? appendSkoInstallationInvitation(
-                  messageWithGuide,
-                  guideUrl: specificGuide ?? guideUrl,
-                  includeTestFlight:
-                      distributionKey.split(':').first == 'testflight',
-                )
-              : message,
-        );
+        final issuedCode = result['code'];
+        final body =
+            issuedCode is String &&
+                RegExp(r'^[a-f0-9]{48}$').hasMatch(issuedCode)
+            ? skoInitialCodeMessage131(
+                issuedCode,
+                specificGuide ??
+                    (skoInvitationGuideLink(id)?.toString() ??
+                        skoInvitationGuideUrl),
+              )
+            : separateInvitationCodeForCopy123(
+                guideUrl.isNotEmpty
+                    ? appendSkoInstallationInvitation(
+                        messageWithGuide,
+                        guideUrl: specificGuide ?? guideUrl,
+                        includeTestFlight:
+                            distributionKey.split(':').first == 'testflight',
+                      )
+                    : message,
+              );
         _uri = Uri(
           scheme: 'sms',
           path: recipient,

@@ -50,6 +50,7 @@ class AppNotificationRecord {
         'checkout_report_registration',
         'employee_onboarding_approval',
         'company_registration_request',
+        'invitation_final_approval131',
         sharedCompanyRequestAction75,
       }.contains(actionKey);
 
@@ -164,6 +165,30 @@ class AppNotificationRepository {
               : NotificationBusinessState.pending,
           targetName: '${target.fiscalYear}年度 住民税',
           targetDate: DateTime(target.fiscalYear, 6, 1),
+        );
+      } catch (_) {
+        return const NotificationBusinessStatus();
+      }
+    }
+    if (item.actionKey == 'invitation_final_approval131') {
+      try {
+        final actor = _client.auth.currentUser?.id;
+        if (actor == null) return const NotificationBusinessStatus();
+        final row = await _client.rpc(
+          'invitation_final_notice131',
+          params: {'p_invitation_id': id},
+        );
+        if (_client.auth.currentUser?.id != actor || row is! Map || row['id'] != id) {
+          return const NotificationBusinessStatus();
+        }
+        return NotificationBusinessStatus(
+          state: switch (row['state']) {
+            'pending_approval' => NotificationBusinessState.pending,
+            'approved' => NotificationBusinessState.completed,
+            'rejected' => NotificationBusinessState.rejected,
+            'expired' => NotificationBusinessState.cancelled,
+            _ => NotificationBusinessState.unknown,
+          },
         );
       } catch (_) {
         return const NotificationBusinessStatus();

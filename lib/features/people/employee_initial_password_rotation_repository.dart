@@ -47,8 +47,10 @@ class EmployeeInitialPasswordRotationResult {
       state == 'applied' && temporaryPassword != null && phone != null;
   String get sms {
     if (!canCompose) throw StateError('初回パスワードは保存されていません。');
-    return '${skoBilingualGuideLinks(employeeInvitationDeviceSelectionLink(invitationId).toString())}\n\n'
-        '初回ログインパスワード / First sign-in password\n\n$temporaryPassword';
+    return skoInitialCodeMessage131(
+      temporaryPassword!,
+      employeeInvitationDeviceSelectionLink(invitationId).toString(),
+    );
   }
 }
 
