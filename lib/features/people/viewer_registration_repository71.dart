@@ -1,7 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/supabase_backend.dart';
-import 'employee_registration_progress.dart';
 import 'member_card_permission.dart';
+import 'employee_invite_repository.dart';
+import '../../international/countries/jp/japan_phone_rules.dart';
 
 class ViewerRegistrationRow71 {
   ViewerRegistrationRow71.fromJson(Object? raw) {
@@ -25,9 +26,13 @@ class ViewerRegistrationRow71 {
     final registration = raw['registration'];
     if (registration != null) {
       final saved = EmployeeRegistrationProgressRow.fromJson(registration);
+      registrationFacts = saved.facts;
+      workerActive = saved.workerActive;
       progress = saved.progress;
       initialPasswordExpired = saved.expired;
     } else {
+      registrationFacts = null;
+      workerActive = null;
       initialPasswordExpired = null;
       progress = registered
           ? EmployeeRegistrationProgress.registered
@@ -48,6 +53,20 @@ class ViewerRegistrationRow71 {
   late final String workerId, name, phone;
   late final String? userId, invitationId, invitationStatus;
   late final bool registered;
+  late final EmployeeRegistrationFacts? registrationFacts;
+  late final bool? workerActive;
+  bool? get hasSignedIn {
+    final facts = registrationFacts;
+    if (facts == null || !facts.authActivityVisible) return null;
+    if (facts.lastSignInAt != null) return true;
+    if (workerActive == true &&
+        progress != EmployeeRegistrationProgress.needsReview &&
+        progress != EmployeeRegistrationProgress.unverified) {
+      return false;
+    }
+    return null;
+  }
+
   /// Null means the existing workspace did not supply this saved fact.
   late final bool? initialPasswordExpired;
   late final EmployeeRegistrationProgress progress;
@@ -89,7 +108,12 @@ abstract class ViewerRegistrationGateway71 {
   );
 }
 
-class ViewerRegistrationRepository71 implements ViewerRegistrationGateway71 {
+abstract class ViewerInvitationResendGateway132 {
+  Future<EmployeeInviteResult> resendInitial132(ViewerRegistrationRow71 row);
+}
+
+class ViewerRegistrationRepository71
+    implements ViewerRegistrationGateway71, ViewerInvitationResendGateway132 {
   ViewerRegistrationRepository71(this.client, {this.expectedCompanyId});
   final SupabaseClient client;
   final String? expectedCompanyId;
@@ -148,6 +172,64 @@ class ViewerRegistrationRepository71 implements ViewerRegistrationGateway71 {
     _companyId = cid;
     _loadedSession = key;
     return List.unmodifiable(result);
+  }
+
+  @override
+  Future<EmployeeInviteResult> resendInitial132(
+    ViewerRegistrationRow71 expected,
+  ) async {
+    final session = client.auth.currentSession;
+    final originalCompany = companyId;
+    if (session == null ||
+        session.isExpired ||
+        originalCompany == null ||
+        expected.registered ||
+        expected.invitationId == null) {
+      throw StateError('閲覧者の招待状態を確認してください。');
+    }
+    final key = _session;
+    final rows = await load();
+    final matches = rows
+        .where((row) => row.workerId == expected.workerId)
+        .toList();
+    if (_session != key ||
+        companyId != originalCompany ||
+        matches.length != 1) {
+      throw StateError('閲覧者の登録状態が変わりました。');
+    }
+    final current = matches.single;
+    if (current.registered ||
+        current.invitationId != expected.invitationId ||
+        current.userId != expected.userId ||
+        current.name != expected.name ||
+        JapanPhoneRules.normalize(current.phone) !=
+            JapanPhoneRules.normalize(expected.phone)) {
+      throw StateError('閲覧者の登録状態が変わりました。');
+    }
+    final raw = await client
+        .rpc(
+          'employee_invitation_resend132',
+          params: {'p_invitation_id': current.invitationId},
+        )
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (_session != key ||
+        raw is! Map ||
+        raw['id'] != current.invitationId ||
+        raw['kind'] != 'viewer' ||
+        raw['code'] is! String ||
+        !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code']) ||
+        raw['phone'] is! String ||
+        JapanPhoneRules.normalize(raw['phone'] as String) !=
+            JapanPhoneRules.normalize(current.phone)) {
+      throw StateError('初回案内の結果を確認できませんでした。');
+    }
+    return EmployeeInviteResult(
+      inviteId: current.invitationId!,
+      name: current.name,
+      phone: raw['phone'] as String,
+      temporaryPassword: raw['code'] as String,
+      qrPayload: '',
+    );
   }
 
   @override

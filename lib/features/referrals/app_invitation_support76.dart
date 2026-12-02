@@ -16,6 +16,7 @@ import '../auth/secondary_reset_session_guard.dart';
 import '../people/registration_initial_setup.dart';
 import '../people/employee_registration_progress.dart';
 import '../people/registration_progress_gauge.dart';
+import '../people/employee_download_sms132.dart';
 
 class AppInvitationSupportItem76 {
   AppInvitationSupportItem76.fromJson(Object? raw) {
@@ -336,6 +337,36 @@ class _AppInvitationSupportSection76State
     if (mounted && !_retired && _guard?.isCurrent == true) await _load();
   }
 
+  Future<void> _shareDownload132(AppInvitationSupportItem76 item) async {
+    if (_retired || _guard?.isCurrent != true) return;
+    final box = context.findRenderObject() as RenderBox?;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: employeeDownloadSms132(
+            item.id,
+            english: SkoLanguageController.isEnglish,
+          ),
+          sharePositionOrigin: box == null
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (_) {
+      if (mounted && !_retired && _guard?.isCurrent == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Unable to open sharing. You can copy the invitation link.'
+                  : '共有を開けませんでした。招待リンクをコピーして送れます。',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void didUpdateWidget(covariant AppInvitationSupportSection76 old) {
     super.didUpdateWidget(old);
@@ -466,6 +497,15 @@ class _AppInvitationSupportSection76State
                     code: item.id,
                     english: en,
                     isCurrent: () => !_retired && _guard?.isCurrent == true,
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: ValueKey('app-download-share132-${item.id}'),
+                      onPressed: () => _shareDownload132(item),
+                      icon: const Icon(Icons.share_outlined),
+                      label: Text(en ? 'Share download guide' : 'DL案内を共有'),
+                    ),
                   ),
                   InvitationDeadline107(
                     expiresAt: item.expiresAt,

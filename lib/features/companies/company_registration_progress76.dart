@@ -14,6 +14,8 @@ class CompanyRegistrationProgress76 {
     required this.initialSetupReason,
     this.expiresAt,
     this.deadlineState = 'unknown',
+    this.preparedCodeAvailable = false,
+    this.preparedCodeState,
   });
   final String id, tradeCompanyId, companyName, path, relationshipRole, state;
   final bool issued, received, linked;
@@ -21,6 +23,8 @@ class CompanyRegistrationProgress76 {
   final String initialSetupReason;
   final DateTime? expiresAt;
   final String deadlineState;
+  final bool preparedCodeAvailable;
+  final String? preparedCodeState;
   bool get isComplete =>
       issued && received && linked && initialSetupComplete == true;
   bool get needsReview => state == 'needs_review';
@@ -47,6 +51,8 @@ class CompanyRegistrationProgress76 {
             'initial_setup',
             'expires_at',
             'deadline_state',
+            'prepared_code_available132',
+            'prepared_code_state132',
           }.contains(k),
         ) ||
         !isUuid(raw['id']) ||
@@ -78,6 +84,17 @@ class CompanyRegistrationProgress76 {
         raw['linked'] is! bool) {
       invalid();
     }
+    if ((raw['prepared_code_available132'] != null &&
+            raw['prepared_code_available132'] is! bool) ||
+        (raw['prepared_code_state132'] != null &&
+            !const {
+              'pending_registration',
+              'pending_approval',
+              'approved',
+              'rejected',
+              'expired',
+            }.contains(raw['prepared_code_state132'])))
+      invalid();
     final expiry = raw['expires_at'];
     if (expiry != null &&
         (expiry is! String || DateTime.tryParse(expiry) == null))
@@ -126,6 +143,8 @@ class CompanyRegistrationProgress76 {
       initialSetupReason: setup['reason'] as String,
       expiresAt: expiry == null ? null : DateTime.parse(expiry as String),
       deadlineState: deadline as String,
+      preparedCodeAvailable: raw['prepared_code_available132'] == true,
+      preparedCodeState: raw['prepared_code_state132'] as String?,
     );
   }
 }

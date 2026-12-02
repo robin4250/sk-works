@@ -24,8 +24,8 @@ void main() {
       ),
     );
     for (final label in [
-      'Approval code',
-      'Copy approval code',
+      'Code',
+      'Copy code',
       'Send invitation SMS',
       'Share SMS invitation',
     ])
@@ -57,7 +57,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('承認コード表示'), findsOneWidget);
+      expect(find.text('コード'), findsOneWidget);
       expect(find.text(code), findsOneWidget);
       for (final key in ['copy', 'sms', 'share']) {
         await t.tap(find.byKey(ValueKey('registration-approval-${key}123')));

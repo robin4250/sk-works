@@ -126,8 +126,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(reviewed, {'p_request_id': 'request-a', 'p_action': 'approve'});
       expect(find.text('ワークパス登録リンク'), findsOneWidget);
-      expect(find.text('承認コード表示'), findsOneWidget);
-      expect(find.text('承認コードコピー'), findsOneWidget);
+      expect(find.text('コード'), findsOneWidget);
+      expect(find.text('コードをコピー'), findsOneWidget);
       expect(find.text('招待SMS送信'), findsOneWidget);
       expect(find.text('SMS招待文を共有'), findsOneWidget);
       expect(find.text(code), findsOneWidget);
@@ -144,8 +144,12 @@ void main() {
         'public-fixture',
         authOptions: const AuthClientOptions(autoRefreshToken: false),
         httpClient: MockClient((request) async {
-          if (!request.url.path.endsWith('/company_registration_inbox'))
+          if (!request.url.path.endsWith('/company_registration_inbox') &&
+              !request.url.path.endsWith(
+                '/company_registration_approval_code130',
+              )) {
             writes++;
+          }
           return http.Response(
             jsonEncode({
               'companies': [],

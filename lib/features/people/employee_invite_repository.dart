@@ -113,6 +113,17 @@ class InitialRegistrationEmployee {
   final EmployeeInvitationStatus? invitationStatus;
   final EmployeeRegistrationFacts? registrationFacts;
   final bool? workerActive, hasActiveMembership;
+  bool? get hasSignedIn {
+    final facts = registrationFacts;
+    if (facts == null || !facts.authActivityVisible) return null;
+    if (facts.lastSignInAt != null) return true;
+    if (workerActive == true &&
+        progress != EmployeeRegistrationProgress.needsReview &&
+        progress != EmployeeRegistrationProgress.unverified)
+      return false;
+    return null;
+  }
+
   bool get supportComplete =>
       progress == EmployeeRegistrationProgress.registered &&
       workerActive == true &&
@@ -643,6 +654,54 @@ class EmployeeInviteRepository {
         fallbackPhone: phone.trim(),
       ),
     );
+  }
+
+  Future<EmployeeInviteResult> resendInitialInvitation132(
+    String workerId,
+  ) async {
+    await requireRegistrationEdit();
+    final token = _client.auth.currentSession?.accessToken;
+    if (token == null) throw StateError('ログイン状態を確認してください。');
+    final employees = await loadRegisteredEmployees();
+    final matching = employees
+        .where((employee) => employee.id == workerId)
+        .toList();
+    if (_client.auth.currentSession?.accessToken != token ||
+        matching.length != 1) {
+      throw StateError('従業員の登録状況を確認してください。');
+    }
+    final employee = matching.single;
+    if (employee.invitationId == null) {
+      return createInviteForWorker(workerId, deliverSms: false);
+    }
+    final raw = await _client
+        .rpc(
+          'employee_invitation_resend132',
+          params: {'p_invitation_id': employee.invitationId},
+        )
+        .setHeader('Authorization', 'Bearer $token');
+    if (_client.auth.currentSession?.accessToken != token ||
+        raw is! Map ||
+        raw['id'] != employee.invitationId ||
+        raw['code'] is! String ||
+        !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code']) ||
+        raw['phone'] is! String) {
+      throw StateError('初回案内のコードを確認できませんでした。');
+    }
+    final result = EmployeeInviteResult(
+      inviteId: employee.invitationId!,
+      name: employee.name,
+      phone: raw['phone'] as String,
+      temporaryPassword: raw['code'] as String,
+      qrPayload: '',
+    );
+    _sessionDrafts.remember(
+      _client.auth.currentUser!.id,
+      token,
+      workerId,
+      result,
+    );
+    return result;
   }
 
   Future<EmployeeInviteResult> _withUnifiedCode131(

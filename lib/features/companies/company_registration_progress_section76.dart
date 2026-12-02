@@ -15,13 +15,18 @@ class CompanyRegistrationProgressSection76 extends StatelessWidget {
     required this.onReload,
     this.error,
     this.onOpenRegistration,
+    this.onPreparedInvitationAction,
+    this.preparedActionBusy = false,
     this.truncated = false,
   });
   final List<CompanyRegistrationProgress76> rows;
   final bool english, loading, truncated;
+  final bool preparedActionBusy;
   final String? error;
   final VoidCallback onReload;
   final ValueChanged<CompanyRegistrationProgress76>? onOpenRegistration;
+  final void Function(CompanyRegistrationProgress76 row, String action)?
+  onPreparedInvitationAction;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -74,6 +79,8 @@ class CompanyRegistrationProgressSection76 extends StatelessWidget {
             row: row,
             english: english,
             onOpenRegistration: onOpenRegistration,
+            onPreparedInvitationAction: onPreparedInvitationAction,
+            preparedActionBusy: preparedActionBusy,
           ),
         ),
       if (truncated)
@@ -92,10 +99,15 @@ class _CompanyProgressCard76 extends StatelessWidget {
     required this.row,
     required this.english,
     this.onOpenRegistration,
+    this.onPreparedInvitationAction,
+    this.preparedActionBusy = false,
   });
   final CompanyRegistrationProgress76 row;
   final bool english;
+  final bool preparedActionBusy;
   final ValueChanged<CompanyRegistrationProgress76>? onOpenRegistration;
+  final void Function(CompanyRegistrationProgress76 row, String action)?
+  onPreparedInvitationAction;
   String get stateLabel => switch (row.state) {
     'awaiting_owner' =>
       english ? 'Waiting for the owner to receive' : '本人の受領待ち',
@@ -142,6 +154,58 @@ class _CompanyProgressCard76 extends StatelessWidget {
               '${row.path == 'prepared' ? (english ? 'Prepared company' : '準備済み会社の受領') : (english ? 'New company invitation' : '通常の会社招待')} · $stateLabel',
             ),
             if (row.path == 'prepared' &&
+                row.state == 'awaiting_owner' &&
+                onPreparedInvitationAction != null) ...[
+              if (row.preparedCodeState != null)
+                CompanyLogoText113(
+                  english
+                      ? 'Registration: ${row.preparedCodeState}'
+                      : switch (row.preparedCodeState) {
+                          'pending_approval' => '本人の登録準備済み・最後の承認待ち',
+                          'pending_registration' => 'コード発行済み・本人の登録準備待ち',
+                          'expired' => 'コードの期限切れ・初回案内を再送してください',
+                          _ => '登録状態を確認してください',
+                        },
+                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    key: ValueKey('prepared-resend-${row.id}'),
+                    onPressed: preparedActionBusy
+                        ? null
+                        : () => onPreparedInvitationAction!(row, 'resend'),
+                    icon: const Icon(Icons.sms_outlined),
+                    label: CompanyLogoText113(
+                      english ? 'Resend initial invitation' : '初回案内を再送',
+                    ),
+                  ),
+                  for (final action in const {
+                    'display': ('コード表示', 'Show code'),
+                    'copy': ('コードコピー', 'Copy code'),
+                    'sms': ('SMS送信', 'Send SMS'),
+                    'share': ('SMS招待文を共有', 'Share SMS invitation'),
+                  }.entries)
+                    OutlinedButton(
+                      key: ValueKey('prepared-${action.key}-${row.id}'),
+                      onPressed:
+                          !preparedActionBusy && row.preparedCodeAvailable
+                          ? () => onPreparedInvitationAction!(row, action.key)
+                          : null,
+                      child: CompanyLogoText113(
+                        english ? action.value.$2 : action.value.$1,
+                      ),
+                    ),
+                ],
+              ),
+              if (!row.preparedCodeAvailable)
+                CompanyLogoText113(
+                  english
+                      ? 'Resend creates a new code; display and copy keep the current code.'
+                      : '初回案内の再送で新しいコードを発行します。表示・コピーでは変更しません。',
+                ),
+            ] else if (row.path == 'prepared' &&
                 row.state == 'awaiting_owner' &&
                 onOpenRegistration != null)
               Align(

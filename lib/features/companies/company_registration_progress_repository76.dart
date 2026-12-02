@@ -33,7 +33,7 @@ class CompanyRegistrationProgressRepository76 {
     try {
       result = await client
           .rpc(
-            'company_registration_progress107',
+            'company_registration_progress132',
             params: {'p_company_id': companyId},
           )
           .setHeader('Authorization', 'Bearer $token');
@@ -41,7 +41,7 @@ class CompanyRegistrationProgressRepository76 {
       if (error.code != 'PGRST202') rethrow;
       result = await client
           .rpc(
-            'company_registration_progress76',
+            'company_registration_progress107',
             params: {'p_company_id': companyId},
           )
           .setHeader('Authorization', 'Bearer $token');

@@ -1,8 +1,10 @@
 import '../../branding/company_logo_text113.dart';
 import '../shared/monthly_trade_document_page99.dart';
 import '../auth/secondary_protected_page.dart';
-import '../settings/company_review_access_page.dart';
-import '../../international/countries/jp/japan_phone_rules.dart';
+import '../settings/registration_approval_actions123.dart';
+import '../referrals/app_installation_invitation.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../widgets/task_page.dart';
 import 'company_registration_progress_repository76.dart';
 import 'company_registration_progress76.dart';
@@ -349,41 +351,112 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
     );
   }
 
+  bool _preparedInvitationBusy132 = false;
   Future<void> _openPreparedRegistration(
-    CompanyRegistrationProgress76 row,
-  ) async {
-    if (!_canAdminister ||
+    CompanyRegistrationProgress76 row, {
+    String action = 'display',
+  }) async {
+    if (_preparedInvitationBusy132 ||
+        !_canAdminister ||
         row.path != 'prepared' ||
         row.state != 'awaiting_owner') {
       return;
     }
-    final contacts = _items
-        .where((item) => item.id == row.tradeCompanyId)
-        .toList();
-    if (contacts.length != 1 ||
-        !JapanPhoneRules.isSupportedMobile(
-          contacts.single.representativePhone,
-        )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: CompanyLogoText113(
-            SkoLanguageController.isEnglish
-                ? 'Check the representative’s mobile number in company information.'
-                : '会社情報で代表者の携帯電話番号を確認してください。',
+    final client = SupabaseBackend.client;
+    final session = client.auth.currentSession;
+    if (session == null || session.isExpired) return;
+    final token = session.accessToken;
+    bool scopeCurrent() =>
+        mounted &&
+        _canAdminister &&
+        client.auth.currentSession?.accessToken == token;
+    setState(() => _preparedInvitationBusy132 = true);
+    try {
+      final raw = await client
+          .rpc(
+            'prepared_company_invitation132',
+            params: {'p_partner_id': row.id, 'p_rotate': action == 'resend'},
+          )
+          .setHeader('Authorization', 'Bearer $token');
+      if (!mounted || !scopeCurrent()) return;
+      if (raw is! Map ||
+          raw['id'] != row.id ||
+          raw['code'] is! String ||
+          !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code']) ||
+          raw['phone'] is! String ||
+          !RegExp(r'^\+81[789]0[0-9]{8}$').hasMatch(raw['phone'])) {
+        throw const FormatException('Invalid prepared invitation');
+      }
+      final code = raw['code'] as String;
+      final expiry = DateTime.tryParse(raw['expires_at']?.toString() ?? '');
+      bool current() =>
+          scopeCurrent() && expiry != null && DateTime.now().isBefore(expiry);
+      final message = skoInitialCodeMessage131(
+        code,
+        skoInvitationGuideLink(row.id)!.toString(),
+      );
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: CompanyLogoText113(row.companyName),
+          content: SingleChildScrollView(
+            child: RegistrationApprovalActions123(
+              code: code,
+              canUse: current,
+              initialAction: action == 'resend' ? 'sms' : action,
+              copyCode: () => Clipboard.setData(ClipboardData(text: code)),
+              composeSms: () async {
+                if (!current()) return;
+                if (!await launchUrl(
+                  Uri(
+                    scheme: 'sms',
+                    path: raw['phone'] as String,
+                    query: 'body=${Uri.encodeComponent(message)}',
+                  ),
+                )) {
+                  throw StateError('SMS unavailable');
+                }
+              },
+              shareMessage: () async {
+                if (!current()) return;
+                final box = dialogContext.findRenderObject() as RenderBox?;
+                await SharePlus.instance.share(
+                  ShareParams(
+                    text: message,
+                    sharePositionOrigin: box == null
+                        ? null
+                        : box.localToGlobal(Offset.zero) & box.size,
+                  ),
+                );
+              },
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(SkoLanguageController.isEnglish ? 'Close' : '閉じる'),
+            ),
+          ],
         ),
       );
-      return;
+    } catch (_) {
+      if (mounted && scopeCurrent()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Check the registration state and invitation expiry. Use Resend initial invitation to create a fresh code.'
+                  : '登録状態・期限を確認してください。新しいコードは「初回案内を再送」で発行できます。',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _preparedInvitationBusy132 = false);
+        if (scopeCurrent()) await _refreshInvitationProgress();
+      }
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CompanyReviewAccessPage(
-          client: SupabaseBackend.client,
-          requestPhone: contacts.single.representativePhone,
-        ),
-      ),
-    );
-    if (mounted) await _refreshInvitationProgress();
   }
 
   bool _canInvite(TradeCompanyRecord company) =>
@@ -577,9 +650,13 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
                               error: _invitationError,
                               truncated: _invitationTruncated,
                               onReload: _refreshInvitationProgress,
-                              onOpenRegistration: _canAdminister
-                                  ? _openPreparedRegistration
+                              onPreparedInvitationAction: _canAdminister
+                                  ? (row, action) => _openPreparedRegistration(
+                                      row,
+                                      action: action,
+                                    )
                                   : null,
+                              preparedActionBusy: _preparedInvitationBusy132,
                             );
                           }
                           final index =
@@ -709,7 +786,9 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
           ])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(c, item.$1),
-              child: CompanyLogoText113(SkoLanguageController.isEnglish ? item.$3 : item.$2),
+              child: CompanyLogoText113(
+                SkoLanguageController.isEnglish ? item.$3 : item.$2,
+              ),
             ),
         ],
       ),
@@ -1083,7 +1162,11 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("電話・地図を開けませんでした"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("電話・地図を開けませんでした"),
+          ),
+        ),
       );
     }
   }
@@ -1171,7 +1254,11 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("現場での初期値を保存しました。"))),
+          SnackBar(
+            content: CompanyLogoText113(
+              SkoLanguageController.tr("現場での初期値を保存しました。"),
+            ),
+          ),
         );
       }
     } catch (error) {
@@ -1324,7 +1411,9 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
         builder: (_) => SecondaryProtectedPage(
           title: '契約設定',
           child: Scaffold(
-            appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr('契約設定'))),
+            appBar: AppBar(
+              title: CompanyLogoText113(SkoLanguageController.tr('契約設定')),
+            ),
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -1373,7 +1462,9 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("契約設定を保存しました"))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr("契約設定を保存しました")),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -1437,7 +1528,9 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("会社を削除しました"))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr("会社を削除しました")),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -1478,7 +1571,9 @@ class _TradeCompanyPageState extends State<TradeCompanyPage> {
     if (revise && choices.isEmpty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr("変更できる現場の請求書・給与の計算元がありません。")),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("変更できる現場の請求書・給与の計算元がありません。"),
+          ),
         ),
       );
     }
@@ -1739,7 +1834,9 @@ class _CompanyRegistrationDialogState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  CompanyLogoText113(SkoLanguageController.tr("一覧で保存した内容を確認できます。")),
+                  CompanyLogoText113(
+                    SkoLanguageController.tr("一覧で保存した内容を確認できます。"),
+                  ),
                 ],
               )
             : AbsorbPointer(
@@ -2033,7 +2130,9 @@ class _ContractDialogState extends State<_ContractDialog> {
                 (squareRate <= 0 || squareMeters <= 0)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: CompanyLogoText113(SkoLanguageController.tr("平米単価と平米数を入力してください")),
+                  content: CompanyLogoText113(
+                    SkoLanguageController.tr("平米単価と平米数を入力してください"),
+                  ),
                 ),
               );
               return;

@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'employee_invite_repository.dart';
 import 'employee_invite_sms.dart';
 import 'employee_registration_advice77.dart';
+import 'employee_download_sms132.dart';
 import 'employee_advice_sms77.dart';
 import 'employee_invitation_resume_card.dart';
 import 'employee_initial_password_rotation_card.dart';
@@ -222,7 +223,11 @@ class _EmployeeInitialRegistrationPageState
     }
   }
 
-  Future<void> _sendSupportSms(InitialRegistrationEmployee employee) async {
+  Future<void> _sendSupportSms(
+    InitialRegistrationEmployee employee, {
+    bool downloadOnly = false,
+    bool resendInitial = false,
+  }) async {
     final repository = _repository;
     final actor = _loadedActor;
     if (repository == null ||
@@ -254,14 +259,25 @@ class _EmployeeInitialRegistrationPageState
       }
       final current = matches.single;
       final english = SkoLanguageController.isEnglish;
-      String? messageFor(InitialRegistrationEmployee row) =>
-          employeeRegistrationSms77(
-            name: row.name,
-            progress: row.progress,
-            invitation: row.invitationStatus,
-            expired: row.initialPasswordExpired,
-            english: english,
-          );
+      EmployeeInviteResult? renewed;
+      if (resendInitial) {
+        renewed = await repository.resendInitialInvitation132(current.id);
+        if (!mounted || repository.actorId != actor || _loadedActor != actor)
+          return;
+      }
+      String? messageFor(InitialRegistrationEmployee row) => resendInitial
+          ? (renewed == null ? null : employeeInviteSms(renewed))
+          : downloadOnly
+          ? (row.invitationId == null
+                ? null
+                : employeeDownloadSms132(row.invitationId!, english: english))
+          : employeeRegistrationSms77(
+              name: row.name,
+              progress: row.progress,
+              invitation: row.invitationStatus,
+              expired: row.initialPasswordExpired,
+              english: english,
+            );
       final message = messageFor(current);
       if (message == null) {
         setState(() => _employees = currentRows);
@@ -491,6 +507,17 @@ class _EmployeeInitialRegistrationPageState
                               _repository?.registrationCanEdit != true
                           ? null
                           : () => _sendSupportSms(employee),
+                      onSendDownload:
+                          _sendingWorker != null ||
+                              _repository?.registrationCanEdit != true
+                          ? null
+                          : () => _sendSupportSms(employee, downloadOnly: true),
+                      onResendInitial:
+                          _sendingWorker != null ||
+                              _repository?.registrationCanEdit != true
+                          ? null
+                          : () =>
+                                _sendSupportSms(employee, resendInitial: true),
                       onOpenGuide:
                           _sendingWorker != null ||
                               _repository?.registrationCanEdit != true

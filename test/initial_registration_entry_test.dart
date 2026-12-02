@@ -1,3 +1,4 @@
+import 'package:sk_works/features/auth/invited_first_access_page131.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,6 +15,16 @@ import 'package:sk_works/international/language_switcher.dart';
 class _Repository extends Fake implements SecureOnboardingRepository {
   final registrations = <Map<String, String>>[];
   final phoneSignIns = <Map<String, String?>>[];
+  final preparations = <Map<String, String>>[];
+  @override
+  Future<void> prepareInvitationRegistration131({
+    required String phone,
+    required String password,
+    required String code,
+  }) async {
+    preparations.add({'phone': phone, 'password': password, 'code': code});
+  }
+
   @override
   Future<void> registerApprovedPhone({
     required String phone,
@@ -118,7 +129,7 @@ void main() {
     () => SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja'),
   );
   testWidgets(
-    'normal sign-in has four methods and one first-use entry; back preserves its controllers and invitation header',
+    'normal sign-in folds other methods and preserves controllers/header when initial access returns',
     (tester) async {
       surface(tester);
       final repository = _Repository();
@@ -129,6 +140,9 @@ void main() {
         onAuthenticated: () => done++,
       );
       await tester.pumpWidget(host(normal, header: true));
+      await tester.pumpAndSettle();
+      noNormalMethods();
+      await tester.tap(find.byKey(const ValueKey('other-login-methods131')));
       await tester.pumpAndSettle();
       for (final method in ['google', 'apple', 'phone', 'email'])
         expect(find.byKey(ValueKey('login-method-$method')), findsOneWidget);
@@ -147,15 +161,8 @@ void main() {
       await openChoice(tester);
       noNormalMethods();
       headerRetained(tester);
-      expect(find.byType(TextField), findsNothing);
-      expect(
-        find.byKey(const ValueKey('initial-choice-administrator')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('initial-choice-employee')),
-        findsOneWidget,
-      );
+      expect(find.byType(InvitedFirstAccessPage131), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(3));
       await language(tester, 'en');
       headerRetained(tester);
       expect(find.text('Go to first-time setup'), findsNothing);
@@ -186,49 +193,41 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openChoice(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('initial-choice-administrator')),
-      );
-      await tester.pumpAndSettle();
       noNormalMethods();
       headerRetained(tester);
-      expect(find.byType(InitialRegistrationChoicePage), findsNothing);
-      expect(
-        find.byKey(const ValueKey('initial-registration-entry')),
-        findsNothing,
-      );
-      expect(find.text('従業員登録QRでログイン'), findsNothing);
-      final form = find.byType(SecureAuthPage);
+      final form = find.byType(InvitedFirstAccessPage131);
       final state = tester.state(form);
-      final callback = tester.widget<SecureAuthPage>(form).onAuthenticated;
+      final callback = tester
+          .widget<InvitedFirstAccessPage131>(form)
+          .onAuthenticated;
       final fields = find.byType(TextField);
-      expect(fields, findsNWidgets(4));
-      await tester.enterText(fields.at(0), '09012345678');
-      await tester.enterText(fields.at(1), 'New!Admin48');
+      expect(fields, findsNWidgets(3));
       await tester.enterText(
-        find.byKey(const ValueKey('registration-approval-code')),
+        find.byKey(const ValueKey('first-access-code')),
         'a' * 48,
       );
-      await tester.enterText(fields.at(3), 'New!Admin48');
-      final phone = tester.widget<TextField>(fields.at(0)).controller!,
-          password = tester.widget<TextField>(fields.at(1)).controller!;
+      await tester.enterText(
+        find.byKey(const ValueKey('first-access-phone')),
+        '09012345678',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('first-access-password')),
+        'New!Admin48',
+      );
       await language(tester, 'en');
       expect(tester.state(form), same(state));
-      expect(phone.text, '09012345678');
-      expect(password.text, 'New!Admin48');
+      expect(find.text('09012345678'), findsOneWidget);
+      expect(find.text('New!Admin48'), findsOneWidget);
       await language(tester, 'ja');
-      final submit = find.text('承認コードで登録する');
+      final submit = find.byKey(const ValueKey('first-access-submit'));
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
-      expect(repository.registrations, [
-        {
-          'phone': '09012345678',
-          'password': 'New!Admin48',
-          'approvalCode': 'a' * 48,
-        },
+      expect(repository.preparations, [
+        {'phone': '09012345678', 'password': 'New!Admin48', 'code': 'a' * 48},
       ]);
-      expect(repository.phoneSignIns.single['phone'], '09012345678');
+      expect(repository.phoneSignIns, isEmpty);
+      expect(repository.registrations, isEmpty);
       expect(done, 1);
       expect(find.byType(InitialRegistrationChoicePage), findsNothing);
       expect(
@@ -340,7 +339,7 @@ void main() {
   }
   for (final size in [(320.0, 1.6), (360.0, 1.3)]) {
     testWidgets(
-      'initial choice buttons remain readable at ${size.$1}px and ${size.$2} text',
+      'initial access fields remain readable at ${size.$1}px and ${size.$2} text',
       (tester) async {
         surface(tester, size.$1);
         SkoLanguageController.pack.value = LanguagePackRegistry.resolve('en');
@@ -353,11 +352,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        for (final key in [
-          'initial-choice-administrator',
-          'initial-choice-employee',
-        ])
-          expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('first-access-code')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('first-access-phone')).hitTestable(),
+          findsOneWidget,
+        );
         await language(tester, 'ja');
         await language(tester, 'en');
         expect(tester.takeException(), isNull);

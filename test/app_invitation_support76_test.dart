@@ -37,11 +37,42 @@ Map<String, dynamic> row({
   },
 };
 void main() {
-  test('All Green requires both a usable registration and canonical required setup', () {
-    final x = AppInvitationSupportItem76.fromJson(row());
-    expect(x.isComplete, isTrue);
-    expect(x.steps(false).every((s) => s.complete), isTrue);
-  });
+  test(
+    'approval routing is explicit and legacy invitation IDs never become approval codes',
+    () {
+      final legacy = AppInvitationSupportItem76.fromJson(row());
+      expect(legacy.approvalRequestId, isNull);
+      expect(legacy.approvalState, 'unlinked');
+      final linked = AppInvitationSupportItem76.fromJson({
+        ...row(),
+        'approval_request_id': '10000000-0000-4000-8000-000000000001',
+        'approval_state': 'available',
+      });
+      expect(linked.approvalRequestId, '10000000-0000-4000-8000-000000000001');
+      expect(
+        () => AppInvitationSupportItem76.fromJson({
+          ...row(),
+          'approval_request_id': 'arbitrary-request',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => AppInvitationSupportItem76.fromJson({
+          ...row(),
+          'approval_state': 'invented',
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+  test(
+    'All Green requires both a usable registration and canonical required setup',
+    () {
+      final x = AppInvitationSupportItem76.fromJson(row());
+      expect(x.isComplete, isTrue);
+      expect(x.steps(false).every((s) => s.complete), isTrue);
+    },
+  );
   test(
     'usable account alone remains in progress until required setup is complete',
     () {
@@ -57,12 +88,15 @@ void main() {
       isFalse,
     );
   });
-  test('inactive account cannot remain All Green even if its old setup is complete', () {
-    expect(
-      AppInvitationSupportItem76.fromJson(row(active: false)).isComplete,
-      isFalse,
-    );
-  });
+  test(
+    'inactive account cannot remain All Green even if its old setup is complete',
+    () {
+      expect(
+        AppInvitationSupportItem76.fromJson(row(active: false)).isComplete,
+        isFalse,
+      );
+    },
+  );
   test('preparing an invitation never proves recipient registration', () {
     final x = AppInvitationSupportItem76.fromJson(
       row(registered: false, active: null, known: false),

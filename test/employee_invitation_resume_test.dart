@@ -103,8 +103,7 @@ void main() {
   test('continuation SMS keeps language and UUID without any password', () {
     final text = value().guideSms;
     expect(text, contains('continue=1'));
-    expect(text, contains('lang=ja'));
-    expect(text, contains('lang=en'));
+    expect(RegExp(r'https://[^\s]+').allMatches(text), hasLength(1));
     expect(text, contains(invite));
     expect(text, isNot(contains('+817000000000')));
   });

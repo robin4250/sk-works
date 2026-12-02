@@ -4,23 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/international/languages/en/english_language_pack.dart';
 
 void main() {
-  test(
-    'login screen keeps administrator signup distinct from employee initial registration',
-    () {
-      final auth = File(
-        'lib/features/auth/secure_onboarding_pages.dart',
-      ).readAsStringSync();
-
-      expect(auth, contains('管理者として初めて登録する'));
-      expect(auth, contains('class InitialRegistrationChoicePage'));
-      expect(auth, contains('SecureAuthEntry.administratorRegistration'));
-      expect(auth, contains('SecureAuthEntry.employeeRegistration'));
-      expect(auth, contains("ValueKey('initial-registration-entry')"));
-      expect(auth, isNot(contains('_registerMode = !_registerMode')));
-      expect(auth, isNot(contains("_registerMode ? 'ログインへ戻る' : '初回登録'")));
-    },
-  );
-
+  // Unified code entry and legacy onboarding contracts are exercised by
+  // first_access131_test.dart and initial_registration_entry_test.dart.
   test('employee onboarding uses language controller and contextual help', () {
     final pages = File(
       'lib/features/auth/employee_onboarding_pages.dart',

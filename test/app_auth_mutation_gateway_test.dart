@@ -61,6 +61,33 @@ void main() {
   setUp(() { w = Wire(); });
   tearDown(() async { await w.client.dispose(); });
 
+  test(
+    'explicit session refresh preserves account and session binding',
+    () async {
+      await w.seed();
+      w.respond = (request) async => Wire.json(session(generation: 2));
+      await w.auth.refreshCurrentSession131();
+      expect(w.client.auth.currentUser?.id, actor);
+      expect(w.calls.single.url.queryParameters['grant_type'], 'refresh_token');
+    },
+  );
+  test('unexpired startup does not refresh or sign out', () async {
+    await w.seed();
+    await w.onboarding.refreshExpiredSession131();
+    expect(w.calls, isEmpty);
+    expect(w.client.auth.currentUser?.id, actor);
+  });
+  test('failed refresh never performs an automatic logout', () async {
+    await w.seed();
+    w.respond = (request) async =>
+        http.Response('{"message":"network failure"}', 503);
+    await expectLater(w.auth.refreshCurrentSession131(), throwsA(anything));
+    expect(
+      w.calls.where((request) => request.url.path.endsWith('/logout')),
+      isEmpty,
+    );
+    expect(w.client.auth.currentUser?.id, actor);
+  });
   test('actual onboarding email and phone/password use shared SDK gateway',() async {
     await w.onboarding.signInWithEmail(email:' fixture@example.invalid ',password:'synthetic');
     await w.onboarding.signInWithPhone(phone:'09012345678',password:'synthetic');

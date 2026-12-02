@@ -17,9 +17,15 @@ class EmployeeRegistrationListCard extends StatelessWidget {
     required this.onSendSms,
     required this.onOpenGuide,
     this.onSendAdvice,
+    this.onSendDownload,
+    this.onResendInitial,
   });
   final InitialRegistrationEmployee employee;
-  final VoidCallback? onSendSms, onOpenGuide, onSendAdvice;
+  final VoidCallback? onSendSms,
+      onOpenGuide,
+      onSendAdvice,
+      onSendDownload,
+      onResendInitial;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +50,28 @@ class EmployeeRegistrationListCard extends StatelessWidget {
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (employee.invitationId != null &&
+                  employee.workerActive != false &&
+                  employee.invitationStatus !=
+                      EmployeeInvitationStatus.approved &&
+                  employee.invitationStatus !=
+                      EmployeeInvitationStatus.cancelled)
+                OutlinedButton.icon(
+                  key: ValueKey('employee-initial-resend-${employee.id}'),
+                  onPressed: onResendInitial,
+                  icon: const Icon(Icons.sms_outlined),
+                  label: Text(
+                    english ? 'Resend initial invitation' : '初回案内を再送',
+                  ),
+                ),
+              if (employee.invitationId != null &&
+                  employee.workerActive != false)
+                OutlinedButton.icon(
+                  key: ValueKey('employee-download-sms-${employee.id}'),
+                  onPressed: onSendDownload,
+                  icon: const Icon(Icons.download_outlined),
+                  label: Text(english ? 'Send download SMS' : 'DL案内SMS'),
+                ),
               if (!employee.invited)
                 FilledButton(
                   key: ValueKey('employee-registration-sms-${employee.id}'),
@@ -91,6 +119,28 @@ class EmployeeRegistrationListCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               details,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(switch (employee.hasSignedIn) {
+                  true =>
+                    english
+                        ? 'Signed in before · Recommended: Send download SMS'
+                        : 'ログイン済み · おすすめ：DL案内SMS',
+                  false =>
+                    employee.invitationStatus ==
+                            EmployeeInvitationStatus.approved
+                        ? (english
+                              ? 'No sign-in recorded · Recommended: Send download SMS'
+                              : '未ログイン · おすすめ：DL案内SMS')
+                        : (english
+                              ? 'No sign-in recorded · Recommended: Resend initial invitation'
+                              : '未ログイン · おすすめ：初回案内を再送'),
+                  null =>
+                    english
+                        ? 'Sign-in status unavailable · Check with the recipient before choosing an SMS'
+                        : 'ログイン状況を確認できません · 本人に確認して送る案内を選んでください',
+                }),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: InvitationDeadline107(

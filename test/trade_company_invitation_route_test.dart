@@ -13,34 +13,37 @@ import 'package:sk_works/features/companies/trade_company_repository.dart';
 void main() {
   final code = 'a' * 48;
 
-  test('a new invite recipient enrolls through approved phone registration', () async {
-    final client = SupabaseClient(
-      'https://trade-invite-fixture.invalid',
-      'fixture-key',
-      authOptions: const AuthClientOptions(autoRefreshToken: false),
-      httpClient: MockClient((request) async {
-        expect(request.url.path, '/functions/v1/register-approved-phone');
-        expect(jsonDecode(request.body), {
-          'phone': '+819012345678',
-          'password': 'synthetic-password',
-          'approvalCode': code,
-        });
-        return http.Response(
-          '{}',
-          200,
-          headers: {'content-type': 'application/json'},
-          request: request,
-        );
-      }),
-    );
-    addTearDown(client.dispose);
+  test(
+    'a new invite recipient enrolls through approved phone registration',
+    () async {
+      final client = SupabaseClient(
+        'https://trade-invite-fixture.invalid',
+        'fixture-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        httpClient: MockClient((request) async {
+          expect(request.url.path, '/functions/v1/register-approved-phone');
+          expect(jsonDecode(request.body), {
+            'phone': '+819012345678',
+            'password': 'synthetic-password',
+            'approvalCode': code,
+          });
+          return http.Response(
+            '{}',
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
 
-    await SecureOnboardingRepository.forClient(client).registerApprovedPhone(
-      phone: '09012345678',
-      password: 'synthetic-password',
-      approvalCode: code,
-    );
-  });
+      await SecureOnboardingRepository.forClient(client).registerApprovedPhone(
+        phone: '09012345678',
+        password: 'synthetic-password',
+        approvalCode: code,
+      );
+    },
+  );
 
   test('Work Pass approval opens its own registration page', () {
     final link = companySignupInvitationLink(code, workPass: true);
@@ -84,48 +87,57 @@ void main() {
     },
   );
   for (final mode in TradeCompanyPageMode.values) {
-    testWidgets('initial invite sends ${mode.name} and the existing company ID', (
-      tester,
-    ) async {
-      final requests = <Map<String, dynamic>>[];
-      final client = (await tester.runAsync(
-        () async => SupabaseClient(
-          'https://trade-invite-fixture.invalid',
-          'fixture-key',
-          authOptions: const AuthClientOptions(autoRefreshToken: false),
-          httpClient: MockClient((request) async {
-            if (request.url.path != '/rest/v1/rpc/prepare_trade_company_invitation') {
-              throw StateError('Unexpected invitation endpoint');
-            }
-            requests.add(jsonDecode(request.body) as Map<String, dynamic>);
-            return http.Response(
-              jsonEncode(code),
-              200,
-              headers: {'content-type': 'application/json; charset=utf-8'},
-              request: request,
-            );
-          }),
-        ),
-      ))!;
-      addTearDown(client.dispose);
-      await tester.pumpWidget(MaterialApp(
-        home: TradeCompanyInvitationPage(
-          client: client,
-          contact: TradeCompanyRecord.fromJson({
-            'id': 'existing-directory-id',
-            'name': '連携先',
-            'trade_role': 'both',
-            'representative_phone': '09012345678',
-          }),
-          mode: mode,
-        ),
-      ));
-      await tester.tap(find.text('招待リンクを発行'));
-      await tester.pumpAndSettle();
-      expect(requests.single['p_trade_company_id'], 'existing-directory-id');
-      expect(requests.single['p_sender_role'], mode.name);
-      expect(find.text('招待リンクをコピー'), findsOneWidget);
-    });
+    testWidgets(
+      'initial invite sends ${mode.name} and the existing company ID',
+      (tester) async {
+        final requests = <Map<String, dynamic>>[];
+        final client = (await tester.runAsync(
+          () async => SupabaseClient(
+            'https://trade-invite-fixture.invalid',
+            'fixture-key',
+            authOptions: const AuthClientOptions(autoRefreshToken: false),
+            httpClient: MockClient((request) async {
+              if (request.url.path !=
+                  '/rest/v1/rpc/prepare_trade_company_invitation131') {
+                throw StateError('Unexpected invitation endpoint');
+              }
+              requests.add(jsonDecode(request.body) as Map<String, dynamic>);
+              return http.Response(
+                jsonEncode(code),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+                request: request,
+              );
+            }),
+          ),
+        ))!;
+        addTearDown(client.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TradeCompanyInvitationPage(
+              client: client,
+              contact: TradeCompanyRecord.fromJson({
+                'id': 'existing-directory-id',
+                'name': '連携先',
+                'trade_role': 'both',
+                'representative_phone': '09012345678',
+              }),
+              mode: mode,
+            ),
+          ),
+        );
+        await tester.tap(find.text('招待リンクを発行'));
+        await tester.pumpAndSettle();
+        expect(requests.single['p_trade_company_id'], 'existing-directory-id');
+        expect(requests.single['p_sender_role'], mode.name);
+        // An unauthenticated fixture must not expose an issued credential.
+        expect(find.byType(SelectableText), findsNothing);
+        expect(
+          find.byKey(const ValueKey('registration-approval-copy123')),
+          findsNothing,
+        );
+      },
+    );
   }
   for (final (title, localRole, senderLabel, recipientLabel) in [
     ('取引会社への招待', 'subcontractor', '協力会社', '取引会社'),

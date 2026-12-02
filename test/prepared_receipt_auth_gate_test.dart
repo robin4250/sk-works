@@ -1,3 +1,7 @@
+import 'package:flutter/services.dart';
+import 'package:sk_works/features/auth/invitation_registration_refresh131.dart';
+import 'package:sk_works/features/auth/invitation_approval_waiting131.dart';
+import 'package:sk_works/features/auth/initial_or_returning_auth131.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -20,6 +24,11 @@ const actor = '10000000-0000-0000-0000-000000000001';
 const company = '20000000-0000-0000-0000-000000000001';
 const partner = '30000000-0000-0000-0000-000000000001';
 const code = '0123456789abcdef0123456789abcdef0123456789abcdef';
+Map<String, dynamic> registrationGate131 = {
+  'status': 'none',
+  'has_existing_access': true,
+};
+bool resumedTradeAccepted131 = false;
 bool received = false;
 bool failReceipt = false;
 bool employeeOffer = false;
@@ -86,6 +95,13 @@ void main() {
     expect(SupabaseBackendConfig.url, 'https://prepared-gate-fixture.invalid');
     expect(SupabaseBackendConfig.publishableKey, 'public_fixture');
     SharedPreferences.setMockInitialValues({});
+    for (final name in [
+      'com.llfbandit.app_links/events',
+      'com.llfbandit.app_links/methods',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
+    }
     await SupabaseBackend.initializeIfConfigured(
       httpClient: MockClient((r) async {
         expect(r.url.host, 'prepared-gate-fixture.invalid');
@@ -98,6 +114,27 @@ void main() {
         );
         if (r.url.path == '/auth/v1/logout') {
           return http.Response('', 204, request: r);
+        }
+        // Existing branding listener is independently scoped by memberships.
+        if (r.url.path.endsWith('/company_logos113')) return reply([]);
+        if (r.url.path.endsWith('/invitation_registration_gate131')) {
+          return reply(
+            resumedTradeAccepted131
+                ? {'status': 'none', 'has_existing_access': true}
+                : registrationGate131,
+          );
+        }
+        if (r.url.path.endsWith('/approved_trade_invitation_resume131')) {
+          final params = jsonDecode(r.body) as Map;
+          expect(params['p_request_id'], partner);
+          if (params['p_accept'] == true) resumedTradeAccepted131 = true;
+          return reply({
+            'accepted': resumedTradeAccepted131,
+            'sender': 'Fixture inviter',
+            'receiver': 'Fixture company',
+            'local_role': 'customer',
+            'start_month': '2026-11-01',
+          });
         }
         if (r.url.path.endsWith('/employee_onboarding_state')) {
           return reply(
@@ -185,6 +222,8 @@ void main() {
     );
   });
   setUp(() async {
+    registrationGate131 = {'status': 'none', 'has_existing_access': true};
+    resumedTradeAccepted131 = false;
     received = false;
     failReceipt = false;
     employeeOffer = false;
@@ -203,6 +242,170 @@ void main() {
     await settle(tester);
   }
 
+  for (final kind in ['employee', 'viewer', 'sko', 'trade']) {
+    testWidgets(
+      '$kind pending approval blocks every company/profile read and survives reentry',
+      (tester) async {
+        registrationGate131 = {
+          'status': 'approval_pending',
+          'kind': kind,
+          'request_id': partner,
+          'recipient_name': 'Fixture',
+          'has_existing_access': false,
+        };
+        await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+        await settle(tester);
+        expect(find.byType(InvitationApprovalWaiting131), findsOneWidget);
+        expect(find.text('fixture home'), findsNothing);
+        expect(
+          calls.where(
+            (p) =>
+                !p.endsWith('/invitation_registration_gate131') &&
+                !p.endsWith('/company_logos113'),
+          ),
+          isEmpty,
+        );
+        requestInvitationRegistrationRefresh131();
+        await settle(tester);
+        expect(find.byType(InvitationApprovalWaiting131), findsOneWidget);
+        expect(
+          calls.where(
+            (p) =>
+                !p.endsWith('/invitation_registration_gate131') &&
+                !p.endsWith('/company_logos113'),
+          ),
+          isEmpty,
+        );
+        registrationGate131 = {
+          'status': 'approved',
+          'kind': kind,
+          'request_id': partner,
+          'has_existing_access': true,
+        };
+        received = true;
+        requestInvitationRegistrationRefresh131();
+        await settle(tester);
+        if (kind == 'trade') {
+          expect(
+            find.byType(TradeCompanyInvitationAcceptancePage),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .widget<TradeCompanyInvitationAcceptancePage>(
+                  find.byType(TradeCompanyInvitationAcceptancePage),
+                )
+                .approvedRequestId131,
+            partner,
+          );
+          await tester.tap(find.text('④ 承認して連携する'));
+          await settle(tester);
+          expect(resumedTradeAccepted131, isTrue);
+          await tester.tap(find.text('⑤ 完了して進む'));
+          await settle(tester);
+        }
+        expect(find.text('fixture home'), findsOneWidget);
+      },
+    );
+  }
+  testWidgets(
+    'approved trade resumes from server request after receiving a prepared company without a saved code',
+    (tester) async {
+      registrationGate131 = {
+        'status': 'approved',
+        'kind': 'trade',
+        'request_id': partner,
+        'has_existing_access': false,
+      };
+      await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+      await settle(tester);
+      expect(find.byType(PreparedCompanyPage), findsOneWidget);
+      await receive(tester);
+      final receiver = tester.widget<TradeCompanyInvitationAcceptancePage>(
+        find.byType(TradeCompanyInvitationAcceptancePage),
+      );
+      expect(receiver.approvedRequestId131, partner);
+      expect(receiver.code, isEmpty);
+    },
+  );
+  testWidgets(
+    'legacy approved membership remains usable without a new enrollment or approval request',
+    (tester) async {
+      received = true;
+      await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+      await settle(tester);
+      expect(find.text('fixture home'), findsOneWidget);
+      expect(find.byType(InvitationApprovalWaiting131), findsNothing);
+      expect(
+        calls.where((p) => p.contains('prepare-invitation-registration131')),
+        isEmpty,
+      );
+    },
+  );
+  for (final review in ['expired', 'rejected']) {
+    testWidgets('$review registration stays blocked with a useful next step', (
+      tester,
+    ) async {
+      registrationGate131 = {
+        'status': 'approval_pending',
+        'state': review,
+        'kind': 'sko',
+        'request_id': partner,
+        'has_existing_access': false,
+      };
+      await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+      await settle(tester);
+      expect(find.byType(InvitationApprovalWaiting131), findsOneWidget);
+      expect(
+        find.text(review == 'expired' ? '招待の期限が切れました' : '招待元へ確認してください'),
+        findsOneWidget,
+      );
+      expect(find.text('fixture home'), findsNothing);
+      expect(calls.where((p) => p.endsWith('/company_members')), isEmpty);
+    });
+  }
+  testWidgets(
+    'existing company access remains available and an unapproved trade invite is not accepted',
+    (tester) async {
+      registrationGate131 = {
+        'status': 'approval_pending',
+        'kind': 'trade',
+        'request_id': partner,
+        'has_existing_access': true,
+      };
+      received = true;
+      await tester.pumpWidget(
+        gate(InvitationGuideLifecycle(), title: customerInvitationTitle),
+      );
+      await settle(tester);
+      expect(find.text('fixture home'), findsOneWidget);
+      expect(find.byType(TradeCompanyInvitationAcceptancePage), findsNothing);
+      expect(
+        calls.where((p) => p.contains('trade_company_invitation')),
+        isEmpty,
+      );
+    },
+  );
+  testWidgets(
+    'unavailable or malformed approval status fails closed before company reads',
+    (tester) async {
+      registrationGate131 = {
+        'status': 'approval_pending',
+        'has_existing_access': 'true',
+      };
+      await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+      await settle(tester);
+      expect(find.text('fixture home'), findsNothing);
+      expect(
+        calls.where(
+          (p) =>
+              !p.endsWith('/invitation_registration_gate131') &&
+              !p.endsWith('/company_logos113'),
+        ),
+        isEmpty,
+      );
+    },
+  );
   for (final title in [companySignupInvitationTitle, workPassInvitationTitle]) {
     testWidgets('$title receipt then logout returns ordinary sign-in', (
       tester,
@@ -241,7 +444,9 @@ void main() {
     await settle(tester);
     expect(
       tester
-          .widget<SecureAuthPage>(find.byType(SecureAuthPage))
+          .widget<InitialOrReturningAuth131>(
+            find.byType(InitialOrReturningAuth131),
+          )
           .companyInvitationCode,
       code,
     );
@@ -281,7 +486,9 @@ void main() {
           await tester.tap(find.text('ログアウト'));
         });
         await settle(tester);
-        final form = tester.widget<SecureAuthPage>(find.byType(SecureAuthPage));
+        final form = tester.widget<InitialOrReturningAuth131>(
+          find.byType(InitialOrReturningAuth131),
+        );
         expect(form.companyInvitationCode, isNull);
         expect(form.employeeInvitationOnly, guideOnly);
         expect(

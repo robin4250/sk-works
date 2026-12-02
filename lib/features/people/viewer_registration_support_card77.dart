@@ -3,6 +3,7 @@ import '../../widgets/invitation_deadline107.dart';
 import 'package:flutter/services.dart';
 
 import 'employee_advice_sms77.dart';
+import 'viewer_initial_resend_card132.dart';
 import '../../international/countries/jp/japan_phone_rules.dart';
 import 'registration_progress_gauge.dart';
 import 'employee_registration_progress.dart';
@@ -171,6 +172,12 @@ class ViewerRegistrationSupportCard77 extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
+        ViewerInitialResendCard132(
+          row: row,
+          gateway: gateway,
+          english: english,
+          openSmsComposer: openSmsComposer,
+        ),
         InvitationDeadline107(
           expiresAt: row.expiresAt,
           issued: row.invitationId != null,
