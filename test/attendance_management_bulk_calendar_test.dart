@@ -1,3 +1,4 @@
+import 'support/attendance_management_navigation134.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ void main() {
           ? AttendanceManagementPage(repository:repository)
           : const Scaffold(body:Center(child:Text('親の認証境界'))))));
     await tester.pumpAndSettle();
+    await openAttendanceDetails134(tester);
     await tester.tap(find.widgetWithText(Tab,'一括'));
     await tester.pumpAndSettle();
   }
@@ -255,6 +257,7 @@ void main() {
       onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
         builder:(_)=>AttendanceManagementPage(repository:repository))),child:const Text('親画面から開く'))))));
     await tester.tap(find.text('親画面から開く'));await tester.pumpAndSettle();
+    await openAttendanceDetails134(tester);
     await tester.tap(find.widgetWithText(Tab,'一括'));await tester.pumpAndSettle();
     await selectWorker(tester,'検証社員');await tester.pumpAndSettle();
     await see(tester,day(3));await tester.tap(day(3));await tester.pump();
@@ -275,7 +278,8 @@ void main() {
         onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
           builder:(_)=>AttendanceManagementPage(repository:repository))),child:const Text('元の親'))))));
       await tester.tap(find.text('元の親'));await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(Tab,'一括'));await tester.pumpAndSettle();
+      await openAttendanceDetails134(tester);
+    await tester.tap(find.widgetWithText(Tab,'一括'));await tester.pumpAndSettle();
       final close=tester.widget<WorkerDocumentChangeRouteHost>(find.byType(WorkerDocumentChangeRouteHost)).onClose;
       final ownerContext=tester.element(find.byType(AttendanceManagementPage));
       if(overlay=='dialog') {

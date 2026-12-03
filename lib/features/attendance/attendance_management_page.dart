@@ -1,3 +1,4 @@
+import 'attendance_simple_batch134.dart';
 import 'attendance_shift_append_page.dart';
 import 'attendance_shift_append_repository.dart';
 import 'package:flutter/material.dart';
@@ -64,10 +65,15 @@ class _AttendanceManagementPageState extends State<AttendanceManagementPage> {
   List<AttendanceManagementOption> _sites = const [];
   bool _loading = true;
   String? _error;
+  String? _detailWorker;
+  DateTime? _detailDate;
+  int _detailGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    _detailWorker = widget.initialWorkerId;
+    _detailDate = widget.initialDate;
     _load();
   }
 
@@ -122,6 +128,8 @@ class _AttendanceManagementPageState extends State<AttendanceManagementPage> {
           FocusManager.instance.primaryFocus?.unfocus(),
       child: DefaultTabController(
         length: 2,
+        initialIndex:
+            widget.initialWorkerId != null || widget.restrictedRecovery ? 1 : 0,
         child: Scaffold(
           appBar: AppBar(
             title: Text(
@@ -134,12 +142,12 @@ class _AttendanceManagementPageState extends State<AttendanceManagementPage> {
             bottom: TabBar(
               tabs: [
                 Tab(
-                  text: SkoLanguageController.tr('個別'),
-                  icon: const Icon(Icons.person_outline),
+                  text: SkoLanguageController.tr('簡単入力'),
+                  icon: const Icon(Icons.groups_outlined),
                 ),
                 Tab(
-                  text: SkoLanguageController.tr('一括'),
-                  icon: const Icon(Icons.groups_outlined),
+                  text: SkoLanguageController.tr('詳細入力'),
+                  icon: const Icon(Icons.tune),
                 ),
               ],
             ),
@@ -170,21 +178,65 @@ class _AttendanceManagementPageState extends State<AttendanceManagementPage> {
                   )
                 : repository == null
                 ? Center(child: Text(SkoLanguageController.tr('勤怠管理を利用できません。')))
-                : TabBarView(
-                    children: [
-                      _IndividualManagementPanel(
-                        repository: repository,
-                        workers: _workers,
-                        sites: _sites,
-                        initialWorkerId: widget.initialWorkerId,
-                        initialDate: widget.initialDate,
-                      ),
-                      _BulkManagementPanel(
-                        repository: repository,
-                        workers: _workers,
-                        sites: _sites,
-                      ),
-                    ],
+                : Builder(
+                    builder: (pageContext) => TabBarView(
+                      children: [
+                        SimpleAttendanceBatch134(
+                          repository: repository,
+                          workers: _workers,
+                          sites: _sites,
+                          initialDate: widget.initialDate,
+                          onOpenDetails: (worker, date) {
+                            setState(() {
+                              _detailWorker = worker;
+                              _detailDate = date;
+                              _detailGeneration++;
+                            });
+                            DefaultTabController.of(pageContext).animateTo(1);
+                          },
+                        ),
+                        DefaultTabController(
+                          key: ValueKey(
+                            'attendance-details-$_detailGeneration',
+                          ),
+                          length: 2,
+                          child: Column(
+                            children: [
+                              TabBar(
+                                tabs: [
+                                  Tab(
+                                    text: SkoLanguageController.tr('個別'),
+                                    icon: const Icon(Icons.person_outline),
+                                  ),
+                                  Tab(
+                                    text: SkoLanguageController.tr('一括'),
+                                    icon: const Icon(Icons.groups_outlined),
+                                  ),
+                                ],
+                              ),
+                              Expanded(
+                                child: TabBarView(
+                                  children: [
+                                    _IndividualManagementPanel(
+                                      repository: repository,
+                                      workers: _workers,
+                                      sites: _sites,
+                                      initialWorkerId: _detailWorker,
+                                      initialDate: _detailDate,
+                                    ),
+                                    _BulkManagementPanel(
+                                      repository: repository,
+                                      workers: _workers,
+                                      sites: _sites,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
           ),
         ),

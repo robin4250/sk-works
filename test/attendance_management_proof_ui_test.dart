@@ -1,3 +1,4 @@
+import 'support/attendance_management_navigation134.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/attendance/attendance_management_page.dart';
@@ -21,6 +22,7 @@ void main() {
       });
       await tester.pumpWidget(MaterialApp(home: AttendanceManagementPage(repository: repository)));
       await tester.pumpAndSettle();
+      await openAttendanceDetails134(tester);
       final save = find.widgetWithText(FilledButton, '登録・編集を直接反映');
       await tester.scrollUntilVisible(save, 250,
         scrollable: find.descendant(of: find.byType(ListView).first,

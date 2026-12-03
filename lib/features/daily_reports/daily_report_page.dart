@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'personal_report_signature_store133.dart';
+import 'daily_report_guided134.dart';
 import '../../widgets/task_page.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
@@ -276,6 +277,18 @@ class _DailyReportPageState extends State<DailyReportPage> {
   List<DailyReportEvidenceRecord> _evidence = const [];
   bool _loading = true;
   bool _saving = false;
+  bool _showDetailedInputs134 = false;
+  DailyReportGuided134? _activeGuide134;
+  bool get _guidedAvailable134 =>
+      !_visitReport &&
+      !_managementHold &&
+      !_signed &&
+      !_reporterSignatureSaved &&
+      !_supervisorSignatureSaved &&
+      !_sharedFactsReadOnly &&
+      _sharedContext?.financialTransitionPending != true &&
+      _workers.isNotEmpty;
+  bool get _guidedPrimary134 => !_showDetailedInputs134 && _guidedAvailable134;
   bool _approvedEditAvailable = false;
   String? _approvedEditStartFailure;
   Object? _approvedEditFailureTarget;
@@ -725,6 +738,10 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
   @override
   void dispose() {
+    final guide = _activeGuide134;
+    guide?.cancel(closeDialog: false);
+    if (guide != null)
+      WidgetsBinding.instance.addPostFrameCallback((_) => guide.cancel());
     _workDescription.dispose();
     _managementFactsReason.dispose();
     _disposeWorkerControllers();
@@ -1246,6 +1263,249 @@ class _DailyReportPageState extends State<DailyReportPage> {
     await _loadSelectedSite();
   }
 
+  Future<void> _runGuided134() async {
+    if (!_editable || _loading || _workers.isEmpty) return;
+    final actor = _repository?.currentActorId;
+    if (actor == null) return;
+    var generation = _loadGeneration;
+    final day = _date, site = _siteId, route = _routeAssignmentId;
+    var reportId = _report?.id;
+    final roster = _workers.map((w) => w.workerId).toList();
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    String rawSnapshot() => jsonEncode({
+      'work': _workDescription.text,
+      'workers': [
+        for (final w in _workers)
+          {
+            'id': w.workerId,
+            'source': w.sourceClockInId,
+            'out': w.sourceClockOutAt?.toIso8601String(),
+            'early': _early[w.workerId]?.text,
+            'overtime': _overtime[w.workerId]?.text,
+            'night': _night[w.workerId]?.text,
+            'category': w.workCategory,
+            'allowances': w.companyAllowanceSelections?.toJson(),
+            'legacy': _allowanceLabel[w.workerId]?.text,
+            'cash': w.allowanceAmount,
+            'odometer': _odometer[w.workerId]?.text,
+          },
+      ],
+    });
+    var original = rawSnapshot();
+    bool identityCurrent() =>
+        mounted &&
+        _repository?.currentActorId == actor &&
+        _date == day &&
+        _siteId == site &&
+        _routeAssignmentId == route &&
+        (!SupabaseBackend.isInitialized ||
+            identical(session, SupabaseBackend.client.auth.currentSession));
+    bool currentScope() =>
+        identityCurrent() &&
+        generation == _loadGeneration &&
+        _report?.id == reportId &&
+        !_managementHold &&
+        !_signed &&
+        !_reporterSignatureSaved &&
+        !_supervisorSignatureSaved &&
+        !_sharedFactsReadOnly &&
+        _sharedContext?.financialTransitionPending != true;
+    bool current() => currentScope() && rawSnapshot() == original;
+    void applyDraftInputs(List<GuidedDailyWorker134> edits) {
+      for (final edited in edits) {
+        final worker = _workers.singleWhere((w) => w.workerId == edited.id);
+        _early[edited.id]!.text = edited.early;
+        _overtime[edited.id]!.text = edited.overtime;
+        _night[edited.id]!.text = edited.night;
+        worker.workCategory = edited.category;
+        worker.companyAllowanceSelections = edited.allowances;
+      }
+    }
+
+    final input = <GuidedDailyWorker134>[
+      for (final w in _workers)
+        GuidedDailyWorker134(
+          id: w.workerId,
+          name: w.workerName,
+          early: _early[w.workerId]!.text,
+          overtime: _overtime[w.workerId]!.text,
+          night: _night[w.workerId]!.text,
+          category: w.workCategory,
+          allowances: w.companyAllowanceSelections,
+          legacyAllowance: _allowanceLabel[w.workerId]?.text ?? '',
+          eligibleAllowances:
+              !_companyAllowanceNamesLoading &&
+                  !_companyAllowanceNamesUnavailable &&
+                  _companyAllowanceActor == actor &&
+                  _companyAllowanceEligibility[w.workerId] != null
+              ? _companyAllowanceItems
+                    .where(
+                      (item) =>
+                          item.selectable &&
+                          _companyAllowanceEligibility[w.workerId]!.contains(
+                            '${item.origin}/${item.id}',
+                          ),
+                    )
+                    .toList()
+              : null,
+        ),
+    ];
+    final guide = DailyReportGuided134(context: context, isCurrent: current);
+    _activeGuide134 = guide;
+    StreamSubscription<dynamic>? authChanges;
+    if (SupabaseBackend.isInitialized) {
+      authChanges = SupabaseBackend.client.auth.onAuthStateChange.listen((
+        state,
+      ) {
+        if (!identityCurrent() ||
+            state.session?.accessToken != session?.accessToken ||
+            state.session?.user.id != actor)
+          guide.cancel();
+      });
+    }
+    setState(() => _saving = true);
+    GuidedDailyResult134? result;
+    try {
+      result = await guide.run(
+        siteName: _siteName ?? '',
+        workers: input,
+        description: _workDescription.text,
+        prepareAllowances: (draft) async {
+          if (!current()) return null;
+          if (reportId == null || reportId!.isEmpty) {
+            setState(() => applyDraftInputs(draft));
+            final saved = await _saveDraft(ownsBusyState: false, quiet: true);
+            if (saved == null ||
+                !identityCurrent() ||
+                _report?.id != saved ||
+                _error != null ||
+                _workers.length != roster.length ||
+                !_workers.map((w) => w.workerId).toSet().containsAll(roster))
+              return null;
+            reportId = saved;
+          } else {
+            await _loadCompanyAllowanceNames(_loadGeneration);
+            if (!identityCurrent()) return null;
+          }
+          generation = _loadGeneration;
+          original = rawSnapshot();
+          if (!current() ||
+              _companyAllowanceNamesLoading ||
+              _companyAllowanceNamesUnavailable ||
+              _companyAllowanceActor != actor ||
+              !roster.every(_companyAllowanceEligibility.containsKey)) {
+            if (mounted)
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    SkoLanguageController.isEnglish
+                        ? 'Allowance choices could not be verified. The current details are unchanged.'
+                        : '手当の候補を確認できません。今の手当は変更していません。',
+                  ),
+                ),
+              );
+            return null;
+          }
+          return {
+            for (final id in roster)
+              id: _companyAllowanceItems
+                  .where(
+                    (item) =>
+                        item.selectable &&
+                        _companyAllowanceEligibility[id]!.contains(
+                          '${item.origin}/${item.id}',
+                        ),
+                  )
+                  .toList(),
+          };
+        },
+      );
+      if (result == null || !current()) return;
+      final changedIds = result.workers.map((w) => w.id).toList();
+      if (changedIds.length != roster.length ||
+          changedIds.toSet().length != roster.length ||
+          !roster.toSet().containsAll(changedIds))
+        throw const DailyReportActorChanged();
+      _invalidatePendingSignature();
+      setState(() {
+        applyDraftInputs(result!.workers);
+        _workDescription.text = result.description;
+        if (result.action == GuidedDailyAction134.details)
+          _showDetailedInputs134 = true;
+      });
+    } catch (error) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(dailyReportActionErrorMessage(error))),
+        );
+      return;
+    } finally {
+      await authChanges?.cancel();
+      _activeGuide134 = null;
+      if (mounted) setState(() => _saving = false);
+    }
+    if (!mounted || !currentScope()) return;
+    // Existing writers retain source checks, CAS, monetary restrictions and
+    // per-person facts confirmations. Guided input never confirms facts itself.
+    if (result.action == GuidedDailyAction134.draft)
+      await _register(temporaryOnly: true);
+    if (result.action == GuidedDailyAction134.reporterSignature)
+      await _signReporter(revealDetailsOnFailure: true);
+  }
+
+  Widget _guidedEntry134(BuildContext context) => Card(
+    key: const ValueKey('daily-report-guided-primary134'),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${_date.year}/${_two(_date.month)}/${_two(_date.day)}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(_siteName ?? ''),
+          const SizedBox(height: 8),
+          Text(_workers.map((w) => w.workerName).join('・')),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            key: const ValueKey('daily-report-start-guide134'),
+            onPressed: _saving ? null : _runGuided134,
+            icon: const Icon(Icons.touch_app_outlined),
+            label: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Enter daily report'
+                  : '日報を入力する',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const ValueKey('daily-report-open-details134'),
+            onPressed: _saving
+                ? null
+                : () => setState(() => _showDetailedInputs134 = true),
+            child: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Open detailed input'
+                  : '詳細入力を開く',
+            ),
+          ),
+          if (widget.initialReportId == null &&
+              !widget.restrictedReporterRegistration)
+            TextButton(
+              onPressed: _saving ? null : _pickDate,
+              child: Text(
+                SkoLanguageController.isEnglish ? 'Change date' : '日付を変更',
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
   double _optionalReportHours(TextEditingController? controller, String label) {
     if (controller == null) {
       throw StateError('$labelの入力欄を確認できません。日報を再読み込みしてください。');
@@ -1754,7 +2014,11 @@ class _DailyReportPageState extends State<DailyReportPage> {
     try {
       if (temporaryOnly || _visitReport) {
         final savedId = await _saveDraft(ownsBusyState: false);
-        if (temporaryOnly && !_visitReport && savedId != null && mounted && !_reporterSignatureSaved) {
+        if (temporaryOnly &&
+            !_visitReport &&
+            savedId != null &&
+            mounted &&
+            !_reporterSignatureSaved) {
           await _signReporter(storedOnly: true, ownsBusyState: false);
         }
         return;
@@ -2195,7 +2459,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
     return lines.join('\n');
   }
 
-  Future<void> _signReporter({bool replaceOwnSignature = false, bool storedOnly = false, bool ownsBusyState = true}) async {
+  Future<void> _signReporter({
+    bool replaceOwnSignature = false,
+    bool storedOnly = false,
+    bool ownsBusyState = true,
+    bool revealDetailsOnFailure = false,
+  }) async {
     if (_managementHold ||
         (_saving && ownsBusyState) ||
         _signed ||
@@ -2247,13 +2516,29 @@ class _DailyReportPageState extends State<DailyReportPage> {
         try {
           final companyId = _report?.companyId;
           if (companyId == null) return;
-          final identity = await _repository!.loadOwnReporterIdentity(companyId);
+          final identity = await _repository!.loadOwnReporterIdentity(
+            companyId,
+          );
           checkSigningContext();
-          if (identity == null || !_workers.any((worker) => worker.workerId == identity.workerId)) return;
+          if (identity == null ||
+              !_workers.any((worker) => worker.workerId == identity.workerId))
+            return;
           ownReporter = identity;
-          ownSignatures = PersonalReportSignatureStore133(await SharedPreferences.getInstance());
-          if (ownSignatures.read(actor: signingActor!, company: identity.companyId, name: identity.name) == null) return;
-        } on DailyReportActorChanged { rethrow; } catch (_) { return; }
+          ownSignatures = PersonalReportSignatureStore133(
+            await SharedPreferences.getInstance(),
+          );
+          if (ownSignatures.read(
+                actor: signingActor!,
+                company: identity.companyId,
+                name: identity.name,
+              ) ==
+              null)
+            return;
+        } on DailyReportActorChanged {
+          rethrow;
+        } catch (_) {
+          return;
+        }
       }
       final enteredConfirmationReason = _managementFactsReason.text.trim();
       final enteredHours = <String, double?>{
@@ -2351,51 +2636,85 @@ class _DailyReportPageState extends State<DailyReportPage> {
       try {
         final companyId = _report?.companyId;
         if (companyId != null && ownReporter == null) {
-          final identity = await _repository!.loadOwnReporterIdentity(companyId);
+          final identity = await _repository!.loadOwnReporterIdentity(
+            companyId,
+          );
           checkSigningContext();
-          if (identity != null && _workers.any((worker) => worker.workerId == identity.workerId)) {
+          if (identity != null &&
+              _workers.any((worker) => worker.workerId == identity.workerId)) {
             ownReporter = identity;
-            ownSignatures = PersonalReportSignatureStore133(await SharedPreferences.getInstance());
+            ownSignatures = PersonalReportSignatureStore133(
+              await SharedPreferences.getInstance(),
+            );
           }
         }
-      } on DailyReportActorChanged { rethrow; } catch (_) {
+      } on DailyReportActorChanged {
+        rethrow;
+      } catch (_) {
         // A failed shortcut lookup keeps the existing manual signing path.
       }
       if (!mounted) return;
       checkSigningContext();
-      SignatureResult? result = ownReporter == null || replaceOwnSignature ? null : ownSignatures?.read(
-        actor: signingActor!, company: ownReporter.companyId, name: ownReporter.name);
-      if (storedOnly && (result == null || ownReporter?.companyId != _report?.companyId || !_workers.any((worker) => worker.workerId == ownReporter?.workerId))) return;
+      SignatureResult? result = ownReporter == null || replaceOwnSignature
+          ? null
+          : ownSignatures?.read(
+              actor: signingActor!,
+              company: ownReporter.companyId,
+              name: ownReporter.name,
+            );
+      if (storedOnly &&
+          (result == null ||
+              ownReporter?.companyId != _report?.companyId ||
+              !_workers.any(
+                (worker) => worker.workerId == ownReporter?.workerId,
+              )))
+        return;
       if (result == null) {
         result = await Navigator.of(context).push<SignatureResult>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => SignatureCapturePage(
-            title: SkoLanguageController.tr('報告者サイン'),
-            signerLabel: SkoLanguageController.tr('報告者名'),
-            submitLabel: SkoLanguageController.tr('確定'),
-            initialSignerName: ownReporter?.name ?? _report?.reporterSignerName ?? '',
-            allowRememberOwnSignature: ownReporter != null,
-            reviewText: sharedBefore?.explicitFinalizationRequired == true
-                ? _reporterSignatureSummary(enteredHours)
-                : null,
-            signerNameOptions: [
-              for (final worker in _workers) worker.workerName,
-            ],
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => SignatureCapturePage(
+              title: SkoLanguageController.tr('報告者サイン'),
+              signerLabel: SkoLanguageController.tr('報告者名'),
+              submitLabel: SkoLanguageController.tr('確定'),
+              initialSignerName:
+                  ownReporter?.name ?? _report?.reporterSignerName ?? '',
+              allowRememberOwnSignature: ownReporter != null,
+              reviewText: sharedBefore?.explicitFinalizationRequired == true
+                  ? _reporterSignatureSummary(enteredHours)
+                  : null,
+              signerNameOptions: [
+                for (final worker in _workers) worker.workerName,
+              ],
+            ),
           ),
-        ),
-      );
+        );
       }
       if (result == null || !mounted) return;
       if (!result.hasDrawableInk || result.signerName.trim().isEmpty) {
         throw const FormatException('氏名と、線で書いたサインを確認してください。');
       }
       checkSigningContext();
-      if (result.rememberOwnSignature && ownReporter != null && ownSignatures != null && result.signerName == ownReporter.name) {
+      if (result.rememberOwnSignature &&
+          ownReporter != null &&
+          ownSignatures != null &&
+          result.signerName == ownReporter.name) {
         try {
-          await ownSignatures.save(actor: signingActor!, company: ownReporter.companyId, name: ownReporter.name, signature: result);
+          await ownSignatures.save(
+            actor: signingActor!,
+            company: ownReporter.companyId,
+            name: ownReporter.name,
+            signature: result,
+          );
         } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr('サインの端末登録はできませんでした。今回の日報の保存は続けます。'))));
+          if (mounted)
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  SkoLanguageController.tr('サインの端末登録はできませんでした。今回の日報の保存は続けます。'),
+                ),
+              ),
+            );
         }
       }
       checkSigningContext();
@@ -2462,6 +2781,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
     } catch (error) {
       _rememberManagementHold(error);
       if (mounted) {
+        if (revealDetailsOnFailure)
+          setState(() => _showDetailedInputs134 = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -2607,7 +2928,10 @@ class _DailyReportPageState extends State<DailyReportPage> {
       }
       // Existing saved names take precedence over current registration defaults.
       var responsibleName =
-          _report?.responsibleSignerName ?? _report?.signerName ?? _responsibleFrameName ?? '';
+          _report?.responsibleSignerName ??
+          _report?.signerName ??
+          _responsibleFrameName ??
+          '';
       if (responsibleName.trim().isEmpty) {
         try {
           responsibleName = await _repository!.loadResponsibleName(
@@ -2931,6 +3255,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
       _saving = true;
       _approvedEditStartFailure = null;
       _approvedEditFailureTarget = null;
+      _showDetailedInputs134 = true;
     });
     try {
       final confirmed = await showDialog<bool>(
@@ -3573,30 +3898,37 @@ class _DailyReportPageState extends State<DailyReportPage> {
         !(before.documentEditable || before.explicitFinalizationEditable) ||
         before.reportId != _report?.id)
       return;
-    if (beforeSupervisorOnly && (_signed || _supervisorSignatureSaved || before.supervisorSaved)) return;
-    final accepted = beforeSupervisorOnly ? true : await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(SkoLanguageController.tr("日報を手直し")),
-        content: Text(
-          SkoLanguageController.tr(
-            "現在の日報とサインは履歴に残します。手直し後は報告者と責任者のサインを取り直します。",
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(SkoLanguageController.tr("戻る")),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(SkoLanguageController.tr("手直しを始める")),
-          ),
-        ],
-      ),
-    );
+    if (beforeSupervisorOnly &&
+        (_signed || _supervisorSignatureSaved || before.supervisorSaved))
+      return;
+    final accepted = beforeSupervisorOnly
+        ? true
+        : await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(SkoLanguageController.tr("日報を手直し")),
+              content: Text(
+                SkoLanguageController.tr(
+                  "現在の日報とサインは履歴に残します。手直し後は報告者と責任者のサインを取り直します。",
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(SkoLanguageController.tr("戻る")),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(SkoLanguageController.tr("手直しを始める")),
+                ),
+              ],
+            ),
+          );
     if (accepted != true || !mounted) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _showDetailedInputs134 = true;
+    });
     try {
       if (_sharedContext != before ||
           _repository?.currentActorId != before.actorId)
@@ -3799,7 +4131,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   static const _helpText =
-      '①作業内容を入力します（必須）。②メンバー別の勤務区分と、該当する早出・残業・手当を確認します。勤務区分は会社の判定設定と実際の出勤記録から初期入力し、必要時は修正できます。会社設定がない場合は勤務区分を選んでください。早出・残業・手当は該当なしなら飛ばせます。時間単位の給与・手当がある場合は、休憩を除いた実勤務時間を入力してください。打刻の差から実勤務時間を推測しません。\n\n③報告者本人がサインすると自動で仮保存します。作業内容と報告者サインの保存に成功するまでは日報の作成を続けます。通信が失敗しても退勤し直さず、保存状態を再確認してください。仮保存に成功したら他の画面へ移動でき、アプリを閉じた後も保存済みの日報から再開できます。\n\n④当日その現場に出勤した対象メンバーなら誰でも、仮保存の日報を開き、責任者本人にサインしてもらえます。報告者サインからそのまま続けても、後から取得してもかまいません。⑤「保存して確定」を押して初めて確定し、「確定済み」と表示します。サインを保存しただけでは⑤の完了ではありません。\n\n給与・請求への反映は、最終退勤の日報の⑤が成功したときに一度だけ行います。途中現場の日報も①〜⑤で確定しますが、その現場の文書の確定です。途中現場の日報だけでは給与・請求に反映せず、最終退勤の日報で反映します。確定済みの給与・請求書は勝手に書き換えません。設定不足などで反映できない場合は成功扱いにせず、画面の案内に従って確認してください。\n\n一人の現場は退勤後そのまま日報へ進みます。複数人なら「日報を作成する／退勤のみ」を選びます。最初に退勤した人を自動で日報担当にはしません。全員が退勤のみでも日報未作成を残し、後から対象メンバーが作成できます。同じ勤務の日報を重複して作成しません。\n\n②の「手当を選ぶ」から、会社に登録された適用可能な手当を選びます。手当名や単価の入力し直しは不要です。月単位の手当は個別給料設定で確認します。選択は登録IDと版を付けて保存し、保存済みの名称や調整額を自動で置き換えません。任意の「入力途中を保存」は確定ではなく、報告者サインの代わりにもなりません。\n\n確定前の作業内容・早出・残業・手当を変える場合は「手直し」から進みます。以前の日報とサインは履歴に残し、変更後の内容へ必要なサインを取り直します。古いサインを変更後の承認に流用しません。確定後の修正には正規の編集承認を使います。管理者の勤怠管理では権限を確認したうえで編集・削除・サイン登録ができ、変更履歴を残します。管理者が本人に代わって勤務実績を確認するときは理由が必要です。\n\n勤怠・現場記録は下部の参照情報です。保存済み写真を見る操作は日報の手順の番号には含めません。日報件数は面表紙のある日報だけを数え、写真ページは数えません。GPSの退勤確認通知は自動退勤ではなく、本人の退勤操作が必要です。';
+      "「日報を入力する」を押し、質問に答える順に進めます。\n\n① 現場と出勤メンバーを確認します。違う場合は「詳細で確認する」へ進みます。\n② 早出・残業がなければ「全員、早出・残業なし」。ある場合は変更がある人だけ選び、時間を設定します。この回答で夜間や手当は消えません。\n③ 手当は今の選択で進むか、変更する人を選びます。「仮保存して手当を選ぶ」が表示されたら、その操作で登録済みの適用可能な手当を確認します。\n④ 作業内容を確認します。あとで入力する場合は仮保存だけに進めます。\n⑤ 全員の内容をまとめて確認し、「仮保存する」または「本人サインへ」を選びます。閉じるだけでは質問中の変更を反映しません。\n\n報告者名は本人の登録名を初期表示します。この端末に登録した本人サインは同じ本人・会社で再利用できます。職長名は現場の登録名を初期表示し、職長サインは必ず本人にもらいます。作業内容や必要な勤務実績を確認できないままサインはできません。実勤務時間を打刻の差から推測しません。\n\n仮保存後は保存済みの日報から再開できます。職長サイン前の通常日報は「勤務内容を変更（職長サイン前）」から変更できます。訪問別日報の署名後と確定後は、既存の編集・承認手順を使います。複数日分は「まとめて確認・サイン」で同じ現場・同じ職長へ確認を依頼できます。\n\n責任者サインの保存と「保存して確定」の完了は別です。最終退勤の日報を保存して確定したときに、既存の条件に従って給与・請求へ反映します。途中現場の文書だけで勤務全体を確定せず、確定済み給与や請求書を書き換えません。保存結果が不明なら、退勤や登録を繰り返さず再読み込みして確認してください。";
 
   void _showHelp() => showDialog<void>(
     context: context,
@@ -3856,6 +4188,17 @@ class _DailyReportPageState extends State<DailyReportPage> {
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
           actions: [
+            if (_guidedAvailable134 && _showDetailedInputs134)
+              IconButton(
+                key: const ValueKey('daily-report-return-guide134'),
+                onPressed: _saving
+                    ? null
+                    : () => setState(() => _showDetailedInputs134 = false),
+                icon: const Icon(Icons.question_answer_outlined),
+                tooltip: SkoLanguageController.isEnglish
+                    ? 'Return to guided input'
+                    : '質問式の入力に戻る',
+              ),
             IconButton(
               onPressed: _saving ? null : _showHelp,
               icon: const Icon(Icons.help_outline),
@@ -3914,970 +4257,1035 @@ class _DailyReportPageState extends State<DailyReportPage> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
                   children: [
-                    if (!_managementHold) ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _workDescription,
-                      builder: (context, value, _) {
-                        final guidance = _managementHold
-                            ? _managementHoldMessage
-                            : _signed
-                            ? '日報の登録は完了しています。'
-                            : _documentComplete
-                            ? 'サインは保存済みです。勤務実績の確認は管理者に依頼してください。'
-                            : _reporterSignatureNeedsReview || _supervisorSignatureNeedsReview
-                            ? '保存済みサインの確認が必要です。サイン欄を開いてください。'
-                            : !_reporterSignatureSaved && value.text.trim().isEmpty
-                            ? '① 今日の作業内容を書いてください。'
-                            : !_reporterSignatureSaved
-                            ? '② 勤務内容を確認し、③で報告者のサインをしてください。'
-                            : !_supervisorSignatureSaved
-                            ? '④ 現場責任者にサインをもらってください。'
-                            : '⑤ 下の「保存して確定」を押してください。';
-                        return Card(
-                          key: const ValueKey('daily-report-next-step'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(SkoLanguageController.tr('次にすること'),
-                                  style: const TextStyle(fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                Text(SkoLanguageController.tr(guidance)),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    _HeaderField(
-                      icon: Icons.calendar_today_outlined,
-                      label: SkoLanguageController.tr('日付'),
-                      value:
-                          '${_date.year}/${_two(_date.month)}/${_two(_date.day)}',
-                      onTap:
-                          _saving ||
-                              widget.restrictedReporterRegistration ||
-                              _visitReport ||
-                              widget.initialReportId != null
-                          ? null
-                          : _pickDate,
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: _groups
-                          .where(
-                            (g) =>
-                                g.siteId == _siteId &&
-                                g.routeAssignmentId == _routeAssignmentId,
-                          )
-                          .map((g) => g.destinationKey)
-                          .firstOrNull,
-                      decoration: InputDecoration(
-                        labelText: SkoLanguageController.tr('現場／ルート'),
-                        prefixIcon: Icon(Icons.route_outlined),
-                      ),
-                      items: [
-                        for (final group in _groups)
-                          DropdownMenuItem(
-                            value: group.destinationKey,
-                            child: Text(
-                              group.routeAssignmentId == null
-                                  ? group.siteName
-                                  : SkoLanguageController.trParams(
-                                      'ルート：{name}',
-                                      {'name': group.siteName},
+                    if (_guidedPrimary134)
+                      _guidedEntry134(context)
+                    else ...[
+                      if (!_managementHold)
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _workDescription,
+                          builder: (context, value, _) {
+                            final guidance = _managementHold
+                                ? _managementHoldMessage
+                                : _signed
+                                ? '日報の登録は完了しています。'
+                                : _documentComplete
+                                ? 'サインは保存済みです。勤務実績の確認は管理者に依頼してください。'
+                                : _reporterSignatureNeedsReview ||
+                                      _supervisorSignatureNeedsReview
+                                ? '保存済みサインの確認が必要です。サイン欄を開いてください。'
+                                : !_reporterSignatureSaved &&
+                                      value.text.trim().isEmpty
+                                ? '① 今日の作業内容を書いてください。'
+                                : !_reporterSignatureSaved
+                                ? '② 勤務内容を確認し、③で報告者のサインをしてください。'
+                                : !_supervisorSignatureSaved
+                                ? '④ 現場責任者にサインをもらってください。'
+                                : '⑤ 下の「保存して確定」を押してください。';
+                            return Card(
+                              key: const ValueKey('daily-report-next-step'),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      SkoLanguageController.tr('次にすること'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
+                                    const SizedBox(height: 4),
+                                    Text(SkoLanguageController.tr(guidance)),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      _HeaderField(
+                        icon: Icons.calendar_today_outlined,
+                        label: SkoLanguageController.tr('日付'),
+                        value:
+                            '${_date.year}/${_two(_date.month)}/${_two(_date.day)}',
+                        onTap:
+                            _saving ||
+                                widget.restrictedReporterRegistration ||
+                                _visitReport ||
+                                widget.initialReportId != null
+                            ? null
+                            : _pickDate,
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: _groups
+                            .where(
+                              (g) =>
+                                  g.siteId == _siteId &&
+                                  g.routeAssignmentId == _routeAssignmentId,
+                            )
+                            .map((g) => g.destinationKey)
+                            .firstOrNull,
+                        decoration: InputDecoration(
+                          labelText: SkoLanguageController.tr('現場／ルート'),
+                          prefixIcon: Icon(Icons.route_outlined),
+                        ),
+                        items: [
+                          for (final group in _groups)
+                            DropdownMenuItem(
+                              value: group.destinationKey,
+                              child: Text(
+                                group.routeAssignmentId == null
+                                    ? group.siteName
+                                    : SkoLanguageController.trParams(
+                                        'ルート：{name}',
+                                        {'name': group.siteName},
+                                      ),
+                              ),
                             ),
-                          ),
-                      ],
-                      onChanged:
-                          _saving ||
-                              widget.restrictedReporterRegistration ||
-                              _visitReport ||
-                              widget.initialReportId != null
-                          ? null
-                          : _selectSite,
-                    ),
-                    const SizedBox(height: 16),
-                    _MemberSummary(workers: _workers),
-                    if (_managementHold)
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.pause_circle_outline),
-                          title: Text(
-                            SkoLanguageController.tr("勤怠管理での確認が必要です"),
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.tr(_managementHoldMessage),
+                        ],
+                        onChanged:
+                            _saving ||
+                                widget.restrictedReporterRegistration ||
+                                _visitReport ||
+                                widget.initialReportId != null
+                            ? null
+                            : _selectSite,
+                      ),
+                      const SizedBox(height: 16),
+                      _MemberSummary(workers: _workers),
+                      if (_managementHold)
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.pause_circle_outline),
+                            title: Text(
+                              SkoLanguageController.tr("勤怠管理での確認が必要です"),
+                            ),
+                            subtitle: Text(
+                              SkoLanguageController.tr(_managementHoldMessage),
+                            ),
                           ),
                         ),
+                      if (_sharedFactsReadOnly && !_managementHold)
+                        Card(
+                          child: ExpansionTile(
+                            leading: const Icon(Icons.group_outlined),
+                            title: Text(
+                              SkoLanguageController.trParams(
+                                '{name}さんが日報を登録しました',
+                                {'name': _sharedContext!.reporterName},
+                              ),
+                            ),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  16,
+                                ),
+                                child: Text(
+                                  SkoLanguageController.tr(
+                                    _sharedContext
+                                                ?.explicitFinalizationRequired ==
+                                            true
+                                        ? '報告者サインまで仮保存済みです。他の画面へ移動できます。当日の現場メンバーが責任者本人のサインをもらい、⑤「保存して確定」で完了します。確定前の変更は「手直し」から行います。'
+                                        : 'この日報の内容と報告者サインは保存済みです。重複登録は不要です。責任者本人のサインは対象メンバーが取得できます。内容の変更には編集承認が必要です。',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      DailyReportPendingNotice(
+                        hasClockedInWorkers: _groups.any(
+                          (group) =>
+                              group.siteId == _siteId &&
+                              group.routeAssignmentId == _routeAssignmentId &&
+                              group.workers.isNotEmpty,
+                        ),
+                        isSigned: _signed || _documentComplete,
                       ),
-                    if (_sharedFactsReadOnly && !_managementHold)
+                      const SizedBox(height: 16),
+                      if (widget.vehicleClockInId != null)
+                        VehicleDriverMeterEntry(
+                          sourceClockInId: widget.vehicleClockInId!,
+                          expectedSiteId: _siteId,
+                          expectedRouteId: _routeAssignmentId,
+                          requireDestinationMatch: true,
+                          expectedWorkDate:
+                              '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}',
+                        ),
                       Card(
                         child: ExpansionTile(
-                          leading: const Icon(Icons.group_outlined),
-                          title: Text(
-                            SkoLanguageController.trParams(
-                              '{name}さんが日報を登録しました',
-                              {'name': _sharedContext!.reporterName},
-                            ),
-                          ),
+                          leading: const Icon(Icons.help_outline),
+                          title: Text(SkoLanguageController.tr("入力の流れ・サインの説明")),
                           children: [
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                               child: Text(
-                                SkoLanguageController.tr(
-                                  _sharedContext
-                                              ?.explicitFinalizationRequired ==
-                                          true
-                                      ? '報告者サインまで仮保存済みです。他の画面へ移動できます。当日の現場メンバーが責任者本人のサインをもらい、⑤「保存して確定」で完了します。確定前の変更は「手直し」から行います。'
-                                      : 'この日報の内容と報告者サインは保存済みです。重複登録は不要です。責任者本人のサインは対象メンバーが取得できます。内容の変更には編集承認が必要です。',
+                                SkoLanguageController.trParams(
+                                  "① 作業内容（必須）\n② 早出・残業・手当（該当なしなら飛ばせます）\n③ 報告者サインで自動仮保存\n④ 責任者本人がサイン\n⑤ 保存して確定\n仮保存後は他の画面へ移動できます。{value0}",
+                                  {
+                                    "value0": _visitReport
+                                        ? SkoLanguageController.tr(
+                                            "この現場の日報を確定します。給与・請求は最終退勤の日報で反映します。",
+                                          )
+                                        : SkoLanguageController.tr(
+                                            "給与・請求への反映は⑤の成功後です。",
+                                          ),
+                                  },
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    DailyReportPendingNotice(
-                      hasClockedInWorkers: _groups.any(
-                        (group) =>
-                            group.siteId == _siteId &&
-                            group.routeAssignmentId == _routeAssignmentId &&
-                            group.workers.isNotEmpty,
-                      ),
-                      isSigned: _signed || _documentComplete,
-                    ),
-                    const SizedBox(height: 16),
-                    if (widget.vehicleClockInId != null)
-                      VehicleDriverMeterEntry(
-                        sourceClockInId: widget.vehicleClockInId!,
-                        expectedSiteId: _siteId,
-                        expectedRouteId: _routeAssignmentId,
-                        requireDestinationMatch: true,
-                        expectedWorkDate:
-                            '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}',
-                      ),
-                    Card(
-                      child: ExpansionTile(
-                        leading: const Icon(Icons.help_outline),
-                        title: Text(SkoLanguageController.tr("入力の流れ・サインの説明")),
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            child: Text(
-                              SkoLanguageController.trParams(
-                                "① 作業内容（必須）\n② 早出・残業・手当（該当なしなら飛ばせます）\n③ 報告者サインで自動仮保存\n④ 責任者本人がサイン\n⑤ 保存して確定\n仮保存後は他の画面へ移動できます。{value0}",
-                                {
-                                  "value0": _visitReport
-                                      ? SkoLanguageController.tr(
-                                          "この現場の日報を確定します。給与・請求は最終退勤の日報で反映します。",
-                                        )
-                                      : SkoLanguageController.tr(
-                                          "給与・請求への反映は⑤の成功後です。",
-                                        ),
-                                },
-                              ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('daily-report-work-description'),
+                        controller: _workDescription,
+                        enabled: _editable,
+                        minLines: 3,
+                        maxLines: 12,
+                        decoration: InputDecoration(
+                          label: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _workDescription,
+                            builder: (context, value, child) => _stepTitle(
+                              '作業内容',
+                              step: 'work',
+                              complete: value.text.trim().isNotEmpty,
+                              status: value.text.trim().isNotEmpty
+                                  ? '記入済み'
+                                  : '未記入',
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      key: const ValueKey('daily-report-work-description'),
-                      controller: _workDescription,
-                      enabled: _editable,
-                      minLines: 3,
-                      maxLines: 12,
-                      decoration: InputDecoration(
-                        label: ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _workDescription,
-                          builder: (context, value, child) => _stepTitle(
-                            '作業内容',
-                            step: 'work',
-                            complete: value.text.trim().isNotEmpty,
-                            status: value.text.trim().isNotEmpty
-                                ? '記入済み'
-                                : '未記入',
+                          border: _stepInputBorder,
+                          enabledBorder: _stepInputBorder,
+                          disabledBorder: _stepInputBorder,
+                          focusedBorder: _stepInputBorder,
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 56,
+                            minHeight: 40,
                           ),
+                          prefixIcon: const _ReportStepBadge('①'),
+                          alignLabelWithHint: true,
+                          hintText: SkoLanguageController.tr('本日の作業内容を入力'),
                         ),
-                        border: _stepInputBorder,
-                        enabledBorder: _stepInputBorder,
-                        disabledBorder: _stepInputBorder,
-                        focusedBorder: _stepInputBorder,
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 56,
-                          minHeight: 40,
-                        ),
-                        prefixIcon: const _ReportStepBadge('①'),
-                        alignLabelWithHint: true,
-                        hintText: SkoLanguageController.tr('本日の作業内容を入力'),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      key: const ValueKey('daily-report-facts-panel'),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F6FF),
-                        border: Border.all(
-                          color: const Color(0xFF356CA8),
-                          width: 2,
+                      const SizedBox(height: 16),
+                      Container(
+                        key: const ValueKey('daily-report-facts-panel'),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F6FF),
+                          border: Border.all(
+                            color: const Color(0xFF356CA8),
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Card(
-                            shape: _stepCardShape,
-                            margin: EdgeInsets.zero,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Card(
+                              shape: _stepCardShape,
+                              margin: EdgeInsets.zero,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    _ReportStepBadge(_dailyStep(2)),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _stepTitle(
+                                        '残業・早出・手当はここで入力',
+                                        step: 'facts',
+                                        complete: _optionalFactsConfirmed,
+                                        status: _optionalFactsConfirmed
+                                            ? '確認済み'
+                                            : '任意',
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Row(
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _ReportStepBadge(_dailyStep(2)),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _stepTitle(
-                                      '残業・早出・手当はここで入力',
-                                      step: 'facts',
-                                      complete: _optionalFactsConfirmed,
-                                      status: _optionalFactsConfirmed
-                                          ? '確認済み'
-                                          : '任意',
+                                  Text(
+                                    SkoLanguageController.tr(
+                                      '残業・早出の時間を入力し、手当を選んでください。',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    SkoLanguageController.tr(
+                                      '残業・早出・手当がなければ、追加せず勤務内容を確認してください。',
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(SkoLanguageController.tr('残業・早出の時間を入力し、手当を選んでください。')),
-                                const SizedBox(height: 4),
-                                Text(
-                                  SkoLanguageController.tr(
-                                    '残業・早出・手当がなければ、追加せず勤務内容を確認してください。',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!_sharedFactsReadOnly ||
-                              _sharedContext?.explicitFinalizationRequired ==
-                                  true)
-                            for (final worker in _workers) ...[
-                              _WorkerDetailCard(
-                                worker: worker,
-                                editable: _editable,
-                                expandOptionalFields:
-                                    _preparedAllowanceWorkerId ==
-                                    worker.workerId,
-                                allowanceFieldKey: _allowanceFieldKeys
-                                    .putIfAbsent(
+                            if (!_sharedFactsReadOnly ||
+                                _sharedContext?.explicitFinalizationRequired ==
+                                    true)
+                              for (final worker in _workers) ...[
+                                _WorkerDetailCard(
+                                  worker: worker,
+                                  editable: _editable,
+                                  expandOptionalFields:
+                                      _preparedAllowanceWorkerId ==
                                       worker.workerId,
-                                      GlobalKey.new,
-                                    ),
-                                onPrepareAllowances:
-                                    !_visitReport &&
-                                        _report?.id.isNotEmpty != true
-                                    ? () => _prepareCompanyAllowanceChoices(
+                                  allowanceFieldKey: _allowanceFieldKeys
+                                      .putIfAbsent(
                                         worker.workerId,
-                                      )
-                                    : null,
-                                confirmedHours:
-                                    _sharedContext
-                                            ?.explicitFinalizationRequired ==
-                                        true
-                                    ? _confirmedHours[worker.workerId]
-                                    : null,
-                                confirmedHoursEditable:
-                                    !_saving &&
-                                    !_signed &&
-                                    _sharedContext?.supervisorSaved != true &&
-                                    (_sharedContext?.reporterSaved != true ||
-                                        _sharedContext?.workerId ==
-                                            worker.workerId ||
-                                        _sharedContext?.canManageAttendance ==
-                                            true ||
-                                        _sharedContext
-                                                ?.explicitFinalizationRequired ==
-                                            true),
-                                onWorkCategoryChanged: (value) {
-                                  _invalidatePendingSignature();
-                                  setState(() => worker.workCategory = value);
-                                },
-                                companyAllowanceItems:
-                                    _repository?.currentActorId ==
-                                        _companyAllowanceActor
-                                    ? _companyAllowanceItems
-                                    : const [],
-                                companyAllowanceSelectionMode: !_visitReport,
-                                eligibleCompanyAllowanceKeys:
-                                    _repository?.currentActorId ==
-                                        _companyAllowanceActor
-                                    ? _companyAllowanceEligibility[worker
-                                          .workerId]
-                                    : null,
-                                needsSavedAllowanceReport:
-                                    _report?.id.isNotEmpty != true,
-                                onCompanyAllowanceSelections: (selected) {
-                                  _invalidatePendingSignature();
-                                  setState(
-                                    () => worker.companyAllowanceSelections =
-                                        selected,
-                                  );
-                                },
-                                companyAllowanceNamesLoading:
-                                    _companyAllowanceNamesLoading,
-                                companyAllowanceNamesUnavailable:
-                                    _companyAllowanceNamesUnavailable,
-                                overtime: _overtime[worker.workerId]!,
-                                early: _early[worker.workerId]!,
-                                night: _night[worker.workerId]!,
-                                allowanceLabel:
-                                    _allowanceLabel[worker.workerId]!,
-                                odometer: _odometer[worker.workerId]!,
-                                onCaptureOdometer: () =>
-                                    _captureOdometer(worker),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                          const SizedBox(height: 8),
-                          if (!_managementHold &&
-                              !_visitReport &&
-                              _sharedContext?.explicitFinalizationRequired !=
-                                  true &&
-                              _sharedContext?.enabled == true &&
-                              _sharedContext?.firstReporterCoversWorkOnly ==
-                                  true &&
-                              _sharedContext?.reporterSaved == true &&
-                              _report?.companyId != null &&
-                              _workerFactsRepository != null)
-                            Builder(
-                              builder: (context) {
-                                final section = _WorkerFactsConfirmationSection(
-                                  repository: _workerFactsRepository,
-                                  independentSignature:
-                                      _sharedContext?.documentOnly == true,
-                                  readOnly:
+                                        GlobalKey.new,
+                                      ),
+                                  onPrepareAllowances:
+                                      !_visitReport &&
+                                          _report?.id.isNotEmpty != true
+                                      ? () => _prepareCompanyAllowanceChoices(
+                                          worker.workerId,
+                                        )
+                                      : null,
+                                  confirmedHours:
                                       _sharedContext
-                                          ?.financialTransitionPending ==
-                                      true,
-                                  companyId: _report!.companyId!,
-                                  reportId: _report!.id,
-                                  workers: _workers,
-                                  sourceRevision: _report,
-                                  onInputChanged: () {
-                                    if (!_optionalFactsHaveInputChanges) {
-                                      setState(
-                                        () => _optionalFactsHaveInputChanges =
-                                            true,
-                                      );
-                                    }
+                                              ?.explicitFinalizationRequired ==
+                                          true
+                                      ? _confirmedHours[worker.workerId]
+                                      : null,
+                                  confirmedHoursEditable:
+                                      !_saving &&
+                                      !_signed &&
+                                      _sharedContext?.supervisorSaved != true &&
+                                      (_sharedContext?.reporterSaved != true ||
+                                          _sharedContext?.workerId ==
+                                              worker.workerId ||
+                                          _sharedContext?.canManageAttendance ==
+                                              true ||
+                                          _sharedContext
+                                                  ?.explicitFinalizationRequired ==
+                                              true),
+                                  onWorkCategoryChanged: (value) {
+                                    _invalidatePendingSignature();
+                                    setState(() => worker.workCategory = value);
                                   },
                                   companyAllowanceItems:
                                       _repository?.currentActorId ==
                                           _companyAllowanceActor
                                       ? _companyAllowanceItems
                                       : const [],
-                                  companyAllowanceEligibility:
+                                  companyAllowanceSelectionMode: !_visitReport,
+                                  eligibleCompanyAllowanceKeys:
                                       _repository?.currentActorId ==
                                           _companyAllowanceActor
-                                      ? _companyAllowanceEligibility
-                                      : const {},
+                                      ? _companyAllowanceEligibility[worker
+                                            .workerId]
+                                      : null,
+                                  needsSavedAllowanceReport:
+                                      _report?.id.isNotEmpty != true,
+                                  onCompanyAllowanceSelections: (selected) {
+                                    _invalidatePendingSignature();
+                                    setState(
+                                      () => worker.companyAllowanceSelections =
+                                          selected,
+                                    );
+                                  },
                                   companyAllowanceNamesLoading:
                                       _companyAllowanceNamesLoading,
                                   companyAllowanceNamesUnavailable:
                                       _companyAllowanceNamesUnavailable,
-                                  onSaved: () =>
-                                      unawaited(_afterPaidHoursSaved()),
-                                );
-                                return _sharedContext?.documentOnly == true
-                                    ? _DeferredDocumentFacts(
-                                        key: ValueKey(
-                                          'document-facts/${_repository?.currentActorId}/${_report!.id}',
-                                        ),
-                                        child: section,
-                                      )
-                                    : section;
-                              },
-                            ),
-                          if (!_managementHold &&
-                              !_visitReport &&
-                              _sharedContext?.firstReporterCoversWorkOnly !=
-                                  true &&
-                              _report?.id.isNotEmpty == true &&
-                              _report?.companyId != null &&
-                              _paidHoursRepository != null)
-                            PaidWorkHoursReportSection(
-                              repository: _paidHoursRepository,
-                              companyId: _report!.companyId!,
-                              reportId: _report!.id,
-                              workerNames: {
-                                for (final worker in _workers)
-                                  worker.workerId: worker.workerName,
-                              },
-                              sourceRevision: _report,
-                              onSaved: () => unawaited(_afterPaidHoursSaved()),
-                            ),
-                          if (_sharedContext?.explicitFinalizationRequired ==
-                                  true &&
-                              _sharedContext?.canManageAttendance == true &&
-                              (_sharedContext?.workerId == null ||
-                                  _sharedContext!.hoursAnnexInputs.any(
-                                    (input) =>
-                                        input['worker_id'] !=
-                                            _sharedContext?.workerId &&
-                                        input['confirmed'] != true,
-                                  )))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: TextField(
-                                key: const ValueKey(
-                                  'daily-report-management-facts-reason',
+                                  overtime: _overtime[worker.workerId]!,
+                                  early: _early[worker.workerId]!,
+                                  night: _night[worker.workerId]!,
+                                  allowanceLabel:
+                                      _allowanceLabel[worker.workerId]!,
+                                  odometer: _odometer[worker.workerId]!,
+                                  onCaptureOdometer: () =>
+                                      _captureOdometer(worker),
                                 ),
-                                controller: _managementFactsReason,
-                                enabled: !_saving && !_signed,
-                                decoration: InputDecoration(
-                                  labelText: SkoLanguageController.tr(
-                                    "本人に代わって勤務実績を確認する理由",
+                                const SizedBox(height: 8),
+                              ],
+                            const SizedBox(height: 8),
+                            if (!_managementHold &&
+                                !_visitReport &&
+                                _sharedContext?.explicitFinalizationRequired !=
+                                    true &&
+                                _sharedContext?.enabled == true &&
+                                _sharedContext?.firstReporterCoversWorkOnly ==
+                                    true &&
+                                _sharedContext?.reporterSaved == true &&
+                                _report?.companyId != null &&
+                                _workerFactsRepository != null)
+                              Builder(
+                                builder: (context) {
+                                  final section = _WorkerFactsConfirmationSection(
+                                    repository: _workerFactsRepository,
+                                    independentSignature:
+                                        _sharedContext?.documentOnly == true,
+                                    readOnly:
+                                        _sharedContext
+                                            ?.financialTransitionPending ==
+                                        true,
+                                    companyId: _report!.companyId!,
+                                    reportId: _report!.id,
+                                    workers: _workers,
+                                    sourceRevision: _report,
+                                    onInputChanged: () {
+                                      if (!_optionalFactsHaveInputChanges) {
+                                        setState(
+                                          () => _optionalFactsHaveInputChanges =
+                                              true,
+                                        );
+                                      }
+                                    },
+                                    companyAllowanceItems:
+                                        _repository?.currentActorId ==
+                                            _companyAllowanceActor
+                                        ? _companyAllowanceItems
+                                        : const [],
+                                    companyAllowanceEligibility:
+                                        _repository?.currentActorId ==
+                                            _companyAllowanceActor
+                                        ? _companyAllowanceEligibility
+                                        : const {},
+                                    companyAllowanceNamesLoading:
+                                        _companyAllowanceNamesLoading,
+                                    companyAllowanceNamesUnavailable:
+                                        _companyAllowanceNamesUnavailable,
+                                    onSaved: () =>
+                                        unawaited(_afterPaidHoursSaved()),
+                                  );
+                                  return _sharedContext?.documentOnly == true
+                                      ? _DeferredDocumentFacts(
+                                          key: ValueKey(
+                                            'document-facts/${_repository?.currentActorId}/${_report!.id}',
+                                          ),
+                                          child: section,
+                                        )
+                                      : section;
+                                },
+                              ),
+                            if (!_managementHold &&
+                                !_visitReport &&
+                                _sharedContext?.firstReporterCoversWorkOnly !=
+                                    true &&
+                                _report?.id.isNotEmpty == true &&
+                                _report?.companyId != null &&
+                                _paidHoursRepository != null)
+                              PaidWorkHoursReportSection(
+                                repository: _paidHoursRepository,
+                                companyId: _report!.companyId!,
+                                reportId: _report!.id,
+                                workerNames: {
+                                  for (final worker in _workers)
+                                    worker.workerId: worker.workerName,
+                                },
+                                sourceRevision: _report,
+                                onSaved: () =>
+                                    unawaited(_afterPaidHoursSaved()),
+                              ),
+                            if (_sharedContext?.explicitFinalizationRequired ==
+                                    true &&
+                                _sharedContext?.canManageAttendance == true &&
+                                (_sharedContext?.workerId == null ||
+                                    _sharedContext!.hoursAnnexInputs.any(
+                                      (input) =>
+                                          input['worker_id'] !=
+                                              _sharedContext?.workerId &&
+                                          input['confirmed'] != true,
+                                    )))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: TextField(
+                                  key: const ValueKey(
+                                    'daily-report-management-facts-reason',
                                   ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (!_managementHold &&
-                        !_signed &&
-                        !_visitReporterLocked &&
-                        !_sharedFactsReadOnly &&
-                        _sharedContext?.financialTransitionPending != true)
-                      FilledButton.tonalIcon(
-                        key: const ValueKey('daily-report-save-draft'),
-                        onPressed: _saving ? null : () => _register(temporaryOnly: true),
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(SkoLanguageController.tr("仮保存（サインはあとで）")),
-                      ),
-                    if (!_visitReport && !_managementHold && !_signed && _reporterSignatureSaved && !_supervisorSignatureSaved && (_sharedContext?.documentEditable == true || _sharedContext?.explicitFinalizationEditable == true))
-                      OutlinedButton.icon(
-                        key: const ValueKey('daily-report-change-before-supervisor'),
-                        onPressed: _saving ? null : () => _startDocumentEdit(beforeSupervisorOnly: true),
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(SkoLanguageController.tr('勤務内容を変更（職長サイン前）')),
-                      ),
-                    Card(
-                      shape: _stepCardShape,
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                        ),
-                        horizontalTitleGap: 8,
-                        minLeadingWidth: 40,
-                        leading: _ReportStepBadge(_dailyStep(3)),
-                        title: _stepTitle(
-                          '報告者サイン',
-                          step: 'reporter',
-                          complete: _reporterSignatureSaved,
-                          status: _reporterSignatureSaved
-                              ? 'サイン済み'
-                              : _reporterSignatureNeedsReview
-                              ? '要確認'
-                              : '未サイン',
-                          onSavedTap: _reporterSignatureSaved
-                              ? () => _showSignature(reporter: true)
-                              : null,
-                        ),
-                        subtitle:
-                            _reporterSignatureSaved ||
-                                _reporterSignatureNeedsReview
-                            ? Text(
-                                '${_report?.reporterSignerName ?? SkoLanguageController.tr('報告者サイン済み')}${_reporterSignatureNeedsReview ? SkoLanguageController.tr("\n保存済みサインの筆跡を確認できません。編集・修正を申請してください。") : ''}',
-                              )
-                            : SignatureEntryFrame(
-                                role: '報告者',
-                                signerName:
-                                    _report?.reporterSignerName ??
-                                    (_workers.where((worker) => worker.workerId == _sharedContext?.workerId).firstOrNull?.workerName ?? '本人の名前を自動入力'),
-                              ),
-                        trailing:
-                            !_reporterSignatureNeedsReview &&
-                                (_managementHold ||
-                                    _signed ||
-                                    _visitReporterLocked ||
-                                    _sharedFactsReadOnly)
-                            ? null
-                            : const Icon(Icons.chevron_right),
-                        onTap: _reporterSignatureNeedsReview
-                            ? () => _showSignature(reporter: true)
-                            : _managementHold ||
-                                  _saving ||
-                                  _signed ||
-                                  _visitReporterLocked ||
-                                  _sharedFactsReadOnly
-                            ? null
-                            : _signReporter,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (!_reporterSignatureSaved && !_managementHold && !_saving && !_sharedFactsReadOnly)
-                      TextButton.icon(
-                        key: const ValueKey('replace-own-report-signature'),
-                        onPressed: () => _signReporter(replaceOwnSignature: true),
-                        icon: const Icon(Icons.draw_outlined),
-                        label: Text(SkoLanguageController.tr('自分のサインを登録し直す')),
-                      ),
-                    if (_signed ||
-                        _documentComplete ||
-                        _report?.responsibleSignatureJson != null ||
-                        _sharedContext?.supervisorSaved == true ||
-                        (_visitReport &&
-                            _report?.responsibleSignatureJson != null))
-                      Card(
-                        shape: _stepCardShape,
-                        margin: EdgeInsets.zero,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
-                          horizontalTitleGap: 8,
-                          minLeadingWidth: 40,
-                          leading: _ReportStepBadge(_dailyStep(4)),
-                          title: _stepTitle(
-                            '責任者サイン',
-                            step: 'supervisor',
-                            complete: _supervisorSignatureSaved,
-                            status: _supervisorSignatureSaved
-                                ? 'サイン済み'
-                                : _supervisorSignatureNeedsReview
-                                ? '要確認'
-                                : '未サイン',
-                            onSavedTap: _supervisorSignatureSaved
-                                ? () => _showSignature()
-                                : null,
-                          ),
-                          subtitle: Text(
-                            '${_report?.responsibleSignerName ?? _report?.signerName ?? SkoLanguageController.tr('責任者サイン済み')}${_supervisorSignatureNeedsReview ? SkoLanguageController.tr("\n保存済みサインの筆跡を確認できません。編集・修正を申請してください。") : ''}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap:
-                              _supervisorSignatureSaved ||
-                                  _supervisorSignatureNeedsReview
-                              ? () => _showSignature()
-                              : null,
-                        ),
-                      )
-                    else
-                      Card(
-                        shape: _stepCardShape,
-                        margin: EdgeInsets.zero,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
-                          horizontalTitleGap: 8,
-                          minLeadingWidth: 40,
-                          leading: _ReportStepBadge(_dailyStep(4)),
-                          title: _stepTitle(
-                            '責任者サイン',
-                            step: 'supervisor',
-                            complete: _supervisorSignatureSaved,
-                            status: _supervisorSignatureSaved
-                                ? 'サイン済み'
-                                : _supervisorSignatureNeedsReview
-                                ? '要確認'
-                                : '未サイン',
-                            onSavedTap: _supervisorSignatureSaved
-                                ? () => _showSignature()
-                                : null,
-                          ),
-                          subtitle: SignatureEntryFrame(
-                            role: '責任者',
-                            signerName:
-                                _report?.responsibleSignerName ??
-                                _report?.signerName ??
-                                _responsibleFrameName ??
-                                '現場責任者名を確認',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap:
-                              _managementHold ||
-                                  _saving ||
-                                  (widget.restrictedReporterRegistration &&
-                                      _sharedContext
-                                              ?.canAccessSupervisorCollection !=
-                                          true)
-                              ? null
-                              : _sign,
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    if (!_editingApprovedReport)
-                      Card(
-                        shape: _stepCardShape,
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  const _ReportStepBadge('⑤'),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _stepTitle(
-                                      '保存して確定',
-                                      step: 'finalize',
-                                      complete: _signed,
-                                      status: _signed ? '確定済み' : '未確定',
+                                  controller: _managementFactsReason,
+                                  enabled: !_saving && !_signed,
+                                  decoration: InputDecoration(
+                                    labelText: SkoLanguageController.tr(
+                                      "本人に代わって勤務実績を確認する理由",
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              if (!_signed)
-                                FilledButton.icon(
-                                  key: const ValueKey('daily-report-finalize'),
-                                  onPressed:
-                                      _saving ||
-                                          _managementHold ||
-                                          !_reporterSignatureSaved ||
-                                          !_supervisorSignatureSaved ||
-                                          (_visitReport
-                                              ? _report?.canFinalizeVisit !=
-                                                    true
-                                              : _sharedContext?.canFinalize !=
-                                                    true)
-                                      ? null
-                                      : _visitReport
-                                      ? _finalizeVisitReport
-                                      : _finalizeReport,
-                                  icon: const Icon(Icons.check_circle_outline),
-                                  label: Text(
-                                    SkoLanguageController.tr("保存して確定"),
-                                  ),
-                                ),
-                              if (!_signed)
-                                Text(
-                                  _explicitFinalizationRequired
-                                      ? (_visitReport
-                                            ? SkoLanguageController.tr(
-                                                "現場訪問の日報を保存して確定します。給与・請求は、退勤後の日報を確定したときに反映します。",
-                                              )
-                                            : SkoLanguageController.tr(
-                                                "報告者・責任者のサインと勤務実績がそろったら保存できます。成功後に給与・請求へ反映されます。",
-                                              ))
-                                      : SkoLanguageController.tr(
-                                          "日報の確定処理は準備中です。管理者に確認してください。",
-                                        ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    if (_editingApprovedReport && !_signed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Column(
-                          children: [
-                            Text(
-                              _pendingResponsibleSignature == null
-                                  ? SkoLanguageController.tr(
-                                      '編集後に報告者・責任者のサインを登録し、「編集を完了」を押してください。画面を開き直した場合は責任者サインを再入力してください。',
-                                    )
-                                  : SkoLanguageController.tr(
-                                      '責任者サインを確認しました。「編集を完了」で保存・確定します。',
-                                    ),
-                            ),
-                            FilledButton.icon(
-                              key: const ValueKey(
-                                'daily-report-finish-approved-edit',
-                              ),
-                              onPressed:
-                                  _saving ||
-                                      _pendingResponsibleSignature == null
-                                  ? null
-                                  : _finishApprovedEdit,
-                              icon: const Icon(Icons.check_circle_outline),
-                              label: Text(
-                                SkoLanguageController.tr(
-                                  _sharedContext
-                                              ?.explicitFinalizationRequired ==
-                                          true
-                                      ? '⑤ 保存して確定'
-                                      : '編集を完了',
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),
-                    if (_report?.canEditVisitDraft == true ||
-                        _sharedContext?.explicitFinalizationEditable == true ||
-                        (_sharedContext?.documentOnly == true &&
-                            _sharedContext?.documentEditable == true))
-                      OutlinedButton.icon(
-                        key: const ValueKey('daily-report-start-document-edit'),
-                        onPressed: _saving
-                            ? null
-                            : _visitReport
-                            ? _startVisitFinalizationEdit
-                            : _startDocumentEdit,
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(SkoLanguageController.tr("手直し")),
-                      ),
-                    if (_sharedContext?.documentOnly == true &&
-                        _sharedContext?.canManageAttendance == true)
-                      OutlinedButton.icon(
-                        key: const ValueKey('daily-report-financial-resigning'),
-                        onPressed: _saving ? null : _prepareFinancialResigning,
-                        icon: const Icon(Icons.fact_check_outlined),
-                        label: Text(
-                          SkoLanguageController.tr("勤務実績を確認して給与・請求へ進む"),
+                      const SizedBox(height: 12),
+                      if (!_managementHold &&
+                          !_signed &&
+                          !_visitReporterLocked &&
+                          !_sharedFactsReadOnly &&
+                          _sharedContext?.financialTransitionPending != true)
+                        FilledButton.tonalIcon(
+                          key: const ValueKey('daily-report-save-draft'),
+                          onPressed: _saving
+                              ? null
+                              : () => _register(temporaryOnly: true),
+                          icon: const Icon(Icons.save_outlined),
+                          label: Text(SkoLanguageController.tr("仮保存（サインはあとで）")),
                         ),
-                      ),
-                    if (_sharedContext?.financialTransitionPending == true)
-                      Text(
-                        _sharedContext?.financialTransitionValid == true
-                            ? (_sharedContext?.reporterSaved == true
-                                  ? SkoLanguageController.tr(
-                                      "報告者の新しいサインは保存済みです。現場責任者のサインをもらってください。",
-                                    )
-                                  : SkoLanguageController.tr(
-                                      "勤務実績は保存済みです。報告者と現場責任者の新しいサインをもらってください。",
-                                    ))
-                            : SkoLanguageController.tr(
-                                "確認済み勤務実績の状態を確認できません。サインせず管理者に確認してください。",
-                              ),
-                      ),
-                    if (_documentComplete)
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          SkoLanguageController.tr(
-                            "日報のサインは保存済みです。給与・請求への反映には、勤務実績の確認と新しいサインが必要です。",
+                      if (!_visitReport &&
+                          !_managementHold &&
+                          !_signed &&
+                          _reporterSignatureSaved &&
+                          !_supervisorSignatureSaved &&
+                          (_sharedContext?.documentEditable == true ||
+                              _sharedContext?.explicitFinalizationEditable ==
+                                  true))
+                        OutlinedButton.icon(
+                          key: const ValueKey(
+                            'daily-report-change-before-supervisor',
+                          ),
+                          onPressed: _saving
+                              ? null
+                              : () => _startDocumentEdit(
+                                  beforeSupervisorOnly: true,
+                                ),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: Text(
+                            SkoLanguageController.tr('勤務内容を変更（職長サイン前）'),
                           ),
                         ),
-                      ),
-                    if (_canResumeApprovedSignatures)
                       Card(
-                        key: const ValueKey(
-                          'daily-report-approved-signature-resume',
+                        shape: _stepCardShape,
+                        margin: EdgeInsets.zero,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                          horizontalTitleGap: 8,
+                          minLeadingWidth: 40,
+                          leading: _ReportStepBadge(_dailyStep(3)),
+                          title: _stepTitle(
+                            '報告者サイン',
+                            step: 'reporter',
+                            complete: _reporterSignatureSaved,
+                            status: _reporterSignatureSaved
+                                ? 'サイン済み'
+                                : _reporterSignatureNeedsReview
+                                ? '要確認'
+                                : '未サイン',
+                            onSavedTap: _reporterSignatureSaved
+                                ? () => _showSignature(reporter: true)
+                                : null,
+                          ),
+                          subtitle:
+                              _reporterSignatureSaved ||
+                                  _reporterSignatureNeedsReview
+                              ? Text(
+                                  '${_report?.reporterSignerName ?? SkoLanguageController.tr('報告者サイン済み')}${_reporterSignatureNeedsReview ? SkoLanguageController.tr("\n保存済みサインの筆跡を確認できません。編集・修正を申請してください。") : ''}',
+                                )
+                              : SignatureEntryFrame(
+                                  role: '報告者',
+                                  signerName:
+                                      _report?.reporterSignerName ??
+                                      (_workers
+                                              .where(
+                                                (worker) =>
+                                                    worker.workerId ==
+                                                    _sharedContext?.workerId,
+                                              )
+                                              .firstOrNull
+                                              ?.workerName ??
+                                          '本人の名前を自動入力'),
+                                ),
+                          trailing:
+                              !_reporterSignatureNeedsReview &&
+                                  (_managementHold ||
+                                      _signed ||
+                                      _visitReporterLocked ||
+                                      _sharedFactsReadOnly)
+                              ? null
+                              : const Icon(Icons.chevron_right),
+                          onTap: _reporterSignatureNeedsReview
+                              ? () => _showSignature(reporter: true)
+                              : _managementHold ||
+                                    _saving ||
+                                    _signed ||
+                                    _visitReporterLocked ||
+                                    _sharedFactsReadOnly
+                              ? null
+                              : _signReporter,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
+                      ),
+                      const SizedBox(height: 8),
+                      if (!_reporterSignatureSaved &&
+                          !_managementHold &&
+                          !_saving &&
+                          !_sharedFactsReadOnly)
+                        TextButton.icon(
+                          key: const ValueKey('replace-own-report-signature'),
+                          onPressed: () =>
+                              _signReporter(replaceOwnSignature: true),
+                          icon: const Icon(Icons.draw_outlined),
+                          label: Text(SkoLanguageController.tr('自分のサインを登録し直す')),
+                        ),
+                      if (_signed ||
+                          _documentComplete ||
+                          _report?.responsibleSignatureJson != null ||
+                          _sharedContext?.supervisorSaved == true ||
+                          (_visitReport &&
+                              _report?.responsibleSignatureJson != null))
+                        Card(
+                          shape: _stepCardShape,
+                          margin: EdgeInsets.zero,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            horizontalTitleGap: 8,
+                            minLeadingWidth: 40,
+                            leading: _ReportStepBadge(_dailyStep(4)),
+                            title: _stepTitle(
+                              '責任者サイン',
+                              step: 'supervisor',
+                              complete: _supervisorSignatureSaved,
+                              status: _supervisorSignatureSaved
+                                  ? 'サイン済み'
+                                  : _supervisorSignatureNeedsReview
+                                  ? '要確認'
+                                  : '未サイン',
+                              onSavedTap: _supervisorSignatureSaved
+                                  ? () => _showSignature()
+                                  : null,
+                            ),
+                            subtitle: Text(
+                              '${_report?.responsibleSignerName ?? _report?.signerName ?? SkoLanguageController.tr('責任者サイン済み')}${_supervisorSignatureNeedsReview ? SkoLanguageController.tr("\n保存済みサインの筆跡を確認できません。編集・修正を申請してください。") : ''}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap:
+                                _supervisorSignatureSaved ||
+                                    _supervisorSignatureNeedsReview
+                                ? () => _showSignature()
+                                : null,
+                          ),
+                        )
+                      else
+                        Card(
+                          shape: _stepCardShape,
+                          margin: EdgeInsets.zero,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            horizontalTitleGap: 8,
+                            minLeadingWidth: 40,
+                            leading: _ReportStepBadge(_dailyStep(4)),
+                            title: _stepTitle(
+                              '責任者サイン',
+                              step: 'supervisor',
+                              complete: _supervisorSignatureSaved,
+                              status: _supervisorSignatureSaved
+                                  ? 'サイン済み'
+                                  : _supervisorSignatureNeedsReview
+                                  ? '要確認'
+                                  : '未サイン',
+                              onSavedTap: _supervisorSignatureSaved
+                                  ? () => _showSignature()
+                                  : null,
+                            ),
+                            subtitle: SignatureEntryFrame(
+                              role: '責任者',
+                              signerName:
+                                  _report?.responsibleSignerName ??
+                                  _report?.signerName ??
+                                  _responsibleFrameName ??
+                                  '現場責任者名を確認',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap:
+                                _managementHold ||
+                                    _saving ||
+                                    (widget.restrictedReporterRegistration &&
+                                        _sharedContext
+                                                ?.canAccessSupervisorCollection !=
+                                            true)
+                                ? null
+                                : _sign,
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      if (!_editingApprovedReport)
+                        Card(
+                          shape: _stepCardShape,
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    const _ReportStepBadge('⑤'),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _stepTitle(
+                                        '保存して確定',
+                                        step: 'finalize',
+                                        complete: _signed,
+                                        status: _signed ? '確定済み' : '未確定',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (!_signed)
+                                  FilledButton.icon(
+                                    key: const ValueKey(
+                                      'daily-report-finalize',
+                                    ),
+                                    onPressed:
+                                        _saving ||
+                                            _managementHold ||
+                                            !_reporterSignatureSaved ||
+                                            !_supervisorSignatureSaved ||
+                                            (_visitReport
+                                                ? _report?.canFinalizeVisit !=
+                                                      true
+                                                : _sharedContext?.canFinalize !=
+                                                      true)
+                                        ? null
+                                        : _visitReport
+                                        ? _finalizeVisitReport
+                                        : _finalizeReport,
+                                    icon: const Icon(
+                                      Icons.check_circle_outline,
+                                    ),
+                                    label: Text(
+                                      SkoLanguageController.tr("保存して確定"),
+                                    ),
+                                  ),
+                                if (!_signed)
+                                  Text(
+                                    _explicitFinalizationRequired
+                                        ? (_visitReport
+                                              ? SkoLanguageController.tr(
+                                                  "現場訪問の日報を保存して確定します。給与・請求は、退勤後の日報を確定したときに反映します。",
+                                                )
+                                              : SkoLanguageController.tr(
+                                                  "報告者・責任者のサインと勤務実績がそろったら保存できます。成功後に給与・請求へ反映されます。",
+                                                ))
+                                        : SkoLanguageController.tr(
+                                            "日報の確定処理は準備中です。管理者に確認してください。",
+                                          ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      if (_editingApprovedReport && !_signed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                SkoLanguageController.tr("承認済みの編集を再開してください"),
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                              Text(
-                                _report?.reporterSignatureJson == null
+                                _pendingResponsibleSignature == null
                                     ? SkoLanguageController.tr(
-                                        "編集開始の結果を確認します。再申請せず、編集を再開してください。",
+                                        '編集後に報告者・責任者のサインを登録し、「編集を完了」を押してください。画面を開き直した場合は責任者サインを再入力してください。',
                                       )
                                     : SkoLanguageController.tr(
-                                        "前のサインが残っています。再申請せず、編集を再開して新しいサインを登録します。",
+                                        '責任者サインを確認しました。「編集を完了」で保存・確定します。',
                                       ),
                               ),
                               FilledButton.icon(
                                 key: const ValueKey(
-                                  'daily-report-resume-approved-signatures',
+                                  'daily-report-finish-approved-edit',
                                 ),
-                                onPressed: _saving || _managementHold
+                                onPressed:
+                                    _saving ||
+                                        _pendingResponsibleSignature == null
                                     ? null
-                                    : _resumeApprovedSignatures,
-                                icon: const Icon(Icons.edit_outlined),
+                                    : _finishApprovedEdit,
+                                icon: const Icon(Icons.check_circle_outline),
                                 label: Text(
-                                  SkoLanguageController.tr("承認済みの編集を再開"),
+                                  SkoLanguageController.tr(
+                                    _sharedContext
+                                                ?.explicitFinalizationRequired ==
+                                            true
+                                        ? '⑤ 保存して確定'
+                                        : '編集を完了',
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    if (_approvedEditStartFailure != null &&
-                        _approvedEditFailureTarget == _approvedEditTarget)
-                      Card(
-                        key: const ValueKey(
-                          'daily-report-approved-edit-start-failure',
+                      if (_report?.canEditVisitDraft == true ||
+                          _sharedContext?.explicitFinalizationEditable ==
+                              true ||
+                          (_sharedContext?.documentOnly == true &&
+                              _sharedContext?.documentEditable == true))
+                        OutlinedButton.icon(
+                          key: const ValueKey(
+                            'daily-report-start-document-edit',
+                          ),
+                          onPressed: _saving
+                              ? null
+                              : _visitReport
+                              ? _startVisitFinalizationEdit
+                              : _startDocumentEdit,
+                          icon: const Icon(Icons.edit_outlined),
+                          label: Text(SkoLanguageController.tr("手直し")),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                SkoLanguageController.tr("編集開始を確認できません"),
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(_approvedEditStartFailure!),
-                              const SizedBox(height: 8),
-                              Text(
-                                SkoLanguageController.tr(
-                                  "サインが残る間は変更できません。日報を再読み込みし、保存済みの内容とサインを確認してください。",
-                                ),
-                              ),
-                              TextButton.icon(
-                                onPressed: _saving ? null : _loadSelectedSite,
-                                icon: const Icon(Icons.refresh),
-                                label: Text(
-                                  SkoLanguageController.tr("日報を再読み込み"),
-                                ),
-                              ),
-                            ],
+                      if (_sharedContext?.documentOnly == true &&
+                          _sharedContext?.canManageAttendance == true)
+                        OutlinedButton.icon(
+                          key: const ValueKey(
+                            'daily-report-financial-resigning',
+                          ),
+                          onPressed: _saving
+                              ? null
+                              : _prepareFinancialResigning,
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: Text(
+                            SkoLanguageController.tr("勤務実績を確認して給与・請求へ進む"),
                           ),
                         ),
-                      ),
-                    if (_signed &&
-                        !_visitReport &&
-                        _sharedContext?.requiresAttendanceManagement == true)
-                      Card(
-                        key: const ValueKey(
-                          'daily-report-finalized-management-only',
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                SkoLanguageController.tr("確定済み日報の修正"),
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                SkoLanguageController.tr(
-                                  "勤務時間・会社共通手当の変更は「勤怠管理」で行います。日報の編集承認では変更できません。",
+                      if (_sharedContext?.financialTransitionPending == true)
+                        Text(
+                          _sharedContext?.financialTransitionValid == true
+                              ? (_sharedContext?.reporterSaved == true
+                                    ? SkoLanguageController.tr(
+                                        "報告者の新しいサインは保存済みです。現場責任者のサインをもらってください。",
+                                      )
+                                    : SkoLanguageController.tr(
+                                        "勤務実績は保存済みです。報告者と現場責任者の新しいサインをもらってください。",
+                                      ))
+                              : SkoLanguageController.tr(
+                                  "確認済み勤務実績の状態を確認できません。サインせず管理者に確認してください。",
                                 ),
-                              ),
-                              if (_sharedContext?.canManageAttendance == true)
-                                OutlinedButton.icon(
+                        ),
+                      if (_documentComplete)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            SkoLanguageController.tr(
+                              "日報のサインは保存済みです。給与・請求への反映には、勤務実績の確認と新しいサインが必要です。",
+                            ),
+                          ),
+                        ),
+                      if (_canResumeApprovedSignatures)
+                        Card(
+                          key: const ValueKey(
+                            'daily-report-approved-signature-resume',
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  SkoLanguageController.tr("承認済みの編集を再開してください"),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                Text(
+                                  _report?.reporterSignatureJson == null
+                                      ? SkoLanguageController.tr(
+                                          "編集開始の結果を確認します。再申請せず、編集を再開してください。",
+                                        )
+                                      : SkoLanguageController.tr(
+                                          "前のサインが残っています。再申請せず、編集を再開して新しいサインを登録します。",
+                                        ),
+                                ),
+                                FilledButton.icon(
                                   key: const ValueKey(
-                                    'daily-report-open-attendance-management',
+                                    'daily-report-resume-approved-signatures',
                                   ),
-                                  onPressed: _saving
+                                  onPressed: _saving || _managementHold
                                       ? null
-                                      : _openFinalizedAttendanceManagement,
-                                  icon: const Icon(
-                                    Icons.manage_accounts_outlined,
-                                  ),
+                                      : _resumeApprovedSignatures,
+                                  icon: const Icon(Icons.edit_outlined),
                                   label: Text(
-                                    SkoLanguageController.tr("勤怠管理を開く"),
+                                    SkoLanguageController.tr("承認済みの編集を再開"),
                                   ),
-                                )
-                              else
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (_approvedEditStartFailure != null &&
+                          _approvedEditFailureTarget == _approvedEditTarget)
+                        Card(
+                          key: const ValueKey(
+                            'daily-report-approved-edit-start-failure',
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  SkoLanguageController.tr("編集開始を確認できません"),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(_approvedEditStartFailure!),
+                                const SizedBox(height: 8),
                                 Text(
                                   SkoLanguageController.tr(
-                                    "権限のある管理者に対象日の修正を依頼してください。",
+                                    "サインが残る間は変更できません。日報を再読み込みし、保存済みの内容とサインを確認してください。",
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (_signed &&
-                        !_visitReport &&
-                        _sharedContext?.requiresAttendanceManagement != true &&
-                        _approvedEditAvailable)
-                      FilledButton.icon(
-                        key: const ValueKey('daily-report-begin-approved-edit'),
-                        onPressed: _managementHold || _saving
-                            ? null
-                            : _beginApprovedEdit,
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                                TextButton.icon(
+                                  onPressed: _saving ? null : _loadSelectedSite,
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(
+                                    SkoLanguageController.tr("日報を再読み込み"),
+                                  ),
                                 ),
-                              )
-                            : const Icon(Icons.edit_outlined),
-                        label: Text(
-                          SkoLanguageController.tr(
-                            _saving ? '処理中…' : '承認済みの編集を開始',
-                          ),
-                        ),
-                      ),
-                    if (_signed &&
-                        !_visitReport &&
-                        _sharedContext?.requiresAttendanceManagement != true &&
-                        !_approvedEditAvailable)
-                      FilledButton.tonalIcon(
-                        onPressed: _saving ? null : _requestEdit,
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(SkoLanguageController.tr('編集・修正を申請')),
-                      ),
-                    if (_signed && _visitReport)
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: Text(SkoLanguageController.tr('次の現場へ')),
-                      ),
-                    const SizedBox(height: 10),
-                    if (_evidence.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.photo_library_outlined),
-                          title: Text(
-                            SkoLanguageController.tr('勤怠・現場記録'),
-                            style: TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.trParams(
-                              '{count}件 / この日報に紐付いています',
-                              {'count': _evidence.length},
+                              ],
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: _registrationNavigationLocked
-                              ? null
-                              : () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => DailyReportEvidencePage(
-                                      date: _date,
-                                      siteName: _siteName ?? '',
-                                      items: _evidence,
+                        ),
+                      if (_signed &&
+                          !_visitReport &&
+                          _sharedContext?.requiresAttendanceManagement == true)
+                        Card(
+                          key: const ValueKey(
+                            'daily-report-finalized-management-only',
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  SkoLanguageController.tr("確定済み日報の修正"),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  SkoLanguageController.tr(
+                                    "勤務時間・会社共通手当の変更は「勤怠管理」で行います。日報の編集承認では変更できません。",
+                                  ),
+                                ),
+                                if (_sharedContext?.canManageAttendance == true)
+                                  OutlinedButton.icon(
+                                    key: const ValueKey(
+                                      'daily-report-open-attendance-management',
+                                    ),
+                                    onPressed: _saving
+                                        ? null
+                                        : _openFinalizedAttendanceManagement,
+                                    icon: const Icon(
+                                      Icons.manage_accounts_outlined,
+                                    ),
+                                    label: Text(
+                                      SkoLanguageController.tr("勤怠管理を開く"),
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    SkoLanguageController.tr(
+                                      "権限のある管理者に対象日の修正を依頼してください。",
                                     ),
                                   ),
-                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                    OutlinedButton.icon(
-                      onPressed: _registrationNavigationLocked
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => DailyReportPrintPreviewPage(
-                                  date: _date,
-                                  siteName: _siteName ?? '',
-                                  workers: _workers,
-                                  workDescription: _workDescription.text,
-                                  report: _report,
-                                  evidence: _evidence,
-                                ),
+                      if (_signed &&
+                          !_visitReport &&
+                          _sharedContext?.requiresAttendanceManagement !=
+                              true &&
+                          _approvedEditAvailable)
+                        FilledButton.icon(
+                          key: const ValueKey(
+                            'daily-report-begin-approved-edit',
+                          ),
+                          onPressed: _managementHold || _saving
+                              ? null
+                              : _beginApprovedEdit,
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.edit_outlined),
+                          label: Text(
+                            SkoLanguageController.tr(
+                              _saving ? '処理中…' : '承認済みの編集を開始',
+                            ),
+                          ),
+                        ),
+                      if (_signed &&
+                          !_visitReport &&
+                          _sharedContext?.requiresAttendanceManagement !=
+                              true &&
+                          !_approvedEditAvailable)
+                        FilledButton.tonalIcon(
+                          onPressed: _saving ? null : _requestEdit,
+                          icon: const Icon(Icons.edit_outlined),
+                          label: Text(SkoLanguageController.tr('編集・修正を申請')),
+                        ),
+                      if (_signed && _visitReport)
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: Text(SkoLanguageController.tr('次の現場へ')),
+                        ),
+                      const SizedBox(height: 10),
+                      if (_evidence.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.photo_library_outlined),
+                            title: Text(
+                              SkoLanguageController.tr('勤怠・現場記録'),
+                              style: TextStyle(fontWeight: FontWeight.w900),
+                            ),
+                            subtitle: Text(
+                              SkoLanguageController.trParams(
+                                '{count}件 / この日報に紐付いています',
+                                {'count': _evidence.length},
                               ),
                             ),
-                      icon: const Icon(Icons.print_outlined),
-                      label: Text(SkoLanguageController.tr('A4印刷プレビュー')),
-                    ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: _registrationNavigationLocked
+                                ? null
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => DailyReportEvidencePage(
+                                        date: _date,
+                                        siteName: _siteName ?? '',
+                                        items: _evidence,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                      OutlinedButton.icon(
+                        onPressed: _registrationNavigationLocked
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => DailyReportPrintPreviewPage(
+                                    date: _date,
+                                    siteName: _siteName ?? '',
+                                    workers: _workers,
+                                    workDescription: _workDescription.text,
+                                    report: _report,
+                                    evidence: _evidence,
+                                  ),
+                                ),
+                              ),
+                        icon: const Icon(Icons.print_outlined),
+                        label: Text(SkoLanguageController.tr('A4印刷プレビュー')),
+                      ),
+                    ],
                   ],
                 ),
         ),
@@ -4885,13 +5293,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     );
   }
 
-  static String _number(double value) {
-    if (value == value.roundToDouble()) return value.toInt().toString();
-    return value
-        .toStringAsFixed(2)
-        .replaceFirst(RegExp(r'0+$'), '')
-        .replaceFirst(RegExp(r'\.$'), '');
-  }
+  static String _number(double value) => preciseReportHoursText134(value);
 
   static String _two(int value) => value.toString().padLeft(2, '0');
 }

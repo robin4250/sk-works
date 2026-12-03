@@ -1,3 +1,4 @@
+import 'support/attendance_management_navigation134.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,7 @@ void main() {
           MaterialApp(home: AttendanceManagementPage(repository: repository)),
         );
         await tester.pumpAndSettle();
+        await openAttendanceDetails134(tester);
         Finder field(String label) => find.byWidgetPredicate(
           (widget) => widget is TextField && widget.decoration?.labelText == label,
         );

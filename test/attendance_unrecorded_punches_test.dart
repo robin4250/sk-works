@@ -1,3 +1,4 @@
+import 'support/attendance_management_navigation134.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -303,12 +304,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await openAttendanceDetails134(tester);
       expect(find.textContaining('給与用の勤務記録は未確定'), findsOneWidget);
       final save = find.widgetWithText(FilledButton, '登録・編集を直接反映');
       await tester.scrollUntilVisible(save, 180,
         scrollable: find.descendant(of: find.byType(ListView).first,
           matching: find.byType(Scrollable)).first);
       await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.textContaining('勤務内容を確認して出勤として登録'), findsOneWidget);
@@ -340,6 +343,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    await openAttendanceDetails134(tester, settle:false);
     final dropdown = tester.widget<DropdownButtonFormField<String>>(
       find.byType(DropdownButtonFormField<String>).first,
     );

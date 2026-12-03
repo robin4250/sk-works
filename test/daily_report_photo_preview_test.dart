@@ -36,17 +36,23 @@ void main() {
           ),
   );
 
-  test('photograph pages retain failures, exclude manual events and order by actual record time', () {
-    final photos = dailyReportPhotoRecords([
-      item('後の本人', 11),
-      item('手動本人', 10, manual: true),
-      item('先の失敗', 9, failed: true),
-    ]);
-    expect(photos.map((p) => p.record.id), ['先の失敗', '後の本人']);
-    expect(dailyReportPhotoLocation(photos[0]), '東京都墨田区横川1-9');
-    expect(dailyReportPhotoTime(photos[0]), '2026/10/11 09:00');
-    expect(dailyReportPhotoRecords([item('manual', 9, manual: true)]), isEmpty);
-  });
+  test(
+    'photograph pages retain failures, exclude manual events and order by actual record time',
+    () {
+      final photos = dailyReportPhotoRecords([
+        item('後の本人', 11),
+        item('手動本人', 10, manual: true),
+        item('先の失敗', 9, failed: true),
+      ]);
+      expect(photos.map((p) => p.record.id), ['先の失敗', '後の本人']);
+      expect(dailyReportPhotoLocation(photos[0]), '東京都墨田区横川1-9');
+      expect(dailyReportPhotoTime(photos[0]), '2026/10/11 09:00');
+      expect(
+        dailyReportPhotoRecords([item('manual', 9, manual: true)]),
+        isEmpty,
+      );
+    },
+  );
 
   testWidgets(
     'small thumbnail opens its saved photo and swipes to other evidence including failure',
@@ -58,14 +64,24 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final signal = ValueNotifier<int>(0);
       var active = true;
-      final gallery = ResourceAttachmentGallery(source: Object(), workerId: 'synthetic-actor',
-        companyId: 'synthetic-company', isCurrent: () => active, signal: signal,
-        entries: dailyReportPhotoAttachments(photos, validateAccess: () async {
-          if (!active) throw StateError('retired');
-        }));
+      final gallery = ResourceAttachmentGallery(
+        source: Object(),
+        workerId: 'synthetic-actor',
+        companyId: 'synthetic-company',
+        isCurrent: () => active,
+        signal: signal,
+        entries: dailyReportPhotoAttachments(
+          photos,
+          validateAccess: () async {
+            if (!active) throw StateError('retired');
+          },
+        ),
+      );
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: DailyReportPhotoPreview(photos: photos, gallery: gallery)),
+          home: Scaffold(
+            body: DailyReportPhotoPreview(photos: photos, gallery: gallery),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -77,47 +93,93 @@ void main() {
       expect(find.byType(PageView), findsOneWidget);
       expect(find.text('2/2'), findsOneWidget);
       expect(find.textContaining('写真の本人 /'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byTooltip('戻る'), findsOneWidget);
+      expect(find.byType(BackButtonIcon), findsOneWidget);
       await tester.drag(find.byType(PageView), const Offset(700, 0));
       await tester.pumpAndSettle();
       expect(find.text('1/2'), findsOneWidget);
       expect(find.textContaining('先の失敗 /'), findsOneWidget);
       expect(find.text('添付を表示できませんでした。'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byTooltip('戻る'));
       await tester.pumpAndSettle();
       expect(find.byType(PageView), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('daily-report-photo-thumbnail-1')));
+      await tester.tap(
+        find.byKey(const ValueKey('daily-report-photo-thumbnail-1')),
+      );
       await tester.pumpAndSettle();
-      active = false; signal.value++;
+      active = false;
+      signal.value++;
       await tester.pumpAndSettle();
-      expect(find.byType(PageView), findsNothing, reason: 'retired scope closes saved private bytes');
+      expect(
+        find.byType(PageView),
+        findsNothing,
+        reason: 'retired scope closes saved private bytes',
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       signal.dispose();
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('exact raster cover hit opens corresponding authorized photo and always closes', (tester) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final photos = [for (var i = 0; i < 12; i++) item('写真$i', 8 + i)];
-    final gallery = ResourceAttachmentGallery(source: Object(), workerId: 'actor', companyId: 'company',
-      isCurrent: () => true, entries: dailyReportPhotoAttachments(photos, validateAccess: () async {}));
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: DailyReportZoomPages(
-      pages: [PdfPreviewPageData(image: MemoryImage(photos.first.photoBytes!), width: 600, height: 800)],
-      photoTargets: [const DailyReportPhotoHitTarget(pageIndex: 0, photoIndex: 7,
-        bounds: Rect.fromLTWH(.2, .3, .15, .1))],
-      photoHitBuilder: (_, index) => Opacity(opacity: 0, child: FittedBox(fit: BoxFit.fill,
-        child: ResourceAttachmentThumbnail(key: ValueKey('cover-$index'),
-          attachment: gallery.entries[index], gallery: gallery, requireGalleryScope: true))),
-    ))));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('cover-7')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('写真7 /'), findsOneWidget);
-    expect(find.text('8/12'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close)); await tester.pumpAndSettle();
-    expect(find.byType(PageView), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
+  testWidgets(
+    'exact raster cover hit opens corresponding authorized photo and always closes',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final photos = [for (var i = 0; i < 12; i++) item('写真$i', 8 + i)];
+      final gallery = ResourceAttachmentGallery(
+        source: Object(),
+        workerId: 'actor',
+        companyId: 'company',
+        isCurrent: () => true,
+        entries: dailyReportPhotoAttachments(
+          photos,
+          validateAccess: () async {},
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DailyReportZoomPages(
+              pages: [
+                PdfPreviewPageData(
+                  image: MemoryImage(photos.first.photoBytes!),
+                  width: 600,
+                  height: 800,
+                ),
+              ],
+              photoTargets: [
+                const DailyReportPhotoHitTarget(
+                  pageIndex: 0,
+                  photoIndex: 7,
+                  bounds: Rect.fromLTWH(.2, .3, .15, .1),
+                ),
+              ],
+              photoHitBuilder: (_, index) => Opacity(
+                opacity: 0,
+                child: FittedBox(
+                  fit: BoxFit.fill,
+                  child: ResourceAttachmentThumbnail(
+                    key: ValueKey('cover-$index'),
+                    attachment: gallery.entries[index],
+                    gallery: gallery,
+                    requireGalleryScope: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cover-7')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('写真7 /'), findsOneWidget);
+      expect(find.text('8/12'), findsOneWidget);
+      expect(find.byTooltip('戻る'), findsOneWidget);
+      expect(find.byType(BackButtonIcon), findsOneWidget);
+      await tester.tap(find.byTooltip('戻る'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PageView), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

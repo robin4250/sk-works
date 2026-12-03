@@ -317,6 +317,10 @@ void main() {
         sharedReportRepositoryForTesting: shared)));
       await tester.pumpAndSettle();
       expect(find.textContaining('共同日報の本人・会社・勤務日が変わりました'), mismatch ? findsOneWidget : findsNothing);
+      if(find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
+        await tester.pumpAndSettle();
+      }
       if (!mismatch) expect(find.byKey(const ValueKey('daily-report-work-description')), findsOneWidget);
       expect(reports.draftWrites, 0);
       expect(reports.ordinaryReporterWrites, 0);
@@ -327,7 +331,7 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = previous);
   });
-  Future<void> open(WidgetTester tester, _Reports reports, _Hours hours, _Shared shared, {_Facts? facts, double textScale = 1}) async {
+  Future<void> open(WidgetTester tester, _Reports reports, _Hours hours, _Shared shared, {_Facts? facts, double textScale = 1, bool details=true}) async {
     await tester.pumpWidget(ValueListenableBuilder(
       valueListenable: SkoLanguageController.pack,
       builder: (_, pack, _) => MaterialApp(
@@ -342,6 +346,10 @@ void main() {
         workerFactsRepositoryForTesting: facts)),
     ));
     await tester.pumpAndSettle();
+    if(details && find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
+      await tester.pumpAndSettle();
+    }
   }
   Future<void> reveal(WidgetTester tester, String text) async {
     final finder = find.text(text);
@@ -356,6 +364,44 @@ void main() {
     await tester.scrollUntilVisible(button, 220, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
     await tester.ensureVisible(button); await tester.pumpAndSettle();
   }
+
+  testWidgets('question input is primary and explicit normal-day draft uses existing writer without confirming facts', (tester) async {
+    final reports=_Reports()..category='day'..savedAdjustment=500..savedAllowanceLabel='Steel';
+    final shared=_Shared(reports);
+    await open(tester,reports,_Hours(),shared,details:false);
+    expect(find.byKey(const ValueKey('daily-report-guided-primary134')),findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
+    await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
+    await tester.tap(find.text('このメンバーで進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('全員、早出・残業なし'));await tester.pumpAndSettle();
+    await tester.tap(find.text('今の手当で進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('この作業内容で進む'));await tester.pumpAndSettle();
+    expect(reports.draftWrites,0);
+    await tester.tap(find.text('仮保存する'));await tester.pumpAndSettle();
+    expect(reports.draftWrites,1);
+    expect(reports.savedWorkerPayload!.single['early_hours'],0);
+    expect(reports.savedWorkerPayload!.single['overtime_hours'],0);
+    expect(reports.savedWorkerPayload!.single['allowance_amount'],500);
+    expect(reports.savedWorkerPayload!.single['allowance_label'],'Steel');
+    expect(shared.provisionalPreparations,0);
+    expect(shared.freshReporterWrites,0);
+    expect(shared.supervisorWrites,0);
+    expect(shared.finalizationWrites,0);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('actor switch during a question discards inputs and never saves', (tester) async {
+    final reports=_Reports()..category='day';
+    final shared=_Shared(reports);
+    await open(tester,reports,_Hours(),shared,details:false);
+    await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
+    reports.viewerActor=_peer;
+    await tester.tap(find.text('このメンバーで進む'));await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog),findsNothing);
+    expect(reports.draftWrites,0);
+    expect(shared.supervisorWrites,0);
+    expect(shared.finalizationWrites,0);
+  });
 
   for(final registered in [false,true]) {
     testWidgets('draft save reuses only the opt-in own signature, registered=$registered', (tester) async {
@@ -730,6 +776,10 @@ void main() {
           vehicleClockInId: _source, repositoryForTesting: reports, paidHoursRepositoryForTesting: _Hours(),
           sharedReportRepositoryForTesting: _MissingShared(reports, 'report_missing'))));
         await tester.pumpAndSettle();
+        if(find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
+          await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
+          await tester.pumpAndSettle();
+        }
         await tester.enterText(find.byKey(const ValueKey('daily-report-work-description')), '実際の作業');
         FocusManager.instance.primaryFocus?.unfocus(); await tester.pumpAndSettle();
       } else {

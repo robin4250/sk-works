@@ -1,3 +1,4 @@
+import 'support/attendance_management_navigation134.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,6 +140,7 @@ void main() {
         child: const Text('管理を開く'))))));
     await tester.tap(find.text('管理を開く'));
     await tester.pumpAndSettle();
+    await openAttendanceDetails134(tester);
     final input = find.widgetWithText(TextField, '人工');
     final vertical = find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable));
     await tester.scrollUntilVisible(input, 180, scrollable: vertical.first);

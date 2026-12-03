@@ -4,49 +4,162 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
-    "2026-12-04改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。": "Beta edition revised December 4, 2026. Internal test findings are being incorporated; all role manuals and the brochure will receive a final review before public release.",
-    "2026-12-04改訂のベータ版です。公開前に実機操作と照合して最終改訂します。": "Beta edition revised December 4, 2026. The final revision will be checked against real-device operation before public release.",
+    "休日日勤": "Holiday day shift",
+    "現場とメンバーは合っていますか？": "Are the site and members correct?",
+    "このメンバーで進む": "Continue with these members",
+    "詳細で確認する": "Review details",
+    "早出や残業はありましたか？": "Was there early work or overtime?",
+    "全員、早出・残業なし": "No early work or overtime for anyone",
+    "変更がある人を選ぶ": "Choose people with changes",
+    "時間の入力を確認してください": "Check the entered hours",
+    "人を選んで修正する": "Choose a person to correct",
+    "詳細入力を開く": "Open detailed input",
+    "この内容で進みますか？": "Continue with these details?",
+    "作業内容はあとで入力": "Work description will be entered later",
+    "仮保存する": "Save draft",
+    "本人サインへ": "Reporter signature",
+    "変更する人をタップ": "Tap the person to change",
+    "変更完了": "Done",
+    "手当の候補を確認するには、いったん仮保存してから開き直してください。今の手当は変更しません。":
+        "Save a draft and reopen to verify the allowance choices. Existing allowances stay unchanged.",
+    "手当を選んでください": "Choose allowances",
+    "手当なしを選択": "Choose no allowances",
+    "この内容にする": "Use these details",
+    "0〜24の数値を入力してください": "Enter a number from 0 to 24",
+    "時間を選ぶ": "Choose time",
+    "直接入力": "Enter manually",
+    "時間（0〜24）": "Hours (0–24)",
+    "今日の作業内容を確認": "Check today’s work",
+    "作業内容を入力してください": "Enter the work description",
+    "この作業内容で進む": "Continue with this work",
+    "あとで入力する": "Enter later",
+    "{value0}人の内容を確認して登録": "Review and register {value0} people",
+    "{value0}人の出勤を登録しました。": "Registered attendance for {value0} people.",
+    "{value0}分": "{value0} min",
+    "{value0}時間": "{value0} h",
+    "{value0}時間{value1}分": "{value0} h {value1} min",
+    "この内容で登録": "Register these details",
+    "この内容で登録しますか？": "Register these details?",
+    "この現場にはサイン・確定済みの日報があります。詳細入力から確認してください。":
+        "This site has a signed or finalized report. Review it in detailed input.",
+    "サイン・確定済みの日報があります": "A signed or finalized report exists",
+    "ログイン状態が変わりました。勤怠管理を開き直してください。":
+        "Your sign-in session changed. Reopen attendance management.",
+    "全員1人工です。変更していない人は定時・追加手当なしで登録します。":
+        "Everyone is set to one person-day. People you have not changed will be registered as regular attendance with no additional allowances.",
+    "出勤する人を選ぶ": "Choose people attending",
+    "出退勤の打刻があります": "Clock-in or clock-out records exist",
+    "別の登録が入りました。再読み込みして登録済みの出勤を確認してください。":
+        "Another registration was saved. Reload and check the registered attendance.",
+    "変更がある人だけ、名前をタップしてください。": "Tap only the names of people with changes.",
+    "定時（1人工）": "Regular (1 person-day)",
+    "日報があります": "A report exists",
+    "有休申請があります": "A leave request exists",
+    "現場を選ぶ": "Choose a site",
+    "登録済み出勤や手当を読み込めません。再読み込みするか、詳細入力を開いてください。":
+        "Registered attendance or allowances could not be loaded. Reload or open detailed input.",
+    "登録済み（変更しません）": "Registered (kept unchanged)",
+    "簡単入力": "Simple input",
+    "複数勤務・別勤務があります": "Multiple or separate shifts exist",
+    "解除": "Clear selection",
+    "詳細入力": "Detailed input",
+    "選択できる手当はありません。": "No allowances are available to select.",
+    "「日報を入力する」を押し、質問に答える順に進めます。\n\n① 現場と出勤メンバーを確認します。違う場合は「詳細で確認する」へ進みます。\n② 早出・残業がなければ「全員、早出・残業なし」。ある場合は変更がある人だけ選び、時間を設定します。この回答で夜間や手当は消えません。\n③ 手当は今の選択で進むか、変更する人を選びます。「仮保存して手当を選ぶ」が表示されたら、その操作で登録済みの適用可能な手当を確認します。\n④ 作業内容を確認します。あとで入力する場合は仮保存だけに進めます。\n⑤ 全員の内容をまとめて確認し、「仮保存する」または「本人サインへ」を選びます。閉じるだけでは質問中の変更を反映しません。\n\n報告者名は本人の登録名を初期表示します。この端末に登録した本人サインは同じ本人・会社で再利用できます。職長名は現場の登録名を初期表示し、職長サインは必ず本人にもらいます。作業内容や必要な勤務実績を確認できないままサインはできません。実勤務時間を打刻の差から推測しません。\n\n仮保存後は保存済みの日報から再開できます。職長サイン前の通常日報は「勤務内容を変更（職長サイン前）」から変更できます。訪問別日報の署名後と確定後は、既存の編集・承認手順を使います。複数日分は「まとめて確認・サイン」で同じ現場・同じ職長へ確認を依頼できます。\n\n責任者サインの保存と「保存して確定」の完了は別です。最終退勤の日報を保存して確定したときに、既存の条件に従って給与・請求へ反映します。途中現場の文書だけで勤務全体を確定せず、確定済み給与や請求書を書き換えません。保存結果が不明なら、退勤や登録を繰り返さず再読み込みして確認してください。":
+        "Press Enter daily report and follow the questions.\n\n1. Check the site and attendance members. If they are wrong, choose Review details.\n2. Choose No early work or overtime for anyone, or select only people with changes and set their hours. This answer does not remove night work or allowances.\n3. Keep the current allowances or choose people with changes. If Save draft and choose allowances is shown, use it to verify the registered eligible allowances.\n4. Check the work description. If you will enter it later, continue with draft saving only.\n5. Review everyone together and choose Save draft or Reporter signature. Closing the questions does not apply staged changes.\n\nYour registered name is prefilled as the reporter. A personal signature saved on this device can be reused for the same person and company. The registered site supervisor name is prefilled, but the supervisor must sign personally. Signing remains unavailable until required work details and attendance facts can be verified. Actual working hours are never inferred from the gap between punches.\n\nReopen a saved draft from the saved reports. For ordinary reports, use Edit work details before the supervisor signs. Signed visit reports and finalized reports retain their existing edit and approval procedures. Use Review and sign together to have the same supervisor review several days at the same site.\n\nSaving a supervisor signature and completing Save and finalize are separate actions. Existing rules connect payroll and invoicing when the final clock-out report is saved and finalized. An intermediate-site document alone does not finalize the whole shift, and finalized payroll and invoices are not overwritten. If a save result is unclear, reload and check instead of clocking out or registering again.",
+    "日報を入力するを押し、現場と出勤メンバーを確認する":
+        "Press Enter daily report and check the site and attendance members",
+    "早出・残業なし、または変更がある人を選んで時間・手当を確認する":
+        "Choose no early work or overtime, or select people with changes to check their hours and allowances",
+    "勤怠管理の簡単入力で日付・現場・未登録の従業員を選ぶ":
+        "In Simple input in attendance management, choose a date, site and employees not yet registered",
+    "早出・残業・手当がある人だけ名前をタップして変更する":
+        "Tap only people with early work, overtime or allowances to adjust their details",
+    "全員の内容と1人工の定時を確認して一度に登録する":
+        "Review everyone and the one-person-day regular defaults, then register together",
+    "登録済み・複数勤務・有休・打刻・サイン済みは詳細入力で確認する":
+        "Use Detailed input for existing attendance, multiple shifts, leave requests, punches or signed reports",
+    "日報修正申請を確認し、既存の手順で承認または却下する":
+        "Review report correction requests, then approve or reject through the existing procedure",
+    "月別の現場名一覧から日付を開き、「日報を入力する」で質問に答えて進みます。「詳細入力を開く」から従来の入力欄も使えます。":
+        "Open a date from the monthly site list, then press Enter daily report and follow the questions. Open detailed input keeps the original fields available.",
+
+    "2026-12-04改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。":
+        "Beta edition revised December 4, 2026. Internal test findings are being incorporated; all role manuals and the brochure will receive a final review before public release.",
+    "2026-12-04改訂のベータ版です。公開前に実機操作と照合して最終改訂します。":
+        "Beta edition revised December 4, 2026. The final revision will be checked against real-device operation before public release.",
     "全従業員の予定を確認します。": "View planned shifts for all employees.",
-    "月の一覧から日付をタップし、「現場別」「時間ごと」を切り替えます。": "Tap a date in the monthly list, then switch between By site and By time.",
-    "月は左右のスワイプで移動します。管理者・サブ管理者は従業員、現場、出勤・退勤予定、メモを登録・編集・削除できます。メモのある名前には下線が付き、タップすると読めます。変更は対象者へ通知します。出勤表のシフトボタンで本人の予定を確認でき、出勤済みの日は実績を優先します。予定は給与や請求の実績に加算しません。": "Swipe left or right to change month. Administrators and Sub-administrators can create, edit or delete employees, sites, planned start/end times and memos for shifts. Names with a memo are underlined; tap to read it. Changes notify affected employees. The Shift button in Attendance shows your plans, with actual attendance taking priority on worked days. Plans do not add payroll or invoice amounts.",
-    "同じ現場の複数日の日報をまとめて確認し、職長サインをもらいます。": "Review several days of reports at the same site and collect the supervisor signature.",
-    "日報の月別画面から「まとめて確認・サイン」を開きます。": "Open Review and sign together from the daily report monthly page.",
-    "選んだ日のどこかに出勤したメンバー・管理者": "Attendance members who worked on at least one selected day, and authorized managers",
-    "日報は「仮保存（サインはあとで）」で残せます。職長のサイン前は勤務内容・個人ごとの残業・早出・手当を直せます。まとめてサインでは同じ現場の日を選び、全日のメンバーと勤務内容を職長に確認してもらってサインを受けます。自分が休んだ日も、選んだ日のどこかに出勤していれば含められます。本人のサインは端末へ登録して次回利用できますが、職長サインは毎回確認してもらいます。": "Keep reports with Save draft (sign later). Before the supervisor signs, you can edit work details and each member's overtime, early work and allowances. For a combined review, select days at the same site and let the supervisor check every day's members and work before signing. You can include days you were absent if you attended at least one selected day. Your own signature can be saved on this device for next time, but the supervisor must review and sign each time.",
+    "月の一覧から日付をタップし、「現場別」「時間ごと」を切り替えます。":
+        "Tap a date in the monthly list, then switch between By site and By time.",
+    "月は左右のスワイプで移動します。管理者・サブ管理者は従業員、現場、出勤・退勤予定、メモを登録・編集・削除できます。メモのある名前には下線が付き、タップすると読めます。変更は対象者へ通知します。出勤表のシフトボタンで本人の予定を確認でき、出勤済みの日は実績を優先します。予定は給与や請求の実績に加算しません。":
+        "Swipe left or right to change month. Administrators and Sub-administrators can create, edit or delete employees, sites, planned start/end times and memos for shifts. Names with a memo are underlined; tap to read it. Changes notify affected employees. The Shift button in Attendance shows your plans, with actual attendance taking priority on worked days. Plans do not add payroll or invoice amounts.",
+    "同じ現場の複数日の日報をまとめて確認し、職長サインをもらいます。":
+        "Review several days of reports at the same site and collect the supervisor signature.",
+    "日報の月別画面から「まとめて確認・サイン」を開きます。":
+        "Open Review and sign together from the daily report monthly page.",
+    "選んだ日のどこかに出勤したメンバー・管理者":
+        "Attendance members who worked on at least one selected day, and authorized managers",
+    "日報は「仮保存（サインはあとで）」で残せます。職長のサイン前は勤務内容・個人ごとの残業・早出・手当を直せます。まとめてサインでは同じ現場の日を選び、全日のメンバーと勤務内容を職長に確認してもらってサインを受けます。自分が休んだ日も、選んだ日のどこかに出勤していれば含められます。本人のサインは端末へ登録して次回利用できますが、職長サインは毎回確認してもらいます。":
+        "Keep reports with Save draft (sign later). Before the supervisor signs, you can edit work details and each member's overtime, early work and allowances. For a combined review, select days at the same site and let the supervisor check every day's members and work before signing. You can include days you were absent if you attended at least one selected day. Your own signature can be saved on this device for next time, but the supervisor must review and sign each time.",
 
-    "書類は実際に保存された画像・PDFの枚数を確認する": "Check the actual number of saved images and PDF pages.",
-    "書類が0枚なら登録なしです。空の追加ページは作りません。「写真を追加」が表示される登録済み書類は画像・PDFを追加できます。本人は既存写真を削除・差し替え・並べ替えできず、保存前の追加分だけ取り消せます。資格の表面・裏面と旧データは保持します。期限・提出状態などの変更は既存の確認・申請手順を使います。個人番号やマイナンバーカード裏面は通常の書類・資格欄へ登録しないでください。": "Zero document pages means Not registered; no empty extra pages are created. Registered documents that show Add photos accept additional images or PDFs. Employees cannot delete, replace or reorder saved photos, but can remove unsaved additions. Qualification front/back positions and old data are retained. Changes to expiry dates and submission status follow the existing review or request procedures. Never upload personal numbers or the back of a My Number card to ordinary document or qualification fields.",
+    "書類は実際に保存された画像・PDFの枚数を確認する":
+        "Check the actual number of saved images and PDF pages.",
+    "書類が0枚なら登録なしです。空の追加ページは作りません。「写真を追加」が表示される登録済み書類は画像・PDFを追加できます。本人は既存写真を削除・差し替え・並べ替えできず、保存前の追加分だけ取り消せます。資格の表面・裏面と旧データは保持します。期限・提出状態などの変更は既存の確認・申請手順を使います。個人番号やマイナンバーカード裏面は通常の書類・資格欄へ登録しないでください。":
+        "Zero document pages means Not registered; no empty extra pages are created. Registered documents that show Add photos accept additional images or PDFs. Employees cannot delete, replace or reorder saved photos, but can remove unsaved additions. Qualification front/back positions and old data are retained. Changes to expiry dates and submission status follow the existing review or request procedures. Never upload personal numbers or the back of a My Number card to ordinary document or qualification fields.",
 
-    "日付・曜日は土曜日が青文字、日曜日と日本の祝日が赤文字です。祝日が土曜日と重なる場合は赤文字を優先します。◀・▶で月を変更し、ヘッダーの「月まとめて共有・保存」で全現場または選択した現場の日報をZIPにまとめます。登録日には実際の保存日報を「写真無し」「写真付き」の枚数で表示し、同じ日が複数枚なら古い順に選べます。日報の文字は大きめです。プレビューは2本指で拡大縮小できます。サイン画面ではiPhoneを横向きにすると大きく記入でき、終了後は通常の縦向きへ戻ります。新しく記入するサインは最初の一筆の縦横比を保ち、回転後やPDFでも引き伸ばしません。元の記入寸法がない旧サインは、従来PDFの比率で表示します。プレビューは右スライドで次の日、左スライドで古い日報へ進みます。印刷と編集ボタンがあり、署名済み日報の編集制限は維持します。「＋」から新規日報を作成できます。本人が出勤メンバーのとき、報告者名は本人の登録名を自動表示します。最初の本人サインをこの端末に登録すると、同じ本人・会社で次回から利用できます。職長サインは登録して使い回しません。責任者名は登録された現場・ルートの責任者から初期表示し、未登録の場合は手入力します。保存済み署名の名前を優先します。移動時の日報は訪問別に保存し、責任者サイン後に次の現場へ進みます。訪問別日報は報告者サイン後、内容と数量・報告者名・手書きサインを変更できません。責任者サインで仕上げてください。途中で閉じても同じ訪問の日報を再開できます。通常退勤の日報とは別に保存し、勤怠と給与を重複登録しません。訪問別日報のサインは勤務全体の退勤ではありません。通常の退勤後に日報のサインを終え、ホームへ戻ると勤務状態を再確認します。退勤済みで未退勤の勤務がなければ「本日は退勤済」と表示し、退勤ボタンは無効になります。新しい出勤を登録できます。日報では手当金額の入力・表示は行いません。保存済みの金額は保持します。保存済みサインは該当する日報で確認します。「保存済み一覧」から訪問先ごとの日報と退勤日報を別々に開き、1枚ずつ印刷・保存できます。複数現場の請求は退勤時の正式日報のサインを根拠にします。途中の訪問日報だけでは確定しません。同じ日に同じ取引会社を複数現場で訪問しても1人工、異なる取引会社は会社ごとに1人工です。別の請求数量申請・承認は不要です。退勤署名・訪問先・登録単価を確認できない場合は請求額を未確定と表示します。請求書の承認印は別の確認操作です。保存済みの訪問日報は、自分が作成した対象日の完了件数と、元の出勤・退勤記録の確認状況を表示します。根拠を確認できない日報は、管理者に日付・現場・保存済み日報の確認を依頼してください。過去の退勤日時や人工を推測して登録しません。同じ月に未署名の退勤日報や確認できない訪問先・単価が残る間は、請求書の確定を停止します。現場メンバー退勤が有効な会社では、本人の退勤を登録した後、同じ現場・勤務日の出勤メンバーを確認できます。退勤する人を選び、代理退勤を登録して日報へ進みます。早退・退勤済みの時刻は変更しません。本人のGPS・写真を他メンバーへコピーしません。通信結果が不明な場合は対象を変えず同じ内容で再確認してください。機能が無効な会社では従来の本人退勤・日報を使用します。メンバー通知が有効な会社では、全員の元出勤・退勤が連携された日報の「登録」後に、他メンバーへ確認案内を通知します。署名前の内部下書き保存では通知しません。通知結果が未確認でも日報の保存は取り消されません。「登録済み日報の通知のみ再確認」で同じ日報の通知だけを再確認できます。再確認情報は利用者・会社ごとに端末へ保存され、アプリ再起動後も残ります。日付や現場を変えても元の日報だけを照会し、通知のみ再確認します。照会失敗・機能未提供・通知0件の場合は未確認として保持します。通知を読むことと日報の確認・承認は別です。「勤怠・現場記録」では、出勤・現場到着・現場移動・退勤を実際の記録時刻順に確認します。移動は時刻のみを記録し、GPS＋写真方式の到着証跡は該当記録から確認します。既存の勤務・訪問記録を参照するため、日報を開いても二重登録しません。撮影住所は実GPS住所だけを使用し、未取得は未取得のまま表示します。写真観測時刻と実撮影時刻は別です。退勤後は日報の案内に沿って作業内容を入力し、各メンバーの早出・残業・手当を確認します。サインがまだの場合は「仮保存（サインはあとで）」で保存します。通常の日報は職長サイン前に「勤務内容を変更（職長サイン前）」から修正できます。訪問別日報や確定後の修正制限は別です。複数日分は月別画面の「まとめて確認・サイン」へ進み、同じ現場・同じ職長に確認してもらう日を選びます。選んだ日のどこかに出勤していれば、自分が休んだ日も含めて全日のメンバー・勤務時間・早出・残業・手当を職長に確認してもらえます。職長に会うまで仮保存でき、まとめて確認した後に職長の手書きサインをもらいます。サインを受けることと、日報の確定・給与の確定は別です。": "Saturdays are blue; Sundays and Japanese public holidays are red. A holiday on Saturday is red. Use the arrows to change months, and Save and share the month in the header to ZIP reports for all or selected sites. Dates show actual saved report counts as With photos or Without photos. Multiple reports on a date can be selected oldest first. Reports use larger text, and previews support two-finger zoom. Rotate iPhone horizontally for a larger signature area; it returns to portrait afterward. New signatures preserve the aspect ratio of the first stroke through rotation and PDF output. Older signatures without original dimensions retain their existing PDF proportions. Swipe right to the next day or left to older reports. Print and Edit are available subject to existing signed-report restrictions. Use + to create a report. When you are an attendance member, your registered name is filled in as the reporter. You can save your first personal signature on this device and reuse it for the same account and company. Supervisor signatures are never registered for reuse. The supervisor initially comes from the registered site or route contact; enter it manually if missing. A saved signature name takes priority. Reports at site departure are saved per visit; proceed after the supervisor signs. After the reporter signs a visit report, its contents, quantities, reporter name and handwritten signature cannot be changed. Complete it with the supervisor's signature. A partially closed report can be resumed for the same visit. Visit reports are stored separately from ordinary clock-out reports and do not duplicate attendance or payroll. Signing a visit report does not clock out the whole shift. After completing the ordinary clock-out report signature and returning Home, the shift status is rechecked. If no shifts remain open, Already clocked out today appears and Clock out is disabled. You can start a new shift. Daily reports do not accept or display allowance amounts; saved amounts are retained. View saved signatures in their reports. In Saved reports, open visit reports and clock-out reports separately to print or save each one. Multi-site billing is based on the signed official clock-out report; intermediate visit reports alone do not finalize billing. Multiple sites for the same Client on one date count as one person-day, while different Clients each count as one. Separate billing quantity requests and approvals are unnecessary. If the clock-out signature, visited sites or saved rates cannot be verified, the billing amount remains unconfirmed. Invoice approval seals require a separate review action. Saved visit reports show your completed count for the date and the verification status of original clock-in and clock-out records. Ask an Administrator to review the date, site and saved report when evidence cannot be verified. Past clock-out times and person-days are not inferred. Invoice finalization is blocked while the month has unsigned clock-out reports or unverified visited sites or rates. Where site-member clock-out is enabled, after clocking yourself out, review attendance members for the same site and working date. Select people to clock out on their behalf, then proceed to the daily report. Existing early-leave and clock-out times remain unchanged. Your GPS and photo are not copied to other members. If a communication result is unclear, recheck the same target and contents. Companies without this feature use the existing individual clock-out and report flow. Where member notifications are enabled, registering a daily report linked to every member's original clock-in and clock-out sends the other members a review notice. Internal draft saves before signature do not notify them. An unconfirmed notification result does not undo the saved report. Use Recheck notifications for saved report to check only notifications for that same report. Recheck information is stored locally by user and company and survives app restarts. Changing the selected date or site still checks the original report's notifications only. Query failures, an unavailable feature or zero notifications remain unconfirmed. Reading a notification is separate from reviewing or approving a report. Attendance and site records shows clock-in, site arrival, site departure and clock-out in actual recorded time order. Departure records only the time; GPS and photo arrival evidence is available from its record. Opening a report refers to existing shift and visit records without registering them again. Captured addresses use actual GPS addresses only; unavailable addresses remain unavailable. The photo observation time is separate from its actual capture time. After clocking out, follow the daily-report guidance to enter the work description and check each member's early work, overtime and allowances. If signatures are not ready, choose Save draft (sign later). An ordinary report can be edited through Edit work details before the supervisor signs. Visit-report restrictions and changes after finalization remain separate. For several days, open Review and sign together from the monthly page and select days at the same site for the same supervisor. If you attended at least one selected day, you can include days you were absent and let the supervisor review every day's members, working hours, early work, overtime and allowances. Keep drafts until you meet the supervisor, then collect their handwritten signature after reviewing the selected reports together. Collecting a signature, finalizing a report and finalizing payroll are separate actions.",
-    "「必要書類を追加」では全用途の登録済み一覧から選びます。他の用途の書類を選ぶと同じ項目を両方で共用します。新しい名称だけ「新しい書類を登録」から作成します。管理者・サブ管理者は「従業員データ編集」で検索・選択し、提出済みの状態と写真を確認・編集します。写真の削除は保存済み履歴を保持します。「必要書類設定」では項目の用途に「自社・取引会社で共用」を選べます。同じ項目・登録・写真を両方で参照し、本人の登録は1回です。取引会社へ自動送信はされません。既に同名の項目が二つある場合は、保存済み写真と期限を確認して使う項目を共用にし、不要な項目は一覧から外します。既存の提出済みデータ・写真・送信済み帳票は保持します。項目の追加・編集と表示・非表示の切り替えができます。不要な重複項目はごみ箱の「書類項目を削除」で、管理一覧と選択候補から削除できます。「自社・取引会社で共用」の項目は両方から外れます。提出済みの登録・添付写真・履歴・送信済みデータは保持します。「削除済みの項目」から元の登録IDで復元できます。復元直後は非表示なので、必要なら表示チェックを入れます。書類選択と新規登録のポップアップは画面幅に合わせて表示し、入力欄をスクロールできます。非表示の項目は本人の書類登録には表示しません。管理側の必要書類設定では非表示の項目も確認でき、「表示」で戻せます。非表示にしても提出済みデータと写真は保持します。本人は自分の書類を登録します。本人と管理側の社員書類は同じカードで表示します。画面下の「書類を登録」から項目を選んで登録できます。書類は登録済みの画像・PDFだけを表示し、0枚は「登録なし」、1枚は1枚、実際に2枚あれば2枚を表示します。サムネイルを押すとその場で拡大できます。「登録」または「確認・編集」から既存の登録画面を開きます。追加添付は詳細で確認でき、管理者の削除は詳細画面から行います。保存済み写真は個別にプレビューできます。写真を選択・確定しただけでは未保存です。登録画面で保存してください。登録後も、表示された「写真を追加」から画像・PDFを追加できます。本人は既存の写真を削除・差し替え・並べ替えできません。まだ保存していない追加写真は取り消せます。追加後は保存し、必要な提出確認を受けてください。有効期限と備考など登録内容の変更は、既存の変更申請と承認手順に従います。管理者・サブ管理者の編集・削除も、現在の権限と確認・承認手順に従い、保存済み履歴を保持します。必要書類の「変更申請一覧」では社員名・書類名と変更前後を確認し、承認または理由を添えて却下します。対象情報を確認できない場合は承認できません。提出確認・原本確認は内容変更と区別します。通信結果が不明な場合は、保存した申請の結果を再確認してください。機能の準備が整っていない場合、登録済み内容を直接変更しません。": "Add required document lets you choose from saved documents for all purposes. Selecting a document from another purpose shares the same item across both. Use Register new document only for a new name. Administrators and Sub-administrators can search and select in Edit employee data to review or edit submission status and photos. Photo deletion retains saved history. In Required document settings, an item can be Shared by our company and Clients. Both reference the same item, registration and photos, so the employee registers once. Nothing is sent automatically to Clients. If duplicate names exist, check saved photos and expiry dates, share the item to keep and remove the unnecessary item from the list. Existing submissions, photos and sent documents are retained. Items can be added, edited, shown or hidden. Delete document item in the trash removes unnecessary duplicates from management and selection lists. Shared items are removed from both purposes. Submitted registrations, attached photos, history and sent data are retained. Deleted items can be restored with their original registration ID. Restored items start hidden; enable Show if needed. Document selection and registration dialogs fit the screen and allow scrolling. Hidden items are absent from personal document registration but remain visible in management settings, where Show restores them. Hiding retains submissions and photos. Employees register their own documents. Personal and management lists use the same cards. Use Register document at the bottom to choose an item. Only saved images and PDFs appear: zero pages shows Not registered, one page shows one, and two appear only if actually saved. Tap a thumbnail to enlarge it. Register or Review and edit opens the existing registration screen. View additional attachments in Details; Administrators delete through Details. Saved photos can be previewed separately. Selecting and confirming photos does not save them; save on the registration screen. After registration, use Add photos when shown to append images or PDFs. Employees cannot delete, replace or reorder existing photos. Newly added photos can be removed before they are saved. Save the additions and obtain any required submission review. Changes to registered information such as expiry dates and notes follow the existing request and approval process. Administrator and Sub-administrator editing and deletion also follow current permissions and verification or approval requirements, retaining saved history. In Document change requests, review the employee, document and before-and-after details, then approve or reject with a reason. Approval is unavailable if the target information cannot be verified. Submission and original-document checks are separate from content changes. If a communication result is unclear, check the saved request again. Where a feature is not ready, registered contents are not changed directly.",
-    "利用できる設定だけが表示されます。会社名・住所などの会社情報は「会社データ」で確認・編集します。設定には会社情報の入力欄を表示しません。新規帳票は保存済みの会社データを参照し、確定済み帳票の会社情報は保持します。マスターで車両またはルートをOFFにすると、その機能の新しい選択・登録と、選択したままの新しい出勤を停止します。勤務中の現場到着・現場移動・退勤と履歴確認は継続できます。車両だけがOFFでルートがONの場合は、車両なしのルート出勤を利用できます。フローティングヘルプをONにすると、画面上の「？」からいつでも使い方を確認できます。通知音はアプリ全体とグループ単位で分けて設定できます。現在のテーマカラーは色見本とカラーコードで表示します。「SKOカラー」で標準色へ戻し、「他の色を選ぶ」で色合い・鮮やかさ・明るさ、またはカラーコードを指定します。プレビューを確認して「この色にする」でこの端末へ保存します。キャンセルでは変更しません。色は対応する文字・アイコン・ボタン・背景へ反映します。": "Only available settings are shown. Review or edit company details such as name and address in Company data; Settings does not contain those fields. New documents use saved company data; finalized documents retain their existing company details. If Master settings turn off vehicles or routes, new selections, registration and clock-ins using that feature are stopped. Ongoing site arrivals, departures, clock-out and history remain available. If vehicles are off but routes are on, route attendance can use No vehicle. Enable Floating help to read guidance anytime from ?. Notification sounds can be set separately for the whole app and individual groups. Your current theme color is shown as a swatch and color code. Choose SKO color to restore the default, or Choose another color to adjust hue, saturation and brightness or enter a color code. Review the preview and select Use this color to save it on this device. Cancel keeps your previous color. Supported text, icons, buttons and backgrounds use the selected theme.",
-    "勤務内容を仮保存し、本人と職長のサインを確認して確定します。": "Save the work details as a draft, then check the reporter and supervisor signatures before finalizing.",
+    "日付・曜日は土曜日が青文字、日曜日と日本の祝日が赤文字です。祝日が土曜日と重なる場合は赤文字を優先します。◀・▶で月を変更し、ヘッダーの「月まとめて共有・保存」で全現場または選択した現場の日報をZIPにまとめます。登録日には実際の保存日報を「写真無し」「写真付き」の枚数で表示し、同じ日が複数枚なら古い順に選べます。日報の文字は大きめです。プレビューは2本指で拡大縮小できます。サイン画面ではiPhoneを横向きにすると大きく記入でき、終了後は通常の縦向きへ戻ります。新しく記入するサインは最初の一筆の縦横比を保ち、回転後やPDFでも引き伸ばしません。元の記入寸法がない旧サインは、従来PDFの比率で表示します。プレビューは右スライドで次の日、左スライドで古い日報へ進みます。印刷と編集ボタンがあり、署名済み日報の編集制限は維持します。「＋」から新規日報を作成できます。本人が出勤メンバーのとき、報告者名は本人の登録名を自動表示します。最初の本人サインをこの端末に登録すると、同じ本人・会社で次回から利用できます。職長サインは登録して使い回しません。責任者名は登録された現場・ルートの責任者から初期表示し、未登録の場合は手入力します。保存済み署名の名前を優先します。移動時の日報は訪問別に保存し、責任者サイン後に次の現場へ進みます。訪問別日報は報告者サイン後、内容と数量・報告者名・手書きサインを変更できません。責任者サインで仕上げてください。途中で閉じても同じ訪問の日報を再開できます。通常退勤の日報とは別に保存し、勤怠と給与を重複登録しません。訪問別日報のサインは勤務全体の退勤ではありません。通常の退勤後に日報のサインを終え、ホームへ戻ると勤務状態を再確認します。退勤済みで未退勤の勤務がなければ「本日は退勤済」と表示し、退勤ボタンは無効になります。新しい出勤を登録できます。日報では手当金額の入力・表示は行いません。保存済みの金額は保持します。保存済みサインは該当する日報で確認します。「保存済み一覧」から訪問先ごとの日報と退勤日報を別々に開き、1枚ずつ印刷・保存できます。複数現場の請求は退勤時の正式日報のサインを根拠にします。途中の訪問日報だけでは確定しません。同じ日に同じ取引会社を複数現場で訪問しても1人工、異なる取引会社は会社ごとに1人工です。別の請求数量申請・承認は不要です。退勤署名・訪問先・登録単価を確認できない場合は請求額を未確定と表示します。請求書の承認印は別の確認操作です。保存済みの訪問日報は、自分が作成した対象日の完了件数と、元の出勤・退勤記録の確認状況を表示します。根拠を確認できない日報は、管理者に日付・現場・保存済み日報の確認を依頼してください。過去の退勤日時や人工を推測して登録しません。同じ月に未署名の退勤日報や確認できない訪問先・単価が残る間は、請求書の確定を停止します。現場メンバー退勤が有効な会社では、本人の退勤を登録した後、同じ現場・勤務日の出勤メンバーを確認できます。退勤する人を選び、代理退勤を登録して日報へ進みます。早退・退勤済みの時刻は変更しません。本人のGPS・写真を他メンバーへコピーしません。通信結果が不明な場合は対象を変えず同じ内容で再確認してください。機能が無効な会社では従来の本人退勤・日報を使用します。メンバー通知が有効な会社では、全員の元出勤・退勤が連携された日報の「登録」後に、他メンバーへ確認案内を通知します。署名前の内部下書き保存では通知しません。通知結果が未確認でも日報の保存は取り消されません。「登録済み日報の通知のみ再確認」で同じ日報の通知だけを再確認できます。再確認情報は利用者・会社ごとに端末へ保存され、アプリ再起動後も残ります。日付や現場を変えても元の日報だけを照会し、通知のみ再確認します。照会失敗・機能未提供・通知0件の場合は未確認として保持します。通知を読むことと日報の確認・承認は別です。「勤怠・現場記録」では、出勤・現場到着・現場移動・退勤を実際の記録時刻順に確認します。移動は時刻のみを記録し、GPS＋写真方式の到着証跡は該当記録から確認します。既存の勤務・訪問記録を参照するため、日報を開いても二重登録しません。撮影住所は実GPS住所だけを使用し、未取得は未取得のまま表示します。写真観測時刻と実撮影時刻は別です。退勤後は日報の案内に沿って作業内容を入力し、各メンバーの早出・残業・手当を確認します。サインがまだの場合は「仮保存（サインはあとで）」で保存します。通常の日報は職長サイン前に「勤務内容を変更（職長サイン前）」から修正できます。訪問別日報や確定後の修正制限は別です。複数日分は月別画面の「まとめて確認・サイン」へ進み、同じ現場・同じ職長に確認してもらう日を選びます。選んだ日のどこかに出勤していれば、自分が休んだ日も含めて全日のメンバー・勤務時間・早出・残業・手当を職長に確認してもらえます。職長に会うまで仮保存でき、まとめて確認した後に職長の手書きサインをもらいます。サインを受けることと、日報の確定・給与の確定は別です。":
+        "Saturdays are blue; Sundays and Japanese public holidays are red. A holiday on Saturday is red. Use the arrows to change months, and Save and share the month in the header to ZIP reports for all or selected sites. Dates show actual saved report counts as With photos or Without photos. Multiple reports on a date can be selected oldest first. Reports use larger text, and previews support two-finger zoom. Rotate iPhone horizontally for a larger signature area; it returns to portrait afterward. New signatures preserve the aspect ratio of the first stroke through rotation and PDF output. Older signatures without original dimensions retain their existing PDF proportions. Swipe right to the next day or left to older reports. Print and Edit are available subject to existing signed-report restrictions. Use + to create a report. When you are an attendance member, your registered name is filled in as the reporter. You can save your first personal signature on this device and reuse it for the same account and company. Supervisor signatures are never registered for reuse. The supervisor initially comes from the registered site or route contact; enter it manually if missing. A saved signature name takes priority. Reports at site departure are saved per visit; proceed after the supervisor signs. After the reporter signs a visit report, its contents, quantities, reporter name and handwritten signature cannot be changed. Complete it with the supervisor's signature. A partially closed report can be resumed for the same visit. Visit reports are stored separately from ordinary clock-out reports and do not duplicate attendance or payroll. Signing a visit report does not clock out the whole shift. After completing the ordinary clock-out report signature and returning Home, the shift status is rechecked. If no shifts remain open, Already clocked out today appears and Clock out is disabled. You can start a new shift. Daily reports do not accept or display allowance amounts; saved amounts are retained. View saved signatures in their reports. In Saved reports, open visit reports and clock-out reports separately to print or save each one. Multi-site billing is based on the signed official clock-out report; intermediate visit reports alone do not finalize billing. Multiple sites for the same Client on one date count as one person-day, while different Clients each count as one. Separate billing quantity requests and approvals are unnecessary. If the clock-out signature, visited sites or saved rates cannot be verified, the billing amount remains unconfirmed. Invoice approval seals require a separate review action. Saved visit reports show your completed count for the date and the verification status of original clock-in and clock-out records. Ask an Administrator to review the date, site and saved report when evidence cannot be verified. Past clock-out times and person-days are not inferred. Invoice finalization is blocked while the month has unsigned clock-out reports or unverified visited sites or rates. Where site-member clock-out is enabled, after clocking yourself out, review attendance members for the same site and working date. Select people to clock out on their behalf, then proceed to the daily report. Existing early-leave and clock-out times remain unchanged. Your GPS and photo are not copied to other members. If a communication result is unclear, recheck the same target and contents. Companies without this feature use the existing individual clock-out and report flow. Where member notifications are enabled, registering a daily report linked to every member's original clock-in and clock-out sends the other members a review notice. Internal draft saves before signature do not notify them. An unconfirmed notification result does not undo the saved report. Use Recheck notifications for saved report to check only notifications for that same report. Recheck information is stored locally by user and company and survives app restarts. Changing the selected date or site still checks the original report's notifications only. Query failures, an unavailable feature or zero notifications remain unconfirmed. Reading a notification is separate from reviewing or approving a report. Attendance and site records shows clock-in, site arrival, site departure and clock-out in actual recorded time order. Departure records only the time; GPS and photo arrival evidence is available from its record. Opening a report refers to existing shift and visit records without registering them again. Captured addresses use actual GPS addresses only; unavailable addresses remain unavailable. The photo observation time is separate from its actual capture time. After clocking out, follow the daily-report guidance to enter the work description and check each member's early work, overtime and allowances. If signatures are not ready, choose Save draft (sign later). An ordinary report can be edited through Edit work details before the supervisor signs. Visit-report restrictions and changes after finalization remain separate. For several days, open Review and sign together from the monthly page and select days at the same site for the same supervisor. If you attended at least one selected day, you can include days you were absent and let the supervisor review every day's members, working hours, early work, overtime and allowances. Keep drafts until you meet the supervisor, then collect their handwritten signature after reviewing the selected reports together. Collecting a signature, finalizing a report and finalizing payroll are separate actions.",
+    "「必要書類を追加」では全用途の登録済み一覧から選びます。他の用途の書類を選ぶと同じ項目を両方で共用します。新しい名称だけ「新しい書類を登録」から作成します。管理者・サブ管理者は「従業員データ編集」で検索・選択し、提出済みの状態と写真を確認・編集します。写真の削除は保存済み履歴を保持します。「必要書類設定」では項目の用途に「自社・取引会社で共用」を選べます。同じ項目・登録・写真を両方で参照し、本人の登録は1回です。取引会社へ自動送信はされません。既に同名の項目が二つある場合は、保存済み写真と期限を確認して使う項目を共用にし、不要な項目は一覧から外します。既存の提出済みデータ・写真・送信済み帳票は保持します。項目の追加・編集と表示・非表示の切り替えができます。不要な重複項目はごみ箱の「書類項目を削除」で、管理一覧と選択候補から削除できます。「自社・取引会社で共用」の項目は両方から外れます。提出済みの登録・添付写真・履歴・送信済みデータは保持します。「削除済みの項目」から元の登録IDで復元できます。復元直後は非表示なので、必要なら表示チェックを入れます。書類選択と新規登録のポップアップは画面幅に合わせて表示し、入力欄をスクロールできます。非表示の項目は本人の書類登録には表示しません。管理側の必要書類設定では非表示の項目も確認でき、「表示」で戻せます。非表示にしても提出済みデータと写真は保持します。本人は自分の書類を登録します。本人と管理側の社員書類は同じカードで表示します。画面下の「書類を登録」から項目を選んで登録できます。書類は登録済みの画像・PDFだけを表示し、0枚は「登録なし」、1枚は1枚、実際に2枚あれば2枚を表示します。サムネイルを押すとその場で拡大できます。「登録」または「確認・編集」から既存の登録画面を開きます。追加添付は詳細で確認でき、管理者の削除は詳細画面から行います。保存済み写真は個別にプレビューできます。写真を選択・確定しただけでは未保存です。登録画面で保存してください。登録後も、表示された「写真を追加」から画像・PDFを追加できます。本人は既存の写真を削除・差し替え・並べ替えできません。まだ保存していない追加写真は取り消せます。追加後は保存し、必要な提出確認を受けてください。有効期限と備考など登録内容の変更は、既存の変更申請と承認手順に従います。管理者・サブ管理者の編集・削除も、現在の権限と確認・承認手順に従い、保存済み履歴を保持します。必要書類の「変更申請一覧」では社員名・書類名と変更前後を確認し、承認または理由を添えて却下します。対象情報を確認できない場合は承認できません。提出確認・原本確認は内容変更と区別します。通信結果が不明な場合は、保存した申請の結果を再確認してください。機能の準備が整っていない場合、登録済み内容を直接変更しません。":
+        "Add required document lets you choose from saved documents for all purposes. Selecting a document from another purpose shares the same item across both. Use Register new document only for a new name. Administrators and Sub-administrators can search and select in Edit employee data to review or edit submission status and photos. Photo deletion retains saved history. In Required document settings, an item can be Shared by our company and Clients. Both reference the same item, registration and photos, so the employee registers once. Nothing is sent automatically to Clients. If duplicate names exist, check saved photos and expiry dates, share the item to keep and remove the unnecessary item from the list. Existing submissions, photos and sent documents are retained. Items can be added, edited, shown or hidden. Delete document item in the trash removes unnecessary duplicates from management and selection lists. Shared items are removed from both purposes. Submitted registrations, attached photos, history and sent data are retained. Deleted items can be restored with their original registration ID. Restored items start hidden; enable Show if needed. Document selection and registration dialogs fit the screen and allow scrolling. Hidden items are absent from personal document registration but remain visible in management settings, where Show restores them. Hiding retains submissions and photos. Employees register their own documents. Personal and management lists use the same cards. Use Register document at the bottom to choose an item. Only saved images and PDFs appear: zero pages shows Not registered, one page shows one, and two appear only if actually saved. Tap a thumbnail to enlarge it. Register or Review and edit opens the existing registration screen. View additional attachments in Details; Administrators delete through Details. Saved photos can be previewed separately. Selecting and confirming photos does not save them; save on the registration screen. After registration, use Add photos when shown to append images or PDFs. Employees cannot delete, replace or reorder existing photos. Newly added photos can be removed before they are saved. Save the additions and obtain any required submission review. Changes to registered information such as expiry dates and notes follow the existing request and approval process. Administrator and Sub-administrator editing and deletion also follow current permissions and verification or approval requirements, retaining saved history. In Document change requests, review the employee, document and before-and-after details, then approve or reject with a reason. Approval is unavailable if the target information cannot be verified. Submission and original-document checks are separate from content changes. If a communication result is unclear, check the saved request again. Where a feature is not ready, registered contents are not changed directly.",
+    "利用できる設定だけが表示されます。会社名・住所などの会社情報は「会社データ」で確認・編集します。設定には会社情報の入力欄を表示しません。新規帳票は保存済みの会社データを参照し、確定済み帳票の会社情報は保持します。マスターで車両またはルートをOFFにすると、その機能の新しい選択・登録と、選択したままの新しい出勤を停止します。勤務中の現場到着・現場移動・退勤と履歴確認は継続できます。車両だけがOFFでルートがONの場合は、車両なしのルート出勤を利用できます。フローティングヘルプをONにすると、画面上の「？」からいつでも使い方を確認できます。通知音はアプリ全体とグループ単位で分けて設定できます。現在のテーマカラーは色見本とカラーコードで表示します。「SKOカラー」で標準色へ戻し、「他の色を選ぶ」で色合い・鮮やかさ・明るさ、またはカラーコードを指定します。プレビューを確認して「この色にする」でこの端末へ保存します。キャンセルでは変更しません。色は対応する文字・アイコン・ボタン・背景へ反映します。":
+        "Only available settings are shown. Review or edit company details such as name and address in Company data; Settings does not contain those fields. New documents use saved company data; finalized documents retain their existing company details. If Master settings turn off vehicles or routes, new selections, registration and clock-ins using that feature are stopped. Ongoing site arrivals, departures, clock-out and history remain available. If vehicles are off but routes are on, route attendance can use No vehicle. Enable Floating help to read guidance anytime from ?. Notification sounds can be set separately for the whole app and individual groups. Your current theme color is shown as a swatch and color code. Choose SKO color to restore the default, or Choose another color to adjust hue, saturation and brightness or enter a color code. Review the preview and select Use this color to save it on this device. Cancel keeps your previous color. Supported text, icons, buttons and backgrounds use the selected theme.",
+    "勤務内容を仮保存し、本人と職長のサインを確認して確定します。":
+        "Save the work details as a draft, then check the reporter and supervisor signatures before finalizing.",
     "退勤後の案内から日報を開く": "Open the daily report from the clock-out guidance",
-    "作業内容と、各メンバーの早出・残業・手当を確認する": "Check the work description and each member's early work, overtime and allowances",
-    "未署名なら仮保存し、本人サインを確認する": "Save a draft if unsigned and check the reporter signature",
-    "職長に勤務内容を確認してもらい、サイン後に保存して確定する": "Ask the supervisor to review the work details, then save and finalize after signing",
-    "通常の日報は職長サイン前に勤務内容を変更できます。報告者名は本人の登録名を自動表示し、この端末に登録した本人サインを同じ本人・会社で再利用できます。職長名は現場の登録名を初期表示し、職長サインはその都度もらいます。訪問別日報の変更制限は維持し、確定後の修正は既存の承認手順に従います。": "Ordinary report details can be edited before the supervisor signs. The reporter name is filled from your registered name, and a personal signature saved on this device can be reused for the same person and company. The registered site supervisor name is prefilled, but the supervisor must sign each review. Visit-report restrictions stay in place, and changes after finalization follow the existing approval process.",
-    "未提出などの対応事項はホームの「要対応」で確認します。登録後も「写真を追加」が表示される書類では画像・PDFを追加できます。本人は既存写真を削除・差し替え・並べ替えできません。追加分は保存して提出状態を確認します。管理者・サブ管理者の編集・削除は既存の権限と確認・承認手順に従い、履歴を保持します。個人番号やマイナンバーカード裏面は通常の書類・資格欄へ登録しないでください。": "Check Attention on Home for missing submissions. After registration, documents that show Add photos accept additional images or PDFs. Employees cannot delete, replace or reorder existing photos. Save added attachments and check their submission status. Administrator and Sub-administrator changes and deletion follow existing permissions and verification or approval requirements, retaining history. Never upload personal numbers or the back of a My Number card to ordinary document or qualification fields.",
-    "全従業員の予定を、月の一覧と日別の時間帯で確認します。": "View all employees' planned shifts by month and by time within a day.",
-    "月を上下にスクロールし、左右スワイプで前月・翌月へ移動する": "Scroll through the month vertically and swipe sideways to the previous or next month",
-    "日付をタップし、「現場別」「時間ごと」で勤務時間の重なりを確認する": "Tap a date and switch between By site and By time to compare overlapping shifts",
+    "作業内容と、各メンバーの早出・残業・手当を確認する":
+        "Check the work description and each member's early work, overtime and allowances",
+    "未署名なら仮保存し、本人サインを確認する":
+        "Save a draft if unsigned and check the reporter signature",
+    "職長に勤務内容を確認してもらい、サイン後に保存して確定する":
+        "Ask the supervisor to review the work details, then save and finalize after signing",
+    "通常の日報は職長サイン前に勤務内容を変更できます。報告者名は本人の登録名を自動表示し、この端末に登録した本人サインを同じ本人・会社で再利用できます。職長名は現場の登録名を初期表示し、職長サインはその都度もらいます。訪問別日報の変更制限は維持し、確定後の修正は既存の承認手順に従います。":
+        "Ordinary report details can be edited before the supervisor signs. The reporter name is filled from your registered name, and a personal signature saved on this device can be reused for the same person and company. The registered site supervisor name is prefilled, but the supervisor must sign each review. Visit-report restrictions stay in place, and changes after finalization follow the existing approval process.",
+    "未提出などの対応事項はホームの「要対応」で確認します。登録後も「写真を追加」が表示される書類では画像・PDFを追加できます。本人は既存写真を削除・差し替え・並べ替えできません。追加分は保存して提出状態を確認します。管理者・サブ管理者の編集・削除は既存の権限と確認・承認手順に従い、履歴を保持します。個人番号やマイナンバーカード裏面は通常の書類・資格欄へ登録しないでください。":
+        "Check Attention on Home for missing submissions. After registration, documents that show Add photos accept additional images or PDFs. Employees cannot delete, replace or reorder existing photos. Save added attachments and check their submission status. Administrator and Sub-administrator changes and deletion follow existing permissions and verification or approval requirements, retaining history. Never upload personal numbers or the back of a My Number card to ordinary document or qualification fields.",
+    "全従業員の予定を、月の一覧と日別の時間帯で確認します。":
+        "View all employees' planned shifts by month and by time within a day.",
+    "月を上下にスクロールし、左右スワイプで前月・翌月へ移動する":
+        "Scroll through the month vertically and swipe sideways to the previous or next month",
+    "日付をタップし、「現場別」「時間ごと」で勤務時間の重なりを確認する":
+        "Tap a date and switch between By site and By time to compare overlapping shifts",
     "下線がある名前をタップしてメモを読む": "Tap an underlined name to read its memo",
-    "管理者・サブ管理者は日付から従業員・現場・出勤と退勤の予定時刻・メモを登録、編集、削除する": "Administrators and Sub-administrators can create, edit or delete an employee's site, planned start and end times and memo from the date",
-    "一般ユーザーは会社内の全従業員のシフトを閲覧でき、編集はできません。本人の予定は下部の出勤表からも確認できます。出勤済みの日は勤務実績を優先して表示し、元の予定は残します。シフトの作成・変更・削除は対象者へ通知します。予定だけで出勤実績・給与・請求を増やしません。会社で機能がOFFの場合は利用できません。": "General employees can view the schedules of everyone in their company but cannot edit them. Your plans are also available from Attendance in the footer. Actual attendance takes display priority on worked days, while the original plan is retained. Shift creation, changes and deletion notify the affected employee. Plans never create attendance, payroll or invoice amounts. The feature is unavailable when disabled for the company.",
-    "同じ現場の複数日の日報を一度に確認し、同じ職長にサインをもらいます。": "Review several days of reports at the same site and collect a signature from the same supervisor.",
+    "管理者・サブ管理者は日付から従業員・現場・出勤と退勤の予定時刻・メモを登録、編集、削除する":
+        "Administrators and Sub-administrators can create, edit or delete an employee's site, planned start and end times and memo from the date",
+    "一般ユーザーは会社内の全従業員のシフトを閲覧でき、編集はできません。本人の予定は下部の出勤表からも確認できます。出勤済みの日は勤務実績を優先して表示し、元の予定は残します。シフトの作成・変更・削除は対象者へ通知します。予定だけで出勤実績・給与・請求を増やしません。会社で機能がOFFの場合は利用できません。":
+        "General employees can view the schedules of everyone in their company but cannot edit them. Your plans are also available from Attendance in the footer. Actual attendance takes display priority on worked days, while the original plan is retained. Shift creation, changes and deletion notify the affected employee. Plans never create attendance, payroll or invoice amounts. The feature is unavailable when disabled for the company.",
+    "同じ現場の複数日の日報を一度に確認し、同じ職長にサインをもらいます。":
+        "Review several days of reports at the same site and collect a signature from the same supervisor.",
     "日報を「仮保存（サインはあとで）」で残す": "Keep reports with Save draft (sign later)",
-    "月別画面の「まとめて確認・サイン」で同じ現場の日を選ぶ": "Open Review and sign together from the monthly page and select days at the same site",
-    "全日の出勤メンバー・勤務時間・早出・残業・手当を職長と一緒に確認する": "Review every selected day's members, working hours, early work, overtime and allowances with the supervisor",
-    "職長に手書きサインをもらい、保存結果を確認する": "Collect the supervisor's handwritten signature and check the save result",
-    "選んだ日のうち少なくとも1日に実際に出勤したメンバーは、自分が休んだ日も含めてサインをもらえます。同じ現場・同じ職長でまとめ、別の現場は分けます。職長サインは本人の保存サインと別で、使い回しません。入力不足や確定済みの制限は維持します。サイン取得と日報・給与の確定は別です。": "An attendance member who actually worked on at least one selected day can collect signatures for the selected days, including days they were absent. Group only the same site and supervisor; use separate reviews for other sites. Supervisor signatures are separate from your stored personal signature and are never reused. Required work-data and finalized-record restrictions remain. Collecting a signature is separate from finalizing reports or payroll.",
+    "月別画面の「まとめて確認・サイン」で同じ現場の日を選ぶ":
+        "Open Review and sign together from the monthly page and select days at the same site",
+    "全日の出勤メンバー・勤務時間・早出・残業・手当を職長と一緒に確認する":
+        "Review every selected day's members, working hours, early work, overtime and allowances with the supervisor",
+    "職長に手書きサインをもらい、保存結果を確認する":
+        "Collect the supervisor's handwritten signature and check the save result",
+    "選んだ日のうち少なくとも1日に実際に出勤したメンバーは、自分が休んだ日も含めてサインをもらえます。同じ現場・同じ職長でまとめ、別の現場は分けます。職長サインは本人の保存サインと別で、使い回しません。入力不足や確定済みの制限は維持します。サイン取得と日報・給与の確定は別です。":
+        "An attendance member who actually worked on at least one selected day can collect signatures for the selected days, including days they were absent. Group only the same site and supervisor; use separate reviews for other sites. Supervisor signatures are separate from your stored personal signature and are never reused. Required work-data and finalized-record restrictions remain. Collecting a signature is separate from finalizing reports or payroll.",
     "テーマカラーを選ぶ": "Choose a theme color",
-    "現在の色を見ながら、標準色や好みの色へ変更します。": "See your current color and choose the default or a custom color.",
+    "現在の色を見ながら、標準色や好みの色へ変更します。":
+        "See your current color and choose the default or a custom color.",
     "設定 / テーマカラー": "Settings / Theme color",
-    "設定の色見本とカラーコードで現在の色を確認する": "Check the swatch and code in Settings to see your current color",
-    "「SKOカラー」で標準色、「他の色を選ぶ」で細かい調整を開く": "Choose SKO color for the default or Choose another color for detailed adjustment",
-    "色合い・鮮やかさ・明るさ、または6桁のカラーコードを指定する": "Adjust hue, saturation and brightness, or enter a six-digit color code",
+    "設定の色見本とカラーコードで現在の色を確認する":
+        "Check the swatch and code in Settings to see your current color",
+    "「SKOカラー」で標準色、「他の色を選ぶ」で細かい調整を開く":
+        "Choose SKO color for the default or Choose another color for detailed adjustment",
+    "色合い・鮮やかさ・明るさ、または6桁のカラーコードを指定する":
+        "Adjust hue, saturation and brightness, or enter a six-digit color code",
     "プレビューを確認して「この色にする」を押す": "Review the preview and select Use this color",
-    "選んだ色はこの端末に保存され、対応するボタン・アイコン・画面表示に反映されます。キャンセルでは変更せず、いつでもSKOカラーへ戻せます。他の利用者の色や書類の内容は変更しません。": "Your selected color is saved on this device and applied to supported buttons, icons and screens. Cancel keeps the previous color, and you can return to SKO color anytime. This does not change other users' colors or document contents.",
+    "選んだ色はこの端末に保存され、対応するボタン・アイコン・画面表示に反映されます。キャンセルでは変更せず、いつでもSKOカラーへ戻せます。他の利用者の色や書類の内容は変更しません。":
+        "Your selected color is saved on this device and applied to supported buttons, icons and screens. Cancel keeps the previous color, and you can return to SKO color anytime. This does not change other users' colors or document contents.",
 
     "管理者・サブ管理者は編集、従業員は閲覧": "Administrators edit; employees view",
     "シフトを再読み込み": "Reload shifts",
@@ -55,9 +168,11 @@ const englishLanguagePack = LanguagePack(
     "シフトを追加": "Add shift",
     "退勤は翌日です。": "The shift ends the following day.",
     "マップ": "Map",
-    "シフトの閲覧・登録・変更を制御。保存済みの予定は保持": "Control viewing and editing shifts. Saved plans are retained.",
+    "シフトの閲覧・登録・変更を制御。保存済みの予定は保持":
+        "Control viewing and editing shifts. Saved plans are retained.",
     "まとめて確認・サイン": "Review and sign reports",
-    "日報をまとめて確認して職長サインを受ける機能。既存の日報は保持": "Review multiple reports and collect a supervisor signature. Existing reports are retained.",
+    "日報をまとめて確認して職長サインを受ける機能。既存の日報は保持":
+        "Review multiple reports and collect a supervisor signature. Existing reports are retained.",
 
     "現在のカラー": "Current color",
     "SKOカラー": "SKO color",
@@ -84,66 +199,95 @@ const englishLanguagePack = LanguagePack(
 
     "自分のサインをこの端末に登録し、次回から使う": "Save my signature on this device for next time",
     "自分のサインを登録し直す": "Replace my saved signature",
-    "サインの端末登録はできませんでした。今回の日報の保存は続けます。": "Your signature shortcut could not be saved. This report will still be saved.",
+    "サインの端末登録はできませんでした。今回の日報の保存は続けます。":
+        "Your signature shortcut could not be saved. This report will still be saved.",
     "本人の名前を自動入力": "Your name is filled in automatically",
-    "残業・早出の時間を入力し、手当を選んでください。": "Enter overtime and early-work hours, then choose allowances.",
-    "② 勤務内容を確認し、③で報告者のサインをしてください。": "2. Check the work details, then add the reporter’s signature in step 3.",
+    "残業・早出の時間を入力し、手当を選んでください。":
+        "Enter overtime and early-work hours, then choose allowances.",
+    "② 勤務内容を確認し、③で報告者のサインをしてください。":
+        "2. Check the work details, then add the reporter’s signature in step 3.",
     "仮保存（サインはあとで）": "Save draft (sign later)",
     "勤務内容を変更（職長サイン前）": "Edit work details before the supervisor signs",
-    "写真を保存できませんでした。再読み込みして確認してください。": "Photos could not be saved. Reload to check.",
+    "写真を保存できませんでした。再読み込みして確認してください。":
+        "Photos could not be saved. Reload to check.",
     "登録内容を変更": "Edit registered details",
 
     "次にすること": "Next step",
     "日報の登録は完了しています。": "This daily report is complete.",
-    "サインは保存済みです。勤務実績の確認は管理者に依頼してください。": "Signatures are saved. Ask an administrator to review the work record.",
-    "保存済みサインの確認が必要です。サイン欄を開いてください。": "A saved signature needs review. Open the signature section.",
+    "サインは保存済みです。勤務実績の確認は管理者に依頼してください。":
+        "Signatures are saved. Ask an administrator to review the work record.",
+    "保存済みサインの確認が必要です。サイン欄を開いてください。":
+        "A saved signature needs review. Open the signature section.",
     "① 今日の作業内容を書いてください。": "1. Enter today’s work.",
-    "② 名前をタップして勤務内容を確認し、③で報告者のサインをしてください。": "2. Tap each name and check the work details. Then add the reporter’s signature in step 3.",
+    "② 名前をタップして勤務内容を確認し、③で報告者のサインをしてください。":
+        "2. Tap each name and check the work details. Then add the reporter’s signature in step 3.",
     "④ 現場責任者にサインをもらってください。": "4. Ask the site supervisor to sign.",
     "⑤ 下の「保存して確定」を押してください。": "5. Press “Save and finalize” below.",
-    "残業・早出・手当がなければ、追加せず勤務内容を確認してください。": "If there is no overtime, early work or allowance, check the work details without adding anything.",
+    "残業・早出・手当がなければ、追加せず勤務内容を確認してください。":
+        "If there is no overtime, early work or allowance, check the work details without adding anything.",
 
     "画面表示": "Display",
     "マスター": "Master",
     "アカウント": "Account",
     "第一パスワードを保存しました。": "First password saved.",
-    "ログイン用です。第二パスワードは変更しません。": "For sign-in. Your second password stays unchanged.",
+    "ログイン用です。第二パスワードは変更しません。":
+        "For sign-in. Your second password stays unchanged.",
     "アプリ情報": "App information",
     "会社・業務": "Company and work",
     "クラウド保存": "Cloud storage",
     "マスター管理": "Master administration",
     "変更・追加": "Change or add",
-    "このログイン中に保存済み。登録状態は確認できません。": "Saved during this sign-in. Registration status is unavailable.",
+    "このログイン中に保存済み。登録状態は確認できません。":
+        "Saved during this sign-in. Registration status is unavailable.",
     "確認できません（未設定とは限りません）": "Status unavailable; it may already be set.",
     "生体認証": "Biometric authentication",
     "この端末では利用できません": "Unavailable on this device",
     "設定済み（この端末）": "Configured on this device",
-    "第一パスワードはログイン用、第二パスワードは重要情報用です。\nメールでログインする場合は、確認済みメールと第一パスワードを使います。\n生体認証は端末内の本人確認です。Apple・Google連携とは別です。\n「確認できません」は未設定を意味しません。\nこのログイン中の保存確認は、次回起動時の登録状態を示しません。\n第二パスワードの表示は、マスター管理の権限や専用パスワードの設定状況を示しません。": "The first password is for sign-in; the second protects sensitive information.\nFor email sign-in, use your verified email and first password.\nBiometrics verify you on this device, separately from Apple or Google linking.\nAn unavailable status does not mean unconfigured.\nA save confirmed during this sign-in does not establish the status after restarting.\nSecond-password status does not indicate master permissions or a master password.",
-    "2026-12-01改訂のベータ版です。公開前に実機操作と照合して最終改訂します。": "This beta was revised on December 1, 2026. It will be checked against actual device operation and finalized before publication.",
-    "2026-12-01改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。": "This beta was revised on December 1, 2026. Internal testing results will inform the final revision of all role guides and the brochure before publication.",
+    "第一パスワードはログイン用、第二パスワードは重要情報用です。\nメールでログインする場合は、確認済みメールと第一パスワードを使います。\n生体認証は端末内の本人確認です。Apple・Google連携とは別です。\n「確認できません」は未設定を意味しません。\nこのログイン中の保存確認は、次回起動時の登録状態を示しません。\n第二パスワードの表示は、マスター管理の権限や専用パスワードの設定状況を示しません。":
+        "The first password is for sign-in; the second protects sensitive information.\nFor email sign-in, use your verified email and first password.\nBiometrics verify you on this device, separately from Apple or Google linking.\nAn unavailable status does not mean unconfigured.\nA save confirmed during this sign-in does not establish the status after restarting.\nSecond-password status does not indicate master permissions or a master password.",
+    "2026-12-01改訂のベータ版です。公開前に実機操作と照合して最終改訂します。":
+        "This beta was revised on December 1, 2026. It will be checked against actual device operation and finalized before publication.",
+    "2026-12-01改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。":
+        "This beta was revised on December 1, 2026. Internal testing results will inform the final revision of all role guides and the brochure before publication.",
     "招待コードで初回登録": "First-time registration with an invitation code",
-    "招待時に発行されたコードで登録準備を進め、招待元の最終承認後に利用を開始します。": "Use the code issued with your invitation to prepare registration, then start using SKO after final approval from the inviter.",
-    "SMSのコードをコピーし、案内から言語と端末を選んでSKOを入れる": "Copy the SMS code, choose your language and device in the guide, then install SKO",
-    "SKOの初回画面でコードを貼り付け、招待された電話番号と本パスワードを入力": "On the first-time screen in SKO, paste the code, enter the invited phone number and choose your SKO password",
-    "登録準備ができたら招待元の最終承認を待つ": "After preparing registration, wait for final approval from the inviter",
-    "承認の通知後にSKOを開いて利用を開始": "Open SKO after the approval notification to start using it",
-    "従業員・閲覧者・SKO招待・連携会社は同じ流れです。案内ページでは登録しません。期限切れは招待元へ確認し、登録済みの方は同じアカウントで通常ログインします。閲覧者は出勤登録不要です。": "Employees, viewers, SKO invitations and partner companies follow the same flow. Do not register on the guide page. Ask the inviter about expired codes. Existing users sign in normally with the same account. Viewers do not need to clock in.",
+    "招待時に発行されたコードで登録準備を進め、招待元の最終承認後に利用を開始します。":
+        "Use the code issued with your invitation to prepare registration, then start using SKO after final approval from the inviter.",
+    "SMSのコードをコピーし、案内から言語と端末を選んでSKOを入れる":
+        "Copy the SMS code, choose your language and device in the guide, then install SKO",
+    "SKOの初回画面でコードを貼り付け、招待された電話番号と本パスワードを入力":
+        "On the first-time screen in SKO, paste the code, enter the invited phone number and choose your SKO password",
+    "登録準備ができたら招待元の最終承認を待つ":
+        "After preparing registration, wait for final approval from the inviter",
+    "承認の通知後にSKOを開いて利用を開始":
+        "Open SKO after the approval notification to start using it",
+    "従業員・閲覧者・SKO招待・連携会社は同じ流れです。案内ページでは登録しません。期限切れは招待元へ確認し、登録済みの方は同じアカウントで通常ログインします。閲覧者は出勤登録不要です。":
+        "Employees, viewers, SKO invitations and partner companies follow the same flow. Do not register on the guide page. Ask the inviter about expired codes. Existing users sign in normally with the same account. Viewers do not need to clock in.",
     "発行されたコードと案内を共有": "Share the issued code and guide",
-    "登録準備完了の通知から本人を確認して最終承認": "Review the person from the registration-ready notification and give final approval",
+    "登録準備完了の通知から本人を確認して最終承認":
+        "Review the person from the registration-ready notification and give final approval",
     "招待時に発行されたコードと案内を共有": "Share the code and guide issued with the invitation",
-    "招待された方の初回登録はSMSのコードをSKOに貼り付ける": "Invited users paste the SMS code into SKO for first-time registration",
-    "名前と電話番号で招待し、コード共有から最終承認まで進めます。": "Invite by name and phone number, share the code, then complete final approval.",
-    "従業員登録の権限がある方が招待し、登録準備の通知から権限のある担当者が最終承認します。": "Users with employee registration permission can invite. An authorized reviewer gives final approval from the registration-ready notification.",
-    "招待時に発行されたコードと、ダウンロード案内を共有します。": "Share the code issued with the invitation and the download guide.",
-    "名前と電話番号で招待するとコードを自動発行します。コードと案内を共有し、相手はコピー→SKOをダウンロード→初回画面に貼り付け→電話番号・本パスワードの順で登録準備を進めます。準備完了の通知から本人を確認して最終承認すると利用開始です。承認前は招待先の業務情報を利用できません。登録済みの方は同じアカウントと進捗を使います。": "Inviting by name and phone number automatically issues a code. Share the code and guide. The recipient copies it, downloads SKO, pastes it on the first-time screen, then enters the phone number and chooses an SKO password to prepare registration. Review the person from the ready notification and give final approval to enable access. The invited workspace is unavailable before approval. Existing users keep their account and progress.",
+    "招待された方の初回登録はSMSのコードをSKOに貼り付ける":
+        "Invited users paste the SMS code into SKO for first-time registration",
+    "名前と電話番号で招待し、コード共有から最終承認まで進めます。":
+        "Invite by name and phone number, share the code, then complete final approval.",
+    "従業員登録の権限がある方が招待し、登録準備の通知から権限のある担当者が最終承認します。":
+        "Users with employee registration permission can invite. An authorized reviewer gives final approval from the registration-ready notification.",
+    "招待時に発行されたコードと、ダウンロード案内を共有します。":
+        "Share the code issued with the invitation and the download guide.",
+    "名前と電話番号で招待するとコードを自動発行します。コードと案内を共有し、相手はコピー→SKOをダウンロード→初回画面に貼り付け→電話番号・本パスワードの順で登録準備を進めます。準備完了の通知から本人を確認して最終承認すると利用開始です。承認前は招待先の業務情報を利用できません。登録済みの方は同じアカウントと進捗を使います。":
+        "Inviting by name and phone number automatically issues a code. Share the code and guide. The recipient copies it, downloads SKO, pastes it on the first-time screen, then enters the phone number and chooses an SKO password to prepare registration. Review the person from the ready notification and give final approval to enable access. The invited workspace is unavailable before approval. Existing users keep their account and progress.",
 
     "会社情報を変更（この書類だけ）": "Change company information for this document",
-    "会社名・住所・氏名・電話番号などをこの書類だけ変更できます。会社データは変更しません。": "Change the company name, address, name and phone for this document only. Company data stays unchanged.",
+    "会社名・住所・氏名・電話番号などをこの書類だけ変更できます。会社データは変更しません。":
+        "Change the company name, address, name and phone for this document only. Company data stays unchanged.",
     "氏名・代表者名": "Name / representative",
-    "会社情報は各項目の文字数以内の1行で入力してください。": "Enter company details on one line within each field limit.",
+    "会社情報は各項目の文字数以内の1行で入力してください。":
+        "Enter company details on one line within each field limit.",
     "会社名を変更（この書類だけ）": "Change company name for this document",
-    "会社名はこの書類だけ変更できます。会社データは変更しません。": "Change the name for this document only. Company data stays unchanged.",
-    "会社名は200文字以内の1行で入力してください。": "Enter a single-line company name, up to 200 characters.",
+    "会社名はこの書類だけ変更できます。会社データは変更しません。":
+        "Change the name for this document only. Company data stays unchanged.",
+    "会社名は200文字以内の1行で入力してください。":
+        "Enter a single-line company name, up to 200 characters.",
 
     "管理者の登録申請が届きました。本人確認後に内容を確認し、承認または却下してください。":
         "An administrator registration application has arrived. Verify your identity, review it, then approve or reject it.",
@@ -10507,5 +10651,11 @@ const englishLanguagePack = LanguagePack(
     "発行会社の連絡先を確認できません。":
         "Could not verify the issuing company's contact details.",
     "会社の連絡先を確認できません。": "Could not verify the company contact details.",
+    "分": "min",
+    "15分単位": "15-minute increments",
+    "この時間にする": "Use this time",
+    "現在: {value0}時間（変更しなければ保持）":
+        "Current: {value0} hours (kept unless changed)",
+    "24時間以内を選んでください。": "Choose a duration within 24 hours.",
   },
 );

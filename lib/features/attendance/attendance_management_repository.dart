@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
 import 'attendance_management_entry_access.dart';
+import 'attendance_simple_models134.dart';
 import 'checkout_report_gate.dart';
 import 'attendance_management_company_allowances.dart';
 import '../daily_reports/daily_report_company_allowance_selection.dart';
@@ -82,7 +83,7 @@ class AttendanceManagementRepository {
     return AttendanceManagementRepository._(client, companyId: companyId);
   }
 
-  Future<({String companyId, bool allowed})> _access() async {
+  Future<({String companyId, bool allowed, String role})> _access() async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('SKOへのログインが必要です。');
     final token = _client.auth.currentSession?.accessToken;
@@ -112,6 +113,7 @@ class AttendanceManagementRepository {
         Map<String, dynamic>.from(permissions)['can_manage_attendance'] == true;
     return (
       companyId: companyId,
+      role: role,
       allowed:
           const {'owner', 'admin', 'manager', 'viewer'}.contains(role) &&
           canManage,
@@ -639,6 +641,217 @@ class AttendanceManagementRepository {
       clockOut: clockOut,
       hasUnrecordedPunches: clockIn != null || clockOut != null,
     );
+  }
+
+  Stream<void> get simpleAuthChanges134 => _client.auth.onAuthStateChange
+      .where((event) => event.event != AuthChangeEvent.initialSession)
+      .map((_) {});
+
+  Future<SimpleAttendanceSnapshot134> loadSimpleDay134(
+    DateTime date,
+  ) => _registeredAllowanceRead((companyId) async {
+    final session = _client.auth.currentSession!;
+    final access = await _access();
+    if (!access.allowed ||
+        !const {'owner', 'admin', 'manager'}.contains(access.role) ||
+        access.companyId != companyId) {
+      throw StateError('勤怠管理を利用する権限がありません。');
+    }
+    final capability = await _client.rpc(
+      'attendance_simple_input134_capabilities',
+    );
+    if (capability is! Map ||
+        capability['contract_version'] != 1 ||
+        capability['insert_only_guard'] != true) {
+      throw StateError('簡単入力は利用できません。詳細入力から登録してください。');
+    }
+    final day = _dbDate(date);
+    final start = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).subtract(const Duration(hours: 9));
+    final end = start.add(const Duration(days: 1));
+    final values = await Future.wait([
+      _client
+          .from('attendance_entries')
+          .select(
+            'worker_id,site_id,base_man_days,overtime_hours,early_hours,night_hours,allowance_names,work_category',
+          )
+          .eq('company_id', companyId)
+          .eq('work_date', day),
+      _client
+          .from('paid_leave_requests')
+          .select('worker_id')
+          .eq('company_id', companyId)
+          .eq('leave_date', day)
+          .inFilter('status', ['pending', 'approved']),
+      _client
+          .from('daily_reports')
+          .select(
+            'id,site_id,status,signer_name,signature_json,signed_at,representative_signer_name,representative_signature_json,supervisor_signer_name,supervisor_signature_json,daily_report_workers(worker_id)',
+          )
+          .eq('company_id', companyId)
+          .eq('report_date', day),
+      _client
+          .from('attendance_verifications')
+          .select('worker_id,site_id,event_type')
+          .eq('company_id', companyId)
+          .or(
+            'work_date.eq.$day,and(work_date.is.null,confirmed_at.gte.${start.toIso8601String()},confirmed_at.lt.${end.toIso8601String()})',
+          ),
+    ]);
+    final existing = <String, SimpleAttendanceExisting134>{};
+    final candidates = <String>{}, protected = <String>{};
+    double? number(Object? value) =>
+        value is num && value.toDouble().isFinite ? value.toDouble() : null;
+    for (final row in values[0] as List) {
+      if (row is! Map ||
+          row['worker_id'] is! String ||
+          row['site_id'] != null && row['site_id'] is! String)
+        throw const FormatException('登録済み出勤を確認できません。');
+      final worker = row['worker_id'] as String;
+      final duplicate = existing.containsKey(worker);
+      final site = row['site_id'] as String?;
+      if (site != null) candidates.add(site);
+      existing[worker] = SimpleAttendanceExisting134(
+        workerId: worker,
+        reason: duplicate || row['work_category'] != 'day'
+            ? '複数勤務・別勤務があります'
+            : '登録済み',
+        siteId: site,
+        manDays: number(row['base_man_days']),
+        overtimeHours: number(row['overtime_hours']),
+        earlyHours: number(row['early_hours']),
+        nightHours: number(row['night_hours']),
+        allowanceNames: row['allowance_names'] is List
+            ? (row['allowance_names'] as List).whereType<String>().toList()
+            : const [],
+      );
+    }
+    for (final row in values[1] as List) {
+      if (row is! Map || row['worker_id'] is! String)
+        throw const FormatException('有休申請を確認できません。');
+      final worker = row['worker_id'] as String;
+      existing.putIfAbsent(
+        worker,
+        () =>
+            SimpleAttendanceExisting134(workerId: worker, reason: '有休申請があります'),
+      );
+    }
+    for (final row in values[2] as List) {
+      if (row is! Map || row['daily_report_workers'] is! List)
+        throw const FormatException('登録済み日報を確認できません。');
+      final signed =
+          row['status'] != 'draft' ||
+          row['signed_at'] != null ||
+          row['signature_json'] != null ||
+          row['representative_signature_json'] != null ||
+          row['supervisor_signature_json'] != null ||
+          [
+            row['signer_name'],
+            row['representative_signer_name'],
+            row['supervisor_signer_name'],
+          ].any((v) => v is String && v.trim().isNotEmpty);
+      final site = row['site_id'];
+      if (site is String) {
+        candidates.add(site);
+        if (signed) protected.add(site);
+      }
+      for (final member in row['daily_report_workers'] as List) {
+        if (member is! Map || member['worker_id'] is! String)
+          throw const FormatException('日報の出勤者を確認できません。');
+        final worker = member['worker_id'] as String;
+        final old = existing[worker];
+        existing[worker] = SimpleAttendanceExisting134(
+          workerId: worker,
+          reason: signed ? 'サイン・確定済みの日報があります' : old?.reason ?? '日報があります',
+          siteId: old?.siteId ?? (site is String ? site : null),
+          manDays: old?.manDays,
+          overtimeHours: old?.overtimeHours,
+          earlyHours: old?.earlyHours,
+          nightHours: old?.nightHours,
+          allowanceNames: old?.allowanceNames ?? const [],
+        );
+      }
+    }
+    for (final row in values[3] as List) {
+      if (row is! Map || row['worker_id'] is! String)
+        throw const FormatException('打刻を確認できません。');
+      final worker = row['worker_id'] as String, site = row['site_id'];
+      if (site is String) candidates.add(site);
+      existing.putIfAbsent(
+        worker,
+        () => SimpleAttendanceExisting134(
+          workerId: worker,
+          reason: '出退勤の打刻があります',
+          siteId: site is String ? site : null,
+        ),
+      );
+    }
+    final latest = await _access();
+    if (!latest.allowed ||
+        latest.companyId != companyId ||
+        !const {'owner', 'admin', 'manager'}.contains(latest.role) ||
+        !identical(session, _client.auth.currentSession)) {
+      throw StateError('ログイン状態が変わりました。勤怠管理を開き直してください。');
+    }
+    return SimpleAttendanceSnapshot134(
+      companyId: companyId,
+      actorId: session.user.id,
+      date: DateTime(date.year, date.month, date.day),
+      authorizationIdentity: session,
+      existing: Map.unmodifiable(existing),
+      candidateSites: Set.unmodifiable(candidates),
+      protectedSites: Set.unmodifiable(protected),
+    );
+  });
+
+  /// Each member keeps their own values; one existing management RPC commits
+  /// the whole selection or none. It never submits guessed clock timestamps.
+  Future<int> applySimpleBatch134({
+    required SimpleAttendanceSnapshot134 before,
+    required String siteId,
+    required List<SimpleAttendanceDraft134> members,
+  }) async {
+    final session = _client.auth.currentSession;
+    if (session == null ||
+        !identical(session, before.authorizationIdentity) ||
+        session.user.id != before.actorId ||
+        session.isExpired)
+      throw StateError('ログイン状態が変わりました。勤怠管理を開き直してください。');
+    if (members.isEmpty ||
+        members.length > 500 ||
+        members.map((m) => m.workerId).toSet().length != members.length ||
+        siteId.isEmpty ||
+        before.protectedSites.contains(siteId) ||
+        members.any((m) => before.existing.containsKey(m.workerId))) {
+      throw StateError('登録済みの出勤は詳細入力から確認してください。');
+    }
+    final items = members
+        .map((member) => member.toItem(date: before.date, siteId: siteId))
+        .toList();
+    return _registeredAllowanceRead((companyId) async {
+      final access = await _access();
+      if (companyId != before.companyId ||
+          !access.allowed ||
+          !const {'owner', 'admin', 'manager'}.contains(access.role) ||
+          !identical(session, _client.auth.currentSession))
+        throw StateError('勤怠管理の権限が変わりました。開き直してください。');
+      final raw = entryAccess.prepared && entryAccess.requiredByServer
+          ? await entryAccess.manage(action: 'upsert', items: items)
+          : await _client
+                .rpc(
+                  'force_manage_attendance',
+                  params: {'p_action': 'upsert', 'p_items': items},
+                )
+                .setHeader('Authorization', 'Bearer ${session.accessToken}');
+      if (raw is! int || raw != items.length)
+        throw StateError('登録結果を確認できません。再読み込みしてください。');
+      final gate = CheckoutReportGateController.instance;
+      if (gate.actorId == before.actorId) gate.requestCheck();
+      return raw;
+    });
   }
 
   Future<int> apply({
