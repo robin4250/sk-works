@@ -166,6 +166,27 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
   bool _landscape = false;
   bool _strokeActive = false;
   bool _rememberOwnSignature = true;
+  DialogRoute<void>? _reviewRoute135;
+
+  Future<void> _showReview135() async {
+    if (_reviewRoute135?.isActive == true || widget.reviewText == null) return;
+    final route = DialogRoute<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(SkoLanguageController.tr('サインする日報')),
+        content: SingleChildScrollView(child: Text(widget.reviewText!)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(SkoLanguageController.tr('閉じる')),
+          ),
+        ],
+      ),
+    );
+    _reviewRoute135 = route;
+    await Navigator.of(context, rootNavigator: true).push<void>(route);
+    if (identical(_reviewRoute135, route)) _reviewRoute135 = null;
+  }
 
   @override
   void initState() {
@@ -177,6 +198,17 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
 
   @override
   void dispose() {
+    final review = _reviewRoute135;
+    if (review != null) {
+      // The signing page owns only this review. Removing its parent (for
+      // example on logout) must not leave private report details on screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = review.navigator;
+        if (navigator != null && navigator.mounted && review.isActive) {
+          navigator.removeRoute(review);
+        }
+      });
+    }
     _nameFocus.removeListener(_nameFocusChanged);
     _nameFocus.dispose();
     _signer.dispose();
@@ -272,7 +304,8 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
       SignatureResult(
         signerName: _signer.text.trim(),
         canvasSize: _captureSize,
-        rememberOwnSignature: widget.allowRememberOwnSignature && _rememberOwnSignature,
+        rememberOwnSignature:
+            widget.allowRememberOwnSignature && _rememberOwnSignature,
         strokes: [for (final stroke in _strokes) List<Offset>.from(stroke)],
       ),
     );
@@ -355,21 +388,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
             IconButton(
               tooltip: SkoLanguageController.tr("サインする日報を確認"),
               icon: const Icon(Icons.description_outlined),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (dialogContext) => AlertDialog(
-                  title: Text(SkoLanguageController.tr("サインする日報")),
-                  content: SingleChildScrollView(
-                    child: Text(widget.reviewText!),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: Text(SkoLanguageController.tr("閉じる")),
-                    ),
-                  ],
-                ),
-              ),
+              onPressed: _showReview135,
             ),
           TextButton(
             onPressed: _strokes.isEmpty
@@ -419,10 +438,14 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
               if (widget.allowRememberOwnSignature)
                 CheckboxListTile(
                   key: const ValueKey('remember-own-report-signature'),
-                  dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                  title: Text(SkoLanguageController.tr('自分のサインをこの端末に登録し、次回から使う')),
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  title: Text(
+                    SkoLanguageController.tr('自分のサインをこの端末に登録し、次回から使う'),
+                  ),
                   value: _rememberOwnSignature,
-                  onChanged: (value) => setState(() => _rememberOwnSignature = value == true),
+                  onChanged: (value) =>
+                      setState(() => _rememberOwnSignature = value == true),
                 ),
               Expanded(
                 child: Padding(
@@ -488,18 +511,26 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                                           child: CustomPaint(
                                             painter: SignaturePainter(
                                               strokes: _strokes,
-                                              canvasSize: _captureSize ?? _canvasSize,
+                                              canvasSize:
+                                                  _captureSize ?? _canvasSize,
                                               repaint: _inkRevision,
                                             ),
                                           ),
                                         ),
-                                        if (_strokes.isEmpty && widget.exampleSignerName != null)
+                                        if (_strokes.isEmpty &&
+                                            widget.exampleSignerName != null)
                                           IgnorePointer(
                                             child: Center(
                                               child: Text(
                                                 '記入例：${widget.exampleSignerName}',
-                                                key: const ValueKey('signature-example-guide'),
-                                                style: const TextStyle(color: Color(0x44777777), fontSize: 30, fontWeight: FontWeight.w300),
+                                                key: const ValueKey(
+                                                  'signature-example-guide',
+                                                ),
+                                                style: const TextStyle(
+                                                  color: Color(0x44777777),
+                                                  fontSize: 30,
+                                                  fontWeight: FontWeight.w300,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -517,63 +548,66 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                       // ink or showing the keyboard must never move it off the frame.
                       Padding(
                         padding: EdgeInsets.only(
-                          bottom: MediaQuery.viewInsetsOf(context).bottom.clamp(
-                            0.0, bodyConstraints.maxHeight * .75),
+                          bottom: MediaQuery.viewInsetsOf(
+                            context,
+                          ).bottom.clamp(0.0, bodyConstraints.maxHeight * .75),
                         ),
                         child: SizedBox(
-                        width: 104,
-                        key: const ValueKey('signature-confirm-rail'),
-                        child: Align(
-                          alignment: Alignment.bottomRight,
-                          child: FilledButton(
-                            key: const ValueKey('signature-confirm-corner'),
-                            onPressed: _submit,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(104, 64),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 8,
+                          width: 104,
+                          key: const ValueKey('signature-confirm-rail'),
+                          child: Align(
+                            alignment: Alignment.bottomRight,
+                            child: FilledButton(
+                              key: const ValueKey('signature-confirm-corner'),
+                              onPressed: _submit,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(104, 64),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimary,
+                                elevation: 8,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
                               ),
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                              foregroundColor: Theme.of(
-                                context,
-                              ).colorScheme.onPrimary,
-                              elevation: 8,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: SizedBox(
-                                width: 88,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle_outline,
-                                      size: 24,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      editingName
-                                          ? SkoLanguageController.tr("名前入力を完了")
-                                          : widget.submitLabel,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: SizedBox(
+                                  width: 88,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle_outline,
+                                        size: 24,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        editingName
+                                            ? SkoLanguageController.tr(
+                                                "名前入力を完了",
+                                              )
+                                            : widget.submitLabel,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                       ),
                     ],
                   ),
@@ -589,7 +623,11 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
 
 /// Holding screen while the platform has not supplied a landscape viewport.
 class SignatureOrientationGuide extends StatelessWidget {
-  const SignatureOrientationGuide({super.key, this.submitLabel = 'サインを確定', this.exampleSignerName});
+  const SignatureOrientationGuide({
+    super.key,
+    this.submitLabel = 'サインを確定',
+    this.exampleSignerName,
+  });
   final String submitLabel;
   final String? exampleSignerName;
   @override
@@ -607,93 +645,104 @@ class SignatureOrientationGuide extends StatelessWidget {
       key: const ValueKey('signature-orientation-turn-guide'),
       quarterTurns: 1,
       child: Stack(
-      children: [
-        Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: Text(
-              SkoLanguageController.tr("↑ 上"),
-              style: TextStyle(fontWeight: FontWeight.bold),
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                SkoLanguageController.tr("↑ 上"),
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: Text(
-              SkoLanguageController.tr("下 ↓"),
-              style: TextStyle(fontWeight: FontWeight.bold),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                SkoLanguageController.tr("下 ↓"),
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: Text(
-              SkoLanguageController.tr("← 左"),
-              style: TextStyle(fontWeight: FontWeight.bold),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                SkoLanguageController.tr("← 左"),
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: EdgeInsets.all(8),
-            child: Text(
-              SkoLanguageController.tr("右 →"),
-              style: TextStyle(fontWeight: FontWeight.bold),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                SkoLanguageController.tr("右 →"),
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 40),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 260,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        SkoLanguageController.tr("横向きにしてサインしてください"),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.primary,
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 40),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 260,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          SkoLanguageController.tr("横向きにしてサインしてください"),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
-                      ),
-                      if (exampleSignerName != null) ...[
-                        const SizedBox(height: 16),
-                        Text('記入例：$exampleSignerName', style: const TextStyle(color: Color(0x66777777), fontSize: 24, fontWeight: FontWeight.w300)),
-                        const SizedBox(height: 8),
-                        const Text('ご本人のフルネームで署名してください', textAlign: TextAlign.center, style: TextStyle(fontSize: 14)),
+                        if (exampleSignerName != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            '記入例：$exampleSignerName',
+                            style: const TextStyle(
+                              color: Color(0x66777777),
+                              fontSize: 24,
+                              fontWeight: FontWeight.w300,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'ご本人のフルネームで署名してください',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 14),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: FilledButton.icon(
-              key: const ValueKey('signature-orientation-register'),
-              onPressed: null,
-              icon: const Icon(Icons.check_circle_outline),
-              label: Text(SkoLanguageController.tr(submitLabel)),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: FilledButton.icon(
+                key: const ValueKey('signature-orientation-register'),
+                onPressed: null,
+                icon: const Icon(Icons.check_circle_outline),
+                label: Text(SkoLanguageController.tr(submitLabel)),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
       ),
     ),
   );

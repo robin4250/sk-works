@@ -32,7 +32,7 @@ void main(){
   await tester.pumpWidget(MaterialApp(home:ScheduledCheckoutGate(actorId:actor,load:()async=>state(),
    postpone:(_)async=>state(due:false),checkoutBuilder:(context,t)=>Scaffold(body:TextButton(
     onPressed:()=>Navigator.pop(context),child:const Text('return without save'))),child:const Scaffold(body:Text('ordinary')))));
-  await tester.pumpAndSettle();await tester.tap(find.text('退勤して日報へ'));await tester.pumpAndSettle();
+  await tester.pumpAndSettle();await tester.tap(find.text('退勤内容を確認'));await tester.pumpAndSettle();
   await tester.tap(find.text('return without save'));await tester.pumpAndSettle();
   expect(find.text('ordinary'),findsNothing);expect(find.text('退勤予定時刻です。'),findsOneWidget);
   await tester.pumpWidget(const SizedBox());

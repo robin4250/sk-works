@@ -1,4 +1,5 @@
 import 'daily_report_batch_repository133.dart';
+import 'daily_report_batch_selection135.dart';
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, Session;
 import 'package:flutter/material.dart';
@@ -59,7 +60,9 @@ class DailyReportBatchReview133Page extends StatefulWidget {
     required this.entries,
     required this.repository,
     this.sharedRepository,
+    this.initialMonth,
   });
+  final DateTime? initialMonth;
   final List<DailyReportMonthEntry> entries;
   final DailyReportMonthRepository repository;
   final SharedDailyReportRepository? sharedRepository;
@@ -82,6 +85,47 @@ class _DailyReportBatchReview133PageState
   List<_Review133> _rows = [];
   String? _destination, _error;
   String _foreman = '';
+  late DateTimeRange _period;
+  String? _result;
+  int _savedCount = 0;
+  List<DailyReportMonthEntry> get _periodEntries => widget.entries
+      .where(
+        (e) => !e.date.isBefore(_period.start) && !e.date.isAfter(_period.end),
+      )
+      .toList();
+  List<_Review133> get _eligible => _rows
+      .where(
+        (r) =>
+            _selected.contains(r.entry.id) &&
+            r.ready &&
+            !_completed.contains(r.entry.id),
+      )
+      .toList();
+  BatchSigningPlan135 _plan() => batchSigningPlan135(
+    contexts: {
+      for (final r in _rows)
+        if (r.before != null) r.entry.id: r.before!,
+    },
+    targetIds: _eligible.map((r) => r.entry.id),
+    firstDate: _period.start,
+    lastDate: _period.end,
+  );
+  Future<void> _choosePeriod() async {
+    final m =
+        widget.initialMonth ??
+        (widget.entries.firstOrNull?.date ?? DateTime.now());
+    final value = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(m.year, m.month),
+      lastDate: DateTime(m.year, m.month + 1, 0),
+      initialDateRange: _period,
+    );
+    if (value != null && mounted && !_saving) {
+      setState(() => _period = value);
+      await _load();
+    }
+  }
+
   bool _loading = true, _saving = false;
   int _generation = 0;
   final _completed = <String>{};
@@ -96,12 +140,19 @@ class _DailyReportBatchReview133PageState
   }
 
   String _key(DailyReportMonthEntry entry) =>
-      '${entry.siteId == null ? 'route' : 'site'}:${entry.siteId ?? entry.routeId}';
+      'site:${entry.siteId}:route:${entry.routeId}';
   String _date(DateTime date) => '${date.year}/${date.month}/${date.day}';
   String _t(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
   @override
   void initState() {
     super.initState();
+    final month =
+        widget.initialMonth ??
+        (widget.entries.firstOrNull?.date ?? DateTime.now());
+    _period = DateTimeRange(
+      start: DateTime(month.year, month.month),
+      end: DateTime(month.year, month.month + 1, 0),
+    );
     final session = _session;
     _authChanges = widget.repository.client.auth.onAuthStateChange.listen((
       state,
@@ -131,7 +182,9 @@ class _DailyReportBatchReview133PageState
       );
     });
     final capture = _captureRoute;
-    if (capture?.isCurrent == true) Navigator.of(context).pop();
+    _captureRoute = null;
+    if (capture != null && capture.isActive)
+      capture.navigator?.removeRoute(capture);
   }
 
   @override
@@ -156,11 +209,14 @@ class _DailyReportBatchReview133PageState
     try {
       widget.repository.checkActor(_actor);
       final groups = {
-        for (final entry in widget.entries) _key(entry): entry.name,
+        for (final entry in _periodEntries) _key(entry): entry.name,
       };
-      _destination ??= groups.keys.firstOrNull;
+      if (!groups.containsKey(_destination))
+        _destination = groups.keys.firstOrNull;
       final entries =
-          widget.entries.where((entry) => _key(entry) == _destination).toList()
+          _periodEntries
+              .where((entry) => !entry.isVisit && _key(entry) == _destination)
+              .toList()
             ..sort((a, b) => a.date.compareTo(b.date));
       if (entries
               .map((entry) => '${entry.isVisit}:${entry.id}')
@@ -168,6 +224,7 @@ class _DailyReportBatchReview133PageState
               .length !=
           entries.length)
         throw StateError('Duplicate report');
+      if (entries.length > 100) throw const BatchPlanError135('limit');
       final rows = <_Review133>[];
       String? company;
       for (final entry in entries) {
@@ -206,14 +263,19 @@ class _DailyReportBatchReview133PageState
               .map((row) => row.entry.id),
         );
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted && generation == _generation)
         setState(() {
           _rows = [];
-          _error = _t(
-            '日報を確認できません。再読み込みしてください。',
-            'Reports could not be verified. Reload to try again.',
-          );
+          _error = error is BatchPlanError135 && error.code == 'limit'
+              ? _t(
+                  '100件以内になるように期間を短くしてください。',
+                  'Shorten the period to include no more than 100 reports.',
+                )
+              : _t(
+                  '日報を確認できません。再読み込みしてください。',
+                  'Reports could not be verified. Reload to try again.',
+                );
         });
     } finally {
       if (mounted && generation == _generation)
@@ -248,33 +310,69 @@ class _DailyReportBatchReview133PageState
         )
         .toList();
     if (selected.isEmpty) return;
-    if (!selected.any(
-      (row) =>
-          row.before?.sourceClockInId != null ||
-          row.before?.canManageAttendance == true,
-    )) {
+    BatchSigningPlan135 plan;
+    try {
+      plan = _plan();
+    } on BatchPlanError135 catch (error) {
       setState(
-        () => _error = _t(
-          '選んだ日付のうち、少なくとも1日に出勤しているメンバーがサインをもらってください。',
-          'A member who attended at least one selected date must collect the signature.',
-        ),
+        () => _error = error.code == 'limit'
+            ? _t(
+                '出勤確認日を含め100件以内にしてください。',
+                'Select no more than 100 reports including the attendance proof day.',
+              )
+            : _t(
+                '選択期間に出勤したメンバーがサインをもらってください。',
+                'A member who attended within this period must collect the signature.',
+              ),
       );
       return;
     }
-    final selectedIds = selected.map((row) => row.entry.id).toList();
+    final selectedIds = plan.requestIds;
+    Future<void> verifyProofs() async {
+      for (final id in plan.readonlyProofs) {
+        final before = _rows.firstWhere((r) => r.entry.id == id).before!;
+        final fresh = (await _batch.load(
+          reports: selectedIds,
+          target: id,
+          actor: _actor,
+        )).context;
+        if (!_current(_generation) || !sameBatchProof135(before, fresh))
+          throw StateError('Attendance proof changed');
+      }
+    }
+
     final generation = _generation;
     setState(() {
       _saving = true;
       _error = null;
+      _result = null;
+      _savedCount = 0;
     });
     final saved = <String>[];
     try {
       widget.repository.checkActor(_actor);
+      await verifyProofs();
+      if (!_current(generation)) return;
       final route = MaterialPageRoute<SignatureResult>(
         builder: (_) => SignatureCapturePage(
           title: _t('まとめて確認・サイン', 'Review and sign reports'),
           initialSignerName: _foreman,
-          reviewText: selected.map(_summary).join('\n\n'),
+          signerLabel: _t('職長名', 'Supervisor name'),
+          reviewText: [
+            if (plan.readonlyProofs.isNotEmpty)
+              _t(
+                    '出勤確認日（再署名しません）：',
+                    'Attendance proof only (not signed again): ',
+                  ) +
+                  plan.readonlyProofs
+                      .map(
+                        (id) => _date(
+                          _rows.firstWhere((r) => r.entry.id == id).entry.date,
+                        ),
+                      )
+                      .join(', '),
+            ...selected.map(_summary),
+          ].join('\n\n'),
           submitLabel: _t('選択した日報にサイン', 'Sign selected reports'),
         ),
       );
@@ -285,6 +383,8 @@ class _DailyReportBatchReview133PageState
       _captureRoute = null;
       if (!_current(generation) || signature == null) return;
       if (!signature.hasDrawableInk) throw StateError('Missing signature');
+      await verifyProofs();
+      if (!_current(generation)) return;
       final first = selected.first.entry;
       final foreman = await widget.repository.reports.loadResponsibleName(
         siteId: first.siteId,
@@ -317,12 +417,23 @@ class _DailyReportBatchReview133PageState
           throw StateError('Signature result unconfirmed');
         saved.add(row.entry.id);
         _completed.add(row.entry.id);
+        setState(() {
+          _selected.remove(row.entry.id);
+          _savedCount = saved.length;
+        });
         if (after.canFinalize &&
             (after.sourceClockInId != null || after.canManageAttendance))
           after = await shared.finalize(before: after);
         if (!_current(generation)) return;
       }
       await _load();
+      if (mounted && !_sessionInvalid)
+        setState(
+          () => _result = _t(
+            '${saved.length}件のサインを保存しました。残りは下の一覧から再開できます。',
+            'Saved ${saved.length} signatures. Continue any remaining reports below.',
+          ),
+        );
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -335,6 +446,7 @@ class _DailyReportBatchReview133PageState
           ),
         );
     } catch (_) {
+      if (mounted && !_sessionInvalid) await _load();
       if (mounted && !_sessionInvalid)
         setState(
           () => _error = _t(
@@ -358,6 +470,9 @@ class _DailyReportBatchReview133PageState
           initialRouteAssignmentId: row.entry.routeId,
           initialReportId: row.entry.id,
           routeVisitContext: row.entry.visitContext,
+          autoStartGuided135:
+              row.before?.reporterSaved != true &&
+              row.before?.supervisorSaved != true,
         ),
       ),
     );
@@ -368,7 +483,7 @@ class _DailyReportBatchReview133PageState
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     final groups = {
-      for (final entry in widget.entries) _key(entry): entry.name,
+      for (final entry in _periodEntries) _key(entry): entry.name,
     };
     return PopScope(
       canPop: !_saving,
@@ -381,14 +496,14 @@ class _DailyReportBatchReview133PageState
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: FilledButton.icon(
-              onPressed: _loading || _saving || _selected.isEmpty
+              onPressed: _loading || _saving || _eligible.isEmpty
                   ? null
                   : _sign,
               icon: const Icon(Icons.draw_outlined),
               label: Text(
                 _t(
-                  '選択した${_selected.length}件を確認してサイン',
-                  'Review and sign ${_selected.length} selected reports',
+                  '選択した${_eligible.length}件を確認してサイン',
+                  'Review and sign ${_eligible.length} selected reports',
                 ),
               ),
             ),
@@ -406,6 +521,67 @@ class _DailyReportBatchReview133PageState
             : ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _choosePeriod,
+                    icon: const Icon(Icons.date_range),
+                    label: Text(
+                      '${_date(_period.start)} ~ ${_date(_period.end)}',
+                    ),
+                  ),
+                  Text(
+                    _t(
+                      '選択 ${_eligible.length}件・${_eligible.map((r) => _date(r.entry.date)).toSet().length}日',
+                      'Selected ${_eligible.length} reports across ${_eligible.map((r) => _date(r.entry.date)).toSet().length} days',
+                    ),
+                  ),
+                  if (_foreman.isNotEmpty)
+                    Text(_t('職長：', 'Supervisor: ') + _foreman),
+                  if (_result != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(_result!),
+                    ),
+                  if (_saving) ...[
+                    const LinearProgressIndicator(),
+                    Text(
+                      _t(
+                        'サイン保存確認済み $_savedCount件',
+                        'Confirmed $_savedCount signatures',
+                      ),
+                    ),
+                  ],
+                  if (_rows.isEmpty && _error == null)
+                    Text(_t('この期間の日報はありません。', 'No reports in this period.')),
+                  if (_eligible.isNotEmpty)
+                    Builder(
+                      builder: (_) {
+                        try {
+                          final p = _plan();
+                          return Text(
+                            p.readonlyProofs.isEmpty
+                                ? ''
+                                : _t(
+                                        '出勤確認日（サイン済み・再署名しません）：',
+                                        'Attendance proof only (already signed): ',
+                                      ) +
+                                      p.readonlyProofs
+                                          .map(
+                                            (id) => _date(
+                                              _rows
+                                                  .firstWhere(
+                                                    (r) => r.entry.id == id,
+                                                  )
+                                                  .entry
+                                                  .date,
+                                            ),
+                                          )
+                                          .join(', '),
+                          );
+                        } on BatchPlanError135 {
+                          return const SizedBox.shrink();
+                        }
+                      },
+                    ),
                   if (groups.isNotEmpty)
                     DropdownButtonFormField<String>(
                       initialValue: _destination,
@@ -486,7 +662,20 @@ class _DailyReportBatchReview133PageState
                             if (!row.ready)
                               Text(
                                 row.before?.supervisorSaved == true
-                                    ? _t('サイン済み', 'Signed')
+                                    ? (row.before?.explicitFinalizationRequired ==
+                                                  true &&
+                                              row
+                                                      .before
+                                                      ?.explicitFinalizationCompleted !=
+                                                  true
+                                          ? _t(
+                                              'サイン保存済み・確定待ち',
+                                              'Signature saved; awaiting finalization',
+                                            )
+                                          : _t(
+                                              'サイン済み（再署名しません）',
+                                              'Already signed (not signed again)',
+                                            ))
                                     : _t(
                                         '勤務実績・本人サインの確認が必要です。「確認・変更」から進めてください。',
                                         'Work details or the reporter signature need review. Open “Review / edit”.',

@@ -159,6 +159,12 @@ class _GroupCheckoutPageState extends State<GroupCheckoutPage> {
     if (_busy) {
       return;
     }
+    // No registration is performed by continuing. Only an uncertain send
+    // needs a second confirmation before leaving its recovery controls.
+    if (!_uncertain) {
+      Navigator.of(context).pop();
+      return;
+    }
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

@@ -656,7 +656,8 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
               const SizedBox(height: 12),
               Text(
                 _managementHold
-                    ? (_managementHoldText ?? SkoLanguageController.tr("勤怠管理での確認が必要です。"))
+                    ? (_managementHoldText ??
+                          SkoLanguageController.tr("勤怠管理での確認が必要です。"))
                     : _error == null &&
                           _pending.isNotEmpty &&
                           _pending.first.state == 'source_conflict'
@@ -792,6 +793,7 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
                                                   target.sourceClockInId,
                                               groupClockInAnchorId:
                                                   target.sourceClockInId,
+                                              autoStartGuided135: true,
                                               restrictedReporterRegistration:
                                                   true,
                                               registrationActorId: _actor,

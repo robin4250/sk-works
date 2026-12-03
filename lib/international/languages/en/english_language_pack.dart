@@ -2570,6 +2570,7 @@ const englishLanguagePack = LanguagePack(
     '必要書類設定': 'Required document settings',
     '従業員を検索して選択してください': 'Search for and select an employee',
     '従業員を追加': 'Add employee',
+    '残業・手当を編集': 'Edit overtime and allowances',
     '従業員を検索して、提出済みの書類を確認・編集':
         'Search for an employee to review and edit submitted documents',
     '社内・取引先の書類項目を追加・編集・削除':
@@ -10653,6 +10654,8 @@ const englishLanguagePack = LanguagePack(
     "会社の連絡先を確認できません。": "Could not verify the company contact details.",
     "分": "min",
     "15分単位": "15-minute increments",
+    "退勤内容を確認": "Review checkout details",
+    "{value0}さんの{value1}時間": "{value0} — {value1} hours",
     "この時間にする": "Use this time",
     "現在: {value0}時間（変更しなければ保持）":
         "Current: {value0} hours (kept unless changed)",

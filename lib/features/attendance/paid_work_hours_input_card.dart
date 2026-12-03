@@ -180,7 +180,9 @@ class _PaidWorkHoursInputCardState extends State<PaidWorkHoursInputCard> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton(
                   onPressed: value.editable && !value.sourceBlocked && !_saving

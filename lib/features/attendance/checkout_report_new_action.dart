@@ -87,36 +87,49 @@ Future<bool> offerNewCheckoutReport(
   if (!context.mounted) return true;
   if (targets.isEmpty)
     throw StateError('対象勤務の日報を作成できません。出勤表または勤怠管理で原本を確認してください。');
-  final selected = await showModalBottomSheet<CheckoutReportResumeTarget>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheet) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(SkoLanguageController.tr("作成・再開する勤務を選択"))),
-            for (final target in targets)
-              ListTile(
-                key: ValueKey('new-report-source-${target.sourceClockInId}'),
-                title: Text(
-                  '${target.workDate.month}/${target.workDate.day} ${target.destinationName}',
-                ),
-                subtitle: Text(
-                  SkoLanguageController.tr(checkoutReportStateLabel(target)),
-                ),
-                trailing: const Icon(Icons.description_outlined),
-                onTap: () => Navigator.pop(sheet, target),
+  // This is an explicit create/resume command, never passive date inspection.
+  // Ambiguous or complete-only results retain their selection/review step.
+  final selected =
+      pending.length == 1 &&
+          targets.length == 1 &&
+          targets.single.needsCompletion
+      ? targets.single
+      : await showModalBottomSheet<CheckoutReportResumeTarget>(
+          context: context,
+          isScrollControlled: true,
+          builder: (sheet) => SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    title: Text(SkoLanguageController.tr("作成・再開する勤務を選択")),
+                  ),
+                  for (final target in targets)
+                    ListTile(
+                      key: ValueKey(
+                        'new-report-source-${target.sourceClockInId}',
+                      ),
+                      title: Text(
+                        '${target.workDate.month}/${target.workDate.day} ${target.destinationName}',
+                      ),
+                      subtitle: Text(
+                        SkoLanguageController.tr(
+                          checkoutReportStateLabel(target),
+                        ),
+                      ),
+                      trailing: const Icon(Icons.description_outlined),
+                      onTap: () => Navigator.pop(sheet, target),
+                    ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(sheet),
+                    child: Text(SkoLanguageController.tr("戻る")),
+                  ),
+                ],
               ),
-            TextButton(
-              onPressed: () => Navigator.pop(sheet),
-              child: Text(SkoLanguageController.tr("戻る")),
             ),
-          ],
-        ),
-      ),
-    ),
-  );
+          ),
+        );
   if (selected == null || !context.mounted) return true;
   if (gate.actorId != actor) throw StateError('ログイン状態が変わりました。');
   await openCheckoutReportResumeTarget(

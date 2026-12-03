@@ -4,6 +4,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/widgets/duration_wheel134.dart';
 
 void main() {
+  testWidgets('a finger scroll selects a quarter hour without typing', (
+    t,
+  ) async {
+    double? selected;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                selected = await showDurationWheel134(
+                  context,
+                  title: '残業',
+                  initialHours: 1,
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    await t.timedDrag(
+      find.byKey(const ValueKey('time-wheel-minutes134')),
+      const Offset(0, -44),
+      const Duration(seconds: 1),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('この時間にする'));
+    await t.pumpAndSettle();
+    expect(selected, 1.25);
+  });
   testWidgets('cancel preserves absence; confirm is an explicit zero choice', (
     t,
   ) async {

@@ -1,6 +1,8 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'personal_report_signature_store133.dart';
 import 'daily_report_guided134.dart';
+import 'daily_report_hours_fixup135.dart';
+import '../../widgets/choice_wheel135.dart';
 import '../../widgets/task_page.dart';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
@@ -30,6 +32,7 @@ import '../operations/odometer_text_recognition_engine.dart';
 import 'daily_report_pdf_service.dart';
 import 'daily_report_month_page.dart';
 import '../operations/vehicle_driver_meter_page.dart';
+import '../operations/vehicle_driver_meter_repository.dart';
 import '../attendance/paid_work_hours_repository.dart';
 import '../attendance/attendance_protected_routes.dart';
 import '../attendance/paid_work_hours_report_section.dart';
@@ -48,8 +51,14 @@ import 'shared_daily_report_repository.dart';
 import 'shared_worker_facts_repository.dart';
 import '../settings/company_work_category_repository.dart';
 
+class _ReportSignatureDeferred135 implements Exception {
+  const _ReportSignatureDeferred135(this.message);
+  final String message;
+}
+
 /// Keep technical exception wrappers out of report/save guidance.
 String dailyReportActionErrorMessage(Object error) {
+  if (error is _ReportSignatureDeferred135) return error.message;
   if (error is SharedReportManagementHold) return error.message;
   if (error is FormatException &&
       RegExp(r'[ぁ-んァ-ヶ一-龠]').hasMatch(error.message))
@@ -176,6 +185,7 @@ class DailyReportPage extends StatefulWidget {
     this.groupClockInAnchorId,
     this.routeVisitContext,
     this.restrictedReporterRegistration = false,
+    this.autoStartGuided135 = false,
     this.registrationActorId,
     this.registrationCompanyId,
     this.registrationWorkerId,
@@ -188,6 +198,7 @@ class DailyReportPage extends StatefulWidget {
   });
 
   final bool restrictedReporterRegistration;
+  final bool autoStartGuided135;
   final String? registrationActorId,
       registrationCompanyId,
       registrationWorkerId;
@@ -278,6 +289,47 @@ class _DailyReportPageState extends State<DailyReportPage> {
   bool _loading = true;
   bool _saving = false;
   bool _showDetailedInputs134 = false;
+  bool _autoGuideStarted135 = false;
+  bool _guideReady135 = false;
+  bool _autoGuideScheduled135 = false;
+  String _text135(String ja, String en) =>
+      SkoLanguageController.isEnglish ? en : ja;
+  void _scheduleAutoGuide135() {
+    if (!widget.autoStartGuided135 ||
+        _autoGuideStarted135 ||
+        _autoGuideScheduled135 ||
+        _loading ||
+        _saving ||
+        _error != null ||
+        !_guideReady135 ||
+        !_guidedAvailable134 ||
+        !_editable)
+      return;
+    _autoGuideScheduled135 = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoGuideScheduled135 = false;
+      if (!mounted ||
+          _autoGuideStarted135 ||
+          _loading ||
+          _saving ||
+          _error != null ||
+          !_guideReady135 ||
+          !_guidedAvailable134 ||
+          !_editable)
+        return;
+      _autoGuideStarted135 = true;
+      unawaited(_runGuided134());
+    });
+  }
+
+  bool get _signedSummaryPrimary135 =>
+      !_showDetailedInputs134 &&
+      !_visitReport &&
+      !_managementHold &&
+      !_signed &&
+      _reporterSignatureSaved &&
+      _sharedContext?.financialTransitionPending != true;
+
   DailyReportGuided134? _activeGuide134;
   bool get _guidedAvailable134 =>
       !_visitReport &&
@@ -900,6 +952,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   Future<void> _loadSelectedSite() async {
+    _guideReady135 = false;
     final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
@@ -1116,6 +1169,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
       unawaited(_loadResponsibleFrameName(generation));
       await _loadCompanyAllowanceNames(generation);
       await _proposeWorkCategories(generation);
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _guideReady135 = true);
+      }
       if (mounted &&
           generation == _loadGeneration &&
           shared?.sourceAttached == true &&
@@ -1240,6 +1296,53 @@ class _DailyReportPageState extends State<DailyReportPage> {
     await _loadDay();
   }
 
+  Future<void> _pickSiteWheel135() async {
+    if (_saving ||
+        _loading ||
+        widget.restrictedReporterRegistration ||
+        _visitReport ||
+        widget.initialReportId != null)
+      return;
+    final actor = _repository?.currentActorId, day = _date;
+    final site = _siteId,
+        route = _routeAssignmentId,
+        generation = _loadGeneration;
+    final items = [
+      for (final group in _groups)
+        ChoiceWheelItem135(
+          id: group.destinationKey,
+          label: group.routeAssignmentId == null
+              ? group.siteName
+              : _text135('ルート：${group.siteName}', 'Route: ${group.siteName}'),
+        ),
+    ];
+    if (items.isEmpty) return;
+    final initial = _groups
+        .where(
+          (group) => group.siteId == site && group.routeAssignmentId == route,
+        )
+        .firstOrNull
+        ?.destinationKey;
+    final selected = await showChoiceWheel135(
+      context,
+      title: _text135('現場／ルートを選ぶ', 'Choose a site or route'),
+      items: items,
+      initialId: initial,
+    );
+    if (selected == null ||
+        !mounted ||
+        _saving ||
+        actor == null ||
+        _repository?.currentActorId != actor ||
+        _date != day ||
+        _loadGeneration != generation ||
+        _siteId != site ||
+        _routeAssignmentId != route ||
+        !_groups.any((group) => group.destinationKey == selected))
+      return;
+    await _selectSite(selected);
+  }
+
   Future<void> _selectSite(String? destinationKey) async {
     if (destinationKey == null ||
         _saving ||
@@ -1265,6 +1368,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
   Future<void> _runGuided134() async {
     if (!_editable || _loading || _workers.isEmpty) return;
+    _autoGuideStarted135 = true;
     final actor = _repository?.currentActorId;
     if (actor == null) return;
     var generation = _loadGeneration;
@@ -1370,8 +1474,27 @@ class _DailyReportPageState extends State<DailyReportPage> {
     try {
       result = await guide.run(
         siteName: _siteName ?? '',
+        workDate: _date,
         workers: input,
         description: _workDescription.text,
+        allowWorkLater:
+            !(widget.restrictedReporterRegistration || _visitReport),
+        draftLabel: _text135(
+          (widget.restrictedReporterRegistration || _visitReport)
+              ? '本人サインを確認して仮保存'
+              : '仮保存する',
+          (widget.restrictedReporterRegistration || _visitReport)
+              ? 'Check my signature and save draft'
+              : 'Save draft',
+        ),
+        draftHint: _text135(
+          (widget.restrictedReporterRegistration || _visitReport)
+              ? '登録済みの本人サインを使います。初回だけサインを登録します。'
+              : '登録済みの本人サインがあれば使用します。職長のサインは後日でも大丈夫です。',
+          (widget.restrictedReporterRegistration || _visitReport)
+              ? 'Your saved signature is reused. Sign once if this is your first report.'
+              : 'Your saved signature is reused when available. The foreman can sign later.',
+        ),
         prepareAllowances: (draft) async {
           if (!current()) return null;
           if (reportId == null || reportId!.isEmpty) {
@@ -1450,9 +1573,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
     // Existing writers retain source checks, CAS, monetary restrictions and
     // per-person facts confirmations. Guided input never confirms facts itself.
     if (result.action == GuidedDailyAction134.draft)
-      await _register(temporaryOnly: true);
-    if (result.action == GuidedDailyAction134.reporterSignature)
-      await _signReporter(revealDetailsOnFailure: true);
+      await _register(temporaryOnly: true, assistSigning135: true);
+    if (result.action == GuidedDailyAction134.reporterSignature) {
+      // Accepted answers survive a pending driver or personal-hours check.
+      final saved = await _saveDraft();
+      if (saved == null || !mounted) return;
+      await _signReporter(revealDetailsOnFailure: true, assistSigning135: true);
+    }
   }
 
   Widget _guidedEntry134(BuildContext context) => Card(
@@ -1468,6 +1595,23 @@ class _DailyReportPageState extends State<DailyReportPage> {
           ),
           const SizedBox(height: 8),
           Text(_siteName ?? ''),
+          if (_groups.length > 1 &&
+              widget.initialReportId == null &&
+              !widget.restrictedReporterRegistration &&
+              !_visitReport)
+            TextButton.icon(
+              key: const ValueKey('daily-report-site-choice135'),
+              onPressed: _saving ? null : _pickSiteWheel135,
+              icon: const Icon(Icons.swap_vert),
+              label: Text(_text135('現場／ルートを変更', 'Change site or route')),
+            ),
+          if (_report != null)
+            Text(
+              _text135(
+                '入力を保存済み・本人サイン待ち',
+                'Entry saved · Your signature is pending',
+              ),
+            ),
           const SizedBox(height: 8),
           Text(_workers.map((w) => w.workerName).join('・')),
           const SizedBox(height: 16),
@@ -1477,8 +1621,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
             icon: const Icon(Icons.touch_app_outlined),
             label: Text(
               SkoLanguageController.isEnglish
-                  ? 'Enter daily report'
-                  : '日報を入力する',
+                  ? (_report == null ? 'Enter daily report' : 'Continue entry')
+                  : (_report == null ? '日報を入力する' : '続きから入力する'),
             ),
           ),
           const SizedBox(height: 8),
@@ -1501,6 +1645,118 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 SkoLanguageController.isEnglish ? 'Change date' : '日付を変更',
               ),
             ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _signatureNextStep135(BuildContext context) => Card(
+    key: const ValueKey('daily-report-signature-next135'),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${_date.year}/${_two(_date.month)}/${_two(_date.day)}  ${_siteName ?? ''}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _text135(
+              _documentComplete
+                  ? '日報のサイン保存済み'
+                  : _supervisorSignatureSaved
+                  ? 'サイン保存済み・確定待ち'
+                  : '仮保存済み・職長サイン待ち',
+              _documentComplete
+                  ? 'Report signatures saved'
+                  : _supervisorSignatureSaved
+                  ? 'Signatures saved · Finalization pending'
+                  : 'Draft saved · Foreman signature pending',
+            ),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Text(_workDescription.text),
+          const SizedBox(height: 8),
+          for (final worker in _workers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '${worker.workerName}  ${_text135('早出', 'Early')} ${_early[worker.workerId]?.text ?? ''}h  '
+                '${_text135('残業', 'Overtime')} ${_overtime[worker.workerId]?.text ?? ''}h  '
+                '${_text135('夜間', 'Night')} ${_night[worker.workerId]?.text ?? ''}h\n'
+                '${_text135('手当', 'Allowances')}: ${[...?worker.companyAllowanceSelections?.items.map((item) => item.nameSnapshot), if ((_allowanceLabel[worker.workerId]?.text ?? '').isNotEmpty) _allowanceLabel[worker.workerId]!.text].join('・')}',
+              ),
+            ),
+          if (!_supervisorSignatureSaved) ...[
+            Text(
+              _text135('職長', 'Foreman') +
+                  ': ' +
+                  (_report?.responsibleSignerName ??
+                      _responsibleFrameName ??
+                      ''),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const ValueKey('daily-report-collect-supervisor135'),
+              onPressed:
+                  _saving ||
+                      (widget.restrictedReporterRegistration &&
+                          _sharedContext?.canAccessSupervisorCollection != true)
+                  ? null
+                  : () => _sign(assistSigning135: true),
+              icon: const Icon(Icons.draw_outlined),
+              label: Text(
+                _text135('職長にサインをもらう', 'Get the foreman’s signature'),
+              ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('daily-report-later-signatures135'),
+              onPressed: _saving || _registrationNavigationLocked
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            DailyReportMonthPage(initialMonth: _date),
+                      ),
+                    ),
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(_text135('後日まとめてサイン', 'Sign reports together later')),
+            ),
+            if (_sharedContext?.documentEditable == true ||
+                _sharedContext?.explicitFinalizationEditable == true)
+              TextButton.icon(
+                key: const ValueKey('daily-report-change-before-supervisor'),
+                onPressed: _saving
+                    ? null
+                    : () => _startDocumentEdit(beforeSupervisorOnly: true),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(_text135('勤務内容を変更', 'Change work details')),
+              ),
+          ] else if (!_documentComplete)
+            FilledButton.icon(
+              key: const ValueKey('daily-report-finalize'),
+              onPressed: _saving || _sharedContext?.canFinalize != true
+                  ? null
+                  : _finalizeReport,
+              icon: const Icon(Icons.check_circle_outline),
+              label: Text(_text135('保存して確定', 'Save and finalize')),
+            ),
+          if (!_registrationNavigationLocked && Navigator.of(context).canPop())
+            TextButton(
+              key: const ValueKey('daily-report-finish-today135'),
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: Text(_text135('今日はここまで', 'Finish for today')),
+            ),
+          TextButton(
+            key: const ValueKey('daily-report-open-details134'),
+            onPressed: _saving
+                ? null
+                : () => setState(() => _showDetailedInputs134 = true),
+            child: Text(_text135('詳細を確認', 'Review details')),
+          ),
         ],
       ),
     ),
@@ -1565,7 +1821,146 @@ class _DailyReportPageState extends State<DailyReportPage> {
     });
   }
 
-  Future<String?> _saveBeforeSignature() async {
+  Future<bool> _assistMissingMeters135() async {
+    final missing = _workers
+        .where((worker) => worker.meterManaged && worker.meterEventId == null)
+        .toList();
+    if (missing.isEmpty) return true;
+    final actor = _repository?.currentActorId, company = _report?.companyId;
+    final day = _date,
+        site = _siteId,
+        route = _routeAssignmentId,
+        report = _report?.id;
+    final workDate =
+        '${day.year.toString().padLeft(4, '0')}-${_two(day.month)}-${_two(day.day)}';
+    final owner = ModalRoute.of(context);
+    final session = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.currentSession
+        : null;
+    var invalidated = false;
+    bool current() =>
+        !invalidated &&
+        (owner == null || owner.isActive) &&
+        (!SupabaseBackend.isInitialized ||
+            (SupabaseBackend.client.auth.currentSession?.accessToken ==
+                    session?.accessToken &&
+                SupabaseBackend.client.auth.currentSession?.user.id ==
+                    session?.user.id)) &&
+        mounted &&
+        actor != null &&
+        _repository?.currentActorId == actor &&
+        _date == day &&
+        _siteId == site &&
+        _routeAssignmentId == route &&
+        _report?.id == report;
+    final meterRepository = VehicleDriverMeterRepository.maybeCreate();
+    final ownSources = <String>[];
+    if (meterRepository != null && company != null) {
+      for (final worker in missing) {
+        final source = worker.sourceClockInId;
+        if (source == null) continue;
+        try {
+          // The existing repository checks authenticated driver ownership and
+          // the enabled company capability. A coworker's meter is never editable.
+          final value = await meterRepository.load(source);
+          if (!current()) throw const DailyReportActorChanged();
+          if (value != null &&
+              value.workerId == worker.workerId &&
+              value.companyId == company &&
+              value.workDate == workDate &&
+              value.siteId == site &&
+              value.routeId == route)
+            ownSources.add(source);
+        } on DailyReportActorChanged {
+          rethrow;
+        } catch (_) {
+          /* Keep the named waiting state. */
+        }
+      }
+    }
+    if (!current()) throw const DailyReportActorChanged();
+    final navigator = Navigator.of(context);
+    DialogRoute<bool>? dialog;
+    void invalidate() {
+      invalidated = true;
+      final owned = dialog;
+      if (navigator.mounted && owned != null && owned.isActive)
+        navigator.removeRoute(owned, false);
+    }
+
+    final subscription = SupabaseBackend.isInitialized
+        ? SupabaseBackend.client.auth.onAuthStateChange.listen((event) {
+            if (event.session?.user.id != session?.user.id ||
+                event.session?.accessToken != session?.accessToken)
+              invalidate();
+          })
+        : null;
+    dialog = DialogRoute<bool>(
+      context: context,
+      barrierDismissible: false,
+      settings: const RouteSettings(name: 'sko-report-meter-fixup135'),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_text135('運転手の登録を確認', 'Check the driver’s reading')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _text135('メーター登録待ち：', 'Odometer reading pending: ') +
+                    missing.map((worker) => worker.workerName).join('・'),
+              ),
+              for (final source in ownSources)
+                VehicleDriverMeterEntry(
+                  sourceClockInId: source,
+                  expectedWorkDate: workDate,
+                  expectedSiteId: site,
+                  expectedRouteId: route,
+                  requireDestinationMatch: true,
+                  repository: meterRepository,
+                ),
+              if (ownSources.isEmpty)
+                Text(
+                  _text135(
+                    '運転手本人が登録すると、ここから再開できます。',
+                    'Resume here after the driver saves their reading.',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_text135('入力へ戻る', 'Back to entry')),
+          ),
+          if (ownSources.isNotEmpty)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_text135('登録を確認して続ける', 'Check and continue')),
+            ),
+        ],
+      ),
+    );
+    final timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (!current()) invalidate();
+    });
+    bool? retry;
+    try {
+      retry = await navigator.push<bool>(dialog);
+    } finally {
+      timer.cancel();
+      await subscription?.cancel();
+    }
+    if (!current()) throw const DailyReportActorChanged();
+    if (retry != true) return false;
+    await _loadSelectedSite();
+    if (!current()) throw const DailyReportActorChanged();
+    return !_workers.any(
+      (worker) => worker.meterManaged && worker.meterEventId == null,
+    );
+  }
+
+  Future<String?> _saveBeforeSignature({bool assist135 = false}) async {
     if (_sharedContext?.financialTransitionPending == true) {
       return _preparedFinancialReportId();
     }
@@ -1579,6 +1974,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
       // waits for the explicit server work-only contract returned afterward.
       final id = await _saveDraft(ownsBusyState: false, quiet: true);
       if (id == null || !mounted) return null;
+    }
+    if (assist135 &&
+        _sharedContext?.firstReporterCoversWorkOnly != true &&
+        _workers.any(
+          (worker) => worker.meterManaged && worker.meterEventId == null,
+        )) {
+      if (!await _assistMissingMeters135()) return null;
     }
     if (_sharedContext?.firstReporterCoversWorkOnly != true &&
         _workers.any(
@@ -1685,6 +2087,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     String reportId,
     void Function() checkSigningContext, {
     bool forSupervisor = false,
+    bool assist135 = false,
   }) async {
     if (_visitReport) return;
     final repository = _paidHoursRepository;
@@ -1719,6 +2122,51 @@ class _DailyReportPageState extends State<DailyReportPage> {
       values,
       forSupervisor: forSupervisor,
     );
+    if (problem != null && assist135) {
+      final acceptedInput = _draftFingerprint();
+      final roster = _workers.map((worker) => worker.workerId).toSet();
+      bool current() {
+        try {
+          checkSigningContext();
+        } catch (_) {
+          return false;
+        }
+        return mounted &&
+            _report?.id == reportId &&
+            _report?.companyId == companyId &&
+            _draftFingerprint() == acceptedInput &&
+            _workers.length == roster.length &&
+            _workers.every((worker) => roster.contains(worker.workerId));
+      }
+
+      final ready = await showDailyReportHoursFixup135(
+        context,
+        repository: repository,
+        companyId: companyId,
+        reportId: reportId,
+        workerNames: {
+          for (final worker in _workers) worker.workerId: worker.workerName,
+        },
+        forSupervisor: forSupervisor,
+        isCurrent: current,
+      );
+      if (!current()) throw const DailyReportActorChanged();
+      if (!ready)
+        throw _ReportSignatureDeferred135(
+          _text135(
+            '入力は保存済みです。実勤務時間の確認後にサインできます。',
+            'Your entry is saved. Confirm paid work hours before signing.',
+          ),
+        );
+      await _loadSelectedSite();
+      if (!current()) throw const DailyReportActorChanged();
+      await _checkPaidHoursBeforeSignature(
+        reportId,
+        checkSigningContext,
+        forSupervisor: forSupervisor,
+      );
+      return;
+    }
     if (problem != null) throw StateError(problem);
   }
 
@@ -2008,18 +2456,39 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
   // Only the explicit registration action publishes. Internal draft saves for
   // signatures, previews and reloads never publish notifications.
-  Future<void> _register({bool temporaryOnly = false}) async {
+  Future<void> _register({
+    bool temporaryOnly = false,
+    bool assistSigning135 = false,
+  }) async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
       if (temporaryOnly || _visitReport) {
         final savedId = await _saveDraft(ownsBusyState: false);
-        if (temporaryOnly &&
-            !_visitReport &&
+        if ((temporaryOnly || _visitReport) &&
             savedId != null &&
             mounted &&
             !_reporterSignatureSaved) {
-          await _signReporter(storedOnly: true, ownsBusyState: false);
+          await _signReporter(
+            storedOnly:
+                !(widget.restrictedReporterRegistration || _visitReport),
+            ownsBusyState: false,
+            assistSigning135: assistSigning135,
+          );
+          if (mounted &&
+              !_reporterSignatureSaved &&
+              (widget.restrictedReporterRegistration || _visitReport)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  _text135(
+                    '入力は保存済みです。本人サインを登録すると今日は終了できます。',
+                    'Your entry is saved. Add your signature to finish for today.',
+                  ),
+                ),
+              ),
+            );
+          }
         }
         return;
       }
@@ -2464,6 +2933,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     bool storedOnly = false,
     bool ownsBusyState = true,
     bool revealDetailsOnFailure = false,
+    bool assistSigning135 = false,
   }) async {
     if (_managementHold ||
         (_saving && ownsBusyState) ||
@@ -2555,7 +3025,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
           _managementFactsReason.text = enteredConfirmationReason;
       }
 
-      final reportId = await _saveBeforeSignature();
+      final reportId = await _saveBeforeSignature(assist135: assistSigning135);
       if (reportId == null || !mounted) return;
       checkSigningContext();
       restoreEnteredInput();
@@ -2564,7 +3034,11 @@ class _DailyReportPageState extends State<DailyReportPage> {
         if (mounted) widget.onRegistrationSaved?.call();
         return;
       }
-      await _checkPaidHoursBeforeSignature(reportId, checkSigningContext);
+      await _checkPaidHoursBeforeSignature(
+        reportId,
+        checkSigningContext,
+        assist135: assistSigning135,
+      );
       if (!mounted) return;
       checkSigningContext();
       var sharedBefore = _sharedContext;
@@ -2674,18 +3148,20 @@ class _DailyReportPageState extends State<DailyReportPage> {
           MaterialPageRoute(
             fullscreenDialog: true,
             builder: (_) => SignatureCapturePage(
-              title: SkoLanguageController.tr('報告者サイン'),
+              title: ownReporter == null
+                  ? SkoLanguageController.tr('報告者サイン')
+                  : _text135('本人サイン', 'My signature'),
               signerLabel: SkoLanguageController.tr('報告者名'),
-              submitLabel: SkoLanguageController.tr('確定'),
+              submitLabel: _text135('サインを保存', 'Save signature'),
               initialSignerName:
                   ownReporter?.name ?? _report?.reporterSignerName ?? '',
               allowRememberOwnSignature: ownReporter != null,
               reviewText: sharedBefore?.explicitFinalizationRequired == true
                   ? _reporterSignatureSummary(enteredHours)
                   : null,
-              signerNameOptions: [
-                for (final worker in _workers) worker.workerName,
-              ],
+              signerNameOptions: ownReporter == null
+                  ? [for (final worker in _workers) worker.workerName]
+                  : const [],
             ),
           ),
         );
@@ -2781,14 +3257,17 @@ class _DailyReportPageState extends State<DailyReportPage> {
     } catch (error) {
       _rememberManagementHold(error);
       if (mounted) {
-        if (revealDetailsOnFailure)
+        if (revealDetailsOnFailure && !assistSigning135)
           setState(() => _showDetailedInputs134 = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              SkoLanguageController.trParams('報告者サインを保存できませんでした: {error}', {
-                'error': dailyReportActionErrorMessage(error),
-              }),
+              error is _ReportSignatureDeferred135
+                  ? error.message
+                  : SkoLanguageController.trParams(
+                      '報告者サインを保存できませんでした: {error}',
+                      {'error': dailyReportActionErrorMessage(error)},
+                    ),
             ),
           ),
         );
@@ -2798,7 +3277,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     }
   }
 
-  Future<void> _sign() async {
+  Future<void> _sign({bool assistSigning135 = false}) async {
     if (_managementHold ||
         _saving ||
         (_editSession != null && !_editSession!.confirmed))
@@ -2840,7 +3319,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
     setState(() => _saving = true);
     try {
-      final reportId = await _saveBeforeSignature();
+      final reportId = await _saveBeforeSignature(assist135: assistSigning135);
       if (reportId == null || !mounted) return;
       checkSigningContext();
       var sharedBefore = await _readSharedContext(reportId: reportId);
@@ -2891,6 +3370,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
           reportId,
           checkSigningContext,
           forSupervisor: true,
+          assist135: assistSigning135,
         );
       }
       if (!mounted) return;
@@ -2956,7 +3436,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
             reviewText: sharedBefore?.documentOnly == true
                 ? _documentSignatureSummary(sharedBefore!)
                 : null,
-            submitLabel: SkoLanguageController.tr('確定'),
+            submitLabel: _text135('サインを保存', 'Save signature'),
           ),
         ),
       );
@@ -3927,7 +4407,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     if (accepted != true || !mounted) return;
     setState(() {
       _saving = true;
-      _showDetailedInputs134 = true;
+      _showDetailedInputs134 = !beforeSupervisorOnly;
     });
     try {
       if (_sharedContext != before ||
@@ -4131,14 +4611,28 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   static const _helpText =
-      "「日報を入力する」を押し、質問に答える順に進めます。\n\n① 現場と出勤メンバーを確認します。違う場合は「詳細で確認する」へ進みます。\n② 早出・残業がなければ「全員、早出・残業なし」。ある場合は変更がある人だけ選び、時間を設定します。この回答で夜間や手当は消えません。\n③ 手当は今の選択で進むか、変更する人を選びます。「仮保存して手当を選ぶ」が表示されたら、その操作で登録済みの適用可能な手当を確認します。\n④ 作業内容を確認します。あとで入力する場合は仮保存だけに進めます。\n⑤ 全員の内容をまとめて確認し、「仮保存する」または「本人サインへ」を選びます。閉じるだけでは質問中の変更を反映しません。\n\n報告者名は本人の登録名を初期表示します。この端末に登録した本人サインは同じ本人・会社で再利用できます。職長名は現場の登録名を初期表示し、職長サインは必ず本人にもらいます。作業内容や必要な勤務実績を確認できないままサインはできません。実勤務時間を打刻の差から推測しません。\n\n仮保存後は保存済みの日報から再開できます。職長サイン前の通常日報は「勤務内容を変更（職長サイン前）」から変更できます。訪問別日報の署名後と確定後は、既存の編集・承認手順を使います。複数日分は「まとめて確認・サイン」で同じ現場・同じ職長へ確認を依頼できます。\n\n責任者サインの保存と「保存して確定」の完了は別です。最終退勤の日報を保存して確定したときに、既存の条件に従って給与・請求へ反映します。途中現場の文書だけで勤務全体を確定せず、確定済み給与や請求書を書き換えません。保存結果が不明なら、退勤や登録を繰り返さず再読み込みして確認してください。";
+      '現場と出勤メンバーは勤務記録から取得します。現場や変更する人は、小窓のホイールで選び「決定」を押します。時間の小窓にも対象者の名前が出ます。\n\n'
+      '入力済みの内容で進むか、変更がある人だけ早出・残業・手当を直します。時間はホイール、細かな値は直接入力できます。最後に全員分を確認します。\n\n'
+      '「戻る」では質問中の入力を保持します。「閉じる」では未保存の変更を破棄する前に確認します。手当の候補を調べる途中保存は、その時点の入力が残ります。\n\n'
+      '退勤から作る日報は、実際の作業内容と本人サインが必要です。初回は本人名を確認してサインを登録し、次回から同じ本人・会社の登録サインを使います。通常の一覧からは、作業内容の入力途中でも仮保存できます。\n\n'
+      '仮保存した日報は保存済み一覧から再開できます。職長に会えない日は後日サインをもらえます。同じ現場・同じ職長の複数日は「まとめて確認・サイン」で確認します。職長のサインは毎回本人にもらいます。\n\n'
+      '職長サイン前は「勤務内容を変更」から手直しし、本人サインを取り直します。訪問別日報と確定後の日報は既存の編集・承認手順を使います。\n\n'
+      'サインの保存と「保存して確定」は別です。最終退勤の日報を正規の手順で確定したときに給与・請求へ反映します。保存結果が不明なときは再読み込みで確認してください。';
+  static const _helpTextEn135 =
+      'The site and members come from attendance records. Select a site or a person in the popup wheel and tap “Use selection”. Time popups also show the person’s name.\n\n'
+      'Keep the entered details, or change early work, overtime and allowances for the people who need changes. Choose time with the wheel or enter an exact value manually. Review everyone before saving.\n\n'
+      'Back keeps your answers. Close asks before discarding unsaved changes. An allowance checkpoint keeps the details saved at that point.\n\n'
+      'Reports opened after checkout need the actual work description and your signature. Register your signature once; it can be reused for the same person and company. Reports opened from the regular list can save an unfinished description as a draft.\n\n'
+      'Resume drafts from the saved list. The foreman can sign later. Use “Review and sign reports” for several days at the same site with the same foreman. The foreman must personally sign each collection.\n\n'
+      'Before the foreman signs, use “Change work details” and add your signature again. Visit reports and finalized reports keep their existing edit and approval process.\n\n'
+      'Saving signatures and “Save and finalize” are separate. Payroll and billing change only after the final-checkout report is finalized through the existing process. Reload if a save result is unclear.';
 
   void _showHelp() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(SkoLanguageController.tr('日報の使い方')),
       content: SingleChildScrollView(
-        child: Text(SkoLanguageController.tr(_helpText)),
+        child: Text(_text135(_helpText, _helpTextEn135)),
       ),
       actions: [
         TextButton(
@@ -4178,6 +4672,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
+    _scheduleAutoGuide135();
     return PopScope(
       canPop: !_registrationNavigationLocked,
       child: Scaffold(
@@ -4259,6 +4754,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
                   children: [
                     if (_guidedPrimary134)
                       _guidedEntry134(context)
+                    else if (_signedSummaryPrimary135)
+                      _signatureNextStep135(context)
                     else ...[
                       if (!_managementHold)
                         ValueListenableBuilder<TextEditingValue>(
@@ -4316,40 +4813,20 @@ class _DailyReportPageState extends State<DailyReportPage> {
                             : _pickDate,
                       ),
                       const SizedBox(height: 10),
-                      DropdownButtonFormField<String>(
-                        initialValue: _groups
-                            .where(
-                              (g) =>
-                                  g.siteId == _siteId &&
-                                  g.routeAssignmentId == _routeAssignmentId,
-                            )
-                            .map((g) => g.destinationKey)
-                            .firstOrNull,
-                        decoration: InputDecoration(
-                          labelText: SkoLanguageController.tr('現場／ルート'),
-                          prefixIcon: Icon(Icons.route_outlined),
-                        ),
-                        items: [
-                          for (final group in _groups)
-                            DropdownMenuItem(
-                              value: group.destinationKey,
-                              child: Text(
-                                group.routeAssignmentId == null
-                                    ? group.siteName
-                                    : SkoLanguageController.trParams(
-                                        'ルート：{name}',
-                                        {'name': group.siteName},
-                                      ),
-                              ),
-                            ),
-                        ],
-                        onChanged:
+                      OutlinedButton.icon(
+                        key: const ValueKey('daily-report-site-choice135'),
+                        onPressed:
                             _saving ||
                                 widget.restrictedReporterRegistration ||
                                 _visitReport ||
                                 widget.initialReportId != null
                             ? null
-                            : _selectSite,
+                            : _pickSiteWheel135,
+                        icon: const Icon(Icons.swap_vert),
+                        label: Text(
+                          _text135('現場／ルート：', 'Site / route: ') +
+                              (_siteName ?? ''),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       _MemberSummary(workers: _workers),
@@ -4731,7 +5208,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
                               ? null
                               : () => _register(temporaryOnly: true),
                           icon: const Icon(Icons.save_outlined),
-                          label: Text(SkoLanguageController.tr("仮保存（サインはあとで）")),
+                          label: Text(
+                            _text135(
+                              '仮保存・本人サインを確認',
+                              'Save draft and check my signature',
+                            ),
+                          ),
                         ),
                       if (!_visitReport &&
                           !_managementHold &&

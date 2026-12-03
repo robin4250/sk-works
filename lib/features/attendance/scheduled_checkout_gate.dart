@@ -289,7 +289,7 @@ class _ScheduledCheckoutGateState extends State<ScheduledCheckoutGate>
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: _busy ? null : () => _open(target),
-                  child: Text(SkoLanguageController.tr("退勤して日報へ")),
+                  child: Text(SkoLanguageController.tr("退勤内容を確認")),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(

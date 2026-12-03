@@ -44,6 +44,7 @@ class DailyReportMonthPage extends StatefulWidget {
 
 class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
   bool _controlsExpanded133 = true;
+  bool _openingBatch135 = false;
 
   late final _repository =
       widget.repositoryForTesting ?? DailyReportMonthRepository.maybeCreate();
@@ -356,8 +357,17 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
-          OutlinedButton.icon(onPressed: _openingEntryId != null || _exporting ? null : _openBatchReview133,
-            icon: const Icon(Icons.fact_check_outlined), label: Text(SkoLanguageController.isEnglish ? 'Review and sign reports' : 'まとめて確認・サイン')),
+          OutlinedButton.icon(
+            onPressed: _openingEntryId != null || _exporting
+                ? null
+                : _openBatchReview133,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Review and sign reports'
+                  : 'まとめて確認・サイン',
+            ),
+          ),
           Text(
             SkoLanguageController.trParams("責任者サイン待ち {value0}件", {
               "value0": selected.length,
@@ -456,7 +466,11 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                     onPressed: _openingEntryId != null || _exporting
                         ? null
                         : () => _openPendingEntry(entry),
-                    child: Text(SkoLanguageController.tr("サイン")),
+                    child: Text(
+                      SkoLanguageController.isEnglish
+                          ? "Get signature"
+                          : "サインをもらう",
+                    ),
                   ),
                   onTap: _openingEntryId != null || _exporting
                       ? null
@@ -470,17 +484,61 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
 
   Future<void> _openBatchReview133() async {
     final repository = _repository, actor = _actor;
-    if (repository == null || actor == null || _openingEntryId != null || _exporting || _loading) return;
-    repository.checkActor(actor);
-    if (!_pendingLoading) await _loadPending();
-    if (!mounted) return;
-    repository.checkActor(actor);
-    final entries = <String, DailyReportMonthEntry>{
-      for (final entry in [..._entries, ..._pending])
-        if (!entry.isVisit && entry.saveState != DailyReportSaveState.saved && (_siteKey == null || dailyReportDestinationKey(entry) == _siteKey)) entry.id: entry,
-    }.values.toList();
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => DailyReportBatchReview133Page(entries: entries, repository: repository)));
-    if (mounted) { await _load(); if (_showPending) await _loadPending(); }
+    if (repository == null ||
+        actor == null ||
+        _openingBatch135 ||
+        _openingEntryId != null ||
+        _exporting ||
+        _loading)
+      return;
+    final month = _month, site = _siteKey, generation = _generation;
+    setState(() => _openingBatch135 = true);
+    try {
+      repository.checkActor(actor);
+      final snapshot = await repository.list(month, workerId: widget.workerId);
+      if (!mounted ||
+          generation != _generation ||
+          _month != month ||
+          _siteKey != site)
+        return;
+      repository.checkActor(actor);
+      final entries = snapshot
+          .where(
+            (entry) =>
+                !entry.isVisit &&
+                entry.date.year == month.year &&
+                entry.date.month == month.month &&
+                (site == null || dailyReportDestinationKey(entry) == site),
+          )
+          .toList();
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => DailyReportBatchReview133Page(
+            entries: entries,
+            repository: repository,
+            initialMonth: month,
+          ),
+        ),
+      );
+      repository.checkActor(actor);
+      if (mounted) {
+        await _load();
+        if (_showPending) await _loadPending();
+      }
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SkoLanguageController.isEnglish
+                  ? 'Reports could not be verified. Reload to try again.'
+                  : '日報を確認できません。再読み込みしてください。',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _openingBatch135 = false);
+    }
   }
 
   Future<void> _openPendingEntry(DailyReportMonthEntry entry) async {
@@ -488,6 +546,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     if (repository == null ||
         actor == null ||
         _openingEntryId != null ||
+        _openingBatch135 ||
         _pendingLoading ||
         _exporting)
       return;
@@ -499,6 +558,10 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
           builder: (_) =>
               widget.pendingBuilderForTesting?.call(entry) ??
               DailyReportPage(
+                autoStartGuided135:
+                    entry.saveState == DailyReportSaveState.inputPending &&
+                    !entry.reporterSigned &&
+                    !entry.supervisorSigned,
                 initialDate: entry.date,
                 initialSiteId: entry.siteId,
                 initialRouteAssignmentId: entry.routeId,
@@ -782,7 +845,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
   }
 
   Widget _monthBuild(BuildContext context) {
-    final busy = _loading || _exporting || _creating;
+    final busy = _loading || _exporting || _creating || _openingBatch135;
     final destinations = <String, List<DailyReportMonthEntry>>{};
     for (final entry in _normalEntries) {
       destinations
@@ -829,7 +892,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
             IconButton(
               key: const ValueKey('daily-report-batch-review133'),
               onPressed: busy ? null : _openBatchReview133,
-              tooltip: SkoLanguageController.isEnglish ? 'Review and sign reports' : 'まとめて確認・サイン',
+              tooltip: SkoLanguageController.isEnglish
+                  ? 'Review and sign reports'
+                  : 'まとめて確認・サイン',
               icon: const Icon(Icons.fact_check_outlined),
             ),
             IconButton(
@@ -1094,6 +1159,31 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                             .length,
                       ),
                 ],
+              ),
+            for (final entry in entries.where(
+              (e) => e.saveState != DailyReportSaveState.saved,
+            ))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: ValueKey('daily-report-resume-${entry.id}'),
+                  onPressed:
+                      _openingEntryId != null || _openingBatch135 || _exporting
+                      ? null
+                      : () => _openPendingEntry(entry),
+                  icon: Icon(
+                    entry.saveState == DailyReportSaveState.inputPending
+                        ? Icons.edit_outlined
+                        : Icons.draw_outlined,
+                  ),
+                  label: Text(
+                    '${entry.name} / ${entry.saveState == DailyReportSaveState.inputPending
+                        ? (SkoLanguageController.isEnglish ? "Continue entry" : "続きを入力")
+                        : entry.saveState == DailyReportSaveState.supervisorPending
+                        ? (SkoLanguageController.isEnglish ? "Get supervisor signature" : "サインをもらう")
+                        : (SkoLanguageController.isEnglish ? "Review finalization" : "確定待ちを確認")}',
+                  ),
+                ),
               ),
             if (entries.isEmpty)
               Text(
@@ -1406,47 +1496,85 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                         itemCount: _visibleEntries.length,
                         itemBuilder: (context, index) {
                           final item = _visibleEntries[index];
-                          return ListTile(
-                            title: Text(item.name),
-                            onTap: _exporting || _openingEntryId != null
-                                ? null
-                                : () => _openEntry(item),
-                            subtitle: Text(
-                              _entrySubtitle(
-                                item,
-                                entryOrdinals[index],
-                                counts[_entryGroup(item)]!,
-                              ),
-                            ),
-                            trailing: _openingEntryId == item.id
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      DailyReportSaveBadge(
-                                        state: item.saveState,
-                                      ),
-                                      IconButton(
-                                        tooltip: SkoLanguageController.tr(
-                                          '表示・印刷・保存',
-                                        ),
-                                        icon: const Icon(
-                                          Icons.picture_as_pdf_outlined,
-                                        ),
-                                        onPressed:
-                                            _exporting ||
-                                                _openingEntryId != null
-                                            ? null
-                                            : () => _openEntry(item),
-                                      ),
-                                    ],
+                          return Column(
+                            children: [
+                              ListTile(
+                                title: Text(item.name),
+                                onTap: _exporting || _openingEntryId != null
+                                    ? null
+                                    : () => _openEntry(item),
+                                subtitle: Text(
+                                  _entrySubtitle(
+                                    item,
+                                    entryOrdinals[index],
+                                    counts[_entryGroup(item)]!,
                                   ),
+                                ),
+                                trailing: _openingEntryId == item.id
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          DailyReportSaveBadge(
+                                            state: item.saveState,
+                                          ),
+                                          IconButton(
+                                            tooltip: SkoLanguageController.tr(
+                                              '表示・印刷・保存',
+                                            ),
+                                            icon: const Icon(
+                                              Icons.picture_as_pdf_outlined,
+                                            ),
+                                            onPressed:
+                                                _exporting ||
+                                                    _openingEntryId != null
+                                                ? null
+                                                : () => _openEntry(item),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                              if (item.saveState != DailyReportSaveState.saved)
+                                TextButton.icon(
+                                  key: ValueKey(
+                                    'daily-report-resume-${item.id}',
+                                  ),
+                                  onPressed:
+                                      _exporting ||
+                                          _openingEntryId != null ||
+                                          _openingBatch135
+                                      ? null
+                                      : () => _openPendingEntry(item),
+                                  icon: Icon(
+                                    item.saveState ==
+                                            DailyReportSaveState.inputPending
+                                        ? Icons.edit_outlined
+                                        : Icons.draw_outlined,
+                                  ),
+                                  label: Text(
+                                    item.saveState ==
+                                            DailyReportSaveState.inputPending
+                                        ? (SkoLanguageController.isEnglish
+                                              ? 'Continue entry'
+                                              : '続きを入力')
+                                        : item.saveState ==
+                                              DailyReportSaveState
+                                                  .supervisorPending
+                                        ? (SkoLanguageController.isEnglish
+                                              ? 'Get signature'
+                                              : 'サインをもらう')
+                                        : (SkoLanguageController.isEnglish
+                                              ? 'Review finalization'
+                                              : '確定待ちを確認'),
+                                  ),
+                                ),
+                            ],
                           );
                         },
                       ),

@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,6 +114,19 @@ class _DisabledSourceShared extends _Shared {
   }
 }
 
+const _route135='00000000-0000-0000-0000-000000000088';
+class _ActualDestinations135 extends _Reports {
+  final targets=<(String?,String?)>[];
+  @override Future<List<DailyReportSiteGroup>> loadClockedInGroups(DateTime date) async => [
+    DailyReportSiteGroup(siteId:_site,siteName:'Actual site',workers:workers),
+    DailyReportSiteGroup(routeAssignmentId:_route135,siteName:'Actual route',workers:workers),
+  ];
+  @override Future<DailyReportRecord?> loadReport({required DateTime date,String? siteId,
+    String? routeAssignmentId,String? vehicleClockInAnchorId,String? reportId}) async {
+    targets.add((siteId,routeAssignmentId));return null;
+  }
+}
+
 class _OwnShortcutReports133 extends _Reports {
   @override
   Future<({String workerId,String companyId,String name})?> loadOwnReporterIdentity(String companyId) async =>
@@ -142,6 +156,22 @@ class _Hours implements PaidWorkHoursRepository {
   }
   @override dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+class _FixableHours135 extends _Hours {
+  double? saved;
+  int writes=0;
+  @override Future<PaidWorkHoursSnapshot> load({required String companyId,required String workerId,required String reportId}) async {
+    expect(companyId,_company);expect(workerId,_worker);expect(reportId,_report);
+    return PaidWorkHoursSnapshot(actorId:_actor,companyId:companyId,workerId:workerId,reportId:reportId,
+      workDate:_date,revision:writes,scopeFingerprint:_scope,hoursRequired:true,editable:true,
+      sourceBlocked:false,inputScopeCurrent:saved!=null,sourceReasons:[],hours:saved);
+  }
+  @override Future<PaidWorkHoursSnapshot> save(PaidWorkHoursSnapshot before,String text) async {
+    expect(before.revision,writes);expect(before.actorId,_actor);expect(before.scopeFingerprint,_scope);
+    saved=double.parse(text);writes++;
+    return load(companyId:before.companyId,workerId:before.workerId,reportId:before.reportId);
+  }
+}
+
 class _Shared implements SharedDailyReportRepository {
   _Shared(this.reports, {this.enabled = true});
   final _Reports reports;
@@ -258,6 +288,19 @@ class _Shared implements SharedDailyReportRepository {
   @override dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Checkout135Shared extends _Shared {
+  _Checkout135Shared(super.reports);
+  @override Future<SharedDailyReportContext> submit({required SharedDailyReportContext before,
+    required String workDescription, required List<Map<String,dynamic>> workers,
+    required String signerName, required Map<String,dynamic> signature}) async {
+    expect(before.actorId,_actor);expect(before.sourceClockInId,_source);
+    expect(before.reporterSaved,isFalse);expect(before.explicitFinalizationRequired,isFalse);
+    expect(workDescription,isNotEmpty);expect(signature['strokes'],isNotEmpty);
+    expect(workers.single['worker_id'],_worker);expect(signerName,'報告者');
+    freshReporterWrites++;reports.reporterSaved=true;return state;
+  }
+}
+
 class _MissingShared extends _Shared {
   _MissingShared(super.reports, this.phase);
   final String phase;
@@ -318,7 +361,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('共同日報の本人・会社・勤務日が変わりました'), mismatch ? findsOneWidget : findsNothing);
       if(find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
-        await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
+        await tester.ensureVisible(find.byKey(const ValueKey('daily-report-open-details134')));
+      await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
         await tester.pumpAndSettle();
       }
       if (!mismatch) expect(find.byKey(const ValueKey('daily-report-work-description')), findsOneWidget);
@@ -347,6 +391,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     if(details && find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
+      await tester.ensureVisible(find.byKey(const ValueKey('daily-report-open-details134')));
       await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
       await tester.pumpAndSettle();
     }
@@ -365,6 +410,157 @@ void main() {
     await tester.ensureVisible(button); await tester.pumpAndSettle();
   }
 
+  for (final registered in [false, true]) {
+    testWidgets('135 restricted checkout saves entry then own signature and releases only verified source, stored=$registered', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      addTearDown(() => SharedPreferences.setMockInitialValues({}));
+      if (registered) {
+        await PersonalReportSignatureStore133(await SharedPreferences.getInstance()).save(
+          actor: _actor, company: _company, name: '報告者',
+          signature: const SignatureResult(signerName: '報告者', strokes: [[Offset(.1,.2),Offset(.7,.5)]], canvasSize: Size(800,200)),
+        );
+      }
+      final reports = _OwnShortcutReports133()..category='day'..savedSelections=DailyReportCompanyAllowanceSelections([]);
+      final shared = _Checkout135Shared(reports);
+      var released=0;
+      await tester.pumpWidget(MaterialApp(home: DailyReportPage(
+        initialDate:_date, initialSiteId:_site, initialReportId:_report,
+        groupClockInAnchorId:_source, vehicleClockInId:_source,
+        restrictedReporterRegistration:true, registrationActorId:_actor,
+        registrationCompanyId:_company, registrationWorkerId:_worker,
+        autoStartGuided135:true, onRegistrationSaved:()=>released++,
+        repositoryForTesting:reports, paidHoursRepositoryForTesting:_Hours(),
+        sharedReportRepositoryForTesting:shared,
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('現場とメンバーは合っていますか？'),findsOneWidget);
+      expect(released,0);
+      await tester.tap(find.text('全員、定時・手当変更なし'));await tester.pumpAndSettle();
+      expect(find.text('あとで入力する'),findsNothing);
+      await tester.tap(find.text('この作業内容で進む'));await tester.pumpAndSettle();
+      await tester.tap(find.text('本人サインを確認して仮保存'));await tester.pumpAndSettle();
+      if (!registered) {
+        expect(find.byType(SignatureCapturePage),findsOneWidget);
+        final capture=tester.widget<SignatureCapturePage>(find.byType(SignatureCapturePage));
+        expect(capture.initialSignerName,'報告者');expect(capture.signerNameOptions,isEmpty);
+        expect(capture.title,'本人サイン');expect(capture.allowRememberOwnSignature,isTrue);
+        expect(released,0); // Persisting the draft cannot bypass the source gate.
+        Navigator.of(tester.element(find.byType(SignatureCapturePage))).pop(
+          const SignatureResult(signerName:'報告者',strokes:[[Offset(.1,.2),Offset(.7,.5)]],canvasSize:Size(800,200)));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(SignatureCapturePage),findsNothing);
+      expect(reports.reporterSaved,isTrue);
+      expect(reports.ordinaryReporterWrites,0);
+      expect(shared.freshReporterWrites,1);
+      expect(shared.supervisorWrites,0);
+      expect(shared.finalizationWrites,0);
+      expect(released,greaterThan(0));
+      expect(find.byKey(const ValueKey('daily-report-signature-next135')),findsOneWidget);
+      expect(find.text('仮保存済み・職長サイン待ち'),findsOneWidget);
+      expect(find.text('現場とメンバーは合っていますか？'),findsNothing);
+      expect(tester.takeException(),isNull);
+    });
+  }
+
+  testWidgets('135 foreman waiting starts compact with no automatic writes and details remain reachable', (tester) async {
+    final reports=_Reports()..reporterSaved=true;
+    final shared=_Shared(reports);
+    await open(tester,reports,_Hours(),shared,details:false);
+    expect(find.byKey(const ValueKey('daily-report-signature-next135')),findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-report-collect-supervisor135')),findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
+    expect(reports.draftWrites,0);expect(shared.supervisorWrites,0);expect(shared.finalizationWrites,0);
+    await tester.ensureVisible(find.byKey(const ValueKey('daily-report-open-details134')));
+      await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));await tester.pumpAndSettle();
+    await reveal(tester, '作業内容');
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsOneWidget);
+  });
+
+  testWidgets('135 guided signature shows only missing personal hours and keeps the accepted draft on cancel', (tester) async {
+    final reports=_Reports()..category='day';
+    final shared=_Shared(reports,enabled:false);
+    await open(tester,reports,_Hours()..required=true,shared,details:false);
+    await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
+    await tester.tap(find.text('全員、定時・手当変更なし'));await tester.pumpAndSettle();
+    await tester.tap(find.text('この作業内容で進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('本人サインへ'));await tester.pumpAndSettle();
+    expect(find.text('実勤務時間を確認'),findsOneWidget);
+    expect(find.text('本人の確認待ち'),findsOneWidget);
+    expect(find.byType(SignatureCapturePage),findsNothing);
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
+    expect(reports.draftWrites,greaterThan(0));
+    await tester.tap(find.text('閉じる'));await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('daily-report-guided-primary134')),findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
+    expect(find.text('入力を保存済み・本人サイン待ち'),findsOneWidget);
+    expect(reports.ordinaryReporterWrites,0);expect(shared.supervisorWrites,0);expect(shared.finalizationWrites,0);
+  });
+
+  testWidgets('135 English missing-hours cancellation keeps a clear translated next step', (tester) async {
+    final previous=SkoLanguageController.pack.value;
+    SkoLanguageController.pack.value=LanguagePackRegistry.resolve('en');
+    addTearDown(()=>SkoLanguageController.pack.value=previous);
+    final reports=_Reports()..category='day';
+    final shared=_Shared(reports,enabled:false);
+    await open(tester,reports,_Hours()..required=true,shared,details:false);
+    await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
+    await tester.tap(find.text('All regular hours · Keep allowances'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with this work'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Reporter signature'));await tester.pumpAndSettle();
+    expect(find.text('Check actual working hours'),findsOneWidget);
+    await tester.tap(find.text('Close'));await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds:5));await tester.pumpAndSettle();
+    expect(find.text('Your entry is saved. Confirm paid work hours before signing.'),findsOneWidget);
+    expect(find.text('Entry saved · Your signature is pending'),findsOneWidget);
+    expect(reports.ordinaryReporterWrites,0);expect(shared.finalizationWrites,0);expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('135 missing hours can be explicitly saved and revalidated before reporter ink without opening details', (tester) async {
+    SharedPreferences.setMockInitialValues({});addTearDown(()=>SharedPreferences.setMockInitialValues({}));
+    final reports=_OwnShortcutReports133()..category='day';
+    final shared=_Shared(reports,enabled:false), hours=_FixableHours135();
+    await open(tester,reports,hours,shared,details:false);
+    await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
+    await tester.tap(find.text('全員、定時・手当変更なし'));await tester.pumpAndSettle();
+    await tester.tap(find.text('この作業内容で進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('本人サインへ'));await tester.pumpAndSettle();
+    expect(find.text('実勤務時間を確認'),findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('paid-work-hours-input')),'8');
+    await tester.tap(find.text('実勤務時間を保存'));await tester.pumpAndSettle();
+    expect(hours.writes,1);expect(hours.saved,8);
+    await tester.tap(find.text('確認してサインへ'));await tester.pumpAndSettle();
+    expect(find.byType(SignatureCapturePage),findsOneWidget);
+    expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
+    Navigator.of(tester.element(find.byType(SignatureCapturePage))).pop(
+      const SignatureResult(signerName:'報告者',strokes:[[Offset(.1,.2),Offset(.7,.5)]],canvasSize:Size(800,200)));
+    await tester.pumpAndSettle();
+    expect(reports.reporterSaved,isTrue);expect(reports.ordinaryReporterWrites,1);
+    expect(shared.supervisorWrites,0);expect(shared.finalizationWrites,0);expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('135 site wheel uses actual destinations only and keeps route identity; cancel does not switch', (tester) async {
+    final reports=_ActualDestinations135()..category='day';
+    await tester.pumpWidget(MaterialApp(home:DailyReportPage(initialDate:_date,initialSiteId:_site,
+      repositoryForTesting:reports,paidHoursRepositoryForTesting:_Hours(),sharedReportRepositoryForTesting:_Shared(reports,enabled:false))));
+    await tester.pumpAndSettle();
+    final selector=find.byKey(const ValueKey('daily-report-site-choice135'));
+    await tester.tap(selector);await tester.pumpAndSettle();
+    final picker=tester.widget<CupertinoPicker>(find.byKey(const ValueKey('choice-wheel135')));
+    await tester.timedDrag(find.byKey(const ValueKey('choice-wheel135')),Offset(0,-picker.itemExtent),const Duration(seconds:1));
+    await tester.pumpAndSettle();
+    expect(find.text('ルート：Actual route'),findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('choice-wheel-cancel135')));await tester.pumpAndSettle();
+    expect(reports.targets.last,(_site,null));
+    await tester.tap(selector);await tester.pumpAndSettle();
+    await tester.timedDrag(find.byKey(const ValueKey('choice-wheel135')),Offset(0,-picker.itemExtent),const Duration(seconds:1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));await tester.pumpAndSettle();
+    expect(reports.targets.last,(null,_route135));
+    expect(find.text('Actual route'),findsWidgets);
+    expect(reports.draftWrites,0);expect(reports.ordinaryReporterWrites,0);expect(tester.takeException(),isNull);
+  });
+
   testWidgets('question input is primary and explicit normal-day draft uses existing writer without confirming facts', (tester) async {
     final reports=_Reports()..category='day'..savedAdjustment=500..savedAllowanceLabel='Steel';
     final shared=_Shared(reports);
@@ -372,7 +568,7 @@ void main() {
     expect(find.byKey(const ValueKey('daily-report-guided-primary134')),findsOneWidget);
     expect(find.byKey(const ValueKey('daily-report-work-description')),findsNothing);
     await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
-    await tester.tap(find.text('このメンバーで進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('早出・残業・手当を確認'));await tester.pumpAndSettle();
     await tester.tap(find.text('全員、早出・残業なし'));await tester.pumpAndSettle();
     await tester.tap(find.text('今の手当で進む'));await tester.pumpAndSettle();
     await tester.tap(find.text('この作業内容で進む'));await tester.pumpAndSettle();
@@ -396,7 +592,7 @@ void main() {
     await open(tester,reports,_Hours(),shared,details:false);
     await tester.tap(find.byKey(const ValueKey('daily-report-start-guide134')));await tester.pumpAndSettle();
     reports.viewerActor=_peer;
-    await tester.tap(find.text('このメンバーで進む'));await tester.pumpAndSettle();
+    await tester.tap(find.text('早出・残業・手当を確認'));await tester.pumpAndSettle();
     expect(find.byType(AlertDialog),findsNothing);
     expect(reports.draftWrites,0);
     expect(shared.supervisorWrites,0);
@@ -415,8 +611,8 @@ void main() {
       final reports=_OwnShortcutReports133();
       final shared=_Shared(reports,enabled:false);
       await open(tester,reports,_Hours(),shared);
-      await reveal(tester,'仮保存（サインはあとで）');
-      await tester.tap(find.text('仮保存（サインはあとで）'));
+      await reveal(tester,'仮保存・本人サインを確認');
+      await tester.tap(find.text('仮保存・本人サインを確認'));
       await tester.pumpAndSettle();
       expect(reports.ordinaryReporterWrites,registered?1:0);
       expect(reports.supervisorSaved,isFalse);
@@ -763,10 +959,10 @@ void main() {
   for (final example in [
     ('残業(h)', 'abc', '報告者サイン', '残業時間'),
     ('早出(h)', 'NaN', '手当を選ぶ', '早出時間'),
-    ('夜間(h)', '-1', '仮保存（サインはあとで）', '夜間時間'),
+    ('夜間(h)', '-1', '仮保存・本人サインを確認', '夜間時間'),
     ('残業(h)', '25', '報告者サイン', '残業時間'),
     ('早出(h)', '24.0001', '手当を選ぶ', '早出時間'),
-    ('夜間(h)', 'Infinity', '仮保存（サインはあとで）', '夜間時間'),
+    ('夜間(h)', 'Infinity', '仮保存・本人サインを確認', '夜間時間'),
   ]) {
     testWidgets('nonempty invalid optional time is never saved as zero: $example', (tester) async {
       final reports = _Reports();
@@ -777,7 +973,8 @@ void main() {
           sharedReportRepositoryForTesting: _MissingShared(reports, 'report_missing'))));
         await tester.pumpAndSettle();
         if(find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
-          await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
+          await tester.ensureVisible(find.byKey(const ValueKey('daily-report-open-details134')));
+      await tester.tap(find.byKey(const ValueKey('daily-report-open-details134')));
           await tester.pumpAndSettle();
         }
         await tester.enterText(find.byKey(const ValueKey('daily-report-work-description')), '実際の作業');
@@ -796,7 +993,7 @@ void main() {
     final reports = _Reports(); await open(tester, reports, _Hours(), _Shared(reports));
     await expandMemberFields(tester);
     for (final label in ['残業(h)', '早出(h)', '夜間(h)']) { await enterOptionalTime(tester, label, ''); }
-    await reveal(tester, '仮保存（サインはあとで）'); await tester.tap(find.text('仮保存（サインはあとで）')); await tester.pumpAndSettle();
+    await reveal(tester, '仮保存・本人サインを確認'); await tester.tap(find.text('仮保存・本人サインを確認')); await tester.pumpAndSettle();
     expect(reports.draftWrites, 1);
     for (final key in ['overtime_hours', 'early_hours', 'night_hours']) { expect(reports.savedWorkerPayload!.single[key], 0); }
     expect(reports.reporterSaved, isFalse); expect(reports.finalized, isFalse);
@@ -1110,8 +1307,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await reveal(tester, '仮保存（サインはあとで）');
-    await tester.tap(find.text('仮保存（サインはあとで）'));
+    await reveal(tester, '仮保存・本人サインを確認');
+    await tester.tap(find.text('仮保存・本人サインを確認'));
     await tester.pumpAndSettle();
     expect(shared.documentSaves, 1);
     expect(reports.description, '手直しした作業内容');
@@ -1181,7 +1378,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('退勤した本人の勤務原本を確認できません'),
         valid ? findsNothing : findsOneWidget);
-      if (valid) expect(find.text('最初の報告者さんが日報を登録しました'), findsOneWidget);
+      if (valid) expect(find.byKey(const ValueKey('daily-report-signature-next135')), findsOneWidget);
       expect(reports.draftWrites, 0);
       expect(reports.ordinaryReporterWrites, 0);
       expect(reports.workers.first.sourceClockInId, isNull);
@@ -1198,7 +1395,7 @@ void main() {
     await reveal(tester, '報告者サイン');
     final tile = tester.widget<ListTile>(find.ancestor(of: find.text('報告者サイン'), matching: find.byType(ListTile)));
     expect(tile.onTap, isNull);
-    expect(find.text('仮保存（サインはあとで）'), findsNothing);
+    expect(find.text('仮保存・本人サインを確認'), findsNothing);
     expect(reports.draftWrites, 0);
     expect(reports.ordinaryReporterWrites, 0);
   });
@@ -1206,7 +1403,7 @@ void main() {
     final reports = _Reports();
     await open(tester, reports, _Hours(), _Shared(reports)..hold = true);
     expect(find.textContaining('手入力済み勤怠・給与との差異'), findsOneWidget);
-    expect(find.text('仮保存（サインはあとで）'), findsNothing);
+    expect(find.text('仮保存・本人サインを確認'), findsNothing);
     await reveal(tester, '報告者サイン');
     final tile = tester.widget<ListTile>(find.ancestor(of: find.text('報告者サイン'), matching: find.byType(ListTile)));
     expect(tile.onTap, isNull);
@@ -1283,6 +1480,10 @@ void main() {
         paidHoursRepositoryForTesting: _Hours()..versionTwo = true,
         sharedReportRepositoryForTesting: shared)));
       await tester.pumpAndSettle();
+      if(find.byKey(const ValueKey('daily-report-open-details134')).evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.byKey(const ValueKey('daily-report-open-details134')));
+      await tester.tap(find.byKey(const ValueKey('daily-report-open-details134'))); await tester.pumpAndSettle();
+      }
       await reveal(tester, '責任者サイン');
       await tester.tap(find.text('責任者サイン'));
       await tester.pumpAndSettle();

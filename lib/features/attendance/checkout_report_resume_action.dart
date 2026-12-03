@@ -84,6 +84,7 @@ Future<CheckoutReportResumeTarget> openCheckoutReportResumeTarget(
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => DailyReportPage(
+          autoStartGuided135: true,
           initialDate: current.workDate,
           initialSiteId: current.siteId,
           initialRouteAssignmentId: current.routeId,

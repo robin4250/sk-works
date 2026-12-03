@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../international/language_controller.dart';
 import '../../widgets/duration_wheel134.dart';
+import '../../widgets/choice_wheel135.dart';
 import '../daily_reports/daily_report_company_allowance_selection.dart';
 import 'attendance_management_company_allowances.dart';
 import 'attendance_management_repository.dart';
@@ -44,8 +46,10 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
   }
 
   StreamSubscription<void>? _auth;
-  String _workersKey(List<AttendanceManagementOption> list) =>
-      (list.map((e) => e.id).toList()..sort()).join('|');
+  String _workersKey(List<AttendanceManagementOption> list) => jsonEncode(
+    list.map((row) => [row.id, row.name]).toList()
+      ..sort((a, b) => jsonEncode(a).compareTo(jsonEncode(b))),
+  );
   @override
   void initState() {
     super.initState();
@@ -71,7 +75,8 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
   void didUpdateWidget(covariant SimpleAttendanceBatch134 old) {
     super.didUpdateWidget(old);
     if (old.repository != widget.repository ||
-        _workersKey(old.workers) != _workersKey(widget.workers)) {
+        _workersKey(old.workers) != _workersKey(widget.workers) ||
+        _workersKey(old.sites) != _workersKey(widget.sites)) {
       _load();
     }
   }
@@ -183,6 +188,73 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
         _members.remove(id);
       }
     });
+  }
+
+  List<AttendanceManagementOption> get _availableWorkers135 => widget.workers
+      .where(
+        (worker) =>
+            worker.id.isNotEmpty &&
+            worker.name.trim().isNotEmpty &&
+            !_members.containsKey(worker.id) &&
+            _snapshot?.existing.containsKey(worker.id) == false &&
+            _allowances?.workers.containsKey(worker.id) == true,
+      )
+      .fold(<AttendanceManagementOption>[], (result, worker) {
+        if (!result.any((row) => row.id == worker.id)) result.add(worker);
+        return result;
+      });
+
+  Future<void> _choose135(BuildContext owner, {required bool addWorker}) async {
+    if (!_ready) return;
+    final generation = _generation, snapshot = _snapshot, options = _allowances;
+    final date = _date;
+    final workersKey = _workersKey(widget.workers),
+        sitesKey = _workersKey(widget.sites);
+    final selectedKey = (_members.keys.toList()..sort()).join('|');
+    final choices = addWorker
+        ? _availableWorkers135
+        : widget.sites
+              .where(
+                (site) => site.id.isNotEmpty && site.name.trim().isNotEmpty,
+              )
+              .fold(<AttendanceManagementOption>[], (result, site) {
+                if (!result.any((row) => row.id == site.id)) result.add(site);
+                return result;
+              });
+    if (choices.isEmpty) return;
+    final result = await showChoiceWheel135(
+      owner,
+      title: SkoLanguageController.tr(addWorker ? '従業員を追加' : '現場を選ぶ'),
+      initialId: !addWorker && choices.any((row) => row.id == _site)
+          ? _site
+          : null,
+      confirmLabel: addWorker
+          ? (SkoLanguageController.isEnglish ? 'Add' : '追加')
+          : null,
+      items: [
+        for (final row in choices)
+          ChoiceWheelItem135(id: row.id, label: row.name),
+      ],
+    );
+    if (result == null ||
+        !mounted ||
+        !_ready ||
+        generation != _generation ||
+        !identical(snapshot, _snapshot) ||
+        !identical(options, _allowances) ||
+        date != _date ||
+        workersKey != _workersKey(widget.workers) ||
+        sitesKey != _workersKey(widget.sites) ||
+        selectedKey != (_members.keys.toList()..sort()).join('|')) {
+      return;
+    }
+    if (addWorker) {
+      if (_availableWorkers135.any((worker) => worker.id == result)) {
+        _select(result, true);
+      }
+    } else if (widget.sites.any((site) => site.id == result)) {
+      _update(() => _site = result);
+    }
   }
 
   Future<void> _edit(String worker, BuildContext dialogOwner) async {
@@ -416,35 +488,19 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
                   SkoLanguageController.tr('現場を選ぶ'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (data.candidateSites.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final option in widget.sites.where(
-                        (s) => data.candidateSites.contains(s.id),
-                      ))
-                        ActionChip(
-                          label: Text(option.name),
-                          onPressed: _ready
-                              ? () => _update(() => _site = option.id)
-                              : null,
-                        ),
-                    ],
-                  ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('simple-site-${_site ?? 'none'}'),
-                  initialValue: _site,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: SkoLanguageController.tr('現場'),
-                  ),
-                  items: [
-                    for (final site in widget.sites)
-                      DropdownMenuItem(value: site.id, child: Text(site.name)),
-                  ],
-                  onChanged: _ready
-                      ? (value) => _update(() => _site = value)
+                OutlinedButton.icon(
+                  key: const ValueKey('simple-site-choice135'),
+                  onPressed: _ready
+                      ? () => _choose135(context, addWorker: false)
                       : null,
+                  icon: const Icon(Icons.location_on_outlined),
+                  label: Text(
+                    widget.sites
+                            .where((site) => site.id == _site)
+                            .firstOrNull
+                            ?.name ??
+                        SkoLanguageController.tr('現場を選ぶ'),
+                  ),
                 ),
                 if (_site != null && data.protectedSites.contains(_site))
                   Padding(
@@ -460,6 +516,14 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
                   SkoLanguageController.tr('出勤する人を選ぶ'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
+                OutlinedButton.icon(
+                  key: const ValueKey('simple-add-worker135'),
+                  onPressed: _ready && _availableWorkers135.isNotEmpty
+                      ? () => _choose135(context, addWorker: true)
+                      : null,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: Text(SkoLanguageController.tr('従業員を追加')),
+                ),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -467,15 +531,13 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
                       onPressed: !_ready
                           ? null
                           : () => _update(() {
-                              for (final worker in widget.workers) {
-                                if (!data.existing.containsKey(worker.id)) {
-                                  _members.putIfAbsent(
-                                    worker.id,
-                                    () => SimpleAttendanceDraft134(
-                                      workerId: worker.id,
-                                    ),
-                                  );
-                                }
+                              for (final worker in _availableWorkers135) {
+                                _members.putIfAbsent(
+                                  worker.id,
+                                  () => SimpleAttendanceDraft134(
+                                    workerId: worker.id,
+                                  ),
+                                );
                               }
                             }),
                       child: Text(SkoLanguageController.tr('全員選択')),
@@ -493,7 +555,8 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 for (final worker in widget.workers)
-                  if (!data.existing.containsKey(worker.id))
+                  if (_members.containsKey(worker.id) &&
+                      !data.existing.containsKey(worker.id))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Checkbox(
@@ -517,9 +580,13 @@ class _SimpleAttendanceBatch134State extends State<SimpleAttendanceBatch134>
                       subtitle: _members[worker.id] == null
                           ? null
                           : Text(_summary(_members[worker.id]!)),
-                      trailing: _members.containsKey(worker.id)
-                          ? const Icon(Icons.tune)
-                          : null,
+                      trailing: IconButton(
+                        onPressed: _ready
+                            ? () => _edit(worker.id, context)
+                            : null,
+                        tooltip: SkoLanguageController.tr('残業・手当を編集'),
+                        icon: const Icon(Icons.tune),
+                      ),
                     ),
                 if (data.existing.isNotEmpty) ...[
                   const Divider(),
@@ -607,7 +674,10 @@ class _MemberAdjustment134State extends State<_MemberAdjustment134> {
   Future<void> _duration(bool early) async {
     final value = await showDurationWheel134(
       context,
-      title: SkoLanguageController.tr(early ? '早出' : '残業'),
+      title: SkoLanguageController.trParams('{value0}さんの{value1}時間', {
+        'value0': widget.name,
+        'value1': SkoLanguageController.tr(early ? '早出' : '残業'),
+      }),
       initialHours: early ? _value.earlyHours : _value.overtimeHours,
     );
     if (value != null && mounted) {

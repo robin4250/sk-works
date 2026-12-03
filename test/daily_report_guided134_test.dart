@@ -95,7 +95,7 @@ void main() {
       await t.tap(find.text('Start'));
       await t.pumpAndSettle();
       expect(find.text('Actual site'), findsOneWidget);
-      await t.tap(find.text('このメンバーで進む'));
+      await t.tap(find.text('早出・残業・手当を確認'));
       await t.pumpAndSettle();
       expect(find.text('今日の作業内容を確認'), findsNothing);
       await t.tap(find.text('全員、早出・残業なし'));
@@ -146,11 +146,13 @@ void main() {
       );
       await t.tap(find.text('Start'));
       await t.pumpAndSettle();
-      await t.tap(find.text('このメンバーで進む'));
+      await t.tap(find.text('早出・残業・手当を確認'));
       await t.pumpAndSettle();
       await t.tap(find.text('変更がある人を選ぶ'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Member A'));
+      await t.tap(find.byKey(const ValueKey('guided-worker-choice135')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
       await t.pumpAndSettle();
       expect(find.byType(GuidedReportHoursField134), findsNWidgets(3));
       await t.tap(find.text('直接入力').first);
@@ -158,11 +160,14 @@ void main() {
       await t.enterText(find.byType(TextFormField), '1.2345');
       await t.tap(find.text('この時間にする'));
       await t.pumpAndSettle();
-      await t.tap(find.text('戻る'));
+      await t.tap(find.text('戻る').last);
       await t.pumpAndSettle();
       await t.tap(find.text('変更完了'));
       await t.pumpAndSettle();
       await t.tap(find.text('閉じる'));
+      await t.pumpAndSettle();
+      expect(find.text('入力を閉じますか？'), findsOneWidget);
+      await t.tap(find.widgetWithText(TextButton, '閉じる').last);
       await t.pumpAndSettle();
       expect(result, isNull);
       expect(initial.first.early, '0.5');
@@ -214,15 +219,17 @@ void main() {
       );
       await t.tap(find.text('Start'));
       await t.pumpAndSettle();
-      await t.tap(find.text('このメンバーで進む'));
+      await t.tap(find.text('早出・残業・手当を確認'));
       await t.pumpAndSettle();
       await t.tap(find.text('全員、早出・残業なし'));
       await t.pumpAndSettle();
       expect(prepared, 0);
-      await t.tap(find.text('仮保存して手当を選ぶ'));
+      await t.tap(find.text('途中保存して手当を選ぶ'));
       await t.pumpAndSettle();
       expect(prepared, 1);
-      await t.tap(find.text('Member A'));
+      await t.tap(find.byKey(const ValueKey('guided-worker-choice135')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
       await t.pumpAndSettle();
       await t.tap(find.text('Verified steel'));
       await t.pumpAndSettle();
@@ -267,7 +274,7 @@ void main() {
       );
       await t.tap(find.text('Start'));
       await t.pumpAndSettle();
-      await t.tap(find.text('このメンバーで進む'));
+      await t.tap(find.text('早出・残業・手当を確認'));
       await t.pumpAndSettle();
       await t.tap(find.text('全員、早出・残業なし'));
       await t.pumpAndSettle();
@@ -283,7 +290,7 @@ void main() {
     },
   );
 
-  for (final nested in ['member', 'wheel', 'direct']) {
+  for (final nested in ['member', 'wheel', 'direct', 'choice']) {
     testWidgets(
       'session cancellation dismisses owned questions including $nested',
       (t) async {
@@ -315,12 +322,18 @@ void main() {
         );
         await t.tap(find.text('Start'));
         await t.pumpAndSettle();
-        await t.tap(find.text('このメンバーで進む'));
+        await t.tap(find.text('早出・残業・手当を確認'));
         await t.pumpAndSettle();
         await t.tap(find.text('変更がある人を選ぶ'));
         await t.pumpAndSettle();
-        await t.tap(find.text('Member A'));
+        await t.tap(find.byKey(const ValueKey('guided-worker-choice135')));
         await t.pumpAndSettle();
+        if (nested != 'choice') {
+          await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+          await t.pumpAndSettle();
+        }
+        if (nested == 'choice')
+          expect(find.byKey(const ValueKey('choice-wheel135')), findsOneWidget);
         if (nested == 'wheel') {
           await t.tap(find.text('時間を選ぶ').first);
           await t.pumpAndSettle();

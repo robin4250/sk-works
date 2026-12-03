@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -98,13 +99,14 @@ void main() {
     WidgetTester t,
     SimpleFixture repo, {
     void Function(String?, DateTime)? details,
+    List<AttendanceManagementOption> workers = _workers,
   }) async {
     await t.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SimpleAttendanceBatch134(
             repository: repo,
-            workers: _workers,
+            workers: workers,
             sites: _sites,
             initialDate: DateTime(2026, 12, 4),
             onOpenDetails: details ?? (_, __) {},
@@ -115,26 +117,215 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  Future<void> chooseSite(WidgetTester t) async {
+    final entry = find.byKey(const ValueKey('simple-site-choice135'));
+    await t.ensureVisible(entry);
+    await t.tap(entry);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+    await t.pumpAndSettle();
+  }
+
   Future<void> select(WidgetTester t, String name) async {
-    final row = find
-        .ancestor(of: find.text(name), matching: find.byType(ListTile))
-        .first;
-    await t.tap(find.descendant(of: row, matching: find.byType(Checkbox)));
+    final selected = find.ancestor(
+      of: find.text(name),
+      matching: find.byType(ListTile),
+    );
+    if (selected.evaluate().isNotEmpty &&
+        find
+            .descendant(of: selected.first, matching: find.byType(Checkbox))
+            .evaluate()
+            .isNotEmpty) {
+      await t.tap(
+        find.descendant(of: selected.first, matching: find.byType(Checkbox)),
+      );
+    } else {
+      final entry = find.byKey(const ValueKey('simple-add-worker135'));
+      await t.ensureVisible(entry);
+      await t.tap(entry);
+      await t.pumpAndSettle();
+      final wheel = t.widget<CupertinoPicker>(
+        find.byKey(const ValueKey('choice-wheel135')),
+      );
+      final children =
+          (wheel.childDelegate as ListWheelChildListDelegate).children;
+      final index = children.indexWhere(
+        (child) =>
+            (((child as Center).child as Padding).child as Text).data == name,
+      );
+      expect(index, greaterThanOrEqualTo(0));
+      wheel.scrollController!.jumpToItem(index);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+    }
     await t.pumpAndSettle();
   }
 
   Finder save() => find.widgetWithText(FilledButton, '2人の内容を確認して登録');
+  testWidgets(
+    'worker wheel adds repeatedly without duplicates and cancellation changes nothing',
+    (t) async {
+      final repo = SimpleFixture(client);
+      addTearDown(repo.changes.close);
+      await mount(t, repo);
+      expect(find.text('Alice'), findsNothing);
+      expect(find.text('Bob'), findsNothing);
+      await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('choice-wheel-cancel135')));
+      await t.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNothing);
+      await select(t, 'Alice');
+      await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+      await t.pumpAndSettle();
+      final wheel = t.widget<CupertinoPicker>(
+        find.byKey(const ValueKey('choice-wheel135')),
+      );
+      expect(
+        (wheel.childDelegate as ListWheelChildListDelegate).children.length,
+        1,
+      );
+      expect(
+        find
+            .byKey(const ValueKey('choice-wheel-current135'))
+            .evaluate()
+            .single
+            .widget,
+        isA<Text>(),
+      );
+      expect(
+        t
+            .widget<Text>(find.byKey(const ValueKey('choice-wheel-current135')))
+            .data,
+        'Bob',
+      );
+      expect(find.text('追加'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+      await t.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      expect(
+        t
+            .widget<OutlinedButton>(
+              find.byKey(const ValueKey('simple-add-worker135')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await select(t, 'Alice');
+      expect(find.text('Alice'), findsNothing);
+      expect(find.text('Bob'), findsOneWidget);
+      await select(t, 'Alice');
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      expect(repo.saves, 0);
+    },
+  );
+  testWidgets(
+    'registered worker is excluded from add wheel and remains in existing section',
+    (t) async {
+      final repo = SimpleFixture(
+        client,
+        existing: {
+          'w2': const SimpleAttendanceExisting134(
+            workerId: 'w2',
+            reason: 'attendance',
+            allowanceNames: ['Saved'],
+          ),
+        },
+      );
+      addTearDown(repo.changes.close);
+      await mount(t, repo);
+      await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+      await t.pumpAndSettle();
+      final wheel = t.widget<CupertinoPicker>(
+        find.byKey(const ValueKey('choice-wheel135')),
+      );
+      expect(
+        (wheel.childDelegate as ListWheelChildListDelegate).children.length,
+        1,
+      );
+      expect(
+        t
+            .widget<Text>(find.byKey(const ValueKey('choice-wheel-current135')))
+            .data,
+        'Alice',
+      );
+      await t.tap(find.byKey(const ValueKey('choice-wheel-cancel135')));
+      await t.pumpAndSettle();
+      expect(find.text('Bob'), findsOneWidget);
+      expect(repo.saves, 0);
+    },
+  );
+  testWidgets('candidate change discards a stale wheel result', (t) async {
+    final repo = SimpleFixture(client);
+    addTearDown(repo.changes.close);
+    await mount(t, repo);
+    await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+    await t.pumpAndSettle();
+    await mount(
+      t,
+      repo,
+      workers: const [AttendanceManagementOption(id: 'w2', name: 'Bob')],
+    );
+    await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+    await t.pumpAndSettle();
+    expect(find.byType(Checkbox), findsNothing);
+    expect(repo.saves, 0);
+  });
+  testWidgets(
+    'worker label change discards old choice even with identical IDs',
+    (t) async {
+      final repo = SimpleFixture(client);
+      addTearDown(repo.changes.close);
+      await mount(t, repo);
+      await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+      await t.pumpAndSettle();
+      await mount(
+        t,
+        repo,
+        workers: const [
+          AttendanceManagementOption(id: 'w1', name: 'Changed Alice'),
+          AttendanceManagementOption(id: 'w2', name: 'Bob'),
+        ],
+      );
+      await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+      await t.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNothing);
+      expect(repo.saves, 0);
+    },
+  );
+  testWidgets(
+    'auth change while adding closes wheel without selecting a worker',
+    (t) async {
+      final repo = SimpleFixture(client);
+      addTearDown(repo.changes.close);
+      await mount(t, repo);
+      await t.tap(find.byKey(const ValueKey('simple-add-worker135')));
+      await t.pumpAndSettle();
+      repo.changes.add(null);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('choice-wheel135')), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(repo.saves, 0);
+    },
+  );
   testWidgets('select site and members, adjust one name, confirm all once', (
     t,
   ) async {
     final repo = SimpleFixture(client);
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await t.pumpAndSettle();
     await select(t, 'Alice');
     await select(t, 'Bob');
     await t.tap(find.text('Alice'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(TextButton, '0分').first);
+    await t.pumpAndSettle();
+    expect(find.text('Aliceさんの残業時間'), findsOneWidget);
+    expect(find.text('Bobさんの残業時間'), findsNothing);
+    expect(repo.saves, 0);
+    await t.tap(find.text('キャンセル').last);
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilterChip, 'Iron'));
     await t.pumpAndSettle();
@@ -160,7 +351,7 @@ void main() {
     final repo = SimpleFixture(client);
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await select(t, 'Alice');
     await select(t, 'Bob');
     await t.tap(find.text('Alice'));
@@ -197,7 +388,7 @@ void main() {
     expect(find.byType(Checkbox), findsNothing);
     pending.complete();
     await t.pumpAndSettle();
-    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.byType(Checkbox), findsNothing);
   });
   testWidgets('existing rows display exact values and lead to detailed edit', (
     t,
@@ -226,7 +417,7 @@ void main() {
         date = d;
       },
     );
-    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
     expect(find.textContaining('Saved'), findsOneWidget);
     expect(find.textContaining('1時間30分'), findsOneWidget);
     await t.tap(find.text('Bob'));
@@ -239,7 +430,7 @@ void main() {
     final repo = SimpleFixture(client, protected: true);
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await select(t, 'Alice');
     await select(t, 'Bob');
     expect(t.widget<FilledButton>(save()).onPressed, isNull);
@@ -249,7 +440,7 @@ void main() {
     final repo = SimpleFixture(client);
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await select(t, 'Alice');
     await select(t, 'Bob');
     repo.changes.add(null);
@@ -287,10 +478,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
-      find.text('Alice'),
+      find.byKey(const ValueKey('simple-add-worker135')),
       150,
       scrollable: find.byType(Scrollable).first,
     );
@@ -313,7 +504,7 @@ void main() {
     final repo = SimpleFixture(client)..failSave = true;
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await select(t, 'Alice');
     await select(t, 'Bob');
     await t.tap(save());
@@ -330,7 +521,7 @@ void main() {
     final repo = SimpleFixture(client);
     addTearDown(repo.changes.close);
     await mount(t, repo);
-    await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+    await chooseSite(t);
     await select(t, 'Alice');
     await select(t, 'Bob');
     await t.tap(save());
@@ -370,7 +561,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.widgetWithText(ActionChip, 'Site A'));
+      await chooseSite(t);
       await select(t, 'Alice');
       await t.tap(find.text('Alice'));
       await t.pumpAndSettle();

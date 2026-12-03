@@ -143,7 +143,7 @@ void main() {
       builder: (_) => const Scaffold(body: Text('ordinary-deep-link'))));
     await tester.pumpAndSettle();
     expect(find.text('ordinary-deep-link'), findsNothing);
-    await tester.tap(find.text('退勤して日報へ'));
+    await tester.tap(find.text('退勤内容を確認'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('save-exact-checkout'));
     await tester.pumpAndSettle();
