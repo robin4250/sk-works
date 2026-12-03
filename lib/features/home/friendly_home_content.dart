@@ -214,37 +214,13 @@ class _RequiredDocumentAttentionCard extends StatefulWidget {
 }
 
 class _RequiredDocumentAttentionCardState
-    extends State<_RequiredDocumentAttentionCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 650),
-    )..repeat(reverse: true);
-    _pulse = Tween<double>(
-      begin: 0.45,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+    extends State<_RequiredDocumentAttentionCard> {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     final scheme = Theme.of(context).colorScheme;
-    return FadeTransition(
-      opacity: _pulse,
-      child: HomeInformationCard(
+    return HomeInformationCard(
+        heightFactor: 0.8,
         icon: Icons.notifications_active_outlined,
         leading: const Text('⚠️', style: TextStyle(fontSize: 25, height: 1)),
         title: SkoLanguageController.tr('要対応'),
@@ -263,7 +239,6 @@ class _RequiredDocumentAttentionCardState
           ),
         ),
         onTap: () => widget.onOpen('notifications'),
-      ),
     );
   }
 }
@@ -315,271 +290,283 @@ class _PersonalAttendanceCard extends StatelessWidget {
       side: BorderSide(color: colors.onSurface.withValues(alpha: 0.12)),
     );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
+    return _CompactAttendanceCard133(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 11.2, 16, 11.2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    SkoLanguageController.tr('本日の勤怠報告'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isWorking
+                          ? colors.primaryContainer
+                          : colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      SkoLanguageController.tr(status.phaseLabel),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5.4),
+              Text(
+                SkoLanguageController.trParams("選択中の出勤方法：{value0}", {
+                  "value0": SkoLanguageController.tr(
+                    status.verificationModeLabel,
+                  ),
+                }),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (status.verificationMode == 'gps_auto' &&
+                  status.gpsTime?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 1.8),
                 Text(
-                  SkoLanguageController.tr('本日の勤怠報告'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
+                  SkoLanguageController.trParams("GPS自動出勤：{value0} {value1}", {
+                    "value0": _weekdayLabel(status.gpsWeekdays),
+                    "value1": _shortTime(status.gpsTime!),
+                  }),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isWorking
-                        ? colors.primaryContainer
-                        : colors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    SkoLanguageController.tr(status.phaseLabel),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
+              ],
+              if (!hasRouteDestination &&
+                  status.siteName?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 1.8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onOpen('workplace_select'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            SkoLanguageController.trParams("選択中の現場：{value0}", {
+                              "value0": status.siteName,
+                            }),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, size: 18),
+                      ],
                     ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 9),
-            Text(
-              SkoLanguageController.trParams("選択中の出勤方法：{value0}", {
-                "value0": SkoLanguageController.tr(
-                  status.verificationModeLabel,
-                ),
-              }),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            if (status.verificationMode == 'gps_auto' &&
-                status.gpsTime?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 3),
-              Text(
-                SkoLanguageController.trParams("GPS自動出勤：{value0} {value1}", {
-                  "value0": _weekdayLabel(status.gpsWeekdays),
-                  "value1": _shortTime(status.gpsTime!),
-                }),
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-            if (!hasRouteDestination &&
-                status.siteName?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 3),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onOpen('workplace_select'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          SkoLanguageController.trParams("選択中の現場：{value0}", {
-                            "value0": status.siteName,
-                          }),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+              if (vehicleRoutesEnabled &&
+                  status.selectedVehicleName?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 1.8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onOpen('attendance_method_vehicle'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            SkoLanguageController.trParams("選択中の車両：{value0}", {
+                              "value0": status.selectedVehicleName,
+                            }),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (vehicleRoutesEnabled &&
-                status.selectedVehicleName?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 3),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onOpen('attendance_method_vehicle'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          SkoLanguageController.trParams("選択中の車両：{value0}", {
-                            "value0": status.selectedVehicleName,
-                          }),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (vehicleRoutesEnabled &&
-                routeName?.trim().isNotEmpty == true) ...[
-              const SizedBox(height: 3),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onOpen('workplace_select'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          SkoLanguageController.trParams("選択中のルート：{value0}", {
-                            "value0": routeName,
-                          }),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (status.clockIn != null || status.clockOut != null) ...[
-              const SizedBox(height: 5),
-              Text(
-                SkoLanguageController.trParams("出勤 {value0}　退勤 {value1}", {
-                  "value0": _time(status.clockIn),
-                  "value1": _time(status.clockOut),
-                }),
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Opacity(
-              opacity: buttonOpacity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => onOpen('workplace_select'),
-                    icon: const Icon(
-                      Icons.place_outlined,
-                      color: Color(0xFFC94D59),
+                        const Icon(Icons.chevron_right, size: 18),
+                      ],
                     ),
-                    label: Text(SkoLanguageController.tr('現場の選択（1現場／複数現場）')),
                   ),
-                  const SizedBox(height: 9),
-                  OutlinedButton.icon(
-                    onPressed: () => onOpen('attendance_method_vehicle'),
-                    icon: const Text(
-                      '🚶 🚙',
-                      style: TextStyle(fontSize: 20, height: 1),
+                ),
+              ],
+              if (vehicleRoutesEnabled &&
+                  routeName?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 1.8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onOpen('workplace_select'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            SkoLanguageController.trParams("選択中のルート：{value0}", {
+                              "value0": routeName,
+                            }),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, size: 18),
+                      ],
                     ),
-                    label: Text(SkoLanguageController.tr('出勤方法と車両を選択')),
                   ),
-                  if (vehicleRoutesEnabled && hasActiveRouteShift) ...[
-                    const SizedBox(height: 9),
+                ),
+              ],
+              if (status.clockIn != null || status.clockOut != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  SkoLanguageController.trParams("出勤 {value0}　退勤 {value1}", {
+                    "value0": _time(status.clockIn),
+                    "value1": _time(status.clockOut),
+                  }),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              Opacity(
+                opacity: buttonOpacity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => onOpen('workplace_select'),
+                      icon: const Icon(
+                        Icons.place_outlined,
+                        color: Color(0xFFC94D59),
+                      ),
+                      label: Text(SkoLanguageController.tr('現場の選択（1現場／複数現場）')),
+                    ),
+                    const SizedBox(height: 5.4),
+                    OutlinedButton.icon(
+                      onPressed: () => onOpen('attendance_method_vehicle'),
+                      icon: const Text(
+                        '🚶 🚙',
+                        style: TextStyle(fontSize: 20, height: 1),
+                      ),
+                      label: Text(SkoLanguageController.tr('出勤方法と車両を選択')),
+                    ),
+                    if (vehicleRoutesEnabled && hasActiveRouteShift) ...[
+                      const SizedBox(height: 5.4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child:
+                                routeActionState ==
+                                        HomeRouteActionState.arrive &&
+                                    isWorking
+                                ? FilledButton.icon(
+                                    onPressed: () =>
+                                        onOpen('route_visit_arrive'),
+                                    icon: const Icon(Icons.place_outlined),
+                                    label: Text(
+                                      SkoLanguageController.tr('現場到着'),
+                                    ),
+                                  )
+                                : OutlinedButton.icon(
+                                    style: disabledActionStyle,
+                                    onPressed: null,
+                                    icon: const Icon(Icons.place_outlined),
+                                    label: Text(
+                                      SkoLanguageController.tr('現場到着'),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child:
+                                routeActionState == HomeRouteActionState.move &&
+                                    isWorking
+                                ? FilledButton.icon(
+                                    onPressed: () => onOpen('route_visit_move'),
+                                    icon: const Icon(Icons.route_outlined),
+                                    label: Text(
+                                      SkoLanguageController.tr('現場移動'),
+                                    ),
+                                  )
+                                : OutlinedButton.icon(
+                                    style: disabledActionStyle,
+                                    onPressed: null,
+                                    icon: const Icon(Icons.route_outlined),
+                                    label: Text(
+                                      SkoLanguageController.tr('現場移動'),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                      if (routeActionState == HomeRouteActionState.unavailable)
+                        TextButton.icon(
+                          onPressed: () => onOpen('route_visit'),
+                          icon: const Icon(Icons.info_outline),
+                          label: Text(SkoLanguageController.tr('現場記録の状態を確認')),
+                        ),
+                    ],
+                    if (hasPendingRouteRecord) ...[
+                      const SizedBox(height: 5.4),
+                      TextButton.icon(
+                        onPressed: () => onOpen('route_visit_recover'),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(SkoLanguageController.tr('保留記録を再確認')),
+                      ),
+                    ],
+                    const SizedBox(height: 5.4),
                     Row(
                       children: [
                         Expanded(
-                          child:
-                              routeActionState == HomeRouteActionState.arrive &&
-                                  isWorking
-                              ? FilledButton.icon(
-                                  onPressed: () => onOpen('route_visit_arrive'),
-                                  icon: const Icon(Icons.place_outlined),
-                                  label: Text(SkoLanguageController.tr('現場到着')),
-                                )
-                              : OutlinedButton.icon(
+                          child: !canClockIn
+                              ? OutlinedButton.icon(
                                   style: disabledActionStyle,
                                   onPressed: null,
-                                  icon: const Icon(Icons.place_outlined),
-                                  label: Text(SkoLanguageController.tr('現場到着')),
+                                  icon: const Icon(Icons.login),
+                                  label: Text(SkoLanguageController.tr('出勤')),
+                                )
+                              : FilledButton.icon(
+                                  onPressed: () => onOpen('clock_in'),
+                                  icon: const Icon(Icons.login),
+                                  label: Text(SkoLanguageController.tr('出勤')),
                                 ),
                         ),
                         const SizedBox(width: 9),
                         Expanded(
-                          child:
-                              routeActionState == HomeRouteActionState.move &&
-                                  isWorking
+                          child: isWorking
                               ? FilledButton.icon(
-                                  onPressed: () => onOpen('route_visit_move'),
-                                  icon: const Icon(Icons.route_outlined),
-                                  label: Text(SkoLanguageController.tr('現場移動')),
+                                  onPressed: () => onOpen('clock_out'),
+                                  icon: const Icon(Icons.logout),
+                                  label: Text(SkoLanguageController.tr('退勤')),
                                 )
                               : OutlinedButton.icon(
                                   style: disabledActionStyle,
                                   onPressed: null,
-                                  icon: const Icon(Icons.route_outlined),
-                                  label: Text(SkoLanguageController.tr('現場移動')),
+                                  icon: const Icon(Icons.logout),
+                                  label: Text(SkoLanguageController.tr('退勤')),
                                 ),
                         ),
                       ],
                     ),
-                    if (routeActionState == HomeRouteActionState.unavailable)
-                      TextButton.icon(
-                        onPressed: () => onOpen('route_visit'),
-                        icon: const Icon(Icons.info_outline),
-                        label: Text(SkoLanguageController.tr('現場記録の状態を確認')),
-                      ),
                   ],
-                  if (hasPendingRouteRecord) ...[
-                    const SizedBox(height: 9),
-                    TextButton.icon(
-                      onPressed: () => onOpen('route_visit_recover'),
-                      icon: const Icon(Icons.refresh),
-                      label: Text(SkoLanguageController.tr('保留記録を再確認')),
-                    ),
-                  ],
-                  const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: !canClockIn
-                            ? OutlinedButton.icon(
-                                style: disabledActionStyle,
-                                onPressed: null,
-                                icon: const Icon(Icons.login),
-                                label: Text(SkoLanguageController.tr('出勤')),
-                              )
-                            : FilledButton.icon(
-                                onPressed: () => onOpen('clock_in'),
-                                icon: const Icon(Icons.login),
-                                label: Text(SkoLanguageController.tr('出勤')),
-                              ),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: isWorking
-                            ? FilledButton.icon(
-                                onPressed: () => onOpen('clock_out'),
-                                icon: const Icon(Icons.logout),
-                                label: Text(SkoLanguageController.tr('退勤')),
-                              )
-                            : OutlinedButton.icon(
-                                style: disabledActionStyle,
-                                onPressed: null,
-                                icon: const Icon(Icons.logout),
-                                label: Text(SkoLanguageController.tr('退勤')),
-                              ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -964,103 +951,108 @@ class _TodayAttendanceHomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final heading = Row(
-                  children: [
-                    const Icon(Icons.groups_rounded, color: Color(0xFF1976D2)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        SkoLanguageController.tr('本日の出勤'),
-                        key: const ValueKey('today-attendance-heading'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                    AttendanceUpdateCountBadge(count: updateCount),
-                  ],
-                );
-                // Notification labels can be much longer in English. Give the
-                // title its own line on compact or enlarged-text layouts.
-                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-                if (constraints.maxWidth / scale < 560) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _CompactAttendanceCard133(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final heading = Row(
                     children: [
-                      heading,
-                      const SizedBox(height: 8),
-                      const Align(
-                        alignment: Alignment.centerRight,
-                        child: NotificationSettingsButton(),
+                      const Icon(
+                        Icons.groups_rounded,
+                        color: Color(0xFF1976D2),
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          SkoLanguageController.tr('本日の出勤'),
+                          key: const ValueKey('today-attendance-heading'),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      AttendanceUpdateCountBadge(count: updateCount),
                     ],
                   );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: heading),
-                    const SizedBox(width: 8),
-                    const NotificationSettingsButton(),
-                  ],
-                );
-              },
-            ),
-            if (updateUnavailable)
-              Text(
-                SkoLanguageController.tr("未確認更新を確認できません。再読み込みしてください。"),
-                key: ValueKey('attendance-update-unavailable'),
+                  // Notification labels can be much longer in English. Give the
+                  // title its own line on compact or enlarged-text layouts.
+                  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                  if (constraints.maxWidth / scale < 560) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        heading,
+                        const SizedBox(height: 4.8),
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: NotificationSettingsButton(),
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: heading),
+                      const SizedBox(width: 8),
+                      const NotificationSettingsButton(),
+                    ],
+                  );
+                },
               ),
-            if (updateLoading)
-              const LinearProgressIndicator(
-                key: ValueKey('attendance-update-loading'),
-              ),
-            if (updateUnavailable && onRetryUpdate != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  key: const ValueKey('attendance-update-retry'),
-                  onPressed: updateLoading ? null : onRetryUpdate,
-                  child: Text(SkoLanguageController.tr('再読み込み')),
+              if (updateUnavailable)
+                Text(
+                  SkoLanguageController.tr("未確認更新を確認できません。再読み込みしてください。"),
+                  key: ValueKey('attendance-update-unavailable'),
                 ),
-              ),
-            const SizedBox(height: 6),
-            if (SkoLanguageController.isEnglish)
-              Text(
-                "View attendance counts by site, separated into your company and subcontractors.",
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontSize: 11),
-              )
-            else
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  SkoLanguageController.tr("自社と下請けを分けて、現場ごとの出勤人数を確認できます。"),
-                  maxLines: 1,
-                  softWrap: false,
+              if (updateLoading)
+                const LinearProgressIndicator(
+                  key: ValueKey('attendance-update-loading'),
+                ),
+              if (updateUnavailable && onRetryUpdate != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('attendance-update-retry'),
+                    onPressed: updateLoading ? null : onRetryUpdate,
+                    child: Text(SkoLanguageController.tr('再読み込み')),
+                  ),
+                ),
+              const SizedBox(height: 3.6),
+              if (SkoLanguageController.isEnglish)
+                Text(
+                  "View attendance counts by site, separated into your company and subcontractors.",
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                )
+              else
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    SkoLanguageController.tr("自社と下請けを分けて、現場ごとの出勤人数を確認できます。"),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                  ),
+                ),
+              const SizedBox(height: 7.2),
+              Opacity(
+                opacity: buttonOpacity,
+                child: FilledButton.icon(
+                  onPressed: () => onOpen('attendance_today'),
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(SkoLanguageController.tr('出勤状況を確認')),
                 ),
               ),
-            const SizedBox(height: 12),
-            Opacity(
-              opacity: buttonOpacity,
-              child: FilledButton.icon(
-                onPressed: () => onOpen('attendance_today'),
-                icon: const Icon(Icons.groups_outlined),
-                label: Text(SkoLanguageController.tr('出勤状況を確認')),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1433,6 +1425,38 @@ class AttendanceUpdateCountBadge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Compact the requested cards without scaling glyphs or clipping larger text.
+class _CompactAttendanceCard133 extends StatelessWidget {
+  const _CompactAttendanceCard133({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    ButtonStyle compact(ButtonStyle? style, double fallback) {
+      final original = style?.minimumSize?.resolve({}) ?? Size(0, fallback);
+      return (style ?? const ButtonStyle()).copyWith(
+        minimumSize: WidgetStatePropertyAll(
+          Size(original.width, original.height * 0.8),
+        ),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
+    }
+
+    return Theme(
+      data: theme.copyWith(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        filledButtonTheme: FilledButtonThemeData(
+          style: compact(theme.filledButtonTheme.style, 40),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: compact(theme.outlinedButtonTheme.style, 40),
+        ),
+      ),
+      child: child,
     );
   }
 }

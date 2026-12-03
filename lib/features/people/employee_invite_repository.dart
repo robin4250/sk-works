@@ -155,10 +155,56 @@ class EmployeeInviteRepository {
   void clearRegistrationSecrets() => _sessionDrafts.clear();
 
   Future<void> requireRegistrationEdit() async {
-    await loadRegisteredEmployees();
-    if (!registrationCanEdit) {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) {
       clearRegistrationSecrets();
-      throw StateError('従業員登録の編集権限を確認してください。');
+      throw StateError('ログイン状態を確認してください。');
+    }
+    final key = sessionKey;
+    final company = _registrationCompany;
+    var changed = false;
+    final subscription = authChanges.listen((event) {
+      if ('${event.session?.user.id}/${event.session?.accessToken}' != key) {
+        changed = true;
+      }
+    });
+    try {
+      // Checking edit access must not recalculate every employee's documents.
+      final context = await _client
+          .rpc('employee_registration_context61')
+          .setHeader('Authorization', 'Bearer ${session.accessToken}');
+      if (changed || sessionKey != key) {
+        throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+      }
+      if (context is! Map ||
+          context['contract_version'] != 1 ||
+          context['actor_id'] != session.user.id ||
+          !registrationUuid(context['company_id']) ||
+          !['read', 'edit'].contains(context['employee_register_access']) ||
+          context['employee_register_admin'] is! bool ||
+          (context['employee_register_admin'] == true &&
+              context['employee_register_access'] != 'edit')) {
+        throw const FormatException('Registration capability is invalid.');
+      }
+      if (company != null && company != context['company_id']) {
+        throw StateError('従業員の登録状況が変わりました。画面を開き直してください。');
+      }
+      if (context['employee_register_access'] != 'edit') {
+        throw StateError('従業員登録の編集権限を確認してください。');
+      }
+      _registrationAccess = 'edit';
+      _registrationAdmin = context['employee_register_admin'] as bool;
+      _registrationCompany = context['company_id'] as String;
+      _registrationSession = key;
+    } catch (_) {
+      _registrationAccess = null;
+      _registrationAdmin = false;
+      _registrationCompany = null;
+      _registrationSession = null;
+      clearRegistrationSecrets();
+      rethrow;
+    } finally {
+      await subscription.cancel();
     }
   }
 

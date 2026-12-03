@@ -547,20 +547,23 @@ void main() {
       MaterialApp(
         home: AttendanceWorkerListPage(
           repository: repo,
+          initialMonth: DateTime(2026, 11),
           displayNameRepository: FakeNames(),
         ),
       ),
     );
     await t.pumpAndSettle();
+    // Compact the search controls so the calendar has a usable small-screen viewport.
+    await t.tap(find.text('表示・検索'));
+    await t.pumpAndSettle();
     // Current month can be scrolled without a fresh server read.
     final scroll = find.byKey(const ValueKey('company-month-days'));
+    await t.pump();
 
-    final personButton = find.byKey(
-      const ValueKey('overview-person-15-employee:one'),
-    );
+    final personButton = find.byWidgetPredicate((widget) => widget.key is ValueKey<String> && (widget.key as ValueKey<String>).value.startsWith('overview-person-15-employee:one'));
     await t.scrollUntilVisible(
       personButton,
-      -200,
+      200,
       scrollable: find
           .descendant(of: scroll, matching: find.byType(Scrollable))
           .first,

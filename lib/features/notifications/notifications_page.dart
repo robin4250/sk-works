@@ -1,4 +1,5 @@
 import 'shared_company_notification_repository75.dart';
+import '../shifts/shift_schedule_page133.dart';
 import '../companies/shared_company_pages75.dart';
 import '../companies/shared_company_repository75.dart';
 import '../home/home_membership_repository.dart';
@@ -450,8 +451,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 if (result is! Map || result['id'] != id) return false;
               }
               if (key == invitationFinalApprovalAction131) {
-                final result = await (widget.notificationClient ?? SupabaseBackend.client)
-                    .rpc('invitation_final_notice131', params: {'p_invitation_id': id});
+                final result =
+                    await (widget.notificationClient ?? SupabaseBackend.client)
+                        .rpc(
+                          'invitation_final_notice131',
+                          params: {'p_invitation_id': id},
+                        );
                 session.requireCurrent();
                 if (result is! Map || result['id'] != id) return false;
               }
@@ -1155,7 +1160,9 @@ Widget? _notificationDestination(
       ? CommonAllowanceEntryAccess(SupabaseBackend.client, companyId)
       : null;
   return switch (item.actionKey) {
-    invitationFinalCompletedAction131 => InvitationFinalCompletionPage131(invitationId: item.actionId!),
+    invitationFinalCompletedAction131 => InvitationFinalCompletionPage131(
+      invitationId: item.actionId!,
+    ),
     invitationFinalApprovalAction131 => InvitationFinalApprovalEntry131(
       invitationId: item.actionId!,
     ),
@@ -1195,6 +1202,10 @@ Widget? _notificationDestination(
     ),
     'attendance_today' => AttendanceNotificationPage(
       verificationId: item.actionId ?? '',
+    ),
+    'shift_plan133' => ShiftSchedulePage133(
+      companyId: companyId,
+      notificationPlanId: item.actionId,
     ),
     'document_register' => const OwnDocumentRegistrationPage(),
     'chat_group_invite' => ChatCloudPage(
@@ -1289,6 +1300,7 @@ String? notificationModule(String? actionKey) => switch (actionKey) {
   'vehicle_documents' => 'vehicle_routes',
   'invoice_approval' || 'route_billing_quantity_request' => 'invoices',
   'attendance_today' ||
+  'shift_plan133' ||
   'paid_leave_request' ||
   'attendance_correction_request' => 'attendance',
   _ => null,

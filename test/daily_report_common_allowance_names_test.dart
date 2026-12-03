@@ -96,7 +96,8 @@ void main() {
     await tester.scrollUntilVisible(member, 250, scrollable: reportScroll);
     await tester.ensureVisible(member);
     await tester.pumpAndSettle();
-    await tester.tap(member); await tester.pumpAndSettle();
+    // Work details are already expanded for direct entry.
+    await tester.pumpAndSettle();
     expect(find.byType(DailyReportAllowanceNameField), findsNothing);
     final prepareButton = find.widgetWithText(OutlinedButton, '手当を選ぶ');
     await tester.scrollUntilVisible(prepareButton, 200, scrollable: reportScroll);

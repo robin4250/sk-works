@@ -9,16 +9,20 @@ import 'traffic_shortcut_store.dart';
 
 const trafficButtonHeight = 44 * .70;
 
+double trafficButtonHeightFor(BuildContext context) =>
+    trafficButtonHeight *
+    (MediaQuery.sizeOf(context).shortestSide >= 600 ? 1.25 : 1);
+
 double trafficLabelLineHeight(BuildContext context) {
   final scaledFontSize = MediaQuery.textScalerOf(context).scale(10);
-  return math.min(1.15, trafficButtonHeight / (2 * scaledFontSize));
+  return math.min(1.15, trafficButtonHeightFor(context) / (2 * scaledFontSize));
 }
 
 ButtonStyle trafficCompactStyle(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
   return TextButton.styleFrom(
-    minimumSize: const Size(44, trafficButtonHeight),
-    fixedSize: const Size.fromHeight(trafficButtonHeight),
+    minimumSize: Size(44, trafficButtonHeightFor(context)),
+    fixedSize: Size.fromHeight(trafficButtonHeightFor(context)),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     padding: const EdgeInsets.symmetric(horizontal: 2),
     backgroundColor: colors.primaryContainer.withValues(alpha: .55),

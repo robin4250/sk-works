@@ -6,7 +6,8 @@ import 'tutorial_progress.dart';
 /// Ten visual bins only. The denominator and remaining count are the existing
 /// canonical required-checkpoint counts, never ten invented required tasks.
 class TutorialHomeProgressGauge extends StatelessWidget {
-  const TutorialHomeProgressGauge({super.key, required this.counts});
+  const TutorialHomeProgressGauge({super.key, required this.counts, this.compact = false});
+  final bool compact;
   final TutorialCounts counts;
 
   @override
@@ -54,16 +55,16 @@ class TutorialHomeProgressGauge extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final segmentHeight = ((constraints.maxWidth - 36) / 10)
-              .clamp(14.0, 28.0)
+              .clamp(14.0, compact ? 18.0 : 28.0)
               .toDouble();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              if (!compact) Text(
                 SkoLanguageController.tr('必須の準備'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 6),
+              if (!compact) const SizedBox(height: 6),
               Row(
                 children: [
                   for (var i = 0; i < 10; i++) ...[
@@ -109,8 +110,8 @@ class TutorialHomeProgressGauge extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(summary, style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text(saved),
+              if (!compact) const SizedBox(height: 4),
+              if (!compact) Text(saved),
               if (!known) ...[const SizedBox(height: 4), Text(verification)],
               if (counts.excludedNotApplicableCheckpoints > 0)
                 Text(

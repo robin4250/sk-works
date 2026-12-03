@@ -15,9 +15,11 @@ class TodayAttendancePage extends StatefulWidget {
     this.allowShared = false,
     this.repository,
     this.sharedRepository,
+    this.onOpenMonth,
   });
   final String? companyId, companyName;
   final bool allowShared;
+  final Future<void> Function(DateTime month)? onOpenMonth;
   final TodayAttendanceRepository? repository;
   final SharedCompanyRepository75? sharedRepository;
 
@@ -457,6 +459,15 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
                   children: [
+                    if (widget.onOpenMonth != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.calendar_month_outlined),
+                        label: Text(SkoLanguageController.isEnglish ? 'Monthly attendance, allowances and overtime' : '月別の出勤・手当・早出残業'),
+                        onPressed: () async {
+                          final today = DateTime.now();
+                          await widget.onOpenMonth!(DateTime(today.year, today.month - 1));
+                        },
+                      ),
                     _SummaryRow(
                       total: snapshot?.records.length ?? 0,
                       working:

@@ -1,3 +1,4 @@
+import '../../widgets/horizontal_swipe133.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
@@ -69,6 +70,13 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
     }
   }
 
+  void _swipeStatus133(int delta) {
+    if (_loading) return;
+    final tabs = <SiteStatus?>[null, ...SiteStatus.values];
+    final index = tabs.indexOf(_filter) + delta;
+    if (index >= 0 && index < tabs.length) setState(() => _filter = tabs[index]);
+  }
+
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
@@ -81,8 +89,26 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(SkoLanguageController.tr('現場データ')),
+        title: Text(SkoLanguageController.tr('現場')),
         actions: [
+          TextButton.icon(
+            key: const ValueKey('site_map'),
+            onPressed: _loading
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const GeneralSiteMapPage(),
+                    ),
+                  ),
+            icon: const Icon(Icons.map_outlined),
+            label: Text(SkoLanguageController.tr('マップ')),
+          ),
+          TextButton.icon(
+            key: const ValueKey('site_register'),
+            onPressed: _loading || !_canCreateSites ? null : _add,
+            icon: const Icon(Icons.add_business),
+            label: Text(SkoLanguageController.tr('登録')),
+          ),
           const SkoNotificationBell(),
           IconButton(
             tooltip: SkoLanguageController.tr('再読み込み'),
@@ -96,45 +122,7 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
           ),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: Padding(
-        // The outer shell extends under NavigationBar. Its MediaQuery padding
-        // includes the actual footer and the device's bottom safe area.
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: SizedBox(
-          width: MediaQuery.sizeOf(context).width - 32,
-          child: Row(
-            children: [
-              Expanded(
-                child: SiteCompactAction(
-                  height: controlHeight,
-                  controlKey: 'site_map',
-                  onPressed: _loading
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const GeneralSiteMapPage(),
-                          ),
-                        ),
-                  icon: const Icon(Icons.map_outlined),
-                  label: Text(SkoLanguageController.tr('現場マップ')),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SiteCompactAction(
-                  height: controlHeight,
-                  controlKey: 'site_register',
-                  onPressed: _loading || !_canCreateSites ? null : _add,
-                  icon: const Icon(Icons.add_business),
-                  label: Text(SkoLanguageController.tr('現場登録')),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      body: SafeArea(
+      body: HorizontalSwipe133(onPrevious: _loading ? null : () => _swipeStatus133(-1), onNext: _loading ? null : () => _swipeStatus133(1), child: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -181,7 +169,12 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
                   : filtered.isEmpty
                   ? Center(child: Text(SkoLanguageController.tr('登録はまだありません')))
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        88 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
@@ -209,7 +202,7 @@ class _SiteCloudPageState extends State<SiteCloudPage> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -309,7 +302,10 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(SkoLanguageController.tr('クラウドデータを読み込めませんでした')),
             const SizedBox(height: 8),
-            Text(SkoLanguageController.tr(message), textAlign: TextAlign.center),
+            Text(
+              SkoLanguageController.tr(message),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,

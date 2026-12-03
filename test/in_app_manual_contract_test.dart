@@ -40,7 +40,12 @@ void main() {
     final subAdminText = ManualContent.subAdmin
         .map((section) => '${section.support} ${section.steps.join(' ')}')
         .join(' ');
-    expect(generalText, contains('従業員登録QRでログイン'));
+    final firstAccess = ManualContent.general.singleWhere(
+      (section) => section.title == '招待コードで初回登録',
+    );
+    expect(firstAccess.steps.join(' '), contains('SMSのコードをコピー'));
+    expect(firstAccess.steps.join(' '), contains('電話番号と本パスワード'));
+    expect(firstAccess.summary, contains('最終承認後'));
     expect(generalText, contains('要対応'));
     expect(generalText, isNot(contains('大事なお知らせ')));
     expect(subAdminText, contains('会社から付与された権限'));

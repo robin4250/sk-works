@@ -18,7 +18,9 @@ class HomeInformationCard extends StatelessWidget {
     this.leadingAtTop = false,
     this.headerCenter,
     this.detailsContent,
+    this.heightFactor = 1,
   });
+  final double heightFactor;
   final IconData icon;
   final String title;
   final String details;
@@ -35,8 +37,9 @@ class HomeInformationCard extends StatelessWidget {
   final Widget? detailsContent;
 
   static ({double titleFont, double titleHeight, double height}) _layoutFor(
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    double heightFactor = 1,
+  }) {
     final scale = MediaQuery.textScalerOf(context);
     final titleFont =
         (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) * 1.25;
@@ -45,10 +48,18 @@ class HomeInformationCard extends StatelessWidget {
         .max(48, math.max(scale.scale(titleFont) * 1.25, navigationHeight))
         .ceilToDouble();
     final detailsHeight = (scale.scale(11) * 1.25).ceilToDouble() * 3 + 2;
+    final compactTitleHeight = heightFactor == 1
+        ? titleHeight
+        : math.max(
+            scale.scale(titleFont) * 1.25,
+            (titleHeight + detailsHeight + 24) * heightFactor -
+                detailsHeight -
+                24,
+          );
     return (
       titleFont: titleFont,
-      titleHeight: titleHeight,
-      height: titleHeight + detailsHeight + 24,
+      titleHeight: compactTitleHeight,
+      height: compactTitleHeight + detailsHeight + 24,
     );
   }
 
@@ -59,7 +70,7 @@ class HomeInformationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final scale = MediaQuery.textScalerOf(context);
-    final layout = _layoutFor(context);
+    final layout = _layoutFor(context, heightFactor: heightFactor);
     final titleFont = layout.titleFont;
     final titleHeight = layout.titleHeight;
     return Card(

@@ -2113,6 +2113,39 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     }
 
     if (workerDocumentHasRegisteredContent(current)) {
+      final action = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text(SkoLanguageController.tr('書類')),
+          children: [
+            SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'photos'), child: Text(SkoLanguageController.tr('写真を追加'))),
+            SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'edit'), child: Text(SkoLanguageController.tr('登録内容を変更'))),
+          ],
+        ),
+      );
+      if (!mounted || action == null) return;
+      requireActor();
+      if (action == 'photos') {
+        try {
+          final photos = await editWorkerDocumentPhotos(context,
+            paths: workerDocumentPaths(current),
+            signedUrl: repository.createSignedAttachmentUrl,
+            thumbnail: repository.downloadThumbnail,
+            download: repository.downloadAttachment,
+            canEdit: repository.photoEditingAvailable,
+            appendOnly: true,
+          );
+          requireActor();
+          if (!mounted || workerId != _selectedWorkerId || photos == null) return;
+          requireWorkerDocumentAppendOnly(workerDocumentPaths(current), photos);
+          if (photos.length == workerDocumentPaths(current).length) return;
+          await repository.saveAttachmentPhotos(row: current!, photos: photos);
+          if (mounted) _reload();
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr('写真を保存できませんでした。再読み込みして確認してください。'))));
+        }
+        return;
+      }
       final changes = repository.createChangeRepository();
       try {
         final membership = await repository.membership();

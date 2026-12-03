@@ -1,5 +1,6 @@
 import '../../international/language_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import '../../widgets/sko_orientation_policy.dart';
 
 class SignatureResult {
@@ -7,8 +8,10 @@ class SignatureResult {
     required this.signerName,
     required this.strokes,
     this.canvasSize,
+    this.rememberOwnSignature = false,
   });
 
+  final bool rememberOwnSignature;
   final String signerName;
   final List<List<Offset>> strokes;
   final Size? canvasSize;
@@ -135,8 +138,10 @@ class SignatureCapturePage extends StatefulWidget {
     this.signerNameOptions = const [],
     this.reviewText,
     this.exampleSignerName,
+    this.allowRememberOwnSignature = false,
   });
 
+  final bool allowRememberOwnSignature;
   final String title;
   final String signerLabel;
   final String submitLabel;
@@ -155,10 +160,12 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
   final _signer = TextEditingController();
   final _nameFocus = FocusNode();
   final _strokes = <List<Offset>>[];
+  final _inkRevision = ValueNotifier<int>(0);
   Size _canvasSize = Size.zero;
   Size? _captureSize;
   bool _landscape = false;
   bool _strokeActive = false;
+  bool _rememberOwnSignature = true;
 
   @override
   void initState() {
@@ -173,6 +180,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
     _nameFocus.removeListener(_nameFocusChanged);
     _nameFocus.dispose();
     _signer.dispose();
+    _inkRevision.dispose();
     SkoOrientationPolicy.leaveSignature();
     super.dispose();
   }
@@ -222,14 +230,14 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
         _canvasSize.height <= 0) {
       return;
     }
-    setState(() {
-      _strokes.last.add(
-        Offset(
-          (details.localPosition.dx / _canvasSize.width).clamp(0, 1),
-          (details.localPosition.dy / _canvasSize.height).clamp(0, 1),
-        ),
-      );
-    });
+    _strokes.last.add(
+      Offset(
+        (details.localPosition.dx / _canvasSize.width).clamp(0, 1),
+        (details.localPosition.dy / _canvasSize.height).clamp(0, 1),
+      ),
+    );
+    // Drawing repaints the ink only, rather than rebuilding the whole form.
+    _inkRevision.value++;
   }
 
   void _submit() {
@@ -264,6 +272,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
       SignatureResult(
         signerName: _signer.text.trim(),
         canvasSize: _captureSize,
+        rememberOwnSignature: widget.allowRememberOwnSignature && _rememberOwnSignature,
         strokes: [for (final stroke in _strokes) List<Offset>.from(stroke)],
       ),
     );
@@ -328,7 +337,8 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
       ),
     );
     return Scaffold(
-      resizeToAvoidBottomInset: true,
+      // Keep the writing surface fixed while the name keyboard opens.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text(
           widget.title,
@@ -406,6 +416,14 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                   ),
                 ),
               ),
+              if (widget.allowRememberOwnSignature)
+                CheckboxListTile(
+                  key: const ValueKey('remember-own-report-signature'),
+                  dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  title: Text(SkoLanguageController.tr('自分のサインをこの端末に登録し、次回から使う')),
+                  value: _rememberOwnSignature,
+                  onChanged: (value) => setState(() => _rememberOwnSignature = value == true),
+                ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -436,6 +454,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                                     'signature-drawing-surface',
                                   ),
                                   behavior: HitTestBehavior.opaque,
+                                  dragStartBehavior: DragStartBehavior.down,
                                   onTap: editingName ? _finishNameInput : null,
                                   onPanStart: _landscape ? _startStroke : null,
                                   onPanUpdate: _landscape ? _addPoint : null,
@@ -465,10 +484,13 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                                     child: Stack(
                                       fit: StackFit.expand,
                                       children: [
-                                        CustomPaint(
-                                          painter: SignaturePainter(
-                                            strokes: _strokes,
-                                            canvasSize: _captureSize ?? _canvasSize,
+                                        RepaintBoundary(
+                                          child: CustomPaint(
+                                            painter: SignaturePainter(
+                                              strokes: _strokes,
+                                              canvasSize: _captureSize ?? _canvasSize,
+                                              repaint: _inkRevision,
+                                            ),
                                           ),
                                         ),
                                         if (_strokes.isEmpty && widget.exampleSignerName != null)
@@ -493,7 +515,12 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                       const SizedBox(width: 12),
                       // Reserve a visible action area beside the canvas. Fitting saved
                       // ink or showing the keyboard must never move it off the frame.
-                      SizedBox(
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.viewInsetsOf(context).bottom.clamp(
+                            0.0, bodyConstraints.maxHeight * .75),
+                        ),
+                        child: SizedBox(
                         width: 104,
                         key: const ValueKey('signature-confirm-rail'),
                         child: Align(
@@ -546,6 +573,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                             ),
                           ),
                         ),
+                      ),
                       ),
                     ],
                   ),
@@ -710,7 +738,8 @@ class SignaturePainter extends CustomPainter {
     required this.strokes,
     this.canvasSize,
     this.fitInk = false,
-  });
+    Listenable? repaint,
+  }) : super(repaint: repaint);
 
   final List<List<Offset>> strokes;
   final Size? canvasSize;

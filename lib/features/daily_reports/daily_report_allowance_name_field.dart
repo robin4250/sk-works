@@ -54,6 +54,7 @@ class DailyReportAllowanceNameField extends StatelessWidget {
     SkoLanguageController.watch(context);
     // Payroll type (employee wage basis) and allowance unit are independent.
     // Monthly allowances belong to individual payroll, never checkout choices.
+    final colors = Theme.of(context).colorScheme;
     final visible = registeredItems
         .where((item) => const ['day', 'hour'].contains(item.unit))
         .toList();
@@ -87,10 +88,15 @@ class DailyReportAllowanceNameField extends StatelessWidget {
               for (final item in rendered)
                 FilterChip(
                   key: ValueKey('company-checkout-choice-${_key(item)}'),
+                  backgroundColor: colors.surface,
+                  disabledColor: colors.surfaceContainerHighest,
+                  selectedColor: colors.primaryContainer,
+                  labelStyle: TextStyle(color: colors.onSurface),
+                  checkmarkColor: colors.onSurface,
                   label: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(item.name),
+                      Text(item.name, softWrap: true),
                       Text(
                         SkoLanguageController.trParams("{value0}・{value1}", {
                           "value0": SkoLanguageController.tr(
@@ -100,7 +106,9 @@ class DailyReportAllowanceNameField extends StatelessWidget {
                             item.section == 'deduction' ? '控除' : '支給',
                           ),
                         }),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                       if (item.payrollType != 'all')
                         Text(
@@ -109,7 +117,9 @@ class DailyReportAllowanceNameField extends StatelessWidget {
                             'monthly' => '月単位給与',
                             _ => '日単位給与',
                           }),
-                          style: Theme.of(context).textTheme.labelSmall,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurface,
+                        ),
                         ),
                     ],
                   ),
@@ -253,6 +263,7 @@ class DailyReportAllowanceNameField extends StatelessWidget {
             helperText: SkoLanguageController.tr(
               '会社の登録項目から選択します。保存済みの入力は保持します。',
             ),
+            helperMaxLines: 3,
           ),
         ),
       ],

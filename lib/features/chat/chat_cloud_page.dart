@@ -1,3 +1,4 @@
+import '../../widgets/horizontal_swipe133.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import 'line_release_access.dart';
@@ -833,7 +834,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           repository.currentUserId == actor &&
           _dispatchEpoch == epoch) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('送信できませんでした'))),
+          SnackBar(
+            content: CompanyLogoText113(SkoLanguageController.tr('送信できませんでした')),
+          ),
         );
       }
       return;
@@ -957,7 +960,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                       }.entries)
                         DropdownMenuItem(
                           value: entry.key,
-                          child: CompanyLogoText113(SkoLanguageController.tr(entry.value)),
+                          child: CompanyLogoText113(
+                            SkoLanguageController.tr(entry.value),
+                          ),
                         ),
                     ],
                     onChanged: (value) {
@@ -1014,7 +1019,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (mounted && repository.currentUserId == actor) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: CompanyLogoText113(SkoLanguageController.tr('LINE送信名を保存できませんでした。')),
+            content: CompanyLogoText113(
+              SkoLanguageController.tr('LINE送信名を保存できませんでした。'),
+            ),
           ),
         );
       }
@@ -1123,7 +1130,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113('${SkoLanguageController.tr('写真を送信できませんでした')}: $error'),
+          content: CompanyLogoText113(
+            '${SkoLanguageController.tr('写真を送信できませんでした')}: $error',
+          ),
         ),
       );
     } finally {
@@ -1331,7 +1340,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113('${SkoLanguageController.tr('削除できませんでした')}: $error'),
+          content: CompanyLogoText113(
+            '${SkoLanguageController.tr('削除できませんでした')}: $error',
+          ),
         ),
       );
     }
@@ -1462,7 +1473,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('会社を確認できませんでした。'))),
+            SnackBar(
+              content: CompanyLogoText113(
+                SkoLanguageController.tr('会社を確認できませんでした。'),
+              ),
+            ),
           );
         }
         return;
@@ -1592,7 +1607,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             });
                           },
                     icon: const Icon(Icons.camera_alt_outlined),
-                    label: CompanyLogoText113(SkoLanguageController.tr('写真を変更')),
+                    label: CompanyLogoText113(
+                      SkoLanguageController.tr('写真を変更'),
+                    ),
                   ),
                   if (_lineAvailable && !create)
                     OutlinedButton.icon(
@@ -1603,7 +1620,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               await _addLineToSelectedGroup();
                             },
                       icon: const Icon(Icons.add_link),
-                      label: CompanyLogoText113(SkoLanguageController.tr('LINEトークを追加')),
+                      label: CompanyLogoText113(
+                        SkoLanguageController.tr('LINEトークを追加'),
+                      ),
                     ),
                   if (_lineAvailable && create)
                     OutlinedButton.icon(
@@ -1837,7 +1856,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           }
                         }
                       },
-                child: CompanyLogoText113(SkoLanguageController.tr(create ? '作成' : '保存')),
+                child: CompanyLogoText113(
+                  SkoLanguageController.tr(create ? '作成' : '保存'),
+                ),
               ),
             ],
           ),
@@ -1886,7 +1907,11 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("グループ招待の承認通知を送りました"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("グループ招待の承認通知を送りました"),
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -1975,7 +2000,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: CompanyLogoText113(SkoLanguageController.tr("グループから脱退しますか？")),
-        content: CompanyLogoText113(SkoLanguageController.tr("最後の1名が脱退した場合、このグループは削除されます。")),
+        content: CompanyLogoText113(
+          SkoLanguageController.tr("最後の1名が脱退した場合、このグループは削除されます。"),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -2063,7 +2090,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                         _addLineToSelectedGroup();
                       },
                       icon: const Icon(Icons.add_link),
-                      label: CompanyLogoText113(SkoLanguageController.tr('LINEトークを追加')),
+                      label: CompanyLogoText113(
+                        SkoLanguageController.tr('LINEトークを追加'),
+                      ),
                     ),
                   ),
                 if (customGroup)
@@ -2078,7 +2107,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               _inviteFriendToSelectedGroup();
                             },
                             icon: const Icon(Icons.person_add_alt_1_outlined),
-                            label: CompanyLogoText113(SkoLanguageController.tr("友達招待")),
+                            label: CompanyLogoText113(
+                              SkoLanguageController.tr("友達招待"),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -2089,7 +2120,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               _leaveSelectedGroup();
                             },
                             icon: const Icon(Icons.logout),
-                            label: CompanyLogoText113(SkoLanguageController.tr("脱退")),
+                            label: CompanyLogoText113(
+                              SkoLanguageController.tr("脱退"),
+                            ),
                           ),
                         ),
                       ],
@@ -2099,7 +2132,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                 Expanded(
                   child: members.isEmpty && lineSources.isEmpty
                       ? Center(
-                          child: CompanyLogoText113(SkoLanguageController.tr('参加メンバーはいません')),
+                          child: CompanyLogoText113(
+                            SkoLanguageController.tr('参加メンバーはいません'),
+                          ),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.all(10),
@@ -2524,21 +2559,27 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                               value: 'notes',
                               child: ListTile(
                                 leading: Icon(Icons.sticky_note_2_outlined),
-                                title: CompanyLogoText113(SkoLanguageController.tr('ノート')),
+                                title: CompanyLogoText113(
+                                  SkoLanguageController.tr('ノート'),
+                                ),
                               ),
                             ),
                             PopupMenuItem(
                               value: 'albums',
                               child: ListTile(
                                 leading: Icon(Icons.photo_album_outlined),
-                                title: CompanyLogoText113(SkoLanguageController.tr('アルバム')),
+                                title: CompanyLogoText113(
+                                  SkoLanguageController.tr('アルバム'),
+                                ),
                               ),
                             ),
                             PopupMenuItem(
                               value: 'appearance',
                               child: ListTile(
                                 leading: Icon(Icons.wallpaper_outlined),
-                                title: CompanyLogoText113(SkoLanguageController.tr('背景・透明度')),
+                                title: CompanyLogoText113(
+                                  SkoLanguageController.tr('背景・透明度'),
+                                ),
                               ),
                             ),
                             if (selected['group_type'] == 'direct')
@@ -2560,7 +2601,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                         ),
                     ],
                   ),
-            body: SafeArea(
+            body: HorizontalSwipe133(onPrevious: _loading || selected != null ? null : () => _swipeTab133(-1), onNext: _loading || selected != null ? null : () => _swipeTab133(1), child: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : Column(
@@ -2624,11 +2665,18 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                         ),
                       ],
                     ),
-            ),
+            )),
           ),
         ),
       ],
     );
+  }
+
+  void _swipeTab133(int delta) {
+    if (_loading || _selectedGroupId != null) return;
+    final tabs = _ChatTab.values.where((tab) => tab != _ChatTab.partner || _canManagePartnerChat).toList();
+    final index = tabs.indexOf(_tab) + delta;
+    if (index >= 0 && index < tabs.length) setState(() => _tab = tabs[index]);
   }
 
   Widget _tabs() {
@@ -2774,7 +2822,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             Expanded(
               child: _messages.isEmpty
                   ? Center(
-                      child: CompanyLogoText113(SkoLanguageController.tr('まだメッセージはありません')),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr('まだメッセージはありません'),
+                      ),
                     )
                   : NotificationListener<ScrollUpdateNotification>(
                       onNotification: (notification) {
@@ -2789,7 +2839,12 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                       child: ListView.builder(
                         controller: _scrollController,
                         reverse: true,
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          8,
+                          12,
+                          8 + 88 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         itemCount: _messages.length,
                         itemBuilder: (context, index) {
                           final message =
@@ -2954,7 +3009,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             !_loading &&
             _pendingGroupInvites.isEmpty)
           ListTile(
-            title: CompanyLogoText113(SkoLanguageController.tr('対象の招待は完了済み、または閲覧できません。')),
+            title: CompanyLogoText113(
+              SkoLanguageController.tr('対象の招待は完了済み、または閲覧できません。'),
+            ),
           ),
         if (_pendingGroupInvites.isNotEmpty)
           Padding(
@@ -3042,7 +3099,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: CompanyLogoText113(SkoLanguageController.tr("個別トークを一覧から削除しますか？")),
+            title: CompanyLogoText113(
+              SkoLanguageController.tr("個別トークを一覧から削除しますか？"),
+            ),
             content: CompanyLogoText113(
               SkoLanguageController.tr(
                 "自分のこの端末の一覧から外します。相手の一覧・友達関係・メッセージは削除しません。友達から再開できます。",
@@ -3255,7 +3314,12 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.fromLTRB(
+        10,
+        10,
+        10,
+        10 + 88 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: groups.length,
       separatorBuilder: (_, __) => const SizedBox(height: 7),
       itemBuilder: (context, index) {
@@ -3474,7 +3538,10 @@ class _MessageBubble extends StatelessWidget {
 
     final timeWidget = Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: CompanyLogoText113(time, style: Theme.of(context).textTheme.labelSmall),
+      child: CompanyLogoText113(
+        time,
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
     );
 
     return GestureDetector(

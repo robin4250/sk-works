@@ -26,6 +26,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('ink starts where the finger touches, before drag recognition', (tester) async {
+    await landscape(tester);
+    SignatureResult? result;
+    await route(tester, (value) => result = value);
+    final rect = tester.getRect(getSurface());
+    final start = rect.topLeft + const Offset(30, 30);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(start + const Offset(35, 0));
+    await gesture.moveTo(start + const Offset(70, 12));
+    await gesture.up();
+    await tester.pump();
+    await tester.tap(find.text('サインを確定'));
+    await tester.pumpAndSettle();
+    expect(result, isNotNull);
+    expect(result!.strokes.first.first.dx, closeTo(30 / rect.width, .001));
+    expect(result!.strokes.first.first.dy, closeTo(30 / rect.height, .001));
+  });
+
   testWidgets('confirm returns genuine strokes and requests normal iPhone portrait policy', (tester) async {
     await landscape(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -109,7 +127,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     final confirm = find.widgetWithText(FilledButton, 'サインを確定');
-    expect(confirm, findsNothing);
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
     expect(find.byType(TextField), findsNothing);
     expect(getSurface(), findsNothing);
     expect(completed, isFalse);

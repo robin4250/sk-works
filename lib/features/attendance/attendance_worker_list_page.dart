@@ -1,3 +1,4 @@
+import '../../widgets/collapsible_controls133.dart';
 import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
 import 'dart:async';
@@ -23,10 +24,12 @@ class AttendanceWorkerListPage extends StatefulWidget {
     super.key,
     this.onOpenManagement,
     this.companyName,
+    this.initialMonth,
     this.repository,
     this.displayNameRepository,
   });
   final String? companyName;
+  final DateTime? initialMonth;
   final WorkerAttendanceSheetRepository? repository;
   final AttendanceDisplayNameRepository? displayNameRepository;
   final Future<void> Function()? onOpenManagement;
@@ -78,6 +81,7 @@ class _AttendanceWorkerListPageState extends State<AttendanceWorkerListPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialMonth != null) _month = DateTime(widget.initialMonth!.year, widget.initialMonth!.month);
     _displayNames = widget.displayNameRepository;
     if (_displayNames == null && SupabaseBackend.isInitialized) {
       _displayNames = AttendanceDisplayNameRepository(SupabaseBackend.client);
@@ -236,7 +240,9 @@ class _AttendanceWorkerListPageState extends State<AttendanceWorkerListPage> {
                                         builder: (dialogContext) => _trackNameRoute(
                                           dialogContext,
                                           TaskPage(
-                                            title: CompanyLogoText113(person.name),
+                                            title: CompanyLogoText113(
+                                              person.name,
+                                            ),
                                             content: SingleChildScrollView(
                                               child: Column(
                                                 mainAxisSize: MainAxisSize.min,
@@ -481,102 +487,115 @@ class _AttendanceWorkerListPageState extends State<AttendanceWorkerListPage> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Row(
+            CollapsibleControls133(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: SkoLanguageController.tr("前の月"),
-                    onPressed: _printing ? null : () => _changeMonth(-1),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: CompanyLogoText113(
-                      SkoLanguageController.trParams("{value0}年{value1}月", {
-                        "value0": _month.year,
-                        "value1": _month.month,
-                      }),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: SkoLanguageController.tr("次の月"),
-                    onPressed: _printing ? null : () => _changeMonth(1),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(
-                          value: true,
-                          label: CompanyLogoText113(
-                            _partnerText('全員の月間一覧', 'Monthly overview'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: SkoLanguageController.tr("前の月"),
+                          onPressed: _printing ? null : () => _changeMonth(-1),
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Expanded(
+                          child: CompanyLogoText113(
+                            SkoLanguageController.trParams(
+                              "{value0}年{value1}月",
+                              {"value0": _month.year, "value1": _month.month},
+                            ),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w900),
                           ),
                         ),
-                        ButtonSegment(
-                          value: false,
-                          label: CompanyLogoText113(_partnerText('個人一覧', 'People')),
+                        IconButton(
+                          tooltip: SkoLanguageController.tr("次の月"),
+                          onPressed: _printing ? null : () => _changeMonth(1),
+                          icon: const Icon(Icons.chevron_right),
                         ),
                       ],
-                      selected: {_monthly},
-                      onSelectionChanged: (v) =>
-                          setState(() => _monthly = v.single),
                     ),
                   ),
-                  IconButton(
-                    key: const ValueKey('attendance-display-names'),
-                    tooltip: _partnerText('表示用の姓名', 'Display names'),
-                    onPressed: _loading || _displayNames?.canReadCurrent != true
-                        ? null
-                        : _editDisplayNames,
-                    icon: const Icon(Icons.badge_outlined),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: SegmentedButton<bool>(
+                            segments: [
+                              ButtonSegment(
+                                value: true,
+                                label: CompanyLogoText113(
+                                  _partnerText('全員の月間一覧', 'Monthly overview'),
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: false,
+                                label: CompanyLogoText113(
+                                  _partnerText('個人一覧', 'People'),
+                                ),
+                              ),
+                            ],
+                            selected: {_monthly},
+                            onSelectionChanged: (v) =>
+                                setState(() => _monthly = v.single),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('attendance-display-names'),
+                          tooltip: _partnerText('表示用の姓名', 'Display names'),
+                          onPressed:
+                              _loading || _displayNames?.canReadCurrent != true
+                              ? null
+                              : _editDisplayNames,
+                          icon: const Icon(Icons.badge_outlined),
+                        ),
+                      ],
+                    ),
                   ),
+                  if (_displayNameError != null)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: CompanyLogoText113(
+                        _displayNameError!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  if (!_monthly)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment(
+                            value: false,
+                            label: CompanyLogoText113(
+                              _partnerText('社員', 'Employees'),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: CompanyLogoText113(
+                              _partnerText('協力会社', "subcontractor"),
+                            ),
+                          ),
+                        ],
+                        selected: {_partners},
+                        onSelectionChanged: _printing
+                            ? null
+                            : (selection) {
+                                setState(() {
+                                  _partners = selection.single;
+                                });
+                              },
+                      ),
+                    ),
+                  const Divider(height: 1),
                 ],
               ),
             ),
-            if (_displayNameError != null)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: CompanyLogoText113(
-                  _displayNameError!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            if (!_monthly)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      label: CompanyLogoText113(_partnerText('社員', 'Employees')),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: CompanyLogoText113(_partnerText('協力会社', "subcontractor")),
-                    ),
-                  ],
-                  selected: {_partners},
-                  onSelectionChanged: _printing
-                      ? null
-                      : (selection) {
-                          setState(() {
-                            _partners = selection.single;
-                          });
-                        },
-                ),
-              ),
-            const Divider(height: 1),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -600,7 +619,9 @@ class _AttendanceWorkerListPageState extends State<AttendanceWorkerListPage> {
                             FilledButton.icon(
                               onPressed: _load,
                               icon: const Icon(Icons.refresh),
-                              label: CompanyLogoText113(SkoLanguageController.tr("再読み込み")),
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr("再読み込み"),
+                              ),
                             ),
                           ],
                         ),
@@ -649,7 +670,9 @@ class _AttendanceWorkerListPageState extends State<AttendanceWorkerListPage> {
                           )
                   : _workers.isEmpty
                   ? Center(
-                      child: CompanyLogoText113(SkoLanguageController.tr("社員が登録されていません")),
+                      child: CompanyLogoText113(
+                        SkoLanguageController.tr("社員が登録されていません"),
+                      ),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),

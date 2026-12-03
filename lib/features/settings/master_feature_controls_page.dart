@@ -211,7 +211,8 @@ class _MasterFeatureControlsPageState extends State<MasterFeatureControlsPage>
       if (confirmed != true || !currentOperation()) return;
       final required = await repository.reauthenticationRequired();
       if (!currentOperation()) return;
-      if (featureKey == 'site_order_documents' && !required) {
+      if (MasterFeatureControlsRepository.requiresProof(featureKey) &&
+          !required) {
         throw StateError('注文・請書の本人確認機能を確認できません。');
       }
       String? proof;
@@ -351,6 +352,22 @@ class _MasterFeatureControlsPageState extends State<MasterFeatureControlsPage>
                     ),
                   ),
                   const SizedBox(height: 10),
+                  if (availability.workflows133Supported) ...[
+                    _featureTile(
+                      featureKey: 'shift_schedule',
+                      label: 'シフト表',
+                      description: 'シフトの閲覧・登録・変更を制御。保存済みの予定は保持',
+                      enabled: availability.shiftSchedule,
+                    ),
+                    const SizedBox(height: 10),
+                    _featureTile(
+                      featureKey: 'daily_report_batch_signing',
+                      label: 'まとめて確認・サイン',
+                      description: '日報をまとめて確認して職長サインを受ける機能。既存の日報は保持',
+                      enabled: availability.batchReportSigning,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   if (availability.companySealImageToolsSupported) ...[
                     _featureTile(
                       featureKey: 'company_seal_image_tools',
@@ -427,7 +444,9 @@ class _MasterFeatureControlsPageState extends State<MasterFeatureControlsPage>
         subtitle: Text(
           SkoLanguageController.trParams("{value0}\n現在: {value1}", {
             "value0": SkoLanguageController.tr(description),
-            "value1": enabled ? SkoLanguageController.tr("利用可能") : SkoLanguageController.tr("一時停止中"),
+            "value1": enabled
+                ? SkoLanguageController.tr("利用可能")
+                : SkoLanguageController.tr("一時停止中"),
           }),
         ),
         secondary: busy

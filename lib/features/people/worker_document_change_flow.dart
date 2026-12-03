@@ -412,6 +412,7 @@ class _WorkerDocumentChangePageState extends State<WorkerDocumentChangePage>
                           ? null
                           : _downloadAttachment,
                       allowNewPhotos: false,
+                      appendOnly: widget.onVerification == null,
                       useRootNavigator: false,
                       uploadNotice: '保存済み写真の並べ替え・削除のみ申請できます。',
                     );

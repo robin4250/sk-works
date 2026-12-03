@@ -6,11 +6,13 @@ import 'attendance_worker_list_page.dart';
 SecondaryProtectedPage attendanceWorkerListDestination({
   Future<void> Function()? onOpenManagement,
   String? companyName,
+  DateTime? initialMonth,
 }) => SecondaryProtectedPage(
   title: '出勤表一覧',
   child: AttendanceWorkerListPage(
     onOpenManagement: onOpenManagement,
     companyName: companyName,
+    initialMonth: initialMonth,
   ),
 );
 

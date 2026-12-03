@@ -242,6 +242,7 @@ void main() {
             row: row,
             signedUrl: (p) async => 'https://example.invalid/$p',
             isCurrent: () => true,
+            onVerification: (_, __) async {},
           ),
         ),
       );

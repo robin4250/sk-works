@@ -11,6 +11,9 @@ class MasterFeatureAvailability {
     this.qrAttendanceSupported = false,
     this.tradeDocuments = false,
     this.tradeDocumentsSupported = false,
+    this.shiftSchedule = false,
+    this.batchReportSigning = false,
+    this.workflows133Supported = false,
   });
 
   final bool vehicleManagement;
@@ -27,6 +30,9 @@ class MasterFeatureAvailability {
   final bool qrAttendanceSupported;
   final bool tradeDocuments;
   final bool tradeDocumentsSupported;
+  final bool shiftSchedule;
+  final bool batchReportSigning;
+  final bool workflows133Supported;
   bool get qrDeviceRegistration => qrAttendance;
 
   static const unavailable = MasterFeatureAvailability(
@@ -47,7 +53,16 @@ class MasterFeatureAvailability {
         json['trade_documents_master_contract_version'] is int &&
         json['trade_documents_master_contract_version'] == 1 &&
         json['site_order_documents'] is bool;
+    final workflowsSupported =
+        json['workflows_contract_version133'] is int &&
+        json['workflows_contract_version133'] == 1 &&
+        json['shift_schedule'] is bool &&
+        json['daily_report_batch_signing'] is bool;
     return MasterFeatureAvailability(
+      workflows133Supported: workflowsSupported,
+      shiftSchedule: workflowsSupported && json['shift_schedule'] == true,
+      batchReportSigning:
+          workflowsSupported && json['daily_report_batch_signing'] == true,
       qrAttendanceSupported: qrSupported,
       tradeDocumentsSupported: tradeSupported,
       tradeDocuments: tradeSupported && json['site_order_documents'] == true,

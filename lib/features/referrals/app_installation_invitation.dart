@@ -32,16 +32,15 @@ String skoBilingualGuideLinks(String guideUrl) =>
 
 /// Only use a credential already issued by the invitation's protected flow.
 /// The guide URL never contains an employee temporary password.
-String skoInitialCodeMessage131(String code, String guideUrl) {
+String skoInitialCodeMessage131(String code, String guideUrl, {bool english = false}) {
   if (code.trim().isEmpty || code.contains(RegExp(r'[\r\n]'))) {
     throw const FormatException('コードを確認できません。');
   }
-  return 'コード / Code\n\n$code\n\n'
-      '先にコードをコピーしてから、下の案内を開いてください。\n'
-      'Copy the code first, then open the guide below.\n\n'
-      '${skoBilingualGuideLinks(guideUrl)}\n\n'
-      '言語・機種を選びSKOを入れ、アプリの初回画面にコードを貼り付けてください。\n'
-      'Choose language and device, install SKO, then paste the code on its first-use screen.';
+  final link = skoGuideLinkForLanguage(guideUrl, english ? 'en' : 'ja');
+  final englishLink = skoGuideLinkForLanguage(guideUrl, 'en');
+  return english
+      ? '$code\n\nCopy the code above first.\n\nOpen the English guide here\n$link'
+      : '$code\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n$link\n\nOpen the English guide here\n$englishLink';
 }
 
 /// Installation-only invitations do not contain an approval credential.

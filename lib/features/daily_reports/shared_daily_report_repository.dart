@@ -45,6 +45,7 @@ class SharedDailyReportContext {
     this.hoursAnnex,
     this.workBasis,
     this.supervisorReady = false,
+    this.batchAttendanceAuthorized133 = false,
     this.firstReporterCoversWorkOnly = false,
     this.documentOnly = false,
     this.documentComplete = false,
@@ -73,6 +74,7 @@ class SharedDailyReportContext {
   final Map<String, dynamic>? workBasis;
   final Map<String, dynamic>? documentBasis;
   final bool supervisorReady;
+  final bool batchAttendanceAuthorized133;
   final bool explicitFinalizationRequired,
       explicitFinalizationReady,
       explicitFinalizationCompleted,
@@ -118,7 +120,7 @@ class SharedDailyReportContext {
       !supervisorSaved &&
       (canManageAttendance ||
           approvedEditRequestId != null ||
-          (reporterSaved && sourceClockInId != null));
+          (reporterSaved && (sourceClockInId != null || batchAttendanceAuthorized133)));
   bool get canCollectSupervisor =>
       canAccessSupervisorCollection &&
       supervisorReady &&
@@ -183,6 +185,7 @@ class SharedDailyReportContext {
       invalid();
     }
     final row = Map<String, dynamic>.from(raw);
+    if (row.containsKey('batch_authorized133') && row['batch_authorized133'] is! bool) invalid();
     String? id(String key, {bool mustExist = false}) {
       final value = row[key];
       if (value == null && !mustExist) {
@@ -721,6 +724,7 @@ class SharedDailyReportContext {
       managementHoldReason: row['management_hold_reason'] as String?,
       approvedEditRequestId: id('approved_edit_request_id'),
       supervisorReady: row['supervisor_ready'] as bool,
+      batchAttendanceAuthorized133: row['batch_authorized133'] == true,
       pendingWorkerIds: List<String>.unmodifiable(pendingIds),
       supervisorPendingReasons: List<String>.unmodifiable(
         reasons.cast<String>(),

@@ -138,6 +138,30 @@ class SkoTheme {
   static const warning = Color(0xFFD98300);
   static const danger = Color(0xFFC73939);
 
+  static Color onBrand(Color color) =>
+      color.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+
+  static SkoPalette custom(Color selected) {
+    final brand = selected.withValues(alpha: 1);
+    final hsl = HSLColor.fromColor(brand);
+    final dark = hsl.withLightness(hsl.lightness.clamp(0.12, 0.32)).toColor();
+    return SkoPalette(
+      key: 'custom',
+      label: 'カスタムカラー',
+      brand: brand,
+      brandDark: dark,
+      background: Color.lerp(Colors.white, brand, 0.035)!,
+      surface: Colors.white,
+      textPrimary: const Color(0xFF172033),
+      textSecondary: const Color(0xFF526478),
+      iconPrimary: dark,
+      iconSecondary: const Color(0xFF526478),
+      inputIcon: dark,
+      border: Color.lerp(Colors.white, dark, 0.24)!,
+      borderStrong: Color.lerp(Colors.white, dark, 0.48)!,
+    );
+  }
+
   static SkoPalette byKey(String key) {
     return palettes.firstWhere(
       (palette) => palette.key == key,
@@ -146,10 +170,16 @@ class SkoTheme {
   }
 
   static ThemeData light(SkoPalette palette) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: palette.brand,
-      brightness: Brightness.light,
-    ).copyWith(primary: palette.brand, surface: palette.surface, error: danger);
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: palette.brand,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: palette.brand,
+          onPrimary: onBrand(palette.brand),
+          surface: palette.surface,
+          error: danger,
+        );
 
     final baseTheme = ThemeData(
       fontFamily: kIsWeb ? 'SkoWebUI' : null,
@@ -226,7 +256,7 @@ class SkoTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: palette.brand,
-          foregroundColor: Colors.white,
+          foregroundColor: colorScheme.onPrimary,
           minimumSize: const Size(0, 52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
@@ -282,7 +312,7 @@ class SkoTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: palette.brand,
-        foregroundColor: Colors.white,
+        foregroundColor: colorScheme.onPrimary,
         elevation: 1,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(18)),
@@ -301,6 +331,7 @@ class SkoThemeController {
   const SkoThemeController._();
 
   static const _prefsKey = 'sko_theme_palette_v1';
+  static const _customPrefsKey = 'sko_theme_custom_rgb133';
   static final ValueNotifier<SkoPalette> palette = ValueNotifier<SkoPalette>(
     SkoTheme.palettes.first,
   );
@@ -308,14 +339,35 @@ class SkoThemeController {
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final key = prefs.getString(_prefsKey) ?? SkoTheme.palettes.first.key;
-    palette.value = SkoTheme.byKey(key);
+    final rgb = prefs.getInt(_customPrefsKey);
+    palette.value =
+        key == 'custom' && rgb != null && rgb >= 0 && rgb <= 0xffffff
+        ? SkoTheme.custom(Color(0xff000000 | rgb))
+        : SkoTheme.byKey(key);
+  }
+
+  static Future<void> setCustomColor(Color color) async {
+    final next = SkoTheme.custom(color);
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setInt(
+      _customPrefsKey,
+      next.brand.toARGB32() & 0xffffff,
+    )) {
+      throw StateError('Could not save custom color');
+    }
+    if (!await prefs.setString(_prefsKey, 'custom')) {
+      throw StateError('Could not save theme');
+    }
+    palette.value = next;
   }
 
   static Future<void> setPalette(String key) async {
     final next = SkoTheme.byKey(key);
     if (palette.value.key == next.key) return;
-    palette.value = next;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsKey, next.key);
+    if (!await prefs.setString(_prefsKey, next.key)) {
+      throw StateError('Could not save theme');
+    }
+    palette.value = next;
   }
 }

@@ -86,7 +86,10 @@ void main() {
         ]) {
           final button = find.byKey(ValueKey(key));
           expect(button, findsOneWidget);
-          expect(tester.getRect(button).height, closeTo(30.8, .1));
+          expect(
+            tester.getRect(button).height,
+            closeTo(layout.$1 >= 600 ? 38.5 : 30.8, .1),
+          );
           expect(tester.getRect(button).width, greaterThan(40));
         }
         expect(await DeviceTrafficShortcutStore(slot: 1).load(scope), isNull);

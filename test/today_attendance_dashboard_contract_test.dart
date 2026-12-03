@@ -29,6 +29,6 @@ void main() {
     expect(app, source_match.code("import 'features/attendance/today_attendance_page.dart';"));
     expect(app, source_match.code("if (key == 'attendance_today')"));
     expect(app, source_match.code("_identity.can('can_manage_attendance')"));
-    expect(app, source_match.code('builder: (_) => TodayAttendancePage(companyId: _identity.companyId, companyName: _identity.companyName, allowShared: _isAdmin)')); 
+    expect(app, source_match.code('builder: (_) => TodayAttendancePage(companyId: _identity.companyId, companyName: _identity.companyName, allowShared: _isAdmin,'));
   });
 }

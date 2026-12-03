@@ -1,3 +1,5 @@
+import '../../widgets/horizontal_swipe133.dart';
+import '../shifts/own_shift_plans133.dart';
 import 'dart:math' as math;
 import 'dart:async';
 
@@ -246,6 +248,36 @@ class _WorkerAttendanceSheetPageState extends State<WorkerAttendanceSheetPage> {
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
+          if (widget.workerId == null)
+            IconButton(
+              tooltip: SkoLanguageController.tr('シフト表'),
+              icon: const Icon(Icons.event_note_outlined),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (context) => SafeArea(
+                  child: SizedBox(
+                    height: MediaQuery.sizeOf(context).height * .75,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: OwnShiftPlans133(
+                        month: _month,
+                        actualDates: {
+                          for (final day
+                              in _data?.days.values ?? <WorkerAttendanceDay>[])
+                            if (day.worked)
+                              DateTime(
+                                day.date.year,
+                                day.date.month,
+                                day.date.day,
+                              ),
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (ownShiftEntryReleased && widget.workerId == null)
             IconButton(
               tooltip: SkoLanguageController.tr('シフト予定'),
@@ -1098,44 +1130,50 @@ class _WorkerAttendanceMonthPageState extends State<WorkerAttendanceMonthPage> {
           const SkoNotificationBell(),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
-          children: [
-            _MonthHeader(
-              month: _month,
-              onPrevious: _loading ? () {} : () => _changeMonth(-1),
-              onNext: _loading ? () {} : () => _changeMonth(1),
-            ),
-            if (_loading) ...[
-              const SizedBox(height: 4),
-              const LinearProgressIndicator(),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                SkoLanguageController.tr(_error!),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+      body: HorizontalSwipe133(
+        onPrevious: _loading ? null : () => _changeMonth(-1),
+        onNext: _loading ? null : () => _changeMonth(1),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
+            children: [
+              _MonthHeader(
+                month: _month,
+                onPrevious: _loading ? () {} : () => _changeMonth(-1),
+                onNext: _loading ? () {} : () => _changeMonth(1),
+              ),
+              if (_loading) ...[
+                const SizedBox(height: 4),
+                const LinearProgressIndicator(),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  SkoLanguageController.tr(_error!),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              if (_data.pendingDetailsUnavailable)
+                const _PendingReportReadWarning(),
+              const SizedBox(height: 6),
+              _MonthCalendar(
+                month: _month,
+                data: _data,
+                onDateTap: _openDailyReport,
+              ),
+              const SizedBox(height: 14),
+              _MonthlySummary(data: _data),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _loading || _error != null
+                    ? null
+                    : _openPrintPreview,
+                icon: const Icon(Icons.print_outlined),
+                label: Text(SkoLanguageController.tr('A4印刷プレビュー')),
               ),
             ],
-            if (_data.pendingDetailsUnavailable)
-              const _PendingReportReadWarning(),
-            const SizedBox(height: 6),
-            _MonthCalendar(
-              month: _month,
-              data: _data,
-              onDateTap: _openDailyReport,
-            ),
-            const SizedBox(height: 14),
-            _MonthlySummary(data: _data),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _loading || _error != null ? null : _openPrintPreview,
-              icon: const Icon(Icons.print_outlined),
-              label: Text(SkoLanguageController.tr('A4印刷プレビュー')),
-            ),
-          ],
+          ),
         ),
       ),
     );

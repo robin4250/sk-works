@@ -9,9 +9,11 @@ class LoginMethodEnrollmentCard extends StatefulWidget {
     this.source,
     this.onChanged,
     this.onPrimaryPasswordSaved,
+    this.compact = false,
   });
   final LoginMethodEnrollmentSource? source;
   final VoidCallback? onChanged;
+  final bool compact;
 
   /// Emitted only after the password update and same-account verification.
   final VoidCallback? onPrimaryPasswordSaved;
@@ -130,9 +132,10 @@ class _LoginMethodEnrollmentCardState extends State<LoginMethodEnrollmentCard> {
       '第一パスワードを設定・変更',
       '8文字以上のパスワード',
       password: true,
-      explanation:
-          '確認済みのメール・電話番号でログインするためのパスワードです。'
-          '既に設定がある場合は変更します。第二パスワードとGoogle連携は保持します。',
+      explanation: widget.compact
+          ? 'ログイン用です。第二パスワードは変更しません。'
+          : '確認済みのメール・電話番号でログインするためのパスワードです。'
+                '既に設定がある場合は変更します。第二パスワードとGoogle連携は保持します。',
     );
     if (value == null || !mounted) return;
     String? nonce;
@@ -145,12 +148,17 @@ class _LoginMethodEnrollmentCardState extends State<LoginMethodEnrollmentCard> {
       );
       if (nonce == null || !mounted) return;
     }
-    await _run(() async {
-      await _source!.setPrimaryPassword(value, nonce: nonce);
-      _passwordNeedsCode = false;
-      _passwordCodeSent = false;
-      if (mounted) widget.onPrimaryPasswordSaved?.call();
-    }, '第一パスワードの保存と同じアカウントを確認しました。第二パスワードは変更していません。');
+    await _run(
+      () async {
+        await _source!.setPrimaryPassword(value, nonce: nonce);
+        _passwordNeedsCode = false;
+        _passwordCodeSent = false;
+        if (mounted) widget.onPrimaryPasswordSaved?.call();
+      },
+      widget.compact
+          ? '第一パスワードを保存しました。'
+          : '第一パスワードの保存と同じアカウントを確認しました。第二パスワードは変更していません。',
+    );
   }
 
   Future<void> _phone() async {
@@ -214,7 +222,7 @@ class _LoginMethodEnrollmentCardState extends State<LoginMethodEnrollmentCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              SkoLanguageController.tr("ログイン方法を登録"),
+              SkoLanguageController.tr(widget.compact ? '変更・追加' : 'ログイン方法を登録'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             if (_loading) const LinearProgressIndicator(),
@@ -242,74 +250,80 @@ class _LoginMethodEnrollmentCardState extends State<LoginMethodEnrollmentCard> {
                 ),
               if (!state.canSetPassword)
                 Text(SkoLanguageController.tr("先に利用可能なメール・電話番号の確認を完了してください。")),
-              OutlinedButton(
-                onPressed:
-                    _busy ||
-                        !state.canRegisterPhone ||
-                        state.phoneConfirmed ||
-                        _awaitingPhone
-                    ? null
-                    : _phone,
-                child: Text(
-                  state.canRegisterPhone
-                      ? SkoLanguageController.tr("電話番号を登録")
-                      : SkoLanguageController.tr("電話番号登録（準備中）"),
-                ),
-              ),
-              if (state.phoneConfirmed) ...[
-                Text(SkoLanguageController.tr("電話番号は登録確認済みです。")),
-                Text(
-                  state.phoneAvailable
-                      ? SkoLanguageController.tr(
-                          "電話番号でログインするには、確認済みの番号と第一パスワードを使います。",
-                        )
-                      : SkoLanguageController.tr("電話番号ログインは提供準備中です。"),
-                ),
-              ],
-              if (!state.phoneConfirmed &&
-                  !_awaitingPhone &&
-                  state.phone.isEmpty)
-                Text(SkoLanguageController.tr("電話番号は未登録です。")),
-              if (!state.phoneConfirmed &&
-                  !_awaitingPhone &&
-                  state.phone.isNotEmpty)
-                Text(SkoLanguageController.tr("電話番号の登録確認は未完了です。")),
-              if (_awaitingPhone)
-                Text(SkoLanguageController.tr("電話番号はSMSの確認待ちです。")),
-              if (!state.canRegisterPhone)
-                Text(
-                  SkoLanguageController.tr(
-                    "電話番号の新規登録は準備中です。SMS認証の準備が完了するまで、新しい電話番号は登録できません。",
+              if (!widget.compact ||
+                  (state.canRegisterPhone && !state.phoneConfirmed) ||
+                  _awaitingPhone) ...[
+                OutlinedButton(
+                  onPressed:
+                      _busy ||
+                          !state.canRegisterPhone ||
+                          state.phoneConfirmed ||
+                          _awaitingPhone
+                      ? null
+                      : _phone,
+                  child: Text(
+                    state.canRegisterPhone
+                        ? SkoLanguageController.tr("電話番号を登録")
+                        : SkoLanguageController.tr("電話番号登録（準備中）"),
                   ),
                 ),
-              if (_awaitingPhone) ...[
-                FilledButton(
-                  onPressed: _busy || !state.canRegisterPhone
-                      ? null
-                      : _confirmPhone,
-                  child: Text(SkoLanguageController.tr("SMSコードを入力")),
-                ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          _source?.cancelPhone();
-                          setState(() {
-                            _awaitingPhone = false;
-                            _message = 'SMS確認を中止しました。電話番号は未確認のままです。';
-                          });
-                        },
-                  child: Text(SkoLanguageController.tr("SMS確認を中止")),
-                ),
+                if (state.phoneConfirmed) ...[
+                  Text(SkoLanguageController.tr("電話番号は登録確認済みです。")),
+                  Text(
+                    state.phoneAvailable
+                        ? SkoLanguageController.tr(
+                            "電話番号でログインするには、確認済みの番号と第一パスワードを使います。",
+                          )
+                        : SkoLanguageController.tr("電話番号ログインは提供準備中です。"),
+                  ),
+                ],
+                if (!state.phoneConfirmed &&
+                    !_awaitingPhone &&
+                    state.phone.isEmpty)
+                  Text(SkoLanguageController.tr("電話番号は未登録です。")),
+                if (!state.phoneConfirmed &&
+                    !_awaitingPhone &&
+                    state.phone.isNotEmpty)
+                  Text(SkoLanguageController.tr("電話番号の登録確認は未完了です。")),
+                if (_awaitingPhone)
+                  Text(SkoLanguageController.tr("電話番号はSMSの確認待ちです。")),
+                if (!state.canRegisterPhone)
+                  Text(
+                    SkoLanguageController.tr(
+                      "電話番号の新規登録は準備中です。SMS認証の準備が完了するまで、新しい電話番号は登録できません。",
+                    ),
+                  ),
+                if (_awaitingPhone) ...[
+                  FilledButton(
+                    onPressed: _busy || !state.canRegisterPhone
+                        ? null
+                        : _confirmPhone,
+                    child: Text(SkoLanguageController.tr("SMSコードを入力")),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            _source?.cancelPhone();
+                            setState(() {
+                              _awaitingPhone = false;
+                              _message = 'SMS確認を中止しました。電話番号は未確認のままです。';
+                            });
+                          },
+                    child: Text(SkoLanguageController.tr("SMS確認を中止")),
+                  ),
+                ],
               ],
-              if (state.email.isEmpty && !state.employeeBootstrapEmail)
+              if (state.email.isEmpty &&
+                  !state.employeeBootstrapEmail &&
+                  (!widget.compact || state.emailAvailable))
                 OutlinedButton(
                   onPressed: _busy || !state.emailAvailable ? null : _email,
                   child: Text(SkoLanguageController.tr("メールアドレスを登録")),
                 ),
-              if (state.employeeBootstrapEmail)
+              if (!widget.compact && state.employeeBootstrapEmail)
                 Text(SkoLanguageController.tr("従業員のメールログインへの切り替えは準備中です。"))
-              else if (!state.emailAvailable)
+              else if (!widget.compact && !state.emailAvailable)
                 Text(SkoLanguageController.tr("メールログインは提供準備中です。")),
             ],
             if (_loadError != null)
@@ -322,24 +336,26 @@ class _LoginMethodEnrollmentCardState extends State<LoginMethodEnrollmentCard> {
                 SkoLanguageController.tr(_message!),
                 key: const ValueKey('login-enrollment-message'),
               ),
-            ExpansionTile(
-              title: Text(SkoLanguageController.tr("？ 登録状況の見方")),
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Text(
-                    SkoLanguageController.tr(
-                      "電話番号の登録状況と、SMSを送れる提供状態は別です。新規登録はSMS認証の準備が完了するまで利用できません。連絡先として保存した電話番号だけでは、ログイン用の番号所有確認にはなりません。SMS送信後はコードの確認が完了するまで登録確認済みになりません。電話番号が未登録でも、利用可能な確認済みメールがあれば第一パスワードを設定できます。取得に失敗した場合は登録状況を推測せず、再読み込みしてください。エラー案内で、ログイン状態・本人情報・提供状態のどこを確認できなかったかを表示します。",
+            if (!widget.compact)
+              ExpansionTile(
+                title: Text(SkoLanguageController.tr("？ 登録状況の見方")),
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text(
+                      SkoLanguageController.tr(
+                        "電話番号の登録状況と、SMSを送れる提供状態は別です。新規登録はSMS認証の準備が完了するまで利用できません。連絡先として保存した電話番号だけでは、ログイン用の番号所有確認にはなりません。SMS送信後はコードの確認が完了するまで登録確認済みになりません。電話番号が未登録でも、利用可能な確認済みメールがあれば第一パスワードを設定できます。取得に失敗した場合は登録状況を推測せず、再読み込みしてください。エラー案内で、ログイン状態・本人情報・提供状態のどこを確認できなかったかを表示します。",
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             if (_busy) const LinearProgressIndicator(),
-            TextButton(
-              onPressed: _busy ? null : _load,
-              child: Text(SkoLanguageController.tr("登録方法を再読み込み")),
-            ),
+            if (!widget.compact || _loadError != null)
+              TextButton(
+                onPressed: _busy ? null : _load,
+                child: Text(SkoLanguageController.tr("登録方法を再読み込み")),
+              ),
           ],
         ),
       ),

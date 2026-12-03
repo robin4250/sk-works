@@ -207,7 +207,7 @@ class _TutorialHomeCardState extends State<TutorialHomeCard>
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -229,7 +229,7 @@ class _TutorialHomeCardState extends State<TutorialHomeCard>
               ],
             ),
             if (workspace != null)
-              TutorialHomeProgressGauge(counts: workspace.progress.required)
+              TutorialHomeProgressGauge(counts: workspace.progress.required, compact: true)
             else
               Text(SkoLanguageController.tr('準備状況：未確定')),
             if (_loading)
@@ -242,7 +242,7 @@ class _TutorialHomeCardState extends State<TutorialHomeCard>
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(SkoLanguageController.tr(_error!)),
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             FilledButton.icon(
               onPressed: _opening ? null : _openGuide,
               icon: const Icon(Icons.arrow_forward),

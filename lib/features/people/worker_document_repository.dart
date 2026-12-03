@@ -1311,6 +1311,7 @@ class WorkerDocumentRepository {
         row['updated_at'] == null) {
       throw StateError('書類情報が不足しています。');
     }
+    if (own) requireWorkerDocumentAppendOnly(workerDocumentPaths(row), photos);
     final paths = await _uploadPhotos(
       photos,
       existing: workerDocumentPaths(row),

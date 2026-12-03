@@ -1,3 +1,4 @@
+import '../../widgets/collapsible_controls133.dart';
 import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
 import '../../data/supabase_backend.dart';
@@ -465,220 +466,243 @@ class _InvoiceCloudPageState extends State<InvoiceCloudPage> {
               ? _ErrorState(message: _error!, onRetry: _load)
               : Column(
                   children: [
-                    if (_canEditDocuments)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                        child: OutlinedButton.icon(
-                          onPressed: _openAdjustments,
-                          icon: const Icon(Icons.add_circle_outline),
-                          label: Text(SkoLanguageController.tr("項目を追加（＋／−）")),
-                        ),
-                      ),
-                    if (_hasPendingRouteQuantity)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                        child: OutlinedButton.icon(
-                          onPressed: _openRouteQuantityApprovals,
-                          icon: const Icon(Icons.fact_check_outlined),
-                          label: Text(
-                            SkoLanguageController.isEnglish
-                                ? 'Review Route Billing Quantity'
-                                : SkoLanguageController.tr("ルート請求数量の承認"),
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                      child: SegmentedButton<_InvoiceBrowseMode>(
-                        segments: [
-                          ButtonSegment(
-                            value: _InvoiceBrowseMode.all,
-                            label: Text(
-                              SkoLanguageController.isEnglish
-                                  ? 'All'
-                                  : SkoLanguageController.tr("一覧"),
-                            ),
-                            icon: Icon(Icons.list_alt_outlined),
-                          ),
-                          ButtonSegment(
-                            value: _InvoiceBrowseMode.company,
-                            label: Text(
-                              SkoLanguageController.isEnglish
-                                  ? 'By Company'
-                                  : SkoLanguageController.tr("会社別"),
-                            ),
-                            icon: Icon(Icons.business_outlined),
-                          ),
-                        ],
-                        selected: {_browseMode},
-                        onSelectionChanged: (value) {
-                          setState(() => _browseMode = value.first);
-                        },
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                      child: SegmentedButton<_InvoicePeriodMode>(
-                        segments: [
-                          ButtonSegment(
-                            value: _InvoicePeriodMode.month,
-                            label: Text(
-                              SkoLanguageController.isEnglish
-                                  ? 'Month'
-                                  : SkoLanguageController.tr("月"),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: _InvoicePeriodMode.year,
-                            label: Text(
-                              SkoLanguageController.isEnglish
-                                  ? 'Year'
-                                  : SkoLanguageController.tr("年"),
-                            ),
-                          ),
-                        ],
-                        selected: {_periodMode},
-                        onSelectionChanged: (value) {
-                          setState(() {
-                            _periodMode = value.first;
-                            _period = DateTime(_period.year, _period.month);
-                          });
-                        },
-                      ),
-                    ),
-                    if (_browseMode == _InvoiceBrowseMode.company)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                        child: DropdownButtonFormField<String?>(
-                          initialValue: _companyFilter,
-                          decoration: InputDecoration(
-                            labelText: SkoLanguageController.isEnglish
-                                ? "Select client"
-                                : SkoLanguageController.tr("取引会社を選択"),
-                            prefixIcon: Icon(Icons.business_center_outlined),
-                          ),
-                          items: [
-                            DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text(
-                                SkoLanguageController.isEnglish
-                                    ? 'All Companies'
-                                    : SkoLanguageController.tr("すべての会社"),
-                              ),
-                            ),
-                            for (final company in _companies)
-                              DropdownMenuItem<String?>(
-                                value: company,
-                                child: Text(company),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _companyFilter = value),
-                        ),
-                      ),
-                    _PeriodHeader(
-                      label: _periodMode == _InvoicePeriodMode.month
-                          ? (SkoLanguageController.isEnglish
-                                ? '${_period.month}/${_period.year}'
-                                : '${_period.year}年${_period.month}月')
-                          : (SkoLanguageController.isEnglish
-                                ? '${_period.year}'
-                                : '${_period.year}年'),
-                      onPrevious: () => _movePeriod(-1),
-                      onNext: () => _movePeriod(1),
-                    ),
-                    if (_periodMode == _InvoicePeriodMode.year &&
-                        visible.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    visible.any(
-                                          (invoice) => invoice.amountPending,
-                                        )
-                                        ? (SkoLanguageController.isEnglish
-                                              ? '${visible.length} invoices / Total unconfirmed'
-                                              : SkoLanguageController.trParams(
-                                                  "年間 {value0}件 / 合計未確定",
-                                                  {"value0": visible.length},
-                                                ))
-                                        : (SkoLanguageController.isEnglish
-                                              ? 'Year total: ${visible.length} invoices / ${_yen(visible.fold<int>(0, (sum, invoice) => sum + invoice.grandTotalYen))}'
-                                              : SkoLanguageController.trParams(
-                                                  "年間 {value0}件 / 合計 {value1}",
-                                                  {
-                                                    "value0": visible.length,
-                                                    "value1": _yen(
-                                                      visible.fold<int>(
-                                                        0,
-                                                        (sum, invoice) =>
-                                                            sum +
-                                                            invoice
-                                                                .grandTotalYen,
-                                                      ),
-                                                    ),
-                                                  },
-                                                )),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
+                    CollapsibleControls133(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_canEditDocuments)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                              child: OutlinedButton.icon(
+                                onPressed: _openAdjustments,
+                                icon: const Icon(Icons.add_circle_outline),
+                                label: Text(
+                                  SkoLanguageController.tr("項目を追加（＋／−）"),
                                 ),
-                                PopupMenuButton<String>(
-                                  tooltip: SkoLanguageController.isEnglish
-                                      ? "Annual export"
-                                      : '年間出力',
-                                  onSelected: (value) =>
-                                      _annualAction(value, visible),
-                                  itemBuilder: (_) => [
-                                    PopupMenuItem(
-                                      value: 'preview',
-                                      child: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? 'Annual Preview'
-                                            : SkoLanguageController.tr(
-                                                "年間プレビュー",
-                                              ),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'print',
-                                      child: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? "Print annual invoices"
-                                            : SkoLanguageController.tr("年間印刷"),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'save',
-                                      child: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? "Save annual invoices"
-                                            : SkoLanguageController.tr("年間保存"),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'mail',
-                                      child: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? "Email annual invoices"
-                                            : SkoLanguageController.tr(
-                                                "年間メール送信",
-                                              ),
-                                      ),
-                                    ),
-                                  ],
+                              ),
+                            ),
+                          if (_hasPendingRouteQuantity)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                              child: OutlinedButton.icon(
+                                onPressed: _openRouteQuantityApprovals,
+                                icon: const Icon(Icons.fact_check_outlined),
+                                label: Text(
+                                  SkoLanguageController.isEnglish
+                                      ? 'Review Route Billing Quantity'
+                                      : SkoLanguageController.tr("ルート請求数量の承認"),
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                            child: SegmentedButton<_InvoiceBrowseMode>(
+                              segments: [
+                                ButtonSegment(
+                                  value: _InvoiceBrowseMode.all,
+                                  label: Text(
+                                    SkoLanguageController.isEnglish
+                                        ? 'All'
+                                        : SkoLanguageController.tr("一覧"),
+                                  ),
+                                  icon: Icon(Icons.list_alt_outlined),
+                                ),
+                                ButtonSegment(
+                                  value: _InvoiceBrowseMode.company,
+                                  label: Text(
+                                    SkoLanguageController.isEnglish
+                                        ? 'By Company'
+                                        : SkoLanguageController.tr("会社別"),
+                                  ),
+                                  icon: Icon(Icons.business_outlined),
                                 ),
                               ],
+                              selected: {_browseMode},
+                              onSelectionChanged: (value) {
+                                setState(() => _browseMode = value.first);
+                              },
                             ),
                           ),
-                        ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                            child: SegmentedButton<_InvoicePeriodMode>(
+                              segments: [
+                                ButtonSegment(
+                                  value: _InvoicePeriodMode.month,
+                                  label: Text(
+                                    SkoLanguageController.isEnglish
+                                        ? 'Month'
+                                        : SkoLanguageController.tr("月"),
+                                  ),
+                                ),
+                                ButtonSegment(
+                                  value: _InvoicePeriodMode.year,
+                                  label: Text(
+                                    SkoLanguageController.isEnglish
+                                        ? 'Year'
+                                        : SkoLanguageController.tr("年"),
+                                  ),
+                                ),
+                              ],
+                              selected: {_periodMode},
+                              onSelectionChanged: (value) {
+                                setState(() {
+                                  _periodMode = value.first;
+                                  _period = DateTime(
+                                    _period.year,
+                                    _period.month,
+                                  );
+                                });
+                              },
+                            ),
+                          ),
+                          if (_browseMode == _InvoiceBrowseMode.company)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                              child: DropdownButtonFormField<String?>(
+                                initialValue: _companyFilter,
+                                decoration: InputDecoration(
+                                  labelText: SkoLanguageController.isEnglish
+                                      ? "Select client"
+                                      : SkoLanguageController.tr("取引会社を選択"),
+                                  prefixIcon: Icon(
+                                    Icons.business_center_outlined,
+                                  ),
+                                ),
+                                items: [
+                                  DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text(
+                                      SkoLanguageController.isEnglish
+                                          ? 'All Companies'
+                                          : SkoLanguageController.tr("すべての会社"),
+                                    ),
+                                  ),
+                                  for (final company in _companies)
+                                    DropdownMenuItem<String?>(
+                                      value: company,
+                                      child: Text(company),
+                                    ),
+                                ],
+                                onChanged: (value) =>
+                                    setState(() => _companyFilter = value),
+                              ),
+                            ),
+                          _PeriodHeader(
+                            label: _periodMode == _InvoicePeriodMode.month
+                                ? (SkoLanguageController.isEnglish
+                                      ? '${_period.month}/${_period.year}'
+                                      : '${_period.year}年${_period.month}月')
+                                : (SkoLanguageController.isEnglish
+                                      ? '${_period.year}'
+                                      : '${_period.year}年'),
+                            onPrevious: () => _movePeriod(-1),
+                            onNext: () => _movePeriod(1),
+                          ),
+                          if (_periodMode == _InvoicePeriodMode.year &&
+                              visible.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                              child: Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          visible.any(
+                                                (invoice) =>
+                                                    invoice.amountPending,
+                                              )
+                                              ? (SkoLanguageController.isEnglish
+                                                    ? '${visible.length} invoices / Total unconfirmed'
+                                                    : SkoLanguageController.trParams(
+                                                        "年間 {value0}件 / 合計未確定",
+                                                        {
+                                                          "value0":
+                                                              visible.length,
+                                                        },
+                                                      ))
+                                              : (SkoLanguageController.isEnglish
+                                                    ? 'Year total: ${visible.length} invoices / ${_yen(visible.fold<int>(0, (sum, invoice) => sum + invoice.grandTotalYen))}'
+                                                    : SkoLanguageController.trParams(
+                                                        "年間 {value0}件 / 合計 {value1}",
+                                                        {
+                                                          "value0":
+                                                              visible.length,
+                                                          "value1": _yen(
+                                                            visible.fold<int>(
+                                                              0,
+                                                              (sum, invoice) =>
+                                                                  sum +
+                                                                  invoice
+                                                                      .grandTotalYen,
+                                                            ),
+                                                          ),
+                                                        },
+                                                      )),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                      PopupMenuButton<String>(
+                                        tooltip: SkoLanguageController.isEnglish
+                                            ? "Annual export"
+                                            : '年間出力',
+                                        onSelected: (value) =>
+                                            _annualAction(value, visible),
+                                        itemBuilder: (_) => [
+                                          PopupMenuItem(
+                                            value: 'preview',
+                                            child: Text(
+                                              SkoLanguageController.isEnglish
+                                                  ? 'Annual Preview'
+                                                  : SkoLanguageController.tr(
+                                                      "年間プレビュー",
+                                                    ),
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'print',
+                                            child: Text(
+                                              SkoLanguageController.isEnglish
+                                                  ? "Print annual invoices"
+                                                  : SkoLanguageController.tr(
+                                                      "年間印刷",
+                                                    ),
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'save',
+                                            child: Text(
+                                              SkoLanguageController.isEnglish
+                                                  ? "Save annual invoices"
+                                                  : SkoLanguageController.tr(
+                                                      "年間保存",
+                                                    ),
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'mail',
+                                            child: Text(
+                                              SkoLanguageController.isEnglish
+                                                  ? "Email annual invoices"
+                                                  : SkoLanguageController.tr(
+                                                      "年間メール送信",
+                                                    ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                     Expanded(
                       child: visible.isEmpty
                           ? InvoiceEmptyState(

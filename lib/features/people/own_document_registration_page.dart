@@ -1,3 +1,4 @@
+import '../../widgets/collapsible_controls133.dart';
 import '../../data/supabase_backend.dart';
 import '../document_warehouse/document_warehouse_page87.dart';
 import '../document_warehouse/document_warehouse_transport87.dart';
@@ -1126,10 +1127,9 @@ class _OwnDocumentRegistrationPageState
     }
   }
 
-  Future<void> _editPhotos(Map<String, dynamic> row) async {
+  Future<void> _editPhotos(Map<String, dynamic> row, {bool append = false}) async {
     final gateway = _repository;
-    if (gateway is OwnDocumentChangeGateway && await _changeRegistered(row))
-      return;
+    if (!append && gateway is OwnDocumentChangeGateway && await _changeRegistered(row)) return;
     if (!mounted) return;
     if (gateway is! OwnDocumentPhotoGateway || _saving) return;
     final photos = await editWorkerDocumentPhotos(
@@ -1142,10 +1142,9 @@ class _OwnDocumentRegistrationPageState
       download: gateway is _OwnDocumentRepositoryGateway
           ? gateway.downloadAttachment
           : null,
-      canEdit:
-          gateway.photoEditingAvailable &&
-          !workerDocumentHasRegisteredContent(row),
-      allowNewPhotos: !workerDocumentHasRegisteredContent(row),
+      canEdit: gateway.photoEditingAvailable && (append || !workerDocumentHasRegisteredContent(row)),
+      allowNewPhotos: append || !workerDocumentHasRegisteredContent(row),
+      appendOnly: true,
       uploadNotice: [
         resourceDocumentReviewLabel(row['status']),
         if ((row['expires_at']?.toString() ?? '').isNotEmpty)
@@ -1153,6 +1152,8 @@ class _OwnDocumentRegistrationPageState
       ].join('\n'),
     );
     if (photos == null || !mounted) return;
+    requireWorkerDocumentAppendOnly(workerDocumentPaths(row), photos);
+    if (photos.length == workerDocumentPaths(row).length) return;
     setState(() => _saving = true);
     try {
       await gateway.editPhotos(row, photos);
@@ -1786,92 +1787,110 @@ class _OwnDocumentRegistrationPageState
                       )
                     : Column(
                         children: [
-                          ExpansionTile(
-                            key: const ValueKey('own-document-guide113'),
-                            initiallyExpanded: false,
-                            title: Text(
-                              SkoLanguageController.isEnglish
-                                  ? 'Document registration guide'
-                                  : '書類登録のご案内',
-                            ),
-                            children: [
-                              ListTile(
-                                key: const Key(
-                                  'own-company-shared-documents87',
-                                ),
-                                leading: const Icon(
-                                  Icons.folder_shared_outlined,
-                                ),
-                                title: Text(
-                                  SkoLanguageController.isEnglish
-                                      ? 'Documents shared by your company'
-                                      : '会社から共有された書類',
-                                ),
-                                subtitle: Text(
-                                  SkoLanguageController.isEnglish
-                                      ? 'Only completed PDFs explicitly shared with you'
-                                      : '本人へ明示的に共有された完成PDFだけを確認・印刷',
-                                ),
-                                onTap:
-                                    _worker == null ||
-                                        _loading ||
-                                        _saving ||
-                                        (widget.sharedDocumentBuilder == null &&
-                                            !SupabaseBackend.isInitialized)
-                                    ? null
-                                    : _openSharedCompanyDocuments87,
-                              ),
-                              Card(
-                                margin: const EdgeInsets.fromLTRB(
-                                  12,
-                                  10,
-                                  12,
-                                  6,
-                                ),
-                                child: ListTile(
-                                  leading: const CircleAvatar(
-                                    child: Icon(Icons.person_outline),
-                                  ),
+                          CollapsibleControls133(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ExpansionTile(
+                                  key: const ValueKey('own-document-guide113'),
+                                  initiallyExpanded: false,
                                   title: Text(
-                                    _worker?['name']?.toString() ??
-                                        SkoLanguageController.tr("本人"),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                    ),
+                                    SkoLanguageController.isEnglish
+                                        ? 'Document registration guide'
+                                        : '書類登録のご案内',
                                   ),
-                                  subtitle: Text(
-                                    SkoLanguageController.tr(
-                                      "ログイン中の本人の書類だけを表示します",
+                                  children: [
+                                    ListTile(
+                                      key: const Key(
+                                        'own-company-shared-documents87',
+                                      ),
+                                      leading: const Icon(
+                                        Icons.folder_shared_outlined,
+                                      ),
+                                      title: Text(
+                                        SkoLanguageController.isEnglish
+                                            ? 'Documents shared by your company'
+                                            : '会社から共有された書類',
+                                      ),
+                                      subtitle: Text(
+                                        SkoLanguageController.isEnglish
+                                            ? 'Only completed PDFs explicitly shared with you'
+                                            : '本人へ明示的に共有された完成PDFだけを確認・印刷',
+                                      ),
+                                      onTap:
+                                          _worker == null ||
+                                              _loading ||
+                                              _saving ||
+                                              (widget.sharedDocumentBuilder ==
+                                                      null &&
+                                                  !SupabaseBackend
+                                                      .isInitialized)
+                                          ? null
+                                          : _openSharedCompanyDocuments87,
                                     ),
-                                    style: TextStyle(fontSize: 12),
-                                  ),
+                                    Card(
+                                      margin: const EdgeInsets.fromLTRB(
+                                        12,
+                                        10,
+                                        12,
+                                        6,
+                                      ),
+                                      child: ListTile(
+                                        leading: const CircleAvatar(
+                                          child: Icon(Icons.person_outline),
+                                        ),
+                                        title: Text(
+                                          _worker?['name']?.toString() ??
+                                              SkoLanguageController.tr("本人"),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          SkoLanguageController.tr(
+                                            "ログイン中の本人の書類だけを表示します",
+                                          ),
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                    if (_repository
+                                            is OwnDocumentPhotoGateway &&
+                                        !(_repository
+                                                as OwnDocumentPhotoGateway)
+                                            .photoEditingAvailable)
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 8,
+                                        ),
+                                        child: Text(
+                                          SkoLanguageController.tr(
+                                            "会社が表示した必要書類に写真・PDFを添付します。免許証は「持っていない」の申告でも完了できます。",
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                              if (_repository is OwnDocumentPhotoGateway &&
-                                  !(_repository as OwnDocumentPhotoGateway)
-                                      .photoEditingAvailable)
                                 Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    6,
+                                    12,
+                                    8,
                                   ),
-                                  child: Text(
-                                    SkoLanguageController.tr(
-                                      "会社が表示した必要書類に写真・PDFを添付します。免許証は「持っていない」の申告でも完了できます。",
+                                  child: TextField(
+                                    decoration: InputDecoration(
+                                      prefixIcon: Icon(Icons.search),
+                                      hintText: SkoLanguageController.tr(
+                                        "書類種類で検索",
+                                      ),
                                     ),
+                                    onChanged: (value) =>
+                                        setState(() => _query = value),
                                   ),
                                 ),
-                            ],
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                            child: TextField(
-                              decoration: InputDecoration(
-                                prefixIcon: Icon(Icons.search),
-                                hintText: SkoLanguageController.tr("書類種類で検索"),
-                              ),
-                              onChanged: (value) =>
-                                  setState(() => _query = value),
+                              ],
                             ),
                           ),
                           Expanded(
@@ -2027,12 +2046,23 @@ class _OwnDocumentRegistrationPageState
                                         _worker?['company_id'] &&
                                     paths.isEmpty &&
                                     (!exempt || notHeld);
-                                if (!canDeclare) return card;
+                                final canAppend = status != null && !isBank && !exempt && gateway is OwnDocumentPhotoGateway && gateway.photoEditingAvailable;
+                                final addPhotos = canAppend ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    key: ValueKey('own-document-add-photos:$id'),
+                                    onPressed: _saving ? null : () => _editPhotos(status, append: true),
+                                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                                    label: Text(SkoLanguageController.tr('写真を追加')),
+                                  ),
+                                ) : const SizedBox.shrink();
+                                if (!canDeclare) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [card, addPhotos]);
                                 return Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     card,
+                                    addPhotos,
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton.icon(

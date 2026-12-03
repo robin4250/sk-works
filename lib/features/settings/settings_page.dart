@@ -1,3 +1,4 @@
+import '../../widgets/collapsible_controls133.dart';
 import 'prepared_partner_admin_page.dart';
 import 'app_build_tile.dart';
 import 'company_registration_page.dart';
@@ -21,7 +22,7 @@ import '../companies/company_profile_review_page.dart';
 import '../companies/company_link_page.dart';
 import '../companies/trade_company_repository.dart';
 import '../help/floating_help_controller.dart';
-import '../../branding/sko_theme.dart';
+import '../../branding/theme_color_settings133.dart';
 import '../../international/language_controller.dart';
 import 'company_module_settings_page.dart';
 import 'company_rate_settings_page.dart';
@@ -193,11 +194,26 @@ class _SettingsPageState extends State<SettingsPage> {
     _languageCode = SkoLanguageController.languageCode;
   }
 
+  Widget _category(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Text(
+      SkoLanguageController.tr(title),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    ),
+  );
+
   Widget _accountEntry() => Card(
     child: ListTile(
       leading: const Icon(Icons.manage_accounts_outlined),
       title: Text(SkoLanguageController.tr("アカウント設定")),
-      subtitle: Text(SkoLanguageController.tr("ログイン方法・パスワードの設定状況。使い方は右上の？へ")),
+      subtitle: CollapsibleControls133(
+        initiallyExpanded: false,
+        explanation: true,
+        child: Text(SkoLanguageController.tr("ログイン方法・パスワードの設定状況。使い方は右上の？へ")),
+      ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -264,12 +280,13 @@ class _SettingsPageState extends State<SettingsPage> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const AppBuildTile(),
+                  if (_usesCloud) _category('アカウント'),
                   if (_usesCloud) _accountEntry(),
                   if (_usesCloud)
                     AppReferralPersonalEntry(
                       repository: AppReferralRepository(_client!),
                     ),
+                  _category('画面表示'),
                   Text(
                     SkoLanguageController.tr('表示言語'),
                     style: Theme.of(context).textTheme.titleMedium,
@@ -305,125 +322,78 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 10),
                   Card(
-                    child: SwitchListTile(
-                      value: _floatingHelpEnabled,
-                      secondary: const Icon(Icons.help_outline),
-                      title: Text(
-                        SkoLanguageController.tr('フローティングヘルプ'),
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      subtitle: Text(
-                        SkoLanguageController.tr(
-                          'ONにすると画面右下の？ボタンからいつでも使い方を確認できます。ボタンは長押しで好きな位置へ移動できます。',
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          value: _floatingHelpEnabled,
+                          secondary: const Icon(Icons.help_outline),
+                          title: Text(
+                            SkoLanguageController.tr('フローティングヘルプ'),
+                            style: const TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          onChanged: (value) async {
+                            setState(() => _floatingHelpEnabled = value);
+                            await FloatingHelpController.setEnabled(value);
+                          },
                         ),
-                      ),
-                      onChanged: (value) async {
-                        setState(() => _floatingHelpEnabled = value);
-                        await FloatingHelpController.setEnabled(value);
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    SkoLanguageController.tr("通知設定"),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 10),
-                  Card(
-                    child: SwitchListTile(
-                      value: _appNotificationSoundEnabled,
-                      secondary: Icon(
-                        _appNotificationSoundEnabled
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                      ),
-                      title: Text(
-                        SkoLanguageController.tr("アプリの通知音設定"),
-                        style: TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      subtitle: Text(
-                        SkoLanguageController.tr(
-                          "OFFにするとアプリ全体の通知音を鳴らしません。グループごとの通知音設定とは別です。",
-                        ),
-                      ),
-                      onChanged: (value) async {
-                        setState(() => _appNotificationSoundEnabled = value);
-                        final prefs = await SharedPreferences.getInstance();
-                        await prefs.setBool(
-                          'sko_app_notification_sound_enabled',
-                          value,
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    SkoLanguageController.tr('表示カラー'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 10),
-                  ValueListenableBuilder<SkoPalette>(
-                    valueListenable: SkoThemeController.palette,
-                    builder: (context, selectedPalette, _) {
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                SkoLanguageController.tr('テーマカラー'),
-                                style: TextStyle(fontWeight: FontWeight.w900),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                SkoLanguageController.tr(
-                                  "文字・アイコン・ボタン・背景などへ一括で反映します。",
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final palette in SkoTheme.palettes)
-                                    ChoiceChip(
-                                      selected:
-                                          selectedPalette.key == palette.key,
-                                      avatar: CircleAvatar(
-                                        radius: 8,
-                                        backgroundColor: palette.brand,
-                                      ),
-                                      label: Text(
-                                        SkoLanguageController.tr(palette.label),
-                                      ),
-                                      onSelected: (_) =>
-                                          SkoThemeController.setPalette(
-                                            palette.key,
-                                          ),
-                                    ),
-                                ],
-                              ),
-                            ],
+                        CollapsibleControls133(
+                          initiallyExpanded: false,
+                          explanation: true,
+                          child: Text(
+                            SkoLanguageController.tr(
+                              'ONにすると画面右下の？ボタンからいつでも使い方を確認できます。ボタンは長押しで好きな位置へ移動できます。',
+                            ),
                           ),
                         ),
-                      );
-                    },
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: 16),
+                  const ThemeColorSettings133(),
+                  _category('通知'),
+                  Card(
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          value: _appNotificationSoundEnabled,
+                          secondary: Icon(
+                            _appNotificationSoundEnabled
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_off_outlined,
+                          ),
+                          title: Text(
+                            SkoLanguageController.tr("アプリの通知音設定"),
+                            style: TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          onChanged: (value) async {
+                            setState(
+                              () => _appNotificationSoundEnabled = value,
+                            );
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.setBool(
+                              'sko_app_notification_sound_enabled',
+                              value,
+                            );
+                          },
+                        ),
+                        CollapsibleControls133(
+                          initiallyExpanded: false,
+                          explanation: true,
+                          child: Text(
+                            SkoLanguageController.tr(
+                              "OFFにするとアプリ全体の通知音を鳴らしません。グループごとの通知音設定とは別です。",
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const SizedBox(height: 24),
                   if (_usesCloud) ...[
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.cloud_done_outlined),
-                        title: Text(
-                          SkoLanguageController.tr("Supabaseクラウド接続中"),
-                        ),
-                        subtitle: Text(
-                          SkoLanguageController.tr("この設定は会社のクラウドデータに保存されます"),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    if (_canManageCompany ||
+                        (_canReadPayrollRates && _companyId != null))
+                      _category('会社・業務'),
                     if (_canManageCompany) ...[
                       Card(
                         child: ListTile(
@@ -431,8 +401,12 @@ class _SettingsPageState extends State<SettingsPage> {
                           title: Text(
                             SkoLanguageController.tr("SKO・ワークパス利用申請"),
                           ),
-                          subtitle: Text(
-                            SkoLanguageController.tr("会社から申請する・申請状況を確認する"),
+                          subtitle: CollapsibleControls133(
+                            initiallyExpanded: false,
+                            explanation: true,
+                            child: Text(
+                              SkoLanguageController.tr("会社から申請する・申請状況を確認する"),
+                            ),
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(
@@ -448,9 +422,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: ListTile(
                           leading: const Icon(Icons.link_outlined),
                           title: Text(SkoLanguageController.tr("会社検索・連携設定")),
-                          subtitle: Text(
-                            SkoLanguageController.tr(
-                              "利用のON／OFF・開始月付き申請・承認履歴。相手の承認後に双方の会社一覧へ登録します。操作方法は右上の？から確認できます。",
+                          subtitle: CollapsibleControls133(
+                            initiallyExpanded: false,
+                            explanation: true,
+                            child: Text(
+                              SkoLanguageController.tr(
+                                "利用のON／OFF・開始月付き申請・承認履歴。相手の承認後に双方の会社一覧へ登録します。操作方法は右上の？から確認できます。",
+                              ),
                             ),
                           ),
                           trailing: const Icon(Icons.chevron_right),
@@ -474,9 +452,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: ListTile(
                           leading: const Icon(Icons.business_outlined),
                           title: Text(SkoLanguageController.tr("連携会社情報の更新確認")),
-                          subtitle: Text(
-                            SkoLanguageController.tr(
-                              "変更通知のON／OFF・旧情報と更新候補の比較。確認した場合だけ登録内容を更新します。操作方法は右上の？から確認できます。",
+                          subtitle: CollapsibleControls133(
+                            initiallyExpanded: false,
+                            explanation: true,
+                            child: Text(
+                              SkoLanguageController.tr(
+                                "変更通知のON／OFF・旧情報と更新候補の比較。確認した場合だけ登録内容を更新します。操作方法は右上の？から確認できます。",
+                              ),
                             ),
                           ),
                           trailing: const Icon(Icons.chevron_right),
@@ -498,8 +480,12 @@ class _SettingsPageState extends State<SettingsPage> {
                               title: Text(
                                 SkoLanguageController.tr("勤務区分の自動入力"),
                               ),
-                              subtitle: Text(
-                                SkoLanguageController.tr("日勤・夜勤の出勤時刻と会社の休日"),
+                              subtitle: CollapsibleControls133(
+                                initiallyExpanded: false,
+                                explanation: true,
+                                child: Text(
+                                  SkoLanguageController.tr("日勤・夜勤の出勤時刻と会社の休日"),
+                                ),
                               ),
                               trailing: const Icon(Icons.chevron_right),
                               onTap: _companyId == null
@@ -517,9 +503,13 @@ class _SettingsPageState extends State<SettingsPage> {
                               title: Text(
                                 SkoLanguageController.tr("消費税・福利厚生費・旧単価"),
                               ),
-                              subtitle: Text(
-                                SkoLanguageController.tr(
-                                  "登録済みの消費税率・福利厚生費率・残業・早出・夜勤・休日",
+                              subtitle: CollapsibleControls133(
+                                initiallyExpanded: false,
+                                explanation: true,
+                                child: Text(
+                                  SkoLanguageController.tr(
+                                    "登録済みの消費税率・福利厚生費率・残業・早出・夜勤・休日",
+                                  ),
                                 ),
                               ),
                               trailing: const Icon(Icons.chevron_right),
@@ -555,10 +545,16 @@ class _SettingsPageState extends State<SettingsPage> {
                             title: Text(
                               SkoLanguageController.tr("会社共通の税率・保険料率"),
                             ),
-                            subtitle: Text(
-                              _canManageCompany
-                                  ? SkoLanguageController.tr("社会保険・雇用保険・所得税資料")
-                                  : SkoLanguageController.tr("料率・適用月・情報元の閲覧"),
+                            subtitle: CollapsibleControls133(
+                              initiallyExpanded: false,
+                              explanation: true,
+                              child: Text(
+                                _canManageCompany
+                                    ? SkoLanguageController.tr(
+                                        "社会保険・雇用保険・所得税資料",
+                                      )
+                                    : SkoLanguageController.tr("料率・適用月・情報元の閲覧"),
+                              ),
                             ),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => Navigator.of(context).push(
@@ -581,8 +577,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: ListTile(
                           leading: const Icon(Icons.business_outlined),
                           title: Text(SkoLanguageController.tr('協力会社の特例登録')),
-                          subtitle: Text(
-                            SkoLanguageController.tr('対象2社の準備・検証・本人への引き継ぎ'),
+                          subtitle: CollapsibleControls133(
+                            initiallyExpanded: false,
+                            explanation: true,
+                            child: Text(
+                              SkoLanguageController.tr('対象2社の準備・検証・本人への引き継ぎ'),
+                            ),
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(
@@ -597,219 +597,267 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                     if (_isMasterAdmin &&
                         MasterOwnerAccess.currentFor(_client)) ...[
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.campaign_outlined),
-                          title: Text(SkoLanguageController.tr("SKO通知案内の配信")),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => MasterProtectedPage(
-                                title: 'SKO通知案内の配信',
-                                child: SkoAnnouncementPublishPage(
-                                  client: _client!,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.policy_outlined),
-                          title: Text(SkoLanguageController.tr("会社からの利用申請")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("SKO通常利用・ワークパスの申請を審査する"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) {
-                                final review = CompanyReviewAccessPage(
-                                  client: _client!,
-                                );
-                                return kIsWeb
-                                    ? review
-                                    : MasterProtectedPage(
-                                        title: '会社からの利用申請',
-                                        child: review,
-                                      );
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.history_outlined),
-                          title: Text(SkoLanguageController.tr("本人の実監査ログ")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("マスター操作と本人の認証記録・各最新100件"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: '本人の実監査ログ',
-                                child: SecurityActorBoundary(
-                                  child: MasterSelfAuditPage(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.policy_outlined),
-                          title: Text(SkoLanguageController.tr("セキュリティ記録")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("検知・収集状態・調査記録を確認"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: 'セキュリティ記録',
-                                child: SecurityActorBoundary(
-                                  child: SecurityIncidentPage(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.widgets_outlined),
-                          title: Text(
-                            SkoLanguageController.tr("利用機能のON／OFF（保管中）"),
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.tr("用途は検討中。既存設定の確認のみ"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: '利用機能のON／OFF（保管中）',
-                                child: CompanyModuleSettingsPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.dashboard_outlined),
-                          title: Text(
-                            SkoLanguageController.tr("Master ダッシュボード"),
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.tr("SKO全体の集計値を確認"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: 'Master ダッシュボード',
-                                child: MasterOperationsDashboardPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.tune_outlined),
-                          title: Text(SkoLanguageController.tr("Master 機能設定")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("車両管理・ルート配車を安全にON / OFF"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: 'Master 機能設定',
-                                child: MasterFeatureControlsPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                      _category('マスター'),
                       Card(
                         child: ListTile(
                           leading: const Icon(
                             Icons.admin_panel_settings_outlined,
                           ),
-                          title: Text(SkoLanguageController.tr("マスターデバイス管理")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("信頼済み端末の確認・ロック・登録解除"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: 'マスターデバイス管理',
-                                child: MasterDeviceManagementPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.emergency_outlined),
-                          title: Text(
-                            SkoLanguageController.tr("Master 緊急復旧設定"),
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.tr("2系統の復旧メールを安全に登録"),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const MasterProtectedPage(
-                                title: 'Master 緊急復旧設定',
-                                child: MasterRecoveryContactsPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.person_add_alt_1_outlined),
-                          title: Text(SkoLanguageController.tr("告知専用アカウントの作成")),
-                          subtitle: Text(
-                            SkoLanguageController.tr("SKOJAPAN.com運営チーム・告知用枠"),
-                          ),
+                          title: Text(SkoLanguageController.tr('マスター管理')),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => MasterProtectedPage(
-                                title: '告知専用アカウントの作成',
-                                child: SkoAnnouncementAccountPage(
-                                  client: _client!,
+                                title: 'マスター管理',
+                                child: Builder(
+                                  builder: (context) => Scaffold(
+                                    appBar: AppBar(
+                                      title: Text(
+                                        SkoLanguageController.tr('マスター管理'),
+                                      ),
+                                    ),
+                                    body: ListView(
+                                      padding: const EdgeInsets.all(16),
+                                      children: _masterEntries(context),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
                     ],
                   ],
+                  _category('アプリ情報'),
+                  if (_usesCloud) ...[
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.cloud_done_outlined),
+                        title: Text(SkoLanguageController.tr("クラウド保存")),
+                        subtitle: CollapsibleControls133(
+                          initiallyExpanded: false,
+                          explanation: true,
+                          child: Text(
+                            SkoLanguageController.tr("この設定は会社のクラウドデータに保存されます"),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  const AppBuildTile(),
                 ],
               ),
       ),
     );
   }
+
+  List<Widget> _masterEntries(BuildContext context) => [
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.campaign_outlined),
+        title: Text(SkoLanguageController.tr("SKO通知案内の配信")),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MasterProtectedPage(
+              title: 'SKO通知案内の配信',
+              child: SkoAnnouncementPublishPage(client: _client!),
+            ),
+          ),
+        ),
+      ),
+    ),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.policy_outlined),
+        title: Text(SkoLanguageController.tr("会社からの利用申請")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("SKO通常利用・ワークパスの申請を審査する")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) {
+              final review = CompanyReviewAccessPage(client: _client!);
+              return kIsWeb
+                  ? review
+                  : MasterProtectedPage(title: '会社からの利用申請', child: review);
+            },
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.history_outlined),
+        title: Text(SkoLanguageController.tr("本人の実監査ログ")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("マスター操作と本人の認証記録・各最新100件")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: '本人の実監査ログ',
+              child: SecurityActorBoundary(child: MasterSelfAuditPage()),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.policy_outlined),
+        title: Text(SkoLanguageController.tr("セキュリティ記録")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("検知・収集状態・調査記録を確認")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: 'セキュリティ記録',
+              child: SecurityActorBoundary(child: SecurityIncidentPage()),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.widgets_outlined),
+        title: Text(SkoLanguageController.tr("利用機能のON／OFF（保管中）")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("用途は検討中。既存設定の確認のみ")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: '利用機能のON／OFF（保管中）',
+              child: CompanyModuleSettingsPage(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.dashboard_outlined),
+        title: Text(SkoLanguageController.tr("Master ダッシュボード")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("SKO全体の集計値を確認")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: 'Master ダッシュボード',
+              child: MasterOperationsDashboardPage(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.tune_outlined),
+        title: Text(SkoLanguageController.tr("Master 機能設定")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("車両管理・ルート配車を安全にON / OFF")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: 'Master 機能設定',
+              child: MasterFeatureControlsPage(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.admin_panel_settings_outlined),
+        title: Text(SkoLanguageController.tr("マスターデバイス管理")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("信頼済み端末の確認・ロック・登録解除")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: 'マスターデバイス管理',
+              child: MasterDeviceManagementPage(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.emergency_outlined),
+        title: Text(SkoLanguageController.tr("Master 緊急復旧設定")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("2系統の復旧メールを安全に登録")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const MasterProtectedPage(
+              title: 'Master 緊急復旧設定',
+              child: MasterRecoveryContactsPage(),
+            ),
+          ),
+        ),
+      ),
+    ),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.person_add_alt_1_outlined),
+        title: Text(SkoLanguageController.tr("告知専用アカウントの作成")),
+        subtitle: CollapsibleControls133(
+          initiallyExpanded: false,
+          explanation: true,
+          child: Text(SkoLanguageController.tr("SKOJAPAN.com運営チーム・告知用枠")),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MasterProtectedPage(
+              title: '告知専用アカウントの作成',
+              child: SkoAnnouncementAccountPage(client: _client!),
+            ),
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+  ];
 }

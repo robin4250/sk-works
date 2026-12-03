@@ -1,5 +1,5 @@
 {
-  "revision_date": "2026-11-02",
+  "revision_date": "2026-12-04",
   "items": [
     {
       "key": "traffic_guidance",
@@ -8,15 +8,6 @@
       ],
       "sources": [
         "lib/features/traffic/traffic_home_card.dart"
-      ]
-    },
-    {
-      "key": "weather_forecast",
-      "chapters": [
-        "交通・雨雲とホームの並べ替え"
-      ],
-      "sources": [
-        "lib/features/home/weather_forecast_card.dart"
       ]
     },
     {
@@ -377,7 +368,8 @@
       "key": "settings",
       "chapters": [
         "設定・通知音・動かせるヘルプ",
-        "会社単価・手当設定"
+        "会社単価・手当設定",
+        "テーマカラーを選ぶ"
       ],
       "sources": [
         "lib/features/settings/settings_page.dart"
@@ -392,6 +384,116 @@
       "sources": [
         "lib/features/help/manual_library_page.dart",
         "lib/features/help/help_page.dart"
+      ]
+    },
+    {
+      "key": "shift_schedule",
+      "chapters": [
+        "シフト表"
+      ],
+      "sources": [
+        "lib/features/shifts/shift_schedule_page133.dart",
+        "lib/features/shifts/shift_day_timeline133.dart"
+      ]
+    },
+    {
+      "key": "daily_report_batch_signing",
+      "chapters": [
+        "まとめて確認・サイン"
+      ],
+      "sources": [
+        "lib/features/daily_reports/daily_report_batch_review133_page.dart",
+        "lib/features/daily_reports/daily_report_batch_repository133.dart"
+      ]
+    },
+    {
+      "key": "company_tax_rates",
+      "chapters": [
+        "会社単価・手当設定"
+      ],
+      "sources": [
+        "lib/features/settings/company_rate_settings_page.dart"
+      ]
+    },
+    {
+      "key": "company_common_allowances",
+      "chapters": [
+        "会社単価・手当設定"
+      ],
+      "sources": [
+        "lib/features/attendance/attendance_management_company_allowances.dart"
+      ]
+    },
+    {
+      "key": "trade_documents",
+      "chapters": [
+        "書類制作で種類と相手会社を選ぶ"
+      ],
+      "sources": [
+        "lib/features/shared/trade_documents_hub_page.dart"
+      ]
+    },
+    {
+      "key": "payroll_review",
+      "chapters": [
+        "保存済み帳票と別添書類"
+      ],
+      "sources": [
+        "lib/features/payroll/payroll_statements_page.dart"
+      ]
+    },
+    {
+      "key": "attendance_list",
+      "chapters": [
+        "勤怠状況の確認"
+      ],
+      "sources": [
+        "lib/features/attendance/attendance_worker_list_page.dart"
+      ]
+    },
+    {
+      "key": "member_permissions",
+      "chapters": [
+        "カードごとの閲覧・編集権限"
+      ],
+      "sources": [
+        "lib/app_v2.dart"
+      ]
+    },
+    {
+      "key": "invoice_payments",
+      "chapters": [
+        "保存済み帳票と別添書類"
+      ],
+      "sources": [
+        "lib/features/home/invoice_payments_page.dart"
+      ]
+    },
+    {
+      "key": "payroll_basis_earnings88",
+      "chapters": [
+        "基本給に含める支給（会社）"
+      ],
+      "sources": [
+        "lib/features/payroll/basis_earnings88/company_basis_page88.dart"
+      ]
+    },
+    {
+      "key": "national_health86",
+      "chapters": [
+        "国保等の試算と給与月への入力"
+      ],
+      "sources": [
+        "lib/features/payroll/national_health_insurance_page86.dart"
+      ]
+    },
+    {
+      "key": "payroll_formula85",
+      "chapters": [
+        "勤務月別の計算設定と予定試算"
+      ],
+      "sources": [
+        "lib/features/settings/company_payroll_rates_page.dart"
       ]
     }
   ]

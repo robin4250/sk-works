@@ -15,9 +15,7 @@ String viewerInitialInvitationMessage132(
   }
   final link = skoInvitationGuideLink(invitationId);
   if (link == null) throw const FormatException('Invalid invitation ID');
-  return english
-      ? 'Code\n\n$code\n\nCopy the code first, then open the guide below.\n\n$link\n\nChoose your language and device, install SKO, then paste the code in the app. Enter your phone number and password to prepare registration. After final approval you can use SKO. Do not send your password in a reply.'
-      : 'コード\n\n$code\n\n先にコードをコピーしてから、下の案内を開いてください。\n\n$link\n\n言語・機種を選んでSKOを入れ、アプリの初回画面にコードを貼り付けてください。電話番号・本パスワードを入力して登録準備を終えると、最後の承認後に利用できます。パスワードを返信する必要はありません。';
+  return skoInitialCodeMessage131(code, link.toString(), english: english);
 }
 
 class ViewerInitialResendCard132 extends StatefulWidget {

@@ -1,3 +1,5 @@
+import 'widgets/collapsible_controls133.dart';
+import 'features/shifts/shift_schedule_page133.dart';
 import 'branding/company_logo_text113.dart';
 import 'widgets/task_page.dart';
 import 'features/home/lazy_home_tabs108.dart';
@@ -1296,7 +1298,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             ),
                             TextButton(
                               onPressed: _loadIdentity,
-                              child: CompanyLogoText113(SkoLanguageController.tr('再読み込み')),
+                              child: CompanyLogoText113(
+                                SkoLanguageController.tr('再読み込み'),
+                              ),
                             ),
                           ],
                         ),
@@ -1341,7 +1345,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (cardRoute == HomeCardRoute.unavailable) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr('状態を確認できません。再読み込みしてください。')),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('状態を確認できません。再読み込みしてください。'),
+          ),
           action: SnackBarAction(
             label: SkoLanguageController.tr('再読み込み'),
             onPressed: _loadIdentity,
@@ -1407,6 +1413,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'attendance' ||
       'attendance_list' ||
       'attendance_today' ||
+      'shift_schedule' ||
       'attendance_management' ||
       'attendance_method_vehicle' ||
       'workplace_select' ||
@@ -1437,7 +1444,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (requiredModule != null && !_moduleEnabled(requiredModule)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr('この機能は会社設定でOFFになっています')),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('この機能は会社設定でOFFになっています'),
+          ),
         ),
       );
       return;
@@ -1446,7 +1455,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (key == 'people' && !_identity.isManagement && !_isViewer) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr('社員情報は管理者・閲覧者・サブ管理者が閲覧できます')),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('社員情報は管理者・閲覧者・サブ管理者が閲覧できます'),
+          ),
         ),
       );
       return;
@@ -1480,7 +1491,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         !_identity.isManagement) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr('この機能は管理者・サブ管理者のみ利用できます')),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('この機能は管理者・サブ管理者のみ利用できます'),
+          ),
         ),
       );
       return;
@@ -1496,7 +1509,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final permission = restricted[key];
     if (permission != null && !_identity.can(permission)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr('この機能を利用する権限がありません'))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr('この機能を利用する権限がありません'),
+          ),
+        ),
       );
       return;
     }
@@ -1541,6 +1558,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           companyId: _identity.companyId,
           companyName: _identity.companyName,
           allowShared: _isAdmin,
+          onOpenMonth:
+              _identity.can('can_view_card_attendance_list') &&
+                  _subAdminFeatureEnabled('attendance_list')
+              ? (month) async {
+                  if (!mounted ||
+                      !_identity.can('can_view_card_attendance_list') ||
+                      !_subAdminFeatureEnabled('attendance_list')) {
+                    return;
+                  }
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => attendanceWorkerListDestination(
+                        companyName: _identity.companyName,
+                        initialMonth: month,
+                      ),
+                    ),
+                  );
+                }
+              : null,
         ),
       );
       try {
@@ -1599,7 +1635,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (!SupabaseBackend.isInitialized) return;
         page = AppReferralPage(
           repository: AppReferralRepository(SupabaseBackend.client),
-          onApprovalCode: _isAdmin ? (action) => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => CompanyReviewAccessPage(client:SupabaseBackend.client,approvalAction:action))) : null,
+          onApprovalCode: _isAdmin
+              ? (action) => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => CompanyReviewAccessPage(
+                      client: SupabaseBackend.client,
+                      approvalAction: action,
+                    ),
+                  ),
+                )
+              : null,
           onInviteCompany: _isAdmin
               ? () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
@@ -1627,7 +1672,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : await showDialog<String>(
                 context: context,
                 builder: (context) => SimpleDialog(
-                  title: CompanyLogoText113(SkoLanguageController.tr("再開する勤務を選択")),
+                  title: CompanyLogoText113(
+                    SkoLanguageController.tr("再開する勤務を選択"),
+                  ),
                   children: [
                     for (var index = 0; index < sources.length; index++)
                       SimpleDialogOption(
@@ -1885,7 +1932,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         break;
       case 'traffic_guidance':
         page = Scaffold(
-          appBar: AppBar(title: CompanyLogoText113(SkoLanguageController.tr('交通案内'))),
+          appBar: AppBar(
+            title: CompanyLogoText113(SkoLanguageController.tr('交通案内')),
+          ),
           body: Padding(
             padding: const EdgeInsets.all(16),
             child: Align(
@@ -2039,6 +2088,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'attendance_management':
         page = attendanceManagementDestination(companyId: _identity.companyId);
         break;
+      case 'shift_schedule':
+        if (_identity.companyId == null || _identity.role == 'viewer') return;
+        page = ShiftSchedulePage133(companyId: _identity.companyId);
+        break;
       case 'line_talk':
         page = const LineTalkHubPage();
         break;
@@ -2185,6 +2238,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   List<_MenuAction> get _menuItems {
     final items = <_MenuAction>[
+      if (_moduleEnabled('attendance') &&
+          _identity.companyId != null &&
+          _identity.role != 'viewer')
+        _MenuAction(
+          key: 'shift_schedule',
+          label: SkoLanguageController.tr('シフト表'),
+          icon: Icons.calendar_month_outlined,
+          homeEligible: false,
+          accessLabel: SkoLanguageController.tr('管理者・サブ管理者は編集、従業員は閲覧'),
+        ),
       if (_canOpenApprovals)
         _MenuAction(
           key: 'approvals',
@@ -2734,67 +2797,79 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ReorderableListView.builder(
           padding: const EdgeInsets.all(12),
           buildDefaultDragHandles: true,
-          header: Column(
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CompanyLogoText113(
-                        SkoLanguageController.tr('ホーム表示・並び順・権限'),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
+          header: CollapsibleControls133(
+            child: Column(
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CompanyLogoText113(
+                          SkoLanguageController.tr('ホーム表示・並び順・権限'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      CompanyLogoText113(
-                        SkoLanguageController.isEnglish
-                            ? "Manage Home and Menu in one list. Any item in the Administrator menu can be shown as a Home button. Toggle visibility, press and hold to drag items up or down, and choose 1–4 columns. Borders match Home: thick for Administrators, double for Viewers and single for Sub-administrators. Invoices & payments also has a double border. Borders indicate categories; the features you can actually use depend on your granted permissions."
-                            : SkoLanguageController.tr(
-                                "ホームとメニューを同じ一覧で管理します。管理者メニューに表示される全項目をホームボタンにできます。スイッチで表示ON/OFF、項目を長押しして上下へドラッグ、1〜4列を選択できます。カードの枠はホームと共通で、管理者は太枠、閲覧権限は二重枠、サブ管理者は一本枠です。請求・支払も二重枠です。枠は区分の目安で、実際に利用できる機能は付与された権限で決まります。",
+                        const SizedBox(height: 6),
+                        CompanyLogoText113(
+                          SkoLanguageController.isEnglish
+                              ? "Manage Home and Menu in one list. Any item in the Administrator menu can be shown as a Home button. Toggle visibility, press and hold to drag items up or down, and choose 1–4 columns. Borders match Home: thick for Administrators, double for Viewers and single for Sub-administrators. Invoices & payments also has a double border. Borders indicate categories; the features you can actually use depend on your granted permissions."
+                              : SkoLanguageController.tr(
+                                  "ホームとメニューを同じ一覧で管理します。管理者メニューに表示される全項目をホームボタンにできます。スイッチで表示ON/OFF、項目を長押しして上下へドラッグ、1〜4列を選択できます。カードの枠はホームと共通で、管理者は太枠、閲覧権限は二重枠、サブ管理者は一本枠です。請求・支払も二重枠です。枠は区分の目安で、実際に利用できる機能は付与された権限で決まります。",
+                                ),
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedButton<int>(
+                          segments: [
+                            ButtonSegment(
+                              value: 1,
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('1列'),
                               ),
-                      ),
-                      const SizedBox(height: 12),
-                      SegmentedButton<int>(
-                        segments: [
-                          ButtonSegment(
-                            value: 1,
-                            label: CompanyLogoText113(SkoLanguageController.tr('1列')),
+                            ),
+                            ButtonSegment(
+                              value: 2,
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('2列'),
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: 3,
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('3列'),
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: 4,
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('4列'),
+                              ),
+                            ),
+                          ],
+                          selected: {_homeGridColumns},
+                          onSelectionChanged: (values) {
+                            if (values.isEmpty) return;
+                            _setHomeGridColumns(values.first);
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: _openHomeAppearanceSettings,
+                          icon: const Icon(Icons.wallpaper_outlined),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr('背景・ヘッダー・フッター設定'),
                           ),
-                          ButtonSegment(
-                            value: 2,
-                            label: CompanyLogoText113(SkoLanguageController.tr('2列')),
-                          ),
-                          ButtonSegment(
-                            value: 3,
-                            label: CompanyLogoText113(SkoLanguageController.tr('3列')),
-                          ),
-                          ButtonSegment(
-                            value: 4,
-                            label: CompanyLogoText113(SkoLanguageController.tr('4列')),
-                          ),
-                        ],
-                        selected: {_homeGridColumns},
-                        onSelectionChanged: (values) {
-                          if (values.isEmpty) return;
-                          _setHomeGridColumns(values.first);
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      FilledButton.tonalIcon(
-                        onPressed: _openHomeAppearanceSettings,
-                        icon: const Icon(Icons.wallpaper_outlined),
-                        label: CompanyLogoText113(SkoLanguageController.tr('背景・ヘッダー・フッター設定')),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
           itemCount: items.length,
           onReorderItem: _reorderHomeAction,
@@ -2847,7 +2922,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             child: const Icon(Icons.fact_check_outlined),
                           )
                         : const Icon(Icons.drag_handle),
-                    title: CompanyLogoText113(item.label, style: cardMetrics.menuLabelStyle),
+                    title: CompanyLogoText113(
+                      item.label,
+                      style: cardMetrics.menuLabelStyle,
+                    ),
                     subtitle: CompanyLogoText113(
                       '${SkoLanguageController.tr('利用権限')}：${SkoLanguageController.tr(item.accessLabel)}',
                     ),

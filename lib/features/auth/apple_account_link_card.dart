@@ -11,9 +11,15 @@ import 'apple_account_link.dart';
 import 'apple_native_credential_preparation.dart';
 
 class AppleAccountLinkCard extends StatefulWidget {
-  const AppleAccountLinkCard({super.key, this.source, this.onLinked});
+  const AppleAccountLinkCard({
+    super.key,
+    this.source,
+    this.onLinked,
+    this.hideUnavailable = false,
+  });
   final AppleAccountLink? source;
   final VoidCallback? onLinked;
+  final bool hideUnavailable;
   @override
   State<AppleAccountLinkCard> createState() => _AppleAccountLinkCardState();
 }
@@ -359,91 +365,112 @@ class _AppleAccountLinkCardState extends State<AppleAccountLinkCard>
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(SkoLanguageController.tr("Appleを追加")),
-          if (_loading) const LinearProgressIndicator(),
-          if (!_loading && !_pending && !_complete && !_nativeEnrollmentEnabled)
-            Text(
-              SkoLanguageController.tr(switch (_readiness) {
-                AppleLinkReadiness.ready =>
-                  '追加前の確認ができました。Appleの本人確認と連携はまだ完了していません。',
-                AppleLinkReadiness.linked => 'このアカウントへのApple連携は確認済みです。',
-                AppleLinkReadiness.enrollmentPreparing =>
-                  'Appleアカウントの追加は準備中です。Google・Face IDと現在の会社設定は引き続き使えます。',
-                AppleLinkReadiness.providerDisabled =>
-                  'Apple連携は提供準備中です。現在のログイン方法を引き続き使えます。',
-                AppleLinkReadiness.recentOAuthRequired =>
-                  '同じログインを保った追加の本人確認が必要です。この接続は準備中です。',
-                AppleLinkReadiness.loginRequired =>
-                  '現在のログインを確認できません。Apple追加は開始できません。',
-                AppleLinkReadiness.googleRequired =>
-                  '登録済みGoogleとの連携を確認できないため、Apple追加は開始できません。',
-                _ => 'Appleの提供状態または本人の登録状況を確認できませんでした。再確認してください。',
-              }),
-            ),
-          if (_nativeEnrollmentEnabled &&
-              _source != null &&
-              SupabaseBackendConfig.url ==
-                  'https://ztktgquxvcxcjxtluspu.supabase.co' &&
-              !_loading &&
-              !_pending &&
-              !_complete &&
-              _readiness != AppleLinkReadiness.linked)
-            TextButton(
-              onPressed: _busy ? null : _startNativeEnrollment,
-              child: Text(SkoLanguageController.tr("本人確認してAppleを追加")),
-            ),
-          if (!_nativeEnrollmentEnabled &&
-              _readiness == AppleLinkReadiness.ready &&
-              !_loading &&
-              !_pending &&
-              !_complete)
-            TextButton(
-              onPressed: _busy ? null : _start,
-              child: Text(SkoLanguageController.tr("このアカウントにAppleを追加")),
-            ),
-          if (!_pending)
-            TextButton(
-              onPressed: _busy || _loading ? null : _load,
-              child: Text(SkoLanguageController.tr("Apple追加の状態を再確認")),
-            ),
-          ExpansionTile(
-            title: Text(SkoLanguageController.tr("？ Apple追加について")),
-            children: [
-              Padding(
-                padding: EdgeInsets.all(8),
-                child: Text(
-                  SkoLanguageController.tr(
-                    "Appleは現在のSKOアカウントへ追加します。Google・Face IDと会社の所属を保持します。追加前の提供状態と本人確認、追加後の同じアカウントへの連携を確認します。追加の本人確認が準備中の場合は開始できません。ログアウトせず、現在の方法を引き続き使えます。",
+  Widget build(BuildContext context) {
+    final nativeActionAvailable =
+        _nativeEnrollmentEnabled &&
+        _source != null &&
+        SupabaseBackendConfig.url ==
+            'https://ztktgquxvcxcjxtluspu.supabase.co' &&
+        _readiness != AppleLinkReadiness.linked;
+    if (widget.hideUnavailable &&
+        _message == null &&
+        !_busy &&
+        !_pending &&
+        !_complete &&
+        (_loading ||
+            (!nativeActionAvailable &&
+                _readiness != AppleLinkReadiness.ready))) {
+      return const SizedBox.shrink();
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(SkoLanguageController.tr("Appleを追加")),
+            if (_loading) const LinearProgressIndicator(),
+            if (!_loading &&
+                !_pending &&
+                !_complete &&
+                !_nativeEnrollmentEnabled)
+              Text(
+                SkoLanguageController.tr(switch (_readiness) {
+                  AppleLinkReadiness.ready =>
+                    '追加前の確認ができました。Appleの本人確認と連携はまだ完了していません。',
+                  AppleLinkReadiness.linked => 'このアカウントへのApple連携は確認済みです。',
+                  AppleLinkReadiness.enrollmentPreparing =>
+                    'Appleアカウントの追加は準備中です。Google・Face IDと現在の会社設定は引き続き使えます。',
+                  AppleLinkReadiness.providerDisabled =>
+                    'Apple連携は提供準備中です。現在のログイン方法を引き続き使えます。',
+                  AppleLinkReadiness.recentOAuthRequired =>
+                    '同じログインを保った追加の本人確認が必要です。この接続は準備中です。',
+                  AppleLinkReadiness.loginRequired =>
+                    '現在のログインを確認できません。Apple追加は開始できません。',
+                  AppleLinkReadiness.googleRequired =>
+                    '登録済みGoogleとの連携を確認できないため、Apple追加は開始できません。',
+                  _ => 'Appleの提供状態または本人の登録状況を確認できませんでした。再確認してください。',
+                }),
+              ),
+            if (_nativeEnrollmentEnabled &&
+                _source != null &&
+                SupabaseBackendConfig.url ==
+                    'https://ztktgquxvcxcjxtluspu.supabase.co' &&
+                !_loading &&
+                !_pending &&
+                !_complete &&
+                _readiness != AppleLinkReadiness.linked)
+              TextButton(
+                onPressed: _busy ? null : _startNativeEnrollment,
+                child: Text(SkoLanguageController.tr("本人確認してAppleを追加")),
+              ),
+            if (!_nativeEnrollmentEnabled &&
+                _readiness == AppleLinkReadiness.ready &&
+                !_loading &&
+                !_pending &&
+                !_complete)
+              TextButton(
+                onPressed: _busy ? null : _start,
+                child: Text(SkoLanguageController.tr("このアカウントにAppleを追加")),
+              ),
+            if (!_pending)
+              TextButton(
+                onPressed: _busy || _loading ? null : _load,
+                child: Text(SkoLanguageController.tr("Apple追加の状態を再確認")),
+              ),
+            ExpansionTile(
+              title: Text(SkoLanguageController.tr("？ Apple追加について")),
+              children: [
+                Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text(
+                    SkoLanguageController.tr(
+                      "Appleは現在のSKOアカウントへ追加します。Google・Face IDと会社の所属を保持します。追加前の提供状態と本人確認、追加後の同じアカウントへの連携を確認します。追加の本人確認が準備中の場合は開始できません。ログアウトせず、現在の方法を引き続き使えます。",
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          if (_pending)
-            Text(SkoLanguageController.tr("Appleの本人確認と同じアカウントへの連携を確認しています。")),
-          if (_pending && !_nativeEnrollmentEnabled)
-            TextButton(
-              onPressed: () async {
-                _actionGeneration++;
-                await _source?.cancel();
-                if (mounted)
-                  setState(() {
-                    _pending = false;
-                    _busy = false;
-                  });
-              },
-              child: Text(SkoLanguageController.tr("Apple追加の確認を中止")),
+              ],
             ),
-          if (_message != null) Text(SkoLanguageController.tr(_message!)),
-        ],
+            if (_pending)
+              Text(SkoLanguageController.tr("Appleの本人確認と同じアカウントへの連携を確認しています。")),
+            if (_pending && !_nativeEnrollmentEnabled)
+              TextButton(
+                onPressed: () async {
+                  _actionGeneration++;
+                  await _source?.cancel();
+                  if (mounted)
+                    setState(() {
+                      _pending = false;
+                      _busy = false;
+                    });
+                },
+                child: Text(SkoLanguageController.tr("Apple追加の確認を中止")),
+              ),
+            if (_message != null) Text(SkoLanguageController.tr(_message!)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

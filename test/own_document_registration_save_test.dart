@@ -511,7 +511,7 @@ void main() {
             'attachment_path': null,
             'created_at': '2026-10-01T12:00:00Z',
             'updated_at': '2026-10-01T12:00:00Z',
-            'expires_at': '2026-11-30',
+            'expires_at': '2099-11-30',
           },
         ],
       );
@@ -527,7 +527,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('期限 2026-11-30'), findsOneWidget);
+      expect(find.textContaining('期限 2099-11-30'), findsOneWidget);
       expect(find.text('未登録'), findsNothing);
       expect(gateway.calls, isEmpty);
     },

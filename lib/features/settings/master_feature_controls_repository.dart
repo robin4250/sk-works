@@ -18,7 +18,14 @@ class MasterFeatureControlsRepository {
     'traffic_bus_stop',
     'company_seal_image_tools',
     'site_order_documents',
+    'shift_schedule',
+    'daily_report_batch_signing',
   };
+  static bool requiresProof(String key) => const {
+    'site_order_documents',
+    'shift_schedule',
+    'daily_report_batch_signing',
+  }.contains(key);
 
   final SupabaseClient _client;
   String? get actorId => _client.auth.currentUser?.id;
@@ -81,7 +88,7 @@ class MasterFeatureControlsRepository {
       throw ArgumentError('対応していない機能変更です。');
     }
     // New financial-document control never falls back to the proof-free setter.
-    if (featureKey == 'site_order_documents' && proof == null) {
+    if (requiresProof(featureKey) && proof == null) {
       throw StateError('注文・請書の変更には本人確認が必要です。');
     }
     // Bind this request to the captured actor even if the SDK's asynchronous
@@ -102,6 +109,16 @@ class MasterFeatureControlsRepository {
     if (actorId != actor) throw StateError('ログイン状態が変わりました。');
     if (raw is! Map) {
       throw StateError('マスター機能設定を更新できません。');
+    }
+    if (const {
+          'shift_schedule',
+          'daily_report_batch_signing',
+        }.contains(featureKey) &&
+        (_client.auth.currentSession?.accessToken != session.accessToken ||
+            raw['workflows_contract_version133'] != 1 ||
+            raw[featureKey] is! bool ||
+            raw[featureKey] != enabled)) {
+      throw StateError('機能の設定結果を確認できません。再読み込みしてください。');
     }
     if (featureKey == 'site_order_documents' &&
         (_client.auth.currentSession?.accessToken != session.accessToken ||

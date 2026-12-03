@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sk_works/features/daily_reports/personal_report_signature_store133.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -108,6 +110,18 @@ class _DisabledSourceShared extends _Shared {
   @override Future<SharedDailyReportContext> loadReport(String reportId, {String? expectedActor}) async {
     source = mismatch ? '00000000-0000-0000-0000-000000000099' : _source;
     return state;
+  }
+}
+
+class _OwnShortcutReports133 extends _Reports {
+  @override
+  Future<({String workerId,String companyId,String name})?> loadOwnReporterIdentity(String companyId) async =>
+    (workerId:_worker,companyId:_company,name:'報告者');
+  @override
+  Future<void> saveReporterSignature({required String reportId,required String signerName,required Object signatureJson}) async {
+    expect(signerName,'報告者');
+    ordinaryReporterWrites++;
+    reporterSaved=true;
   }
 }
 
@@ -342,6 +356,29 @@ void main() {
     await tester.scrollUntilVisible(button, 220, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
     await tester.ensureVisible(button); await tester.pumpAndSettle();
   }
+
+  for(final registered in [false,true]) {
+    testWidgets('draft save reuses only the opt-in own signature, registered=$registered', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      addTearDown(()=>SharedPreferences.setMockInitialValues({}));
+      if(registered) {
+        final store=PersonalReportSignatureStore133(await SharedPreferences.getInstance());
+        await store.save(actor:_actor,company:_company,name:'報告者',signature:SignatureResult(
+          signerName:'報告者',strokes:const [[Offset(.1,.2),Offset(.7,.5)]],canvasSize:const Size(800,200)));
+      }
+      final reports=_OwnShortcutReports133();
+      final shared=_Shared(reports,enabled:false);
+      await open(tester,reports,_Hours(),shared);
+      await reveal(tester,'仮保存（サインはあとで）');
+      await tester.tap(find.text('仮保存（サインはあとで）'));
+      await tester.pumpAndSettle();
+      expect(reports.ordinaryReporterWrites,registered?1:0);
+      expect(reports.supervisorSaved,isFalse);
+      expect(shared.finalizationWrites,0);
+      expect(find.byType(SignatureCapturePage),findsNothing);
+      expect(tester.takeException(),isNull);
+    });
+  }
   for (final language in ['ja', 'en']) {
     testWidgets(
       'facts panel contains numbered heading and actual per-person controls at 375px $language',
@@ -380,7 +417,7 @@ void main() {
           find.descendant(
             of: panel,
             matching: find.text(
-              SkoLanguageController.tr('名前をタップして入力'),
+              SkoLanguageController.tr('残業・早出の時間を入力し、手当を選んでください。'),
             ),
           ),
           findsOneWidget,
@@ -390,7 +427,7 @@ void main() {
             of: panel,
             matching: find.text(
               SkoLanguageController.tr(
-                '追加なしは0・手当なしのまま、確認して③へ',
+                '残業・早出・手当がなければ、追加せず勤務内容を確認してください。',
               ),
             ),
           ),
@@ -401,9 +438,8 @@ void main() {
         );
         await Scrollable.ensureVisible(tester.element(member), alignment: 0.5);
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(of: member, matching: find.text('報告者')).first,
-        );
+        // The worker inputs are visible without expanding the name.
+        await tester.pump();
         await tester.pumpAndSettle();
         final overtime = find.descendant(
           of: member,
@@ -476,6 +512,7 @@ void main() {
       expect(reporter, saved.$1 ? findsOneWidget : findsNothing);
       expect(supervisor, saved.$2 ? findsOneWidget : findsNothing);
       expect(find.text('報告者サイン'), findsOneWidget);
+      await reveal(tester, '責任者サイン');
       expect(find.text('責任者サイン'), findsOneWidget);
       if (saved.$1) {
         expect(tester.getRect(reporter).left, greaterThan(tester.getRect(find.text('報告者サイン')).right));
@@ -669,7 +706,7 @@ void main() {
     final member = find.descendant(of: find.byType(ExpansionTile), matching: find.text('報告者'));
     await tester.scrollUntilVisible(member, 180, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(member); await tester.pumpAndSettle();
-    await tester.tap(member); await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
   }
   Future<void> enterOptionalTime(WidgetTester tester, String label, String value) async {
     final field = find.byWidgetPredicate((widget) => widget is TextField && widget.decoration?.labelText == label);
@@ -680,10 +717,10 @@ void main() {
   for (final example in [
     ('残業(h)', 'abc', '報告者サイン', '残業時間'),
     ('早出(h)', 'NaN', '手当を選ぶ', '早出時間'),
-    ('夜間(h)', '-1', '入力途中を保存', '夜間時間'),
+    ('夜間(h)', '-1', '仮保存（サインはあとで）', '夜間時間'),
     ('残業(h)', '25', '報告者サイン', '残業時間'),
     ('早出(h)', '24.0001', '手当を選ぶ', '早出時間'),
-    ('夜間(h)', 'Infinity', '入力途中を保存', '夜間時間'),
+    ('夜間(h)', 'Infinity', '仮保存（サインはあとで）', '夜間時間'),
   ]) {
     testWidgets('nonempty invalid optional time is never saved as zero: $example', (tester) async {
       final reports = _Reports();
@@ -709,7 +746,7 @@ void main() {
     final reports = _Reports(); await open(tester, reports, _Hours(), _Shared(reports));
     await expandMemberFields(tester);
     for (final label in ['残業(h)', '早出(h)', '夜間(h)']) { await enterOptionalTime(tester, label, ''); }
-    await reveal(tester, '入力途中を保存'); await tester.tap(find.text('入力途中を保存')); await tester.pumpAndSettle();
+    await reveal(tester, '仮保存（サインはあとで）'); await tester.tap(find.text('仮保存（サインはあとで）')); await tester.pumpAndSettle();
     expect(reports.draftWrites, 1);
     for (final key in ['overtime_hours', 'early_hours', 'night_hours']) { expect(reports.savedWorkerPayload!.single[key], 0); }
     expect(reports.reporterSaved, isFalse); expect(reports.finalized, isFalse);
@@ -1023,8 +1060,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await reveal(tester, '入力途中を保存');
-    await tester.tap(find.text('入力途中を保存'));
+    await reveal(tester, '仮保存（サインはあとで）');
+    await tester.tap(find.text('仮保存（サインはあとで）'));
     await tester.pumpAndSettle();
     expect(shared.documentSaves, 1);
     expect(reports.description, '手直しした作業内容');
@@ -1111,7 +1148,7 @@ void main() {
     await reveal(tester, '報告者サイン');
     final tile = tester.widget<ListTile>(find.ancestor(of: find.text('報告者サイン'), matching: find.byType(ListTile)));
     expect(tile.onTap, isNull);
-    expect(find.text('入力途中を保存'), findsNothing);
+    expect(find.text('仮保存（サインはあとで）'), findsNothing);
     expect(reports.draftWrites, 0);
     expect(reports.ordinaryReporterWrites, 0);
   });
@@ -1119,7 +1156,7 @@ void main() {
     final reports = _Reports();
     await open(tester, reports, _Hours(), _Shared(reports)..hold = true);
     expect(find.textContaining('手入力済み勤怠・給与との差異'), findsOneWidget);
-    expect(find.text('入力途中を保存'), findsNothing);
+    expect(find.text('仮保存（サインはあとで）'), findsNothing);
     await reveal(tester, '報告者サイン');
     final tile = tester.widget<ListTile>(find.ancestor(of: find.text('報告者サイン'), matching: find.byType(ListTile)));
     expect(tile.onTap, isNull);
@@ -1178,7 +1215,7 @@ void main() {
     expect(find.byType(SignatureCapturePage), findsNothing);
     expect(shared.supervisorWrites, 0);
     expect(reports.draftWrites, 0);
-    await tester.tap(find.text('閉じる'));
+    await tester.tap(find.text('戻る'));
     await tester.pumpAndSettle();
   });
   for (final staleRead in [false, true]) {

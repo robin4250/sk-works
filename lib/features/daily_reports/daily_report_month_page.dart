@@ -1,3 +1,4 @@
+import 'daily_report_batch_review133_page.dart';
 import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
 import '../../international/language_controller.dart';
@@ -42,6 +43,8 @@ class DailyReportMonthPage extends StatefulWidget {
 }
 
 class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
+  bool _controlsExpanded133 = true;
+
   late final _repository =
       widget.repositoryForTesting ?? DailyReportMonthRepository.maybeCreate();
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
@@ -353,6 +356,8 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [
+          OutlinedButton.icon(onPressed: _openingEntryId != null || _exporting ? null : _openBatchReview133,
+            icon: const Icon(Icons.fact_check_outlined), label: Text(SkoLanguageController.isEnglish ? 'Review and sign reports' : 'まとめて確認・サイン')),
           Text(
             SkoLanguageController.trParams("責任者サイン待ち {value0}件", {
               "value0": selected.length,
@@ -461,6 +466,21 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _openBatchReview133() async {
+    final repository = _repository, actor = _actor;
+    if (repository == null || actor == null || _openingEntryId != null || _exporting || _loading) return;
+    repository.checkActor(actor);
+    if (!_pendingLoading) await _loadPending();
+    if (!mounted) return;
+    repository.checkActor(actor);
+    final entries = <String, DailyReportMonthEntry>{
+      for (final entry in [..._entries, ..._pending])
+        if (!entry.isVisit && entry.saveState != DailyReportSaveState.saved && (_siteKey == null || dailyReportDestinationKey(entry) == _siteKey)) entry.id: entry,
+    }.values.toList();
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => DailyReportBatchReview133Page(entries: entries, repository: repository)));
+    if (mounted) { await _load(); if (_showPending) await _loadPending(); }
   }
 
   Future<void> _openPendingEntry(DailyReportMonthEntry entry) async {
@@ -807,6 +827,22 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                 ),
           actions: [
             IconButton(
+              key: const ValueKey('daily-report-batch-review133'),
+              onPressed: busy ? null : _openBatchReview133,
+              tooltip: SkoLanguageController.isEnglish ? 'Review and sign reports' : 'まとめて確認・サイン',
+              icon: const Icon(Icons.fact_check_outlined),
+            ),
+            IconButton(
+              tooltip: SkoLanguageController.isEnglish
+                  ? 'Show/hide controls'
+                  : '操作欄を開閉',
+              onPressed: () =>
+                  setState(() => _controlsExpanded133 = !_controlsExpanded133),
+              icon: Icon(
+                _controlsExpanded133 ? Icons.expand_less : Icons.expand_more,
+              ),
+            ),
+            IconButton(
               tooltip: SkoLanguageController.tr('新規日報'),
               onPressed: busy ? null : _newReport,
               icon: const Icon(Icons.add),
@@ -817,73 +853,80 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
               icon: const Icon(Icons.help_outline),
             ),
           ],
-          bottom: PreferredSize(
-            preferredSize: Size.fromHeight(
-              114 +
-                  (MediaQuery.textScalerOf(context).scale(17) - 17)
-                          .clamp(0, 40)
-                          .toDouble() *
-                      3,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: SkoLanguageController.tr('前の月'),
-                        onPressed: busy || _showPending
-                            ? null
-                            : () => _move(-1),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Expanded(
-                        child: Text(
-                          _showPending
-                              ? SkoLanguageController.tr("すべての月")
-                              : SkoLanguageController.trParams(
-                                  '{year}年{month}月',
-                                  {'year': _month.year, 'month': _month.month},
+          bottom: _controlsExpanded133
+              ? PreferredSize(
+                  preferredSize: Size.fromHeight(
+                    114 +
+                        (MediaQuery.textScalerOf(context).scale(17) - 17)
+                                .clamp(0, 40)
+                                .toDouble() *
+                            3,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: SkoLanguageController.tr('前の月'),
+                              onPressed: busy || _showPending
+                                  ? null
+                                  : () => _move(-1),
+                              icon: const Icon(Icons.chevron_left),
+                            ),
+                            Expanded(
+                              child: Text(
+                                _showPending
+                                    ? SkoLanguageController.tr("すべての月")
+                                    : SkoLanguageController.trParams(
+                                        '{year}年{month}月',
+                                        {
+                                          'year': _month.year,
+                                          'month': _month.month,
+                                        },
+                                      ),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: SkoLanguageController.tr('次の月'),
+                              onPressed: busy || _showPending
+                                  ? null
+                                  : () => _move(1),
+                              icon: const Icon(Icons.chevron_right),
+                            ),
+                          ],
+                        ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const ValueKey('daily-report-month-share'),
+                            onPressed: busy || _showPending || visible.isEmpty
+                                ? null
+                                : _export,
+                            icon: const Icon(Icons.ios_share),
+                            label: Text(
+                              SkoLanguageController.tr(
+                                _exporting ? '日報・写真を読み込み中…' : '月まとめて共有・保存',
+                              ),
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: SkoLanguageController.tr('次の月'),
-                        onPressed: busy || _showPending ? null : () => _move(1),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const ValueKey('daily-report-month-share'),
-                      onPressed: busy || _showPending || visible.isEmpty
-                          ? null
-                          : _export,
-                      icon: const Icon(Icons.ios_share),
-                      label: Text(
-                        SkoLanguageController.tr(
-                          _exporting ? '日報・写真を読み込み中…' : '月まとめて共有・保存',
-                        ),
-                        maxLines: 2,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
+                )
+              : null,
         ),
         body: _withPendingControls(
           _loading

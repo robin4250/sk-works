@@ -22,6 +22,7 @@ Future<List<WorkerDocumentPhoto>?> editWorkerDocumentPhotos(
   bool canEdit = true,
   bool useRootNavigator = true,
   bool allowNewPhotos = true,
+  bool appendOnly = false,
   String? uploadNotice,
   List<WorkerDocumentPhoto>? initialPhotos,
 }) => showTaskPage<List<WorkerDocumentPhoto>>(
@@ -34,6 +35,7 @@ Future<List<WorkerDocumentPhoto>?> editWorkerDocumentPhotos(
     thumbnail: thumbnail,
     canEdit: canEdit,
     allowNewPhotos: allowNewPhotos,
+    appendOnly: appendOnly,
     uploadNotice: uploadNotice,
     initialPhotos: initialPhotos,
   ),
@@ -47,6 +49,7 @@ class _PhotoEditor extends StatefulWidget {
     required this.thumbnail,
     required this.canEdit,
     required this.allowNewPhotos,
+    required this.appendOnly,
     required this.uploadNotice,
     required this.initialPhotos,
   });
@@ -54,6 +57,7 @@ class _PhotoEditor extends StatefulWidget {
   final List<WorkerDocumentPhoto>? initialPhotos;
   final bool canEdit;
   final bool allowNewPhotos;
+  final bool appendOnly;
   final String? uploadNotice;
   final Future<String> Function(String)? signedUrl;
   final Future<Uint8List> Function(String)? download;
@@ -363,7 +367,7 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                           ),
                           IconButton(
                             tooltip: SkoLanguageController.tr("前へ"),
-                            onPressed: _busy || !widget.canEdit || i == 0
+                            onPressed: _busy || !widget.canEdit || widget.appendOnly || i == 0
                                 ? null
                                 : () => setState(() {
                                     final photo = _photos.removeAt(i);
@@ -376,6 +380,7 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                             onPressed:
                                 _busy ||
                                     !widget.canEdit ||
+                                    widget.appendOnly ||
                                     !widget.allowNewPhotos
                                 ? null
                                 : () => _pick(replace: i),
@@ -383,7 +388,7 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                           ),
                           IconButton(
                             tooltip: SkoLanguageController.tr("写真を一覧から削除"),
-                            onPressed: _busy || !widget.canEdit
+                            onPressed: _busy || !widget.canEdit || (widget.appendOnly && _photos[i].path != null)
                                 ? null
                                 : () => setState(() => _photos.removeAt(i)),
                             icon: const Icon(Icons.delete_outline),

@@ -270,6 +270,18 @@ class DailyReportRepository {
 
   String? get currentActorId => _client.auth.currentUser?.id;
 
+  Future<({String workerId, String companyId, String name})?> loadOwnReporterIdentity(String companyId) async {
+    final actor = currentActorId;
+    final session = _client.auth.currentSession;
+    if (actor == null || session == null || session.isExpired || companyId.isEmpty) return null;
+    final rows = await _client.from('workers').select('id,company_id,name')
+        .eq('company_id', companyId).eq('user_id', actor).eq('status', 'active').limit(2)
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (currentActorId != actor || !identical(session, _client.auth.currentSession)) throw const DailyReportActorChanged();
+    if (rows.length != 1 || rows.single['name'] is! String || (rows.single['name'] as String).trim().isEmpty) return null;
+    return (workerId: rows.single['id'] as String, companyId: rows.single['company_id'] as String, name: (rows.single['name'] as String).trim());
+  }
+
   static DailyReportRepository? maybeCreate() {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;

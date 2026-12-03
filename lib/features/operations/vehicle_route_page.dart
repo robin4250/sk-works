@@ -34,6 +34,8 @@ class VehicleRoutePage extends StatefulWidget {
 }
 
 class _VehicleRoutePageState extends State<VehicleRoutePage> {
+  bool _controlsExpanded133 = true;
+
   late final _repository =
       widget.repository ??
       VehicleRouteRepository.maybeCreate(
@@ -255,18 +257,32 @@ class _VehicleRoutePageState extends State<VehicleRoutePage> {
             SkoLanguageController.tr("車両・ルート"),
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
-          bottom: TabBar(
-            tabs: [
-              Tab(
-                icon: Icon(Icons.directions_car_outlined),
-                text: SkoLanguageController.tr("車両"),
+          actions: [
+            IconButton(
+              tooltip: SkoLanguageController.isEnglish
+                  ? 'Show/hide controls'
+                  : '操作欄を開閉',
+              onPressed: () =>
+                  setState(() => _controlsExpanded133 = !_controlsExpanded133),
+              icon: Icon(
+                _controlsExpanded133 ? Icons.expand_less : Icons.expand_more,
               ),
-              Tab(
-                icon: Icon(Icons.route_outlined),
-                text: SkoLanguageController.tr("ルート"),
-              ),
-            ],
-          ),
+            ),
+          ],
+          bottom: _controlsExpanded133
+              ? TabBar(
+                  tabs: [
+                    Tab(
+                      icon: Icon(Icons.directions_car_outlined),
+                      text: SkoLanguageController.tr("車両"),
+                    ),
+                    Tab(
+                      icon: Icon(Icons.route_outlined),
+                      text: SkoLanguageController.tr("ルート"),
+                    ),
+                  ],
+                )
+              : null,
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())

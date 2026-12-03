@@ -16,7 +16,7 @@ const actorA = '10000000-0000-0000-0000-000000000001';
 const actorB = '10000000-0000-0000-0000-000000000002';
 final nonce = 'a' * 64;
 Map<String, dynamic> flags() => {for (final key in MasterFeatureControlsRepository.supportedFeatures) key: true,
- 'trade_documents_master_contract_version':1};
+ 'workflows_contract_version133':1,'trade_documents_master_contract_version':1};
 class _UnusedClient implements SupabaseClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('Unused fixture SDK');

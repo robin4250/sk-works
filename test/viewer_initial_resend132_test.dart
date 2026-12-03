@@ -72,9 +72,10 @@ void main() {
       final preview = t
           .widget<SelectableText>(find.byType(SelectableText))
           .data!;
-      expect(preview, startsWith('コード\n\n${'a' * 48}\n\n'));
+      expect(preview, startsWith('${'a' * 48}\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'));
       expect(preview, isNot(contains('Copy')));
-      expect(RegExp(r'https://[^\s]+').allMatches(preview), hasLength(1));
+      expect(RegExp(r'https://[^\s]+').allMatches(preview), hasLength(2));
+      expect(preview, contains('Open the English guide here'));
       await t.tap(find.text('SMS作成画面を開く'));
       await t.pumpAndSettle();
       expect(uris, hasLength(1));

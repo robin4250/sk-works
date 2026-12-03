@@ -15,24 +15,35 @@ void main() {
   List<String> urls(String body) =>
       RegExp(r'https://[^\s]+').allMatches(body).map((m) => m[0]!).toList();
   test(
-    'employee and viewer get one guide and an isolated original code first',
+    'employee and viewer get Japanese then English guides with one isolated code',
     () {
       for (final viewer in [false, true]) {
         final body = employeeInviteSms(invite, isViewerInvitation: viewer);
         expect(
           body,
-          startsWith('コード / Code\n\n${invite.temporaryPassword}\n\n'),
+          startsWith('${invite.temporaryPassword}\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'),
         );
         expect(body.split(invite.temporaryPassword), hasLength(2));
-        expect(body, contains('Copy the code first'));
+        expect(urls(body).map((url) => Uri.parse(url).queryParameters['lang']), ['ja', 'en']);
         expect(body, isNot(contains(invite.name)));
         expect(body, isNot(contains(invite.phone)));
-        expect(urls(body), hasLength(1));
-        expect(Uri.parse(urls(body).single).fragment, 'invite=$id');
-        expect(urls(body).single, isNot(contains(invite.temporaryPassword)));
+        expect(urls(body), hasLength(2));
+        for (final url in urls(body)) {
+          expect(Uri.parse(url).fragment, 'invite=$id');
+          expect(url, isNot(contains(invite.temporaryPassword)));
+        }
+        expect(body, contains('\n\nOpen the English guide here\n'));
       }
     },
   );
+  test('English SMS keeps the same isolated code and one English guide', () {
+    final code = 'a' * 48;
+    final body = skoInitialCodeMessage131(code, '$skoInvitationGuideUrl#invite=$id', english: true);
+    expect(body, startsWith('$code\n\nCopy the code above first.\n\n'));
+    expect(urls(body), hasLength(1));
+    expect(Uri.parse(urls(body).single).queryParameters['lang'], 'en');
+    expect(Uri.parse(urls(body).single).fragment, 'invite=$id');
+  });
   test('language helper preserves repeated query and invitation fragment', () {
     final uri = Uri.parse(
       skoGuideLinkForLanguage(
@@ -61,9 +72,9 @@ void main() {
     'already registered users retain membership acceptance and their code',
     () {
       final body = employeeExistingAccountInviteMessage('existing-claim-code');
-      expect(body, contains('Receive employee invitation'));
+      expect(body, contains('従業員の招待を受け取る'));
       expect(body, contains('existing-claim-code'));
-      expect(urls(body), hasLength(1));
+      expect(urls(body), hasLength(2));
       expect(urls(employeeAppGuideSms), hasLength(1));
     },
   );
