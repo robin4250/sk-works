@@ -4,6 +4,8 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    '「背景写真」から写真を選ぶ（横長・軽量で保存）':
+        'Choose Cover photo to save a small landscape background image.',
     "休日日勤": "Holiday day shift",
     "現場とメンバーは合っていますか？": "Are the site and members correct?",
     "このメンバーで進む": "Continue with these members",

@@ -1,4 +1,10 @@
+import 'profile_header137.dart';
+import 'profile_cover_repository137.dart';
+import 'profile_cover_image137.dart';
+import 'package:flutter/foundation.dart';
+import 'profile_content_layout137.dart';
 import '../../branding/company_logo_text113.dart';
+
 import 'dart:async';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 
@@ -53,6 +59,10 @@ class _ProfilePageState extends State<ProfilePage> {
   String _department = '';
   String _hireDate = '';
 
+  MemoryImage? _cover137;
+  bool _coverBusy137 = false;
+  int _coverGeneration137 = 0;
+
   ProfileData? _data;
   bool _loading = true;
   bool _saving = false;
@@ -99,6 +109,10 @@ class _ProfilePageState extends State<ProfilePage> {
       _pageSessionInvalidated = true;
       _loadRevision++;
       _data = null;
+      _coverGeneration137++;
+      final previousCover = _cover137;
+      _cover137 = null;
+      if (previousCover != null) unawaited(previousCover.evict());
       _workerId = null;
       _employeeNumber = '';
       _department = '';
@@ -152,11 +166,17 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _bindPageSession();
-    if (_pageSessionCurrent) _load();
+    if (_pageSessionCurrent) {
+      _load();
+      _loadCover137();
+    }
   }
 
   @override
   void dispose() {
+    _coverGeneration137++;
+    final cover = _cover137;
+    if (cover != null) unawaited(cover.evict());
     unawaited(_pageSessionGuard?.close());
     _name.dispose();
     _phone.dispose();
@@ -315,7 +335,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (repository == null) return;
     if (_name.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("氏名を入力してください"))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr("氏名を入力してください")),
+        ),
       );
       return;
     }
@@ -326,7 +348,9 @@ class _ProfilePageState extends State<ProfilePage> {
     if (rawPhone.isEmpty && currentAuthPhone.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(SkoLanguageController.tr("ログインIDの電話番号は空にできません")),
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("ログインIDの電話番号は空にできません"),
+          ),
         ),
       );
       return;
@@ -403,13 +427,17 @@ class _ProfilePageState extends State<ProfilePage> {
     final workerId = _workerId;
     if (repository == null || workerId == null || workerId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("社員情報を確認できません"))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr("社員情報を確認できません")),
+        ),
       );
       return;
     }
     if (_personnelName.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("名前を入力してください"))),
+        SnackBar(
+          content: CompanyLogoText113(SkoLanguageController.tr("名前を入力してください")),
+        ),
       );
       return;
     }
@@ -524,14 +552,18 @@ class _ProfilePageState extends State<ProfilePage> {
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: CompanyLogoText113(SkoLanguageController.tr("SMSを再送しました")),
+                    content: CompanyLogoText113(
+                      SkoLanguageController.tr("SMSを再送しました"),
+                    ),
                   ),
                 );
               } catch (error) {
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: CompanyLogoText113(friendlyAuthErrorMessage(error.toString())),
+                    content: CompanyLogoText113(
+                      friendlyAuthErrorMessage(error.toString()),
+                    ),
                   ),
                 );
               }
@@ -567,8 +599,84 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("Googleマップを開けませんでした"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("Googleマップを開けませんでした"),
+          ),
+        ),
       );
+    }
+  }
+
+  Future<void> _loadCover137() async {
+    if (!SupabaseBackend.isInitialized || !_pageSessionCurrent) return;
+    final generation = ++_coverGeneration137;
+    try {
+      final bytes = await ProfileCoverRepository137(
+        SupabaseBackend.client,
+      ).load();
+      if (!mounted ||
+          !_pageSessionCurrent ||
+          generation != _coverGeneration137 ||
+          bytes == null) {
+        return;
+      }
+      setState(() => _cover137 = MemoryImage(bytes));
+    } catch (_) {
+      // Cover availability must not block the person's profile or forms.
+    }
+  }
+
+  Future<void> _pickCover137() async {
+    if (_coverBusy137 ||
+        _saving ||
+        !_pageSessionCurrent ||
+        !SupabaseBackend.isInitialized) {
+      return;
+    }
+    setState(() => _coverBusy137 = true);
+    final generation = ++_coverGeneration137;
+    bool current() =>
+        mounted && _pageSessionCurrent && generation == _coverGeneration137;
+    try {
+      final photo = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 75,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (photo == null || !current()) return;
+      final source = await photo.readAsBytes();
+      if (!current()) return;
+      final jpeg = await compute(encodeProfileCover137, source);
+      if (!current()) return;
+      await ProfileCoverRepository137(SupabaseBackend.client).save(jpeg);
+      if (!mounted || !current()) return;
+      final previous = _cover137;
+      setState(() => _cover137 = MemoryImage(jpeg));
+      if (previous != null) unawaited(previous.evict());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.isEnglish
+                ? 'Cover photo saved.'
+                : '背景写真を保存しました。',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted || !current()) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            SkoLanguageController.isEnglish
+                ? 'Could not save this photo. Choose a JPEG or PNG photo and try again.'
+                : '背景写真を保存できませんでした。JPEG・PNGの写真を選び直してください。',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _coverBusy137 = false);
     }
   }
 
@@ -592,7 +700,11 @@ class _ProfilePageState extends State<ProfilePage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("プロフィール写真を更新しました"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("プロフィール写真を更新しました"),
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -689,7 +801,9 @@ class _ProfilePageState extends State<ProfilePage> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: CompanyLogoText113(SkoLanguageController.tr('扶養家族として登録')),
-              subtitle: CompanyLogoText113(SkoLanguageController.tr("社会保険等で扶養対象として扱う場合にON")),
+              subtitle: CompanyLogoText113(
+                SkoLanguageController.tr("社会保険等で扶養対象として扱う場合にON"),
+              ),
               value: member.isDependent,
               onChanged: _saving
                   ? null
@@ -716,35 +830,36 @@ class _ProfilePageState extends State<ProfilePage> {
         actions: const [SkoNotificationBell()],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: ProfileContentLayout137(
           children: [
-            Center(
-              child: Stack(
-                children: [
-                  CircleAvatar(
-                    radius: 58,
-                    backgroundImage: data?.avatarUrl == null
-                        ? null
-                        : NetworkImage(data!.avatarUrl!),
-                    child: data?.avatarUrl == null
-                        ? const Icon(Icons.person, size: 58)
-                        : null,
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: IconButton.filled(
-                      tooltip: SkoLanguageController.tr('写真を変更'),
-                      onPressed: _loading || _error != null || _saving
-                          ? null
-                          : _pickPhoto,
-                      icon: const Icon(Icons.camera_alt_outlined),
-                    ),
-                  ),
-                ],
-              ),
+            ProfileHeader137(
+              cover: _cover137,
+              avatar: data?.avatarUrl == null
+                  ? null
+                  : NetworkImage(data!.avatarUrl!),
+              busy: _coverBusy137,
+              onChangeCover:
+                  _loading || _error != null || _saving || _coverBusy137
+                  ? null
+                  : _pickCover137,
+              onChangeAvatar:
+                  _loading || _error != null || _saving || _coverBusy137
+                  ? null
+                  : _pickPhoto,
             ),
+            if (!_loading &&
+                _error == null &&
+                (data?.displayName ?? '').isNotEmpty) ...[
+              const SizedBox(height: 12),
+              CompanyLogoText113(
+                data!.displayName,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             if (_loading) const Center(child: CircularProgressIndicator()),
             if (_error != null)
@@ -762,7 +877,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       FilledButton.icon(
                         onPressed: _load,
                         icon: const Icon(Icons.refresh),
-                        label: CompanyLogoText113(SkoLanguageController.tr('再読み込み')),
+                        label: CompanyLogoText113(
+                          SkoLanguageController.tr('再読み込み'),
+                        ),
                       ),
                     ],
                   ),
@@ -774,6 +891,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: CompanyLogoText113(
+                          SkoLanguageController.isEnglish ? 'Account' : 'アカウント',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       TextField(
                         controller: _name,
                         enabled: !_saving,
@@ -797,7 +923,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.email_outlined),
-                          title: CompanyLogoText113(SkoLanguageController.tr('メールアドレス')),
+                          title: CompanyLogoText113(
+                            SkoLanguageController.tr('メールアドレス'),
+                          ),
                           subtitle: CompanyLogoText113(data!.email),
                         ),
                       ],
@@ -806,7 +934,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.business_outlined),
-                          title: CompanyLogoText113(SkoLanguageController.tr('所属会社')),
+                          title: CompanyLogoText113(
+                            SkoLanguageController.tr('所属会社'),
+                          ),
                           subtitle: CompanyLogoText113(data!.companyName),
                         ),
                       ],
@@ -833,7 +963,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.badge_outlined),
-                          title: CompanyLogoText113(SkoLanguageController.tr('SKO会社ID')),
+                          title: CompanyLogoText113(
+                            SkoLanguageController.tr('SKO会社ID'),
+                          ),
                           subtitle: SelectableText(data!.companyId),
                         ),
                       ],
@@ -844,13 +976,27 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
             const SizedBox(height: 16),
             if (!_loading && _error == null)
-              Card(child: ListTile(
-                leading: const Icon(Icons.list_alt_outlined),
-                title: CompanyLogoText113(SkoLanguageController.isEnglish ? 'Profile fields' : '自由項目'),
-                subtitle: CompanyLogoText113(SkoLanguageController.isEnglish ? 'Up to 3 fields · private or shared with friends' : '3枠・項目ごとに非公開／友達に公開'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _saving ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PersonalProfileFieldsPage())),
-              )),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.list_alt_outlined),
+                  title: CompanyLogoText113(
+                    SkoLanguageController.isEnglish ? 'Profile fields' : '自由項目',
+                  ),
+                  subtitle: CompanyLogoText113(
+                    SkoLanguageController.isEnglish
+                        ? 'Up to 3 fields · private or shared with friends'
+                        : '3枠・項目ごとに非公開／友達に公開',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _saving
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const PersonalProfileFieldsPage(),
+                          ),
+                        ),
+                ),
+              ),
             const SizedBox(height: 16),
             Card(
               key: const Key('profile-personal-details-section'),
@@ -903,23 +1049,34 @@ class _ProfilePageState extends State<ProfilePage> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           dense: true,
-                          title: CompanyLogoText113(SkoLanguageController.tr(detail.$1)),
+                          title: CompanyLogoText113(
+                            SkoLanguageController.tr(detail.$1),
+                          ),
                           subtitle: CompanyLogoText113(
                             detail.$2.isEmpty
                                 ? SkoLanguageController.tr("未登録")
                                 : detail.$2,
                           ),
                         ),
-                      CompanyLogoText113(
-                        SkoLanguageController.tr(
-                          "社員番号・所属・入社日は社員データに登録された情報です。変更は社員データから行います。",
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        initiallyExpanded: false,
+                        title: CompanyLogoText113(
+                          SkoLanguageController.tr('説明'),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      CompanyLogoText113(
-                        SkoLanguageController.tr(
-                          "未登録は直接保存できます。登録済み情報の変更は1〜3名で登録した承認者の承認後に反映されます。",
-                        ),
+                        children: [
+                          CompanyLogoText113(
+                            SkoLanguageController.tr(
+                              "社員番号・所属・入社日は社員データに登録された情報です。変更は社員データから行います。",
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          CompanyLogoText113(
+                            SkoLanguageController.tr(
+                              "未登録は直接保存できます。登録済み情報の変更は1〜3名で登録した承認者の承認後に反映されます。",
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 14),
                       TextField(
@@ -938,23 +1095,33 @@ class _ProfilePageState extends State<ProfilePage> {
                         items: [
                           DropdownMenuItem(
                             value: 'A',
-                            child: CompanyLogoText113(SkoLanguageController.tr("A型")),
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr("A型"),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'B',
-                            child: CompanyLogoText113(SkoLanguageController.tr("B型")),
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr("B型"),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'O',
-                            child: CompanyLogoText113(SkoLanguageController.tr("O型")),
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr("O型"),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: 'AB',
-                            child: CompanyLogoText113(SkoLanguageController.tr("AB型")),
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr("AB型"),
+                            ),
                           ),
                           DropdownMenuItem(
                             value: '不明',
-                            child: CompanyLogoText113(SkoLanguageController.tr("不明")),
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr("不明"),
+                            ),
                           ),
                         ],
                         onChanged: _saving
@@ -1081,7 +1248,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       FilledButton.icon(
                         onPressed: _saving ? null : _savePersonnel,
                         icon: const Icon(Icons.badge_outlined),
-                        label: CompanyLogoText113(SkoLanguageController.tr('社員個人情報を保存')),
+                        label: CompanyLogoText113(
+                          SkoLanguageController.tr('社員個人情報を保存'),
+                        ),
                       ),
                     ],
                   ),
@@ -1099,7 +1268,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         SkoLanguageController.tr("資格"),
                         style: TextStyle(fontWeight: FontWeight.w900),
                       ),
-                      subtitle: CompanyLogoText113(SkoLanguageController.tr("自分の資格一覧・資格登録")),
+                      subtitle: CompanyLogoText113(
+                        SkoLanguageController.tr("自分の資格一覧・資格登録"),
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -1159,8 +1330,12 @@ class _ProfilePageState extends State<ProfilePage> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.person_remove_outlined),
-                  title: CompanyLogoText113(SkoLanguageController.tr('アカウント削除の案内')),
-                  subtitle: CompanyLogoText113(SkoLanguageController.tr('受付状況と業務記録の保護について')),
+                  title: CompanyLogoText113(
+                    SkoLanguageController.tr('アカウント削除の案内'),
+                  ),
+                  subtitle: CompanyLogoText113(
+                    SkoLanguageController.tr('受付状況と業務記録の保護について'),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
