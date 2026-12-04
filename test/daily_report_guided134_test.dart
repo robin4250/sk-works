@@ -46,6 +46,27 @@ void main() {
       expect(values, ['1.2345']);
     },
   );
+  testWidgets('hours labels remain readable with Android large text before signing', (t) async {
+    await t.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(home: MediaQuery(
+      data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(2)),
+      child: Scaffold(body: SingleChildScrollView(child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          for (final label in ['早出時間', '残業時間', '夜間時間'])
+            GuidedReportHoursField134(label: label, initial: '1.5', onChanged: (_) {}),
+        ]),
+      ))),
+    )));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    for (final label in ['早出時間', '残業時間', '夜間時間']) {
+      final text = find.text(label);
+      expect(text, findsOneWidget);
+      expect(t.getSize(text).height, greaterThan(24));
+    }
+  });
   final initial = [
     GuidedDailyWorker134(
       id: 'a',

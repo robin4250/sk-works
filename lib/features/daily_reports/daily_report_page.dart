@@ -6770,33 +6770,22 @@ class _WorkerDetailCard extends StatelessWidget {
         ),
       const SizedBox(height: 10),
     ],
-    Row(
-      children: [
-        Expanded(
-          child: _NumberField(
-            controller: overtime,
-            label: SkoLanguageController.tr('残業(h)'),
-            enabled: editable,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _NumberField(
-            controller: early,
-            label: SkoLanguageController.tr('早出(h)'),
-            enabled: editable,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _NumberField(
-            controller: night,
-            label: SkoLanguageController.tr('夜間(h)'),
-            enabled: editable,
-          ),
-        ),
-      ],
-    ),
+    LayoutBuilder(builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final width = constraints.maxWidth >= 480 * scale
+          ? (constraints.maxWidth - 16) / 3
+          : constraints.maxWidth;
+      return Wrap(spacing: 8, runSpacing: 16, children: [
+        for (final field in [
+          (overtime, SkoLanguageController.tr('残業(h)')),
+          (early, SkoLanguageController.tr('早出(h)')),
+          (night, SkoLanguageController.tr('夜間(h)')),
+        ])
+          SizedBox(width: width, child: _NumberField(
+            controller: field.$1, label: field.$2, enabled: editable,
+          )),
+      ]);
+    }),
     const SizedBox(height: 10),
     if (companyAllowanceSelectionMode &&
         needsSavedAllowanceReport &&
@@ -6843,12 +6832,19 @@ class _NumberField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    return TextField(
-      controller: controller,
-      enabled: enabled,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(SkoLanguageController.tr(label)),
+      const SizedBox(height: 8),
+      TextField(
+        controller: controller,
+        enabled: enabled,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          isDense: false,
+          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -6997,155 +6993,162 @@ class DailyReportEvidencePage extends StatelessWidget {
     final repository = DailyReportRepository.maybeCreate();
     return Scaffold(
       appBar: AppBar(title: Text(SkoLanguageController.tr('勤怠・現場記録一覧'))),
-      body: ListView(
+      body: ListView.builder(
         padding: const EdgeInsets.all(12),
-        children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(
-                date.year.toString() +
-                    '/' +
-                    date.month.toString().padLeft(2, '0') +
-                    '/' +
-                    date.day.toString().padLeft(2, '0'),
-              ),
-              subtitle: Text(siteName),
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final item in items)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      item.workerName +
-                          ' / ' +
-                          SkoLanguageController.tr(item.eventLabel),
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+        itemCount: items.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Column(
+              children: [
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: Text(
+                      date.year.toString() +
+                          '/' +
+                          date.month.toString().padLeft(2, '0') +
+                          '/' +
+                          date.day.toString().padLeft(2, '0'),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.confirmedAt.hour.toString().padLeft(2, '0') +
-                          ':' +
-                          item.confirmedAt.minute.toString().padLeft(2, '0'),
+                    subtitle: Text(siteName),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            );
+          }
+          final item = items[index - 1];
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    item.workerName +
+                        ' / ' +
+                        SkoLanguageController.tr(item.eventLabel),
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.confirmedAt.hour.toString().padLeft(2, '0') +
+                        ':' +
+                        item.confirmedAt.minute.toString().padLeft(2, '0'),
+                  ),
+                  if (item.hasLocation) ...[
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: () => _openEvidenceLocation(context, item),
+                      icon: const Icon(Icons.location_on_outlined),
+                      label: Text(
+                        item.accuracyM == null
+                            ? SkoLanguageController.tr('位置を地図で確認')
+                            : SkoLanguageController.trParams(
+                                '位置を地図で確認（精度 約{accuracy}m）',
+                                {'accuracy': item.accuracyM!.round()},
+                              ),
+                      ),
                     ),
-                    if (item.hasLocation) ...[
-                      const SizedBox(height: 6),
-                      OutlinedButton.icon(
-                        onPressed: () => _openEvidenceLocation(context, item),
-                        icon: const Icon(Icons.location_on_outlined),
-                        label: Text(
-                          item.accuracyM == null
-                              ? SkoLanguageController.tr('位置を地図で確認')
-                              : SkoLanguageController.trParams(
-                                  '位置を地図で確認（精度 約{accuracy}m）',
-                                  {'accuracy': item.accuracyM!.round()},
-                                ),
+                  ],
+                  const SizedBox(height: 8),
+                  if (item.stopLabel != null)
+                    Text(
+                      '${SkoLanguageController.tr('対象現場')}: ${item.stopLabel}',
+                    ),
+                  if (item.originKind != null)
+                    Text(
+                      SkoLanguageController.tr(
+                        item.originKind == 'company' ? '会社出勤後に現場へ' : '直行直帰',
+                      ),
+                    ),
+                  if (item.photoObservedAt != null)
+                    Text(
+                      '${SkoLanguageController.tr('写真観測時刻')}: ${item.photoObservedAt!.toIso8601String()}',
+                    ),
+                  if (!item.isTimeOnly && item.photoStatus != null)
+                    Text(
+                      item.photoCapturedAt == null
+                          ? SkoLanguageController.tr(
+                              item.eventType == 'route_stop'
+                                  ? '撮影日時未取得（表示時刻は途中現場の記録時刻）'
+                                  : '撮影日時未取得（表示時刻は勤怠登録時刻）',
+                            )
+                          : '${SkoLanguageController.tr('撮影日時')}: ${item.photoCapturedAt!.toIso8601String()}',
+                    ),
+                  if (!item.isTimeOnly &&
+                      (item.gpsStatus != null || item.hasLocation) &&
+                      item.capturedAddress?.trim().isNotEmpty != true)
+                    Text(SkoLanguageController.tr('撮影住所未取得')),
+                  if (item.capturedAddress?.trim().isNotEmpty == true)
+                    Text(
+                      '${SkoLanguageController.tr('撮影住所')}: ${item.capturedAddress!}',
+                    ),
+                  if (!item.isTimeOnly && item.photoStatus != null)
+                    Text(
+                      SkoLanguageController.trParams(
+                        '写真: {photo} / GPS: {gps}',
+                        {
+                          'photo': _captureStatusLabel(item.photoStatus),
+                          'gps': _captureStatusLabel(item.gpsStatus),
+                        },
+                      ),
+                    ),
+                  if (item.storagePath.isEmpty)
+                    SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: Text(
+                          SkoLanguageController.tr(item.missingPhotoLabel),
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 8),
-                    if (item.stopLabel != null)
-                      Text(
-                        '${SkoLanguageController.tr('対象現場')}: ${item.stopLabel}',
+                    ),
+                  if (repository != null && item.storagePath.isNotEmpty)
+                    FutureBuilder<Uint8List>(
+                      key: ValueKey(
+                        '${item.storageBucket}:${item.storagePath}',
                       ),
-                    if (item.originKind != null)
-                      Text(
-                        SkoLanguageController.tr(
-                          item.originKind == 'company' ? '会社出勤後に現場へ' : '直行直帰',
-                        ),
+                      future: repository.downloadAttendanceEvidence(
+                        item.storagePath,
+                        bucket: item.storageBucket,
                       ),
-                    if (item.photoObservedAt != null)
-                      Text(
-                        '${SkoLanguageController.tr('写真観測時刻')}: ${item.photoObservedAt!.toIso8601String()}',
-                      ),
-                    if (!item.isTimeOnly && item.photoStatus != null)
-                      Text(
-                        item.photoCapturedAt == null
-                            ? SkoLanguageController.tr(
-                                item.eventType == 'route_stop'
-                                    ? '撮影日時未取得（表示時刻は途中現場の記録時刻）'
-                                    : '撮影日時未取得（表示時刻は勤怠登録時刻）',
-                              )
-                            : '${SkoLanguageController.tr('撮影日時')}: ${item.photoCapturedAt!.toIso8601String()}',
-                      ),
-                    if (!item.isTimeOnly &&
-                        (item.gpsStatus != null || item.hasLocation) &&
-                        item.capturedAddress?.trim().isNotEmpty != true)
-                      Text(SkoLanguageController.tr('撮影住所未取得')),
-                    if (item.capturedAddress?.trim().isNotEmpty == true)
-                      Text(
-                        '${SkoLanguageController.tr('撮影住所')}: ${item.capturedAddress!}',
-                      ),
-                    if (!item.isTimeOnly && item.photoStatus != null)
-                      Text(
-                        SkoLanguageController.trParams(
-                          '写真: {photo} / GPS: {gps}',
-                          {
-                            'photo': _captureStatusLabel(item.photoStatus),
-                            'gps': _captureStatusLabel(item.gpsStatus),
-                          },
-                        ),
-                      ),
-                    if (item.storagePath.isEmpty)
-                      SizedBox(
-                        height: 180,
-                        child: Center(
-                          child: Text(
-                            SkoLanguageController.tr(item.missingPhotoLabel),
-                          ),
-                        ),
-                      ),
-                    if (repository != null && item.storagePath.isNotEmpty)
-                      FutureBuilder<Uint8List>(
-                        key: ValueKey(
-                          '${item.storageBucket}:${item.storagePath}',
-                        ),
-                        future: repository.downloadAttendanceEvidence(
-                          item.storagePath,
-                          bucket: item.storageBucket,
-                        ),
-                        builder: (context, snapshot) {
-                          final bytes = snapshot.data;
-                          if (snapshot.hasError) {
-                            return const SizedBox(
+                      builder: (context, snapshot) {
+                        final bytes = snapshot.data;
+                        if (snapshot.hasError) {
+                          return const SizedBox(
+                            height: 180,
+                            child: Center(
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
+                          );
+                        }
+                        if (bytes == null) {
+                          return const SizedBox(
+                            height: 180,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        return InteractiveViewer(
+                          minScale: 1,
+                          maxScale: 5,
+                          child: Image.memory(
+                            bytes,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const SizedBox(
                               height: 180,
                               child: Center(
                                 child: Icon(Icons.broken_image_outlined),
                               ),
-                            );
-                          }
-                          if (bytes == null) {
-                            return const SizedBox(
-                              height: 180,
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          return InteractiveViewer(
-                            minScale: 1,
-                            maxScale: 5,
-                            child: Image.memory(
-                              bytes,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const SizedBox(
-                                height: 180,
-                                child: Center(
-                                  child: Icon(Icons.broken_image_outlined),
-                                ),
-                              ),
                             ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
               ),
             ),
-        ],
+          );
+        },
       ),
     );
   }

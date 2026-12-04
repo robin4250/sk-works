@@ -24,6 +24,8 @@ void main() {
               {'id': 'other-site', 'manager_name': '別現場の責任者'},
               {'id': 'selected-site', 'manager_name': '  現場登録責任者  '},
               {'id': 'empty-site', 'manager_name': ''},
+              {'id': 'foreman-site', 'manager_name': '社内担当', 'representative_name': '  登録職長  '},
+              {'id': 'foreman-only-site', 'manager_name': '', 'representative_name': '職長のみ'},
             ]),
           );
         } else {
@@ -51,6 +53,8 @@ void main() {
         '現場登録責任者',
       );
       expect(await repository.loadResponsibleName(siteId: 'empty-site'), '');
+      expect(await repository.loadResponsibleName(siteId: 'foreman-site'), '登録職長');
+      expect(await repository.loadResponsibleName(siteId: 'foreman-only-site'), '職長のみ');
       expect(
         await repository.loadResponsibleName(siteId: 'not-visible-site'),
         '',
@@ -62,7 +66,7 @@ void main() {
         'ルート登録責任者',
       );
       expect(await repository.loadResponsibleName(), '');
-      expect(requests.length, 4);
+      expect(requests.length, 6);
     }, _RealHttpOverrides()),
   );
 }

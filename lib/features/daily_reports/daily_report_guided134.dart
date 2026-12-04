@@ -858,9 +858,13 @@ class _GuidedReportHoursField134State extends State<GuidedReportHoursField134> {
   Widget build(BuildContext context) => FormField<String>(
     initialValue: widget.initial,
     validator: validate,
-    builder: (field) => InputDecorator(
+    builder: (field) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(widget.label),
+      const SizedBox(height: 8),
+      InputDecorator(
       decoration: InputDecoration(
-        labelText: widget.label,
+        isDense: false,
+        contentPadding: const EdgeInsets.all(12),
         errorText: field.errorText,
       ),
       child: Wrap(
@@ -917,7 +921,8 @@ class _GuidedReportHoursField134State extends State<GuidedReportHoursField134> {
           ),
         ],
       ),
-    ),
+      ),
+    ]),
   );
 }
 

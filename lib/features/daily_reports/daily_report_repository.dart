@@ -470,6 +470,10 @@ class DailyReportRepository {
       if (rows is List) {
         for (final row in rows) {
           if (row is Map && row['id'] == siteId) {
+            final responsible = row['representative_name']?.toString().trim();
+            if (responsible != null && responsible.isNotEmpty) {
+              return responsible;
+            }
             return row['manager_name']?.toString().trim() ?? '';
           }
         }

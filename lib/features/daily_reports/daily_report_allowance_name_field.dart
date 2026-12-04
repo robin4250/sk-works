@@ -252,6 +252,9 @@ class DailyReportAllowanceNameField extends StatelessWidget {
           Text(SkoLanguageController.tr('会社共通手当の候補を確認できません。保存済みの手当名は保持しています。')),
         if (!loading && !unavailable && visible.isEmpty)
           Text(SkoLanguageController.tr('退勤で選択する会社共通手当はありません。')),
+        const SizedBox(height: 12),
+        Text(SkoLanguageController.tr('選択した手当名')),
+        const SizedBox(height: 8),
         TextField(
           controller: controller,
           enabled: enabled,
@@ -259,7 +262,8 @@ class DailyReportAllowanceNameField extends StatelessWidget {
           minLines: 1,
           maxLines: 4,
           decoration: InputDecoration(
-            labelText: SkoLanguageController.tr('選択した手当名'),
+            isDense: false,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
             helperText: SkoLanguageController.tr(
               '会社の登録項目から選択します。保存済みの入力は保持します。',
             ),
