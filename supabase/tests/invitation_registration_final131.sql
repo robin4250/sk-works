@@ -37,7 +37,7 @@ begin
   if code !~ '^[a-f0-9]{48}$' or (select state from private.invitation_registrations131 where id=iid)<>'pending_registration' then raise exception 'issue state failed for %',kind;end if;
   if exists(select 1 from public.app_notifications where action_id=iid and action_key='invitation_final_approval131') then raise exception 'notified before recipient preparation';end if;
   -- Wrong phone has no access to the invitation, even through the service broker.
-  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('role','service_role')::text,true);
   denied:=false;begin perform public.invitation_preparation_context131(code,'+819000000000');exception when insufficient_privilege then denied:=true;end;
   if not denied then raise exception 'phone mismatch accepted';end if;
   if kind in ('employee','viewer') and (public.invitation_preparation_context131(code,phone)->>'can_set_password')::boolean then raise exception 'real existing Auth was misclassified as a placeholder';end if;

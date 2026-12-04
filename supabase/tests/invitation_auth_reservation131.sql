@@ -15,7 +15,7 @@ begin
  insert into public.companies(id,name) values(company,'Synthetic auth reservation 131 fixture');
  insert into public.company_members(company_id,user_id,role) values(company,actor,'owner');
  issued:=private.issue_invitation131(invitation,'sko',company,actor,'Synthetic recipient',phone,'owner');
- perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+ perform set_config('request.jwt.claims',jsonb_build_object('role','service_role')::text,true);
  reservation:=public.reserve_invitation_auth131(issued->>'code',phone,recipient);
  if reservation->>'user_id'<>recipient::text then raise exception 'reserved UUID mismatch';end if;
  denied:=false;

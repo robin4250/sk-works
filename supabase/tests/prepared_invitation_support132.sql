@@ -45,7 +45,7 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',outsider,'role','authenticated')::text,true);
   denied:=false;begin perform public.prepared_company_invitation132(partner,false);exception when insufficient_privilege then denied:=true;end;
   if not denied then raise exception 'outsider read prepared secret';end if;
-  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claims',jsonb_build_object('role','service_role')::text,true);
   denied:=false;begin perform public.invitation_preparation_context131(code1,'+'||phone);exception when insufficient_privilege then denied:=true;end;
   if not denied then raise exception 'old code survived resend';end if;
   perform public.invitation_preparation_context131(code2,'+'||phone);

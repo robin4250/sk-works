@@ -1,5 +1,6 @@
 """Exercise actual Git scans, without printing or storing real credentials."""
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -46,6 +47,33 @@ class SecretScanTest(unittest.TestCase):
         result = self.scan(cwd=outside)
         self.assertEqual(result.returncode, 2)
         self.assertNotIn('No tracked production', result.stdout)
+
+    def test_sql_role_claim_fixture_is_not_a_credential(self):
+        (self.root / 'fixture.sql').write_text(
+            "select set_config('request.jwt.claims',"
+            "jsonb_build_object('role','service_role')::text,true);"
+        )
+        self.track()
+        self.assertEqual(self.scan().returncode, 0)
+
+    def test_every_secret_class_remains_blocked_without_printing_values(self):
+        # Deliberately synthetic, unsigned and non-working values only.
+        cases = [
+            ('secret-key', 'sb_' + 'secret_' + 'syntheticfixture012345'),
+            ('service-env', 'SUPABASE_' + 'SERVICE_ROLE_KEY=' + 'syntheticfixture012345'),
+            ('line-env', 'LINE_' + 'CHANNEL_SECRET=' + 'syntheticfixture012345'),
+            ('role-marker', json.dumps({'role': 'service_role'})),
+            ('jwt-shape', 'ey' + 'J' + 'A' * 24 + '.' + 'B' * 24 + '.' + 'C' * 24),
+            ('bearer', 'Authorization:' + ' Bearer ' + 'syntheticfixturevalue0123456789012345'),
+        ]
+        for label, value in cases:
+            with self.subTest(label=label):
+                (self.root / 'app.txt').write_text(value)
+                self.track()
+                result = self.scan()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('app.txt', result.stdout)
+                self.assertNotIn(value, result.stdout + result.stderr)
 
     def test_git_grep_failure_is_not_clean(self):
         bindir = self.root / 'bin'
