@@ -442,155 +442,172 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
             : _addQualification,
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-              child: TextField(
-                controller: _workerQueryController,
-                decoration: InputDecoration(
-                  prefixIcon: Icon(Icons.person_search_outlined),
-                  hintText: SkoLanguageController.tr("従業員名で検索"),
-                ),
-                onChanged: (value) => setState(() => _workerQuery = value),
-              ),
-            ),
-            SizedBox(
-              height: 72,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
                 children: [
-                  ChoiceChip(
-                    label: CompanyLogoText113(SkoLanguageController.tr("全員")),
-                    selected: _selectedWorkerId == null,
-                    onSelected: (_) => _selectGalleryWorker(null),
-                  ),
-                  const SizedBox(width: 8),
-                  for (final worker in filteredWorkers) ...[
-                    ChoiceChip(
-                      label: CompanyLogoText113(
-                        worker['name']?.toString() ??
-                            SkoLanguageController.tr("名前未登録"),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                    child: TextField(
+                      controller: _workerQueryController,
+                      decoration: InputDecoration(
+                        prefixIcon: Icon(Icons.person_search_outlined),
+                        hintText: SkoLanguageController.tr("従業員名で検索"),
                       ),
-                      selected: _selectedWorkerId == worker['id']?.toString(),
-                      onSelected: (_) =>
-                          _selectGalleryWorker(worker['id']?.toString()),
+                      onChanged: (value) =>
+                          setState(() => _workerQuery = value),
                     ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TextField(
-                controller: _qualificationQueryController,
-                decoration: InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: SkoLanguageController.tr("資格種類・証明書番号で検索"),
-                ),
-                onChanged: (value) =>
-                    setState(() => _qualificationQuery = value),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  FilterChip(
-                    label: CompanyLogoText113(SkoLanguageController.tr("期限切れ・90日以内")),
-                    selected: _showExpiringOnly,
-                    onSelected: (value) =>
-                        setState(() => _showExpiringOnly = value),
                   ),
-                  const Spacer(),
-                  CompanyLogoText113(
-                    SkoLanguageController.trParams("{value0}件", {
-                      "value0": filtered.length,
-                    }),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? _ErrorState(message: _error!, onRetry: _load)
-                  : filtered.isEmpty
-                  ? _EmptyState(
-                      hasMaster: _masters.isNotEmpty,
-                      hasWorker: _workers.isNotEmpty,
-                      onAddMaster: _canManageMaster ? _addMaster : null,
-                      onAddQualification: _canManageWorkerQualifications
-                          ? _addQualification
-                          : null,
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final row = filtered[index];
-                        final master =
-                            masterById[row['qualification_master_id']
-                                    ?.toString() ??
-                                ''];
-                        final worker =
-                            workerById[row['worker_id']?.toString() ?? ''];
-                        final expiry = _parseDate(row['expires_at']);
-                        final status = _expiryLabel(expiry, now);
-                        final unregistered = row['_unregistered'] == true;
-                        final actor = _certificateRepository?.currentUserId;
-                        final attachments = [
-                          for (final (index, field, label) in [
-                            (0, 'attachment_path', '表面'),
-                            (1, 'attachment_back_path', '裏面'),
-                          ])
-                            _qualificationAttachment(
-                              label: label,
-                              previewKey: 'qualification:${row['id']}:$index',
-                              title: master?['name']?.toString() ?? '資格',
-                              path: row[field]?.toString(),
-                              known: unregistered || row.containsKey(field),
-                              repository: _certificateRepository,
-                              actor: actor,
+                  SizedBox(
+                    height: 72,
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        ChoiceChip(
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr("全員"),
+                          ),
+                          selected: _selectedWorkerId == null,
+                          onSelected: (_) => _selectGalleryWorker(null),
+                        ),
+                        const SizedBox(width: 8),
+                        for (final worker in filteredWorkers) ...[
+                          ChoiceChip(
+                            label: CompanyLogoText113(
+                              worker['name']?.toString() ??
+                                  SkoLanguageController.tr("名前未登録"),
                             ),
-                        ];
-                        return ResourceRegistrationCard(
-                          key: ValueKey(
-                            'managed-qualification:$actor:${row['worker_id']}:${row['id'] ?? row['qualification_master_id']}',
+                            selected:
+                                _selectedWorkerId == worker['id']?.toString(),
+                            onSelected: (_) =>
+                                _selectGalleryWorker(worker['id']?.toString()),
                           ),
-                          title: master?['name']?.toString() ?? '資格',
-                          icon: Icons.badge_outlined,
-                          registered: !unregistered,
-                          registeredActionLabel: '詳細を確認',
-                          dateLabel:
-                              '${(row['issued_at']?.toString() ?? '').isEmpty ? '取得日 未設定' : '取得日 ${row['issued_at']}'}　区分 ${(master?['category']?.toString().trim().isNotEmpty ?? false) ? master!['category'] : '未設定'}',
-                          detailLabel: worker?['name']?.toString() ?? '',
-                          attachments: attachments,
-                          gallery: _galleryForWorker(
-                            row['worker_id'].toString(),
-                          ),
-                          requireGalleryScope: true,
-                          onAction: unregistered
-                              ? _canManageWorkerQualifications
-                                    ? () => _addQualification(
-                                        initialMasterId:
-                                            row['qualification_master_id']
-                                                ?.toString(),
-                                      )
-                                    : null
-                              : () => _showDetails(row, master, worker, status),
-                          onOpenDetail: unregistered
-                              ? null
-                              : () => _showDetails(row, master, worker, status),
-                        );
-                      },
+                          const SizedBox(width: 8),
+                        ],
+                      ],
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: TextField(
+                      controller: _qualificationQueryController,
+                      decoration: InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: SkoLanguageController.tr("資格種類・証明書番号で検索"),
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _qualificationQuery = value),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FilterChip(
+                            label: CompanyLogoText113(
+                              SkoLanguageController.tr("期限切れ・90日以内"),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            selected: _showExpiringOnly,
+                            onSelected: (value) =>
+                                setState(() => _showExpiringOnly = value),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        CompanyLogoText113(
+                          SkoLanguageController.trParams("{value0}件", {
+                            "value0": filtered.length,
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
+            if (_loading || _error != null || filtered.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                    ? _ErrorState(message: _error!, onRetry: _load)
+                    : _EmptyState(
+                        hasMaster: _masters.isNotEmpty,
+                        hasWorker: _workers.isNotEmpty,
+                        onAddMaster: _canManageMaster ? _addMaster : null,
+                        onAddQualification: _canManageWorkerQualifications
+                            ? _addQualification
+                            : null,
+                      ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                sliver: SliverList.separated(
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final row = filtered[index];
+                    final master =
+                        masterById[row['qualification_master_id']?.toString() ??
+                            ''];
+                    final worker =
+                        workerById[row['worker_id']?.toString() ?? ''];
+                    final expiry = _parseDate(row['expires_at']);
+                    final status = _expiryLabel(expiry, now);
+                    final unregistered = row['_unregistered'] == true;
+                    final actor = _certificateRepository?.currentUserId;
+                    final attachments = [
+                      for (final (index, field, label) in [
+                        (0, 'attachment_path', '表面'),
+                        (1, 'attachment_back_path', '裏面'),
+                      ])
+                        _qualificationAttachment(
+                          label: label,
+                          previewKey: 'qualification:${row['id']}:$index',
+                          title: master?['name']?.toString() ?? '資格',
+                          path: row[field]?.toString(),
+                          known: unregistered || row.containsKey(field),
+                          repository: _certificateRepository,
+                          actor: actor,
+                        ),
+                    ];
+                    return ResourceRegistrationCard(
+                      key: ValueKey(
+                        'managed-qualification:$actor:${row['worker_id']}:${row['id'] ?? row['qualification_master_id']}',
+                      ),
+                      title: master?['name']?.toString() ?? '資格',
+                      icon: Icons.badge_outlined,
+                      registered: !unregistered,
+                      registeredActionLabel: '詳細を確認',
+                      dateLabel:
+                          '${(row['issued_at']?.toString() ?? '').isEmpty ? '取得日 未設定' : '取得日 ${row['issued_at']}'}　区分 ${(master?['category']?.toString().trim().isNotEmpty ?? false) ? master!['category'] : '未設定'}',
+                      detailLabel: worker?['name']?.toString() ?? '',
+                      attachments: attachments,
+                      gallery: _galleryForWorker(row['worker_id'].toString()),
+                      requireGalleryScope: true,
+                      onAction: unregistered
+                          ? _canManageWorkerQualifications
+                                ? () => _addQualification(
+                                    initialMasterId:
+                                        row['qualification_master_id']
+                                            ?.toString(),
+                                  )
+                                : null
+                          : () => _showDetails(row, master, worker, status),
+                      onOpenDetail: unregistered
+                          ? null
+                          : () => _showDetails(row, master, worker, status),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),

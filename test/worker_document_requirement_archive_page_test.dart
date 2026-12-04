@@ -104,7 +104,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '削除'));
     await tester.pumpAndSettle();
     expect(find.text('重複書類'), findsOneWidget);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, true);
+    expect(tester.widget<Checkbox>(find.byKey(const ValueKey('requirement-visible-original-id'))).value, true);
     expect(repo.archives, 0);
   });
   testWidgets('old backend has disabled archive while existing visibility stays available', (tester) async {
@@ -112,7 +112,7 @@ void main() {
     await open(tester);
     expect(tester.widget<IconButton>(find.byWidgetPredicate((widget) =>
         widget is IconButton && widget.tooltip == '項目削除は準備中です')).onPressed, isNull);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNotNull);
+    expect(tester.widget<Checkbox>(find.byKey(const ValueKey('requirement-visible-original-id'))).onChanged, isNotNull);
   });
   testWidgets('new document pages use 320px screen and remain operable above keyboard', (tester) async {
     tester.view.physicalSize = const Size(320, 640);

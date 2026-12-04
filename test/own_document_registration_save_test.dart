@@ -207,16 +207,16 @@ void main() {
       );
       expect(find.text('会社から共有された書類'), findsNothing);
       final listHeight = tester
-          .getSize(find.byKey(const ValueKey('own-document-list113')))
+          .getSize(find.byKey(const ValueKey('own-document-scroll136')))
           .height;
       await tester.tap(find.text('書類登録のご案内'));
       await tester.pumpAndSettle();
       expect(find.text('会社から共有された書類'), findsOneWidget);
       expect(
         tester
-            .getSize(find.byKey(const ValueKey('own-document-list113')))
+            .getSize(find.byKey(const ValueKey('own-document-scroll136')))
             .height,
-        lessThan(listHeight),
+        equals(listHeight),
       );
       await tester.tap(find.text('書類登録のご案内'));
       await tester.pumpAndSettle();

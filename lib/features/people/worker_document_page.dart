@@ -1,6 +1,7 @@
 import '../../branding/company_logo_text113.dart';
 import 'standard_employee_documents111.dart';
 import '../../widgets/task_page.dart';
+import '../../widgets/choice_wheel135.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -66,7 +67,6 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
   String? _selectedWorkerId;
   String? _loadedActorId;
   String _scope = 'all';
-  String _workerQuery = '';
   final Set<String> _visibilitySaving = {};
 
   @override
@@ -151,6 +151,33 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         _error = error.toString();
       });
     }
+  }
+
+  Future<void> _chooseWorker() async {
+    final actor = _loadedActorId;
+    final selected = await showChoiceWheel135(
+      context,
+      title: SkoLanguageController.isEnglish ? 'Select employee' : '従業員を選択',
+      initialId: _selectedWorkerId,
+      items: [
+        for (final row in _workers)
+          if ((row['id']?.toString() ?? '').isNotEmpty)
+            ChoiceWheelItem135(
+              id: row['id'].toString(),
+              label: row['name']?.toString().trim().isNotEmpty == true
+                  ? row['name'].toString()
+                  : SkoLanguageController.tr('名前未登録'),
+            ),
+      ],
+    );
+    if (!mounted ||
+        selected == null ||
+        _loadedActorId != actor ||
+        actor == null ||
+        _repository?.actorId != actor ||
+        !_workers.any((row) => row['id']?.toString() == selected))
+      return;
+    _selectGalleryWorker(selected);
   }
 
   void _selectGalleryWorker(String? worker) {
@@ -384,72 +411,47 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
             : _error != null
             ? _ErrorState(message: _error!, onRetry: _reload)
             : _workers.isEmpty
-            ? Center(child: CompanyLogoText113(SkoLanguageController.tr("先に社員・作業員を登録してください")))
+            ? Center(
+                child: CompanyLogoText113(
+                  SkoLanguageController.tr("先に社員・作業員を登録してください"),
+                ),
+              )
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                    child: TextField(
-                      decoration: InputDecoration(
-                        labelText: SkoLanguageController.tr("従業員検索"),
-                        prefixIcon: Icon(Icons.person_search_outlined),
-                      ),
-                      onChanged: (value) {
-                        _workerQuery = value;
-                        _selectGalleryWorker(null);
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                  SizedBox(
-                    height: 148,
-                    child: Builder(
-                      builder: (context) {
-                        final needle = _workerQuery.trim().toLowerCase();
-                        final visibleWorkers = _workers
-                            .where((row) {
-                              if (needle.isEmpty) return true;
-                              return (row['name']?.toString() ?? '')
-                                  .toLowerCase()
-                                  .contains(needle);
-                            })
-                            .toList(growable: false);
-                        return ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: visibleWorkers.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 4),
-                          itemBuilder: (context, index) {
-                            final worker = visibleWorkers[index];
-                            final id = worker['id']?.toString();
-                            final selected = id == _selectedWorkerId;
-                            return Card(
-                              color: selected
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer
-                                  : null,
-                              child: ListTile(
-                                dense: true,
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.person_outline),
-                                ),
-                                title: CompanyLogoText113(
-                                  worker['name']?.toString() ??
-                                      SkoLanguageController.tr("名前未登録"),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                trailing: selected
-                                    ? const Icon(Icons.check_circle)
-                                    : const Icon(Icons.chevron_right),
-                                onTap: () => _selectGalleryWorker(id),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        key: const ValueKey('document-worker-picker136'),
+                        onPressed: _chooseWorker,
+                        child: Row(
+                          children: [
+                            const Icon(Icons.person_outline),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: CompanyLogoText113(
+                                _workers
+                                        .where(
+                                          (row) =>
+                                              row['id']?.toString() == workerId,
+                                        )
+                                        .map(
+                                          (row) =>
+                                              row['name']?.toString() ?? '',
+                                        )
+                                        .firstOrNull ??
+                                    (SkoLanguageController.isEnglish
+                                        ? 'Select employee'
+                                        : '従業員を選択'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            );
-                          },
-                        );
-                      },
+                            ),
+                            const Icon(Icons.arrow_drop_down),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   Padding(
@@ -467,18 +469,24 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                             label: const CompanyLogoText113('選択した社員の署名記録'),
                           ),
                         FilterChip(
-                          label: CompanyLogoText113(SkoLanguageController.tr("すべて")),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr("すべて"),
+                          ),
                           selected: _scope == 'all',
                           onSelected: (_) => setState(() => _scope = 'all'),
                         ),
                         FilterChip(
-                          label: CompanyLogoText113(SkoLanguageController.tr("社内")),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr("社内"),
+                          ),
                           selected: _scope == 'internal',
                           onSelected: (_) =>
                               setState(() => _scope = 'internal'),
                         ),
                         FilterChip(
-                          label: CompanyLogoText113(SkoLanguageController.tr('取引先')),
+                          label: CompanyLogoText113(
+                            SkoLanguageController.tr('取引先'),
+                          ),
                           selected: _scope == 'upstream',
                           onSelected: (_) =>
                               setState(() => _scope = 'upstream'),
@@ -515,7 +523,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                     child: workerId == null
                         ? Center(
                             child: CompanyLogoText113(
-                              SkoLanguageController.tr('従業員を検索して選択してください'),
+                              SkoLanguageController.isEnglish ? 'Select an employee above.' : '上の欄から従業員を選択してください',
                             ),
                           )
                         : _requirements.isEmpty
@@ -912,7 +920,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
             onPressed: () => showTaskPage<void>(
               context: context,
               builder: (context) => TaskPage(
-                title: CompanyLogoText113(SkoLanguageController.tr("必要書類の表示と削除")),
+                title: CompanyLogoText113(
+                  SkoLanguageController.tr("必要書類の表示と削除"),
+                ),
                 content: CompanyLogoText113(
                   SkoLanguageController.tr(
                     "チェックは本人の書類登録への表示・非表示です。不要な重複項目は、ごみ箱から管理一覧と選択候補から削除できます。社内・取引先共用の項目は両方から外れます。\n\n提出済みデータ・添付写真・履歴・送信済みデータは保持します。削除済み項目は元の登録IDで復元でき、非表示で戻ります。表示する場合はチェックを入れてください。",
@@ -934,166 +944,186 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           : _error != null
           ? _ErrorState(message: _error!, onRetry: _reload)
           : !_canManageRequirements
-          ? Center(child: CompanyLogoText113(SkoLanguageController.tr('必要書類を変更する権限がありません。')))
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SegmentedButton<String>(
-                    segments: [
-                      ButtonSegment(
-                        value: 'internal',
-                        label: CompanyLogoText113(SkoLanguageController.tr('社内')),
+          ? Center(
+              child: CompanyLogoText113(
+                SkoLanguageController.tr('必要書類を変更する権限がありません。'),
+              ),
+            )
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: SegmentedButton<String>(
+                          segments: [
+                            ButtonSegment(
+                              value: 'internal',
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('社内'),
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: 'upstream',
+                              label: CompanyLogoText113(
+                                SkoLanguageController.tr('取引先'),
+                              ),
+                            ),
+                          ],
+                          selected: {_scope},
+                          onSelectionChanged: (v) =>
+                              setState(() => _scope = v.single),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: 'upstream',
-                        label: CompanyLogoText113(SkoLanguageController.tr('取引先')),
-                      ),
-                    ],
-                    selected: {_scope},
-                    onSelectionChanged: (v) =>
-                        setState(() => _scope = v.single),
-                  ),
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: _addRequirement,
-                      icon: const Icon(Icons.add),
-                      label: CompanyLogoText113(SkoLanguageController.tr('必要書類を追加')),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _selectionSaving104
-                          ? null
-                          : _confirmRequiredSelection104,
-                      icon: const Icon(Icons.fact_check_outlined),
-                      label: CompanyLogoText113(_selectionSaving104 ? '確認中…' : '必要書類の選択を確定'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _openTabletSign107,
-                      icon: const Icon(Icons.draw_outlined),
-                      label: const CompanyLogoText113('iPadで本サイン'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _openRoleSign110,
-                      icon: const Icon(Icons.person_add_alt_1_outlined),
-                      label: const CompanyLogoText113('保証人等の本サイン'),
-                    ),
-                    TextButton(
-                      onPressed: _addDefaults,
-                      child: CompanyLogoText113(SkoLanguageController.tr('標準項目を追加')),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: CompanyLogoText113(
-                    SkoLanguageController.tr('チェックした項目を本人の「書類登録」に表示します。'),
-                  ),
-                ),
-                if (_archivedRequirements.isNotEmpty)
-                  TextButton(
-                    onPressed: _showArchivedRequirements,
-                    child: CompanyLogoText113(
-                      SkoLanguageController.trParams("削除済みの項目（{value0}件）", {
-                        "value0": _archivedRequirements.length,
-                      }),
-                    ),
-                  ),
-                Expanded(
-                  child: rows.isEmpty && _scope != 'internal'
-                      ? Center(
-                          child: CompanyLogoText113(
-                            SkoLanguageController.tr('必要書類の設定がまだありません'),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _addRequirement,
+                            icon: const Icon(Icons.add),
+                            label: CompanyLogoText113(
+                              SkoLanguageController.tr('必要書類を追加'),
+                            ),
                           ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount:
-                              rows.length + (_scope == 'internal' ? 1 : 0),
-                          itemBuilder: (context, i) {
-                            if (_scope == 'internal' && i == 0)
-                              return StandardEmployeeDocuments111(
-                                rows: _retainedRequirements,
-                                busy: _starterSaving111,
-                                onChanged: _setStarter111,
-                              );
-                            final row =
-                                rows[i - (_scope == 'internal' ? 1 : 0)];
-                            return Card(
-                              child: ListTile(
-                                title: CompanyLogoText113(row['name']?.toString() ?? ''),
-                                subtitle: CompanyLogoText113(
-                                  SkoLanguageController.tr(
-                                    row['is_active'] == false
-                                        ? '非表示'
-                                        : (row['is_required'] == true
-                                              ? '必須'
-                                              : '任意'),
+                          OutlinedButton.icon(
+                            onPressed: _selectionSaving104
+                                ? null
+                                : _confirmRequiredSelection104,
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: CompanyLogoText113(
+                              _selectionSaving104 ? '確認中…' : '必要書類の選択を確定',
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _openTabletSign107,
+                            icon: const Icon(Icons.draw_outlined),
+                            label: const CompanyLogoText113('iPadで本サイン'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _openRoleSign110,
+                            icon: const Icon(Icons.person_add_alt_1_outlined),
+                            label: const CompanyLogoText113('保証人等の本サイン'),
+                          ),
+                          TextButton(
+                            onPressed: _addDefaults,
+                            child: CompanyLogoText113(
+                              SkoLanguageController.tr('標準項目を追加'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr('チェックした項目を本人の「書類登録」に表示します。'),
+                        ),
+                      ),
+                      if (_archivedRequirements.isNotEmpty)
+                        TextButton(
+                          onPressed: _showArchivedRequirements,
+                          child: CompanyLogoText113(
+                            SkoLanguageController.trParams(
+                              "削除済みの項目（{value0}件）",
+                              {"value0": _archivedRequirements.length},
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (rows.isEmpty && _scope != 'internal')
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: CompanyLogoText113(
+                          SkoLanguageController.tr('必要書類の設定がまだありません'),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.all(16),
+                    sliver: SliverList.builder(
+                      itemCount: rows.length + (_scope == 'internal' ? 1 : 0),
+                      itemBuilder: (context, i) {
+                        if (_scope == 'internal' && i == 0)
+                          return StandardEmployeeDocuments111(
+                            rows: _retainedRequirements,
+                            busy: _starterSaving111,
+                            onChanged: _setStarter111,
+                          );
+                        final row = rows[i - (_scope == 'internal' ? 1 : 0)];
+                        return Card(
+                          child: ListTile(
+                            title: CompanyLogoText113(
+                              row['name']?.toString() ?? '',
+                            ),
+                            subtitle: CompanyLogoText113(
+                              SkoLanguageController.tr(
+                                row['is_active'] == false
+                                    ? '非表示'
+                                    : (row['is_required'] == true
+                                          ? '必須'
+                                          : '任意'),
+                              ),
+                            ),
+                            onTap: row['is_active'] == false
+                                ? null
+                                : () => _editRequirement(row),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Tooltip(
+                                  message: SkoLanguageController.tr(
+                                    '本人の書類登録に表示',
+                                  ),
+                                  child: Checkbox(
+                                    key: ValueKey(
+                                      'requirement-visible-${row['id']}',
+                                    ),
+                                    semanticLabel:
+                                        '${row['name']}：${SkoLanguageController.tr('本人の書類登録に表示')}',
+                                    value: row['is_active'] != false,
+                                    onChanged:
+                                        _visibilitySaving.contains(row['id'])
+                                        ? null
+                                        : (visible) {
+                                            if (visible != null) {
+                                              _setRequirementVisible(
+                                                row,
+                                                visible,
+                                              );
+                                            }
+                                          },
                                   ),
                                 ),
-                                onTap: row['is_active'] == false
-                                    ? null
-                                    : () => _editRequirement(row),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Tooltip(
-                                      message: SkoLanguageController.tr(
-                                        '本人の書類登録に表示',
-                                      ),
-                                      child: Checkbox(
-                                        key: ValueKey(
-                                          'requirement-visible-${row['id']}',
-                                        ),
-                                        semanticLabel:
-                                            '${row['name']}：${SkoLanguageController.tr('本人の書類登録に表示')}',
-                                        value: row['is_active'] != false,
-                                        onChanged:
-                                            _visibilitySaving.contains(
-                                              row['id'],
-                                            )
-                                            ? null
-                                            : (visible) {
-                                                if (visible != null) {
-                                                  _setRequirementVisible(
-                                                    row,
-                                                    visible,
-                                                  );
-                                                }
-                                              },
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: row.containsKey('archived_at')
-                                          ? SkoLanguageController.tr("書類項目を削除")
-                                          : SkoLanguageController.tr(
-                                              "項目削除は準備中です",
-                                            ),
-                                      icon: const Icon(Icons.delete_outline),
-                                      onPressed:
-                                          !row.containsKey('archived_at') ||
-                                              _visibilitySaving.contains(
-                                                row['id'],
-                                              )
-                                          ? null
-                                          : () =>
-                                                _changeRequirementArchive(row),
-                                    ),
-                                    if (row['is_active'] != false)
-                                      IconButton(
-                                        tooltip: SkoLanguageController.tr('編集'),
-                                        icon: const Icon(Icons.edit_outlined),
-                                        onPressed: () => _editRequirement(row),
-                                      ),
-                                  ],
+                                IconButton(
+                                  tooltip: row.containsKey('archived_at')
+                                      ? SkoLanguageController.tr("書類項目を削除")
+                                      : SkoLanguageController.tr("項目削除は準備中です"),
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed:
+                                      !row.containsKey('archived_at') ||
+                                          _visibilitySaving.contains(row['id'])
+                                      ? null
+                                      : () => _changeRequirementArchive(row),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
+                                if (row['is_active'] != false)
+                                  IconButton(
+                                    tooltip: SkoLanguageController.tr('編集'),
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: () => _editRequirement(row),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
               ],
             ),
     );

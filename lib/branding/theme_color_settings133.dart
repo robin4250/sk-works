@@ -136,6 +136,76 @@ class _CustomColorDialog133State extends State<_CustomColorDialog133> {
         : null;
   }
 
+  Widget _colorArea() => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      const height = 150.0;
+      void select(Offset point) => _update(
+        _hsv
+            .withSaturation((point.dx / width).clamp(0.0, 1.0))
+            .withValue((1 - point.dy / height).clamp(0.0, 1.0)),
+      );
+      return Semantics(
+        label: SkoLanguageController.isEnglish
+            ? 'Color area. Adjust saturation and brightness below for precise control.'
+            : '色をタッチして選択。下の鮮やかさ・明るさでも調整できます。',
+        child: GestureDetector(
+          key: const ValueKey('theme-color-area136'),
+          behavior: HitTestBehavior.opaque,
+          onPanDown: (event) => select(event.localPosition),
+          onPanUpdate: (event) => select(event.localPosition),
+          child: SizedBox(
+            height: height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white,
+                          HSVColor.fromAHSV(1, _hsv.hue, 1, 1).toColor(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: (_hsv.saturation * width - 9).clamp(0.0, width - 18),
+                  top: ((1 - _hsv.value) * height - 9).clamp(0.0, height - 18),
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black, blurRadius: 2),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
   Widget _slider(
     String label,
     double value,
@@ -145,18 +215,80 @@ class _CustomColorDialog133State extends State<_CustomColorDialog133> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(SkoLanguageController.tr(label)),
-      Slider(
-        semanticFormatterCallback: (v) => '${(v / max * 100).round()}%',
-        value: value,
-        max: max,
-        onChanged: onChanged,
+      Stack(
+        alignment: Alignment.center,
+        children: [
+          if (label == '色合い')
+            const Positioned(
+              left: 24,
+              right: 24,
+              child: SizedBox(
+                height: 10,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.red,
+                        Colors.yellow,
+                        Colors.green,
+                        Colors.cyan,
+                        Colors.blue,
+                        Colors.purple,
+                        Colors.red,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          SliderTheme(
+            data: label == '色合い'
+                ? SliderTheme.of(context).copyWith(
+                    activeTrackColor: Colors.transparent,
+                    inactiveTrackColor: Colors.transparent,
+                    thumbColor: HSVColor.fromAHSV(1, value, 1, 1).toColor(),
+                  )
+                : SliderTheme.of(context),
+            child: Slider(
+              semanticFormatterCallback: (v) => label == '色合い'
+                  ? '${v.round()}°'
+                  : '${(v / max * 100).round()}%',
+              value: value,
+              max: max,
+              onChanged: onChanged,
+            ),
+          ),
+        ],
       ),
     ],
   );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(SkoLanguageController.tr('他の色を選ぶ')),
+    title: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(SkoLanguageController.tr('他の色を選ぶ')),
+        const SizedBox(height: 8),
+        Container(
+          key: const ValueKey('theme-color-preview136'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _hsv.toColor(),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            SkoLanguageController.tr('カラーのプレビュー'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: SkoTheme.onBrand(_hsv.toColor()),
+            ),
+          ),
+        ),
+      ],
+    ),
     content: SizedBox(
       width: 380,
       child: SingleChildScrollView(
@@ -166,18 +298,57 @@ class _CustomColorDialog133State extends State<_CustomColorDialog133> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: _hsv.toColor(),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  SkoLanguageController.tr('カラーのプレビュー'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: SkoTheme.onBrand(_hsv.toColor())),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final color in [
+                    for (final saturation in [.35, .85])
+                      for (var hue = 0; hue < 360; hue += 30)
+                        HSVColor.fromAHSV(
+                          1,
+                          hue.toDouble(),
+                          saturation,
+                          .9,
+                        ).toColor(),
+                    Colors.white,
+                    Colors.grey,
+                    Colors.black,
+                  ])
+                    Tooltip(
+                      message: _hex(color),
+                      child: Semantics(
+                        label: _hex(color),
+                        button: true,
+                        child: InkWell(
+                          key: ValueKey('theme-swatch136:${_hex(color)}'),
+                          onTap: () => _update(HSVColor.fromColor(color)),
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: color,
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
+                            ),
+                            child: _hex(color) == _hex(_hsv.toColor())
+                                ? Icon(
+                                    Icons.check,
+                                    color: SkoTheme.onBrand(color),
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
+              const SizedBox(height: 12),
+              _colorArea(),
               const SizedBox(height: 12),
               _slider('色合い', _hsv.hue, 360, (v) => _update(_hsv.withHue(v))),
               _slider(
@@ -205,22 +376,6 @@ class _CustomColorDialog133State extends State<_CustomColorDialog133> {
                 },
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final palette in SkoTheme.palettes)
-                    ActionChip(
-                      label: Text(SkoLanguageController.tr(palette.label)),
-                      avatar: CircleAvatar(
-                        radius: 8,
-                        backgroundColor: palette.brand,
-                      ),
-                      onPressed: () =>
-                          _update(HSVColor.fromColor(palette.brand)),
-                    ),
-                ],
-              ),
             ],
           ),
         ),

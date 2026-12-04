@@ -1,5 +1,6 @@
 import '../../branding/company_logo_text113.dart';
 import '../../widgets/task_page.dart';
+import '../../widgets/choice_wheel135.dart';
 import '../companies/shared_company_repository75.dart';
 import 'package:flutter/material.dart';
 
@@ -133,6 +134,36 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
   String _time(DateTime? time) => time == null
       ? (SkoLanguageController.isEnglish ? 'Not recorded' : '未記録')
       : '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _openMonth() async {
+    if (widget.onOpenMonth == null) return;
+    final now = DateTime.now();
+    final months = List.generate(
+      (now.year - 2000) * 12 + now.month,
+      (offset) => DateTime(now.year, now.month - offset),
+    );
+    String id(DateTime date) => '${date.year}-${date.month}';
+    final selected = await showChoiceWheel135(
+      context,
+      title: SkoLanguageController.isEnglish ? 'Select month' : '表示する月',
+      initialId: id(DateTime(now.year, now.month - 1)),
+      confirmLabel: SkoLanguageController.isEnglish ? 'Open' : '表示する',
+      items: [
+        for (final month in months)
+          ChoiceWheelItem135(
+            id: id(month),
+            label: SkoLanguageController.isEnglish
+                ? '${month.year}/${month.month.toString().padLeft(2, '0')}'
+                : '${month.year}年${month.month}月',
+          ),
+      ],
+    );
+    if (!mounted || selected == null || widget.onOpenMonth == null) return;
+    await widget.onOpenMonth!(
+      months.firstWhere((month) => id(month) == selected),
+    );
+  }
+
   String _category(String? v) => switch (v) {
     'day' => SkoLanguageController.isEnglish ? 'Day' : '日勤',
     'night' => SkoLanguageController.isEnglish ? 'Night' : '夜勤',
@@ -225,9 +256,7 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
                             title: CompanyLogoText113(
                               '${(row['sites'] as Map?)?['name'] ?? record.siteName ?? '現場未設定'} / ${_category(row['work_category'] as String?)}',
                             ),
-                            subtitle: CompanyLogoText113(
-                              '${row['base_man_days'] ?? '未記録'} ${SkoLanguageController.isEnglish ? 'person-days' : '人工'} / ${SkoLanguageController.isEnglish ? 'Regular' : '通常'} ${row['regular_hours'] ?? '未記録'}h / ${SkoLanguageController.isEnglish ? 'OT' : '残業'} ${row['overtime_hours'] ?? '未記録'}h / ${SkoLanguageController.isEnglish ? 'Early' : '早出'} ${row['early_hours'] ?? '未記録'}h',
-                            ),
+                            subtitle: CompanyLogoText113(_workSummary(row)),
                           ),
                       ],
                     );
@@ -239,6 +268,21 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
         ),
       ),
     );
+  }
+
+  String _workSummary(Map<String, dynamic> row) {
+    final en = SkoLanguageController.isEnglish;
+    final missing = en ? 'Not recorded' : '未記録';
+    final names = (row['allowance_names'] as List? ?? const [])
+        .whereType<String>()
+        .where((name) => name.trim().isNotEmpty)
+        .join(en ? ', ' : '、');
+    return [
+      '${row['base_man_days'] ?? missing} ${en ? 'person-days' : '人工'} / ${en ? 'Regular' : '通常'} ${row['regular_hours'] ?? missing}h',
+      '${en ? 'Early' : '早出'} ${row['early_hours'] ?? missing}h / ${en ? 'OT' : '残業'} ${row['overtime_hours'] ?? missing}h / ${en ? 'Night' : '深夜'} ${row['night_hours'] ?? missing}h',
+      '${en ? 'Allowances' : '手当'}: ${names.isEmpty ? missing : names}',
+      '${en ? 'Allowance amount' : '手当金額'}: ${row['allowance_amount'] == null ? missing : '${row['allowance_amount']} ${en ? 'yen' : '円'}'}',
+    ].join('\n');
   }
 
   List<Widget> _sharedCards() {
@@ -302,7 +346,9 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
           children: [
             for (final row in rows)
               ListTile(
-                title: CompanyLogoText113('${row['worker_name']} / ${row['site_name']}'),
+                title: CompanyLogoText113(
+                  '${row['worker_name']} / ${row['site_name']}',
+                ),
                 subtitle: CompanyLogoText113(
                   '${row['event_type'] == 'clock_in' ? text('勤務中', 'Working') : text('退勤済み', 'Clocked out')} / ${row['work_category'] == null ? text('日夜未設定', 'Shift unspecified') : _category(row['work_category'] as String)}',
                 ),
@@ -462,11 +508,12 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
                     if (widget.onOpenMonth != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.calendar_month_outlined),
-                        label: Text(SkoLanguageController.isEnglish ? 'Monthly attendance, allowances and overtime' : '月別の出勤・手当・早出残業'),
-                        onPressed: () async {
-                          final today = DateTime.now();
-                          await widget.onOpenMonth!(DateTime(today.year, today.month - 1));
-                        },
+                        label: Text(
+                          SkoLanguageController.isEnglish
+                              ? 'Monthly attendance, allowances and overtime'
+                              : '月別の出勤・手当・早出残業',
+                        ),
+                        onPressed: _openMonth,
                       ),
                     _SummaryRow(
                       total: snapshot?.records.length ?? 0,

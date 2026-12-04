@@ -153,7 +153,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                 current.length != 1 ||
                 current.single['personnelBasicOnly'] == true)
               return Center(
-                child: CompanyLogoText113(SkoLanguageController.tr("編集権限を確認できません。")),
+                child: CompanyLogoText113(
+                  SkoLanguageController.tr("編集権限を確認できません。"),
+                ),
               );
             return EmployeePersonnelEditPage(
               record: PersonRecord.fromJson(current.single),
@@ -184,7 +186,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                   current.length != 1 ||
                   current.single['active'] != true) {
                 return Center(
-                  child: CompanyLogoText113(SkoLanguageController.tr("対象または管理権限を確認できません。")),
+                  child: CompanyLogoText113(
+                    SkoLanguageController.tr("対象または管理権限を確認できません。"),
+                  ),
                 );
               }
               return SecondaryProtectedPage(
@@ -206,7 +210,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+            content: CompanyLogoText113(
+              SkoLanguageController.tr("対象と管理権限を再確認してください。"),
+            ),
           ),
         );
       }
@@ -230,7 +236,11 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
     final uri = Uri(scheme: 'tel', path: dial);
     if (!await launchUrl(uri) && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("電話を開始できませんでした"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("電話を開始できませんでした"),
+          ),
+        ),
       );
     }
   }
@@ -245,35 +255,110 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CompanyLogoText113(SkoLanguageController.tr("Googleマップを開けませんでした"))),
+        SnackBar(
+          content: CompanyLogoText113(
+            SkoLanguageController.tr("Googleマップを開けませんでした"),
+          ),
+        ),
       );
     }
   }
 
-  Widget _actionCard(
+  TableRow _contactRow(
     BuildContext context, {
     required String label,
     required String value,
     required IconData icon,
     required VoidCallback? onTap,
+  }) => _dataRow(context, label, value, onTap: onTap, icon: icon);
+
+  TableRow _dataRow(
+    BuildContext context,
+    String label,
+    String value, {
+    VoidCallback? onTap,
+    IconData? icon,
   }) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: CompanyLogoText113(label),
-        subtitle: CompanyLogoText113(
-          value.trim().isEmpty ? SkoLanguageController.tr("未登録") : value,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: onTap == null ? null : Theme.of(context).colorScheme.primary,
-            decoration: onTap == null ? null : TextDecoration.underline,
+    final scheme = Theme.of(context).colorScheme;
+    return TableRow(
+      children: [
+        TableCell(
+          verticalAlignment: TableCellVerticalAlignment.fill,
+          child: ColoredBox(
+            color: scheme.surfaceContainerHighest,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: CompanyLogoText113(SkoLanguageController.tr(label)),
+            ),
           ),
         ),
-        trailing: onTap == null ? null : const Icon(Icons.open_in_new),
-        onTap: onTap,
-      ),
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: CompanyLogoText113(
+                    value.trim().isEmpty
+                        ? SkoLanguageController.tr('未登録')
+                        : value,
+                    style: TextStyle(
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                      color: onTap == null ? null : scheme.primary,
+                      decoration: onTap == null
+                          ? null
+                          : TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                if (onTap != null && icon != null) ...[
+                  const SizedBox(width: 8),
+                  Icon(icon, size: 18, color: scheme.primary),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _informationTable(
+    BuildContext context,
+    String title,
+    String english,
+    List<TableRow> rows,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: CompanyLogoText113(
+            SkoLanguageController.isEnglish ? english : title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Table(
+            columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(2)},
+            border: TableBorder.symmetric(
+              inside: BorderSide(color: Theme.of(context).dividerColor),
+            ),
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            children: rows,
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +373,9 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
               .toList(growable: false);
           if (current.length != 1)
             return Center(
-              child: CompanyLogoText113(SkoLanguageController.tr("対象の社員情報を表示できません。")),
+              child: CompanyLogoText113(
+                SkoLanguageController.tr("対象の社員情報を表示できません。"),
+              ),
             );
           return EmployeePersonnelDetailPage(
             record: PersonRecord.fromJson(current.single),
@@ -330,13 +417,8 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            if (canManage && record.active && privacySession != null)
-              OutlinedButton.icon(
-                onPressed: () => _retire(context),
-                icon: const Icon(Icons.person_remove_outlined),
-                label: CompanyLogoText113(SkoLanguageController.tr("退職手続き")),
-              ),
-            if (!record.active) CompanyLogoText113(SkoLanguageController.tr("退職者")),
+            if (!record.active)
+              CompanyLogoText113(SkoLanguageController.tr("退職者")),
             if (canManage && privacySession != null)
               _EmployeePortraitEntry(
                 key: ValueKey(
@@ -362,110 +444,66 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                 key: ValueKey(record.id),
                 loader: portraitLoader,
               ),
-            if (privacySession != null)
-              EmployeeBankAccountSection(
-                key: ValueKey(
-                  'employee-bank:${privacySession!.company}:${record.id}',
-                ),
-                companyId: privacySession!.company,
-                workerId: record.id,
-                employeeName: record.name,
-              ),
             const SizedBox(height: 12),
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: Table(
-                columnWidths: const {
-                  0: FlexColumnWidth(1),
-                  1: FlexColumnWidth(2),
-                },
-                border: TableBorder.all(color: Theme.of(context).dividerColor),
-                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                children: [
-                  for (final row in rows)
-                    TableRow(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: CompanyLogoText113(row.$1),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: CompanyLogoText113(
-                            row.$2.trim().isEmpty ? SkoLanguageController.tr("未登録") : row.$2,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
+            _informationTable(context, '基本情報', 'Personal information', [
+              for (final row in [rows[1], rows[2], rows[3], rows[6]])
+                _dataRow(context, row.$1, row.$2),
+            ]),
+            _informationTable(context, '所属・勤務情報', 'Employment', [
+              for (final row in [rows[0], rows[4], rows[5], rows[7]])
+                _dataRow(context, row.$1, row.$2),
+            ]),
+            _informationTable(context, '連絡先', 'Contact', [
+              _contactRow(
+                context,
+                label: '電話番号',
+                value: domesticPhoneDisplay(record.phone),
+                icon: Icons.phone_outlined,
+                onTap: record.phone.trim().isEmpty
+                    ? null
+                    : () => _callPhone(context, record.phone),
               ),
-            ),
-            _actionCard(
-              context,
-              label: '電話番号',
-              value: domesticPhoneDisplay(record.phone),
-              icon: Icons.phone_outlined,
-              onTap: record.phone.trim().isEmpty
-                  ? null
-                  : () => _callPhone(context, record.phone),
-            ),
-            _actionCard(
-              context,
-              label: '住所',
-              value: record.address,
-              icon: Icons.map_outlined,
-              onTap: record.address.trim().isEmpty
-                  ? null
-                  : () => _openGoogleMap(context, record.address),
-            ),
-            Card(
-              child: ListTile(
-                title: CompanyLogoText113(SkoLanguageController.tr("緊急連絡先氏名")),
-                subtitle: CompanyLogoText113(
-                  record.emergencyName.trim().isEmpty
-                      ? SkoLanguageController.tr("未登録")
-                      : record.emergencyName,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+              _contactRow(
+                context,
+                label: '住所',
+                value: record.address,
+                icon: Icons.map_outlined,
+                onTap: record.address.trim().isEmpty
+                    ? null
+                    : () => _openGoogleMap(context, record.address),
               ),
-            ),
-            Card(
-              child: ListTile(
-                title: CompanyLogoText113(SkoLanguageController.tr("続柄")),
-                subtitle: CompanyLogoText113(
-                  record.emergencyRelation.trim().isEmpty
-                      ? SkoLanguageController.tr("未登録")
-                      : record.emergencyRelation,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+            ]),
+            _informationTable(context, '緊急連絡先', 'Emergency contact', [
+              _dataRow(context, '緊急連絡先氏名', record.emergencyName),
+              _dataRow(context, '続柄', record.emergencyRelation),
+              _contactRow(
+                context,
+                label: '緊急連絡先電話番号',
+                value: domesticPhoneDisplay(record.emergencyPhone),
+                icon: Icons.phone_in_talk_outlined,
+                onTap: record.emergencyPhone.trim().isEmpty
+                    ? null
+                    : () => _callPhone(context, record.emergencyPhone),
               ),
-            ),
-            _actionCard(
-              context,
-              label: '緊急連絡先電話番号',
-              value: domesticPhoneDisplay(record.emergencyPhone),
-              icon: Icons.phone_in_talk_outlined,
-              onTap: record.emergencyPhone.trim().isEmpty
-                  ? null
-                  : () => _callPhone(context, record.emergencyPhone),
-            ),
-            _actionCard(
-              context,
-              label: '緊急連絡先住所',
-              value: record.emergencyAddress,
-              icon: Icons.location_on_outlined,
-              onTap: record.emergencyAddress.trim().isEmpty
-                  ? null
-                  : () => _openGoogleMap(context, record.emergencyAddress),
-            ),
+              _contactRow(
+                context,
+                label: '緊急連絡先住所',
+                value: record.emergencyAddress,
+                icon: Icons.location_on_outlined,
+                onTap: record.emergencyAddress.trim().isEmpty
+                    ? null
+                    : () => _openGoogleMap(context, record.emergencyAddress),
+              ),
+            ]),
             const SizedBox(height: 16),
             if (canViewFamily) ...[
               CompanyLogoText113(
                 SkoLanguageController.tr("家族・扶養情報"),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
-              CompanyLogoText113(SkoLanguageController.tr("社会保険手続き用・プロフィールの登録内容を表示")),
+              CompanyLogoText113(
+                SkoLanguageController.tr("社会保険手続き用・プロフィールの登録内容を表示"),
+              ),
               const SizedBox(height: 8),
               CompanyLogoText113(
                 SkoLanguageController.trParams("家族構成：{value0}", {
@@ -476,58 +514,48 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               if (record.familyMembers.isEmpty)
-                CompanyLogoText113(SkoLanguageController.tr("家族・扶養家族の登録はありません"))
+                CompanyLogoText113(SkoLanguageController.tr('家族・扶養家族の登録はありません'))
               else
-                Table(
-                  border: TableBorder.all(
-                    color: Theme.of(context).dividerColor,
+                for (final (index, member) in record.familyMembers.indexed)
+                  _informationTable(
+                    context,
+                    '家族 ${index + 1}',
+                    'Family member ${index + 1}',
+                    [
+                      _dataRow(context, '氏名', member.name),
+                      _dataRow(
+                        context,
+                        '生年月日',
+                        member.birthDate == null
+                            ? ''
+                            : '${member.birthDate!.year}/${member.birthDate!.month.toString().padLeft(2, '0')}/${member.birthDate!.day.toString().padLeft(2, '0')}',
+                      ),
+                      _dataRow(context, '続柄', member.relation),
+                      _dataRow(
+                        context,
+                        '扶養',
+                        SkoLanguageController.tr(
+                          member.isDependent ? 'あり' : 'なし',
+                        ),
+                      ),
+                    ],
                   ),
-                  columnWidths: const {
-                    0: FlexColumnWidth(2),
-                    1: FlexColumnWidth(2),
-                    2: FlexColumnWidth(1),
-                    3: FlexColumnWidth(1),
-                  },
-                  children: [
-                    TableRow(
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                      ),
-                      children: [
-                        for (final label in ['氏名', '生年月日', '続柄', '扶養'])
-                          Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: CompanyLogoText113(
-                              label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    for (final member in record.familyMembers)
-                      TableRow(
-                        children: [
-                          for (final value in [
-                            member.name,
-                            member.birthDate == null
-                                ? '未登録'
-                                : '${member.birthDate!.year}/${member.birthDate!.month.toString().padLeft(2, '0')}/${member.birthDate!.day.toString().padLeft(2, '0')}',
-                            member.relation,
-                            member.isDependent ? 'あり' : 'なし',
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: CompanyLogoText113(value.isEmpty ? SkoLanguageController.tr("未登録") : value),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
             ],
+            if (privacySession != null)
+              EmployeeBankAccountSection(
+                key: ValueKey(
+                  'employee-bank:${privacySession!.company}:${record.id}',
+                ),
+                companyId: privacySession!.company,
+                workerId: record.id,
+                employeeName: record.name,
+              ),
+            if (canManage && record.active && privacySession != null)
+              OutlinedButton.icon(
+                onPressed: () => _retire(context),
+                icon: const Icon(Icons.person_remove_outlined),
+                label: CompanyLogoText113(SkoLanguageController.tr("退職手続き")),
+              ),
             if (canManage) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -669,7 +697,9 @@ class _EmployeePortraitEntryState extends State<_EmployeePortraitEntry> {
             builder: (context, _) {
               if (!_allowed(session, worker)) {
                 return Center(
-                  child: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+                  child: CompanyLogoText113(
+                    SkoLanguageController.tr("対象と管理権限を再確認してください。"),
+                  ),
                 );
               }
               return widget.registrationBuilder();
@@ -686,7 +716,9 @@ class _EmployeePortraitEntryState extends State<_EmployeePortraitEntry> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: CompanyLogoText113(SkoLanguageController.tr("対象と管理権限を再確認してください。")),
+            content: CompanyLogoText113(
+              SkoLanguageController.tr("対象と管理権限を再確認してください。"),
+            ),
           ),
         );
       }

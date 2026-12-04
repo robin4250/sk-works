@@ -2245,7 +2245,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           key: 'shift_schedule',
           label: SkoLanguageController.tr('シフト表'),
           icon: Icons.calendar_month_outlined,
-          homeEligible: false,
+          homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・サブ管理者は編集、従業員は閲覧'),
         ),
       if (_canOpenApprovals)

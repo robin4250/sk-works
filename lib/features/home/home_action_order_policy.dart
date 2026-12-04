@@ -12,6 +12,7 @@ const defaultHomeMenuActionOrder = <String>[
   'admin_sites',
   'trade_documents',
   'attendance_list',
+  'shift_schedule',
   'payroll_review',
   'invoice_payments',
   'payroll_adjustments',

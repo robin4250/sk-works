@@ -1,4 +1,3 @@
-import '../../widgets/collapsible_controls133.dart';
 import '../../data/supabase_backend.dart';
 import '../document_warehouse/document_warehouse_page87.dart';
 import '../document_warehouse/document_warehouse_transport87.dart';
@@ -1772,330 +1771,298 @@ class _OwnDocumentRegistrationPageState
               : _registerDocument,
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              if (_warehouseManage87) _warehouseManagementTile87(),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _error != null
-                    ? Center(
-                        child: Text(
-                          SkoLanguageController.trError(_error!),
-                          textAlign: TextAlign.center,
+          child: CustomScrollView(
+            key: const ValueKey('own-document-scroll136'),
+            slivers: [
+              if (_warehouseManage87)
+                SliverToBoxAdapter(child: _warehouseManagementTile87()),
+              if (_loading)
+                const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                SliverFillRemaining(
+                  child: Center(
+                    child: Text(
+                      SkoLanguageController.trError(_error!),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              else ...[
+                SliverToBoxAdapter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExpansionTile(
+                        key: const ValueKey('own-document-guide113'),
+                        initiallyExpanded: false,
+                        title: Text(
+                          SkoLanguageController.isEnglish
+                              ? 'Document registration guide'
+                              : '書類登録のご案内',
                         ),
-                      )
-                    : Column(
                         children: [
-                          CollapsibleControls133(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ExpansionTile(
-                                  key: const ValueKey('own-document-guide113'),
-                                  initiallyExpanded: false,
-                                  title: Text(
-                                    SkoLanguageController.isEnglish
-                                        ? 'Document registration guide'
-                                        : '書類登録のご案内',
-                                  ),
-                                  children: [
-                                    ListTile(
-                                      key: const Key(
-                                        'own-company-shared-documents87',
-                                      ),
-                                      leading: const Icon(
-                                        Icons.folder_shared_outlined,
-                                      ),
-                                      title: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? 'Documents shared by your company'
-                                            : '会社から共有された書類',
-                                      ),
-                                      subtitle: Text(
-                                        SkoLanguageController.isEnglish
-                                            ? 'Only completed PDFs explicitly shared with you'
-                                            : '本人へ明示的に共有された完成PDFだけを確認・印刷',
-                                      ),
-                                      onTap:
-                                          _worker == null ||
-                                              _loading ||
-                                              _saving ||
-                                              (widget.sharedDocumentBuilder ==
-                                                      null &&
-                                                  !SupabaseBackend
-                                                      .isInitialized)
-                                          ? null
-                                          : _openSharedCompanyDocuments87,
-                                    ),
-                                    Card(
-                                      margin: const EdgeInsets.fromLTRB(
-                                        12,
-                                        10,
-                                        12,
-                                        6,
-                                      ),
-                                      child: ListTile(
-                                        leading: const CircleAvatar(
-                                          child: Icon(Icons.person_outline),
-                                        ),
-                                        title: Text(
-                                          _worker?['name']?.toString() ??
-                                              SkoLanguageController.tr("本人"),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                        subtitle: Text(
-                                          SkoLanguageController.tr(
-                                            "ログイン中の本人の書類だけを表示します",
-                                          ),
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                    if (_repository
-                                            is OwnDocumentPhotoGateway &&
-                                        !(_repository
-                                                as OwnDocumentPhotoGateway)
-                                            .photoEditingAvailable)
-                                      Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 8,
-                                        ),
-                                        child: Text(
-                                          SkoLanguageController.tr(
-                                            "会社が表示した必要書類に写真・PDFを添付します。免許証は「持っていない」の申告でも完了できます。",
-                                          ),
-                                        ),
-                                      ),
-                                  ],
+                          ListTile(
+                            key: const Key('own-company-shared-documents87'),
+                            leading: const Icon(Icons.folder_shared_outlined),
+                            title: Text(
+                              SkoLanguageController.isEnglish
+                                  ? 'Documents shared by your company'
+                                  : '会社から共有された書類',
+                            ),
+                            subtitle: Text(
+                              SkoLanguageController.isEnglish
+                                  ? 'Only completed PDFs explicitly shared with you'
+                                  : '本人へ明示的に共有された完成PDFだけを確認・印刷',
+                            ),
+                            onTap:
+                                _worker == null ||
+                                    _loading ||
+                                    _saving ||
+                                    (widget.sharedDocumentBuilder == null &&
+                                        !SupabaseBackend.isInitialized)
+                                ? null
+                                : _openSharedCompanyDocuments87,
+                          ),
+                          Card(
+                            margin: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                            child: ListTile(
+                              leading: const CircleAvatar(
+                                child: Icon(Icons.person_outline),
+                              ),
+                              title: Text(
+                                _worker?['name']?.toString() ??
+                                    SkoLanguageController.tr("本人"),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12,
-                                    6,
-                                    12,
-                                    8,
-                                  ),
-                                  child: TextField(
-                                    decoration: InputDecoration(
-                                      prefixIcon: Icon(Icons.search),
-                                      hintText: SkoLanguageController.tr(
-                                        "書類種類で検索",
-                                      ),
-                                    ),
-                                    onChanged: (value) =>
-                                        setState(() => _query = value),
-                                  ),
-                                ),
-                              ],
+                              ),
+                              subtitle: Text(
+                                SkoLanguageController.tr("ログイン中の本人の書類だけを表示します"),
+                                style: TextStyle(fontSize: 12),
+                              ),
                             ),
                           ),
-                          Expanded(
-                            child: ListView.separated(
-                              key: const ValueKey('own-document-list113'),
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                              itemCount:
-                                  requirements.length +
-                                  (_repository is OwnFormGateway105 ? 1 : 0),
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final hasForms =
-                                    _repository is OwnFormGateway105;
-                                if (hasForms && index == 0)
-                                  return _formsCard105();
-                                final requirement =
-                                    requirements[index - (hasForms ? 1 : 0)];
-                                final id = requirement['id']?.toString() ?? '';
-                                final status = _statusFor(id);
-                                final exemption = documentExemptionFor(
-                                  _exemptions,
-                                  _worker?['id']?.toString(),
-                                  id,
-                                );
-                                final exempt = exemption?['active'] == true;
-                                final notHeld = isOwnDriverLicenseNotHeld(
-                                  requirement,
-                                  exemption,
-                                );
-                                final paths = workerDocumentPaths(status);
-                                final needsRegistration =
-                                    status == null ||
-                                    (paths.isEmpty &&
-                                        _repository
-                                            is OwnDocumentPhotoGateway &&
-                                        !(_repository
-                                                as OwnDocumentPhotoGateway)
-                                            .photoEditingAvailable);
-                                final isBank =
-                                    requirement['name']?.toString() == '銀行口座情報';
-                                final attachmentMissing =
-                                    status != null &&
-                                    requirement['is_required'] == true &&
-                                    !isBank &&
-                                    paths.isEmpty;
-                                final display = workerDocumentDisplayStatus(
-                                  requirement,
-                                  status,
-                                  bankRegistered: _bankState?.registered,
-                                );
-                                final incomplete = isBank
-                                    ? !display.complete
-                                    : needsRegistration || !display.complete;
-                                final label = display.label;
-                                final gateway = _repository;
-                                final attachments = [
-                                  for (var i = 0; i < paths.length; i++)
-                                    _ownAttachment(
-                                      gateway: gateway,
-                                      label: '${i + 1}',
-                                      path: paths[i],
-                                      key: 'document:$id:$i',
-                                      title:
-                                          requirement['name']?.toString() ??
-                                          '書類',
-                                    ),
-                                ];
-                                final action = _saving || _formsError105 != null
+                          if (_repository is OwnDocumentPhotoGateway &&
+                              !(_repository as OwnDocumentPhotoGateway)
+                                  .photoEditingAvailable)
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              child: Text(
+                                SkoLanguageController.tr(
+                                  "会社が表示した必要書類に写真・PDFを添付します。免許証は「持っていない」の申告でも完了できます。",
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                        child: TextField(
+                          decoration: InputDecoration(
+                            prefixIcon: Icon(Icons.search),
+                            hintText: SkoLanguageController.tr("書類種類で検索"),
+                          ),
+                          onChanged: (value) => setState(() => _query = value),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverList.separated(
+                    key: const ValueKey('own-document-list113'),
+                    itemCount:
+                        requirements.length +
+                        (_repository is OwnFormGateway105 ? 1 : 0),
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final hasForms = _repository is OwnFormGateway105;
+                      if (hasForms && index == 0) return _formsCard105();
+                      final requirement =
+                          requirements[index - (hasForms ? 1 : 0)];
+                      final id = requirement['id']?.toString() ?? '';
+                      final status = _statusFor(id);
+                      final exemption = documentExemptionFor(
+                        _exemptions,
+                        _worker?['id']?.toString(),
+                        id,
+                      );
+                      final exempt = exemption?['active'] == true;
+                      final notHeld = isOwnDriverLicenseNotHeld(
+                        requirement,
+                        exemption,
+                      );
+                      final paths = workerDocumentPaths(status);
+                      final needsRegistration =
+                          status == null ||
+                          (paths.isEmpty &&
+                              _repository is OwnDocumentPhotoGateway &&
+                              !(_repository as OwnDocumentPhotoGateway)
+                                  .photoEditingAvailable);
+                      final isBank =
+                          requirement['name']?.toString() == '銀行口座情報';
+                      final attachmentMissing =
+                          status != null &&
+                          requirement['is_required'] == true &&
+                          !isBank &&
+                          paths.isEmpty;
+                      final display = workerDocumentDisplayStatus(
+                        requirement,
+                        status,
+                        bankRegistered: _bankState?.registered,
+                      );
+                      final incomplete = isBank
+                          ? !display.complete
+                          : needsRegistration || !display.complete;
+                      final label = display.label;
+                      final gateway = _repository;
+                      final attachments = [
+                        for (var i = 0; i < paths.length; i++)
+                          _ownAttachment(
+                            gateway: gateway,
+                            label: '${i + 1}',
+                            path: paths[i],
+                            key: 'document:$id:$i',
+                            title: requirement['name']?.toString() ?? '書類',
+                          ),
+                      ];
+                      final action = _saving || _formsError105 != null
+                          ? null
+                          : isBank
+                          ? _openBank
+                          : attachmentMissing &&
+                                workerDocumentHasRegisteredContent(status)
+                          ? () => _changeRegistered(status)
+                          : needsRegistration
+                          ? () => _registerDocument(initialRequirementId: id)
+                          : gateway is OwnDocumentPhotoGateway
+                          ? () => _editPhotos(status)
+                          : () => _registerDocument(initialRequirementId: id);
+                      final dates = DataDateLabels.labels(
+                        createdAt: status?['created_at'],
+                        updatedAt: status?['updated_at'],
+                      );
+                      final card = ResourceRegistrationCard(
+                        key: ValueKey(
+                          'own-document:${gateway is _OwnDocumentRepositoryGateway ? gateway.actorId : ''}:${_worker?['id']}:$id',
+                        ),
+                        title: requiredDocumentName(
+                          requirement['name']?.toString() ?? '書類',
+                        ),
+                        translateTitle: false,
+                        icon: Icons.description_outlined,
+                        registered: exempt || !incomplete,
+                        statusLabel: notHeld
+                            ? '未所持'
+                            : (exempt ? '提出免除' : label),
+                        dateLabel: dates.isEmpty
+                            ? ''
+                            : requiredDocumentDateLabel(dates.first),
+                        detailLabel: [
+                          if (notHeld) SkoLanguageController.tr('本人申告：未所持'),
+                          if (exempt && !notHeld)
+                            SkoLanguageController.trParams('管理者設定：{value0}', {
+                              'value0': exemption!['reason'],
+                            }),
+                          if (!exempt && status != null)
+                            SkoLanguageController.tr(
+                              resourceDocumentReviewLabel(status['status']),
+                            ),
+                          SkoLanguageController.tr(
+                            workerDocumentScopeLabel(requirement['scope']),
+                          ),
+                          if ((status?['expires_at']?.toString() ?? '')
+                              .isNotEmpty)
+                            SkoLanguageController.trParams('期限 {value0}', {
+                              'value0': status?['expires_at'],
+                            }),
+                          if (paths.length > 2)
+                            SkoLanguageController.trParams(
+                              '添付 {value0}件（詳細で確認）',
+                              {'value0': paths.length},
+                            ),
+                        ].join(' / '),
+                        attachments: attachments,
+                        gallery: _gallery(),
+                        requireGalleryScope: true,
+                        onAction: exempt ? null : action,
+                        onOpenDetail: exempt ? null : action,
+                      );
+                      final canDeclare =
+                          gateway is OwnDriverLicensePossessionGateway &&
+                          _worker?['affiliation'] == 'employee' &&
+                          _worker?['status'] == 'active' &&
+                          requirement['name'] == '運転免許証' &&
+                          requirement['scope'] == 'internal' &&
+                          requirement['company_id'] == _worker?['company_id'] &&
+                          paths.isEmpty &&
+                          (!exempt || notHeld);
+                      final canAppend =
+                          status != null &&
+                          !isBank &&
+                          !exempt &&
+                          gateway is OwnDocumentPhotoGateway &&
+                          gateway.photoEditingAvailable;
+                      final addPhotos = canAppend
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                key: ValueKey('own-document-add-photos:$id'),
+                                onPressed: _saving
                                     ? null
-                                    : isBank
-                                    ? _openBank
-                                    : attachmentMissing &&
-                                          workerDocumentHasRegisteredContent(
-                                            status,
-                                          )
-                                    ? () => _changeRegistered(status)
-                                    : needsRegistration
-                                    ? () => _registerDocument(
-                                        initialRequirementId: id,
-                                      )
-                                    : gateway is OwnDocumentPhotoGateway
-                                    ? () => _editPhotos(status)
-                                    : () => _registerDocument(
-                                        initialRequirementId: id,
-                                      );
-                                final dates = DataDateLabels.labels(
-                                  createdAt: status?['created_at'],
-                                  updatedAt: status?['updated_at'],
-                                );
-                                final card = ResourceRegistrationCard(
-                                  key: ValueKey(
-                                    'own-document:${gateway is _OwnDocumentRepositoryGateway ? gateway.actorId : ''}:${_worker?['id']}:$id',
-                                  ),
-                                  title: requiredDocumentName(
-                                    requirement['name']?.toString() ?? '書類',
-                                  ),
-                                  translateTitle: false,
-                                  icon: Icons.description_outlined,
-                                  registered: exempt || !incomplete,
-                                  statusLabel: notHeld
-                                      ? '未所持'
-                                      : (exempt ? '提出免除' : label),
-                                  dateLabel: dates.isEmpty
-                                      ? ''
-                                      : requiredDocumentDateLabel(dates.first),
-                                  detailLabel: [
-                                    if (notHeld)
-                                      SkoLanguageController.tr('本人申告：未所持'),
-                                    if (exempt && !notHeld)
-                                      SkoLanguageController.trParams(
-                                        '管理者設定：{value0}',
-                                        {'value0': exemption!['reason']},
-                                      ),
-                                    if (!exempt && status != null)
-                                      SkoLanguageController.tr(
-                                        resourceDocumentReviewLabel(
-                                          status['status'],
-                                        ),
-                                      ),
-                                    SkoLanguageController.tr(
-                                      workerDocumentScopeLabel(
-                                        requirement['scope'],
-                                      ),
+                                    : () => _editPhotos(status, append: true),
+                                icon: const Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                ),
+                                label: Text(SkoLanguageController.tr('写真を追加')),
+                              ),
+                            )
+                          : const SizedBox.shrink();
+                      if (!canDeclare)
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [card, addPhotos],
+                        );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          card,
+                          addPhotos,
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              key: ValueKey('own-license-possession:$id'),
+                              icon: Icon(
+                                notHeld
+                                    ? Icons.add_card
+                                    : Icons.no_accounts_outlined,
+                              ),
+                              label: Text(
+                                SkoLanguageController.tr(
+                                  notHeld ? '免許証を登録する' : '持っていない',
+                                ),
+                              ),
+                              onPressed: _saving
+                                  ? null
+                                  : () => _setLicensePossession(
+                                      requirement,
+                                      exemption,
+                                      hasLicense: notHeld,
                                     ),
-                                    if ((status?['expires_at']?.toString() ??
-                                            '')
-                                        .isNotEmpty)
-                                      SkoLanguageController.trParams(
-                                        '期限 {value0}',
-                                        {'value0': status?['expires_at']},
-                                      ),
-                                    if (paths.length > 2)
-                                      SkoLanguageController.trParams(
-                                        '添付 {value0}件（詳細で確認）',
-                                        {'value0': paths.length},
-                                      ),
-                                  ].join(' / '),
-                                  attachments: attachments,
-                                  gallery: _gallery(),
-                                  requireGalleryScope: true,
-                                  onAction: exempt ? null : action,
-                                  onOpenDetail: exempt ? null : action,
-                                );
-                                final canDeclare =
-                                    gateway
-                                        is OwnDriverLicensePossessionGateway &&
-                                    _worker?['affiliation'] == 'employee' &&
-                                    _worker?['status'] == 'active' &&
-                                    requirement['name'] == '運転免許証' &&
-                                    requirement['scope'] == 'internal' &&
-                                    requirement['company_id'] ==
-                                        _worker?['company_id'] &&
-                                    paths.isEmpty &&
-                                    (!exempt || notHeld);
-                                final canAppend = status != null && !isBank && !exempt && gateway is OwnDocumentPhotoGateway && gateway.photoEditingAvailable;
-                                final addPhotos = canAppend ? Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    key: ValueKey('own-document-add-photos:$id'),
-                                    onPressed: _saving ? null : () => _editPhotos(status, append: true),
-                                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                                    label: Text(SkoLanguageController.tr('写真を追加')),
-                                  ),
-                                ) : const SizedBox.shrink();
-                                if (!canDeclare) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [card, addPhotos]);
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    card,
-                                    addPhotos,
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton.icon(
-                                        key: ValueKey(
-                                          'own-license-possession:$id',
-                                        ),
-                                        icon: Icon(
-                                          notHeld
-                                              ? Icons.add_card
-                                              : Icons.no_accounts_outlined,
-                                        ),
-                                        label: Text(
-                                          SkoLanguageController.tr(
-                                            notHeld ? '免許証を登録する' : '持っていない',
-                                          ),
-                                        ),
-                                        onPressed: _saving
-                                            ? null
-                                            : () => _setLicensePossession(
-                                                requirement,
-                                                exemption,
-                                                hasLicense: notHeld,
-                                              ),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
                             ),
                           ),
                         ],
-                      ),
-              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ],
           ),
         ),

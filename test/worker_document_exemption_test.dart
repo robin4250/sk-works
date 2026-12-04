@@ -86,7 +86,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: WorkerDocumentPage(
       view: WorkerDocumentView.workers, repositoryOverride: repo)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('対象社員'));
+    await tester.tap(find.byKey(const ValueKey('document-worker-picker136')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
     await tester.pumpAndSettle();
   }
   testWidgets('manager exempts one employee with reason and can revoke; saved document stays', (tester) async {

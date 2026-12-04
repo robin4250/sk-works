@@ -108,7 +108,7 @@ class TodayAttendanceRepository {
       final rows = await _client
           .from('attendance_entries')
           .select(
-            'id,work_date,work_category,base_man_days,regular_hours,overtime_hours,early_hours,sites(name)',
+            'id,work_date,work_category,base_man_days,regular_hours,overtime_hours,early_hours,night_hours,allowance_names,allowance_amount,sites(name)',
           )
           .eq('company_id', company)
           .eq('worker_id', workerId)

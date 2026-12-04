@@ -23,6 +23,7 @@ void main(){
    record:const PersonRecord(id:worker,kind:PersonKind.employee,name:'Untrusted shell'),
    allEmployees:const[],companyName:'Display label only',canViewFamily:true,privacySession:session)));
   await t.pump();
+  await t.scrollUntilVisible(find.byType(EmployeeBankAccountSection), 250);
   final entry=t.widget<EmployeeBankAccountSection>(find.byType(EmployeeBankAccountSection));
   expect(entry.companyId,company);expect(entry.workerId,worker);expect(entry.employeeName,'Selected employee');
   expect(entry.key,const ValueKey('employee-bank:$company:$worker'));
