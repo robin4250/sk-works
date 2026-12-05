@@ -172,6 +172,7 @@ class EmployeeInviteRepository {
       // Checking edit access must not recalculate every employee's documents.
       final context = await _client
           .rpc('employee_registration_context61')
+          .setHeader('x-sko-card-contract', '142')
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
       if (changed || sessionKey != key) {
         throw StateError('ログイン情報が変わりました。画面を開き直してください。');
@@ -314,6 +315,7 @@ class EmployeeInviteRepository {
       try {
         final context = await _client
             .rpc('employee_registration_context61')
+            .setHeader('x-sko-card-contract', '142')
             .setHeader('Authorization', 'Bearer ${session.accessToken}');
         current();
         if (context is! Map ||
@@ -335,6 +337,7 @@ class EmployeeInviteRepository {
                 params: {'p_company_id': context['company_id']},
               )
               .setHeader('X-SKO-Employee-Card-Contract', '1')
+              .setHeader('x-sko-card-contract', '142')
               .setHeader('Authorization', 'Bearer ${session.accessToken}');
           current();
           if (raw is! Map ||
@@ -360,6 +363,7 @@ class EmployeeInviteRepository {
                 params: {'p_company_id': context['company_id']},
               )
               .setHeader('X-SKO-Employee-Card-Contract', '1')
+              .setHeader('x-sko-card-contract', '142')
               .setHeader('Authorization', 'Bearer ${session.accessToken}');
         }
       } on PostgrestException catch (error) {
@@ -371,6 +375,7 @@ class EmployeeInviteRepository {
         if (!missingLegacy) rethrow;
         final old = await _client
             .rpc('initial_registration_employee_rows')
+            .setHeader('x-sko-card-contract', '142')
             .setHeader('Authorization', 'Bearer ${session.accessToken}');
         current();
         if (old is! List)
@@ -575,6 +580,7 @@ class EmployeeInviteRepository {
           'issue_existing_account_employee_claim',
           params: {'p_worker': workerId},
         )
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_client.auth.currentUser?.id != session.user.id ||
         token is! String ||
@@ -592,6 +598,7 @@ class EmployeeInviteRepository {
     final key = sessionKey;
     final result = await _client
         .rpc('member_invitation_card_options')
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (sessionKey != key) {
       throw StateError('ログイン情報が変わりました。画面を開き直してください。');
@@ -635,7 +642,10 @@ class EmployeeInviteRepository {
     try {
       response = await _client.functions.invoke(
         'create-employee-invite',
-        headers: {'Authorization': 'Bearer ${session.accessToken}'},
+        headers: {
+          'Authorization': 'Bearer ${session.accessToken}',
+          'x-sko-card-contract': '142',
+        },
         body: {
           'name': name.trim(),
           'phone': phone.trim(),
@@ -725,6 +735,7 @@ class EmployeeInviteRepository {
           'employee_invitation_resend132',
           params: {'p_invitation_id': employee.invitationId},
         )
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer $token');
     if (_client.auth.currentSession?.accessToken != token ||
         raw is! Map ||
@@ -762,6 +773,7 @@ class EmployeeInviteRepository {
           'employee_invitation_code131',
           params: {'p_invitation_id': result.inviteId},
         )
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer $token');
     if (_client.auth.currentSession?.accessToken != token ||
         raw is! Map ||

@@ -211,6 +211,7 @@ class HomeMembershipRepository {
                 .select('name')
                 .eq('id', selectedCompany)
                 .limit(1)
+                .setHeader('x-sko-card-contract', '142')
                 .setHeader('Authorization', 'Bearer ${captured.accessToken}');
           } catch (_) {
             // Company display data is optional for role resolution.
@@ -223,6 +224,7 @@ class HomeMembershipRepository {
                 .select('display_name')
                 .eq('user_id', user.id)
                 .limit(1)
+                .setHeader('x-sko-card-contract', '142')
                 .setHeader('Authorization', 'Bearer ${captured.accessToken}');
           } catch (_) {
             // Profile display data is optional for role resolution.
@@ -233,6 +235,7 @@ class HomeMembershipRepository {
             if (raw.length == 1) {
               permissionValue = await _client
                   .rpc('current_feature_permissions')
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             }
           } catch (_) {
@@ -244,6 +247,7 @@ class HomeMembershipRepository {
             if (raw.length == 1) {
               payrollAdjustmentPermissionValue = await _client
                   .rpc('current_payroll_adjustment_permissions')
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             }
           } catch (_) {
@@ -258,6 +262,7 @@ class HomeMembershipRepository {
                     'my_tax_rate_card_access',
                     params: {'p_company_id': selectedCompany},
                   )
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             } catch (_) {
               // A delegated card must stay hidden without a verified grant.
@@ -272,6 +277,7 @@ class HomeMembershipRepository {
                     'my_member_card_access',
                     params: {'p_company_id': selectedCompany},
                   )
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             } catch (_) {
               // A missing/denied V2 contract never enables a delegated card.

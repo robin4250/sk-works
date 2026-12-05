@@ -41,6 +41,8 @@ class ManualContent {
       ManualRole.viewer => viewer,
     },
     ..._release141General,
+    ..._release144General,
+    if (role == ManualRole.admin || role == ManualRole.subAdmin) ..._release144Author,
     if (role == ManualRole.admin) ..._release141Admin,
   ]);
 
@@ -66,6 +68,13 @@ class ManualContent {
     ]);
   }
 
+  static const _release144General = <ManualSection>[
+    ManualSection(title: "メニューの表示設定", summary: "初回だけ説明を開き、2回目以降は折りたたみます。", buttonLabel: "メニュー / 表示設定", steps: ["初めてメニューを開いたらボタン列と背景の説明を確認する", "初期値は4列。必要に応じて列数や背景を変更する", "説明は「詳細」から再び開く"], support: "初期のカード順は設定、本日の勤怠報告、本日の出勤、交通、太枠、二重枠、細枠、第2パスワードが必要なカード、通常カードです。"),
+    ManualSection(title: "サブIDの表示名", summary: "発行元の名前と、自分用の表示名を分けます。", buttonLabel: "サブID管理 / 表示名", steps: ["サブID管理で対象の会社を確認する", "名前の編集から自分用の表示名を保存する", "空欄で保存すると発行元の名前に戻る"], support: "例は仮名です。「田中先生」などの表示名は自分だけに表示され、相手側の名前・権限・パスワードは変わりません。"),
+  ];
+  static const _release144Author = <ManualSection>[
+    ManualSection(title: "必要書類の役割別免除", summary: "書類を作る側が、提出を免除する役割を決めます。", buttonLabel: "必要書類 / 設定 / 追加・編集", steps: ["書類の追加または編集を開く", "「提出を免除する役割」で管理者・サブ管理者・一般・閲覧者を選ぶ", "保存して、もう一度編集を開き選択状態を確認する"], support: "写真・証明書と倉庫から選んだ書式の両方に設定できます。キャリアアップカードや雇用保険も同じです。未選択の役割は提出対象です。役割の免除を変更しても、保存済みの書類と社員ごとの免除履歴は残ります。"),
+  ];
   static const _release141General = <ManualSection>[
     ManualSection(
       title: "日本語／Englishの切り替え",

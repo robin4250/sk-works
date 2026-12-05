@@ -4,7 +4,6 @@ import 'home_membership_repository.dart';
 const viewerPersonalActionKeys = <String>{
   'app_invite',
   'attendance_verify',
-  'attendance_today',
   'clock_in',
   'clock_out',
   'workplace_select',
@@ -22,7 +21,10 @@ const viewerPersonalActionKeys = <String>{
 };
 
 bool viewerHomeActionVisible(HomeIdentity identity, String key) =>
-    identity.role != 'viewer' || !viewerPersonalActionKeys.contains(key);
+    identity.role != 'viewer' ||
+    (key == 'attendance_today'
+        ? identity.can('can_view_card_attendance_today')
+        : !viewerPersonalActionKeys.contains(key));
 
 List<int> homeFooterPageIndexes(
   HomeIdentity identity, {

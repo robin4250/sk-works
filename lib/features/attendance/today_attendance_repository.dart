@@ -123,6 +123,45 @@ class TodayAttendanceRepository {
     }
   }
 
+  Future<TodayAttendanceSnapshot> loadViewerToday142(String companyId) async {
+    final session = _client.auth.currentSession;
+    if (session == null || session.isExpired) throw StateError('ログインが必要です');
+    final raw = await _client
+        .rpc('viewer_today_attendance142', params: {'p_company_id': companyId})
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (_client.auth.currentSession?.accessToken != session.accessToken ||
+        raw is! Map ||
+        raw['contract_version'] != 142 ||
+        raw['company_id'] != companyId ||
+        raw['actor_id'] != session.user.id ||
+        raw['records'] is! List) {
+      throw StateError('本日の出勤を確認できません。再読み込みしてください。');
+    }
+    DateTime? stamp(Object? value) =>
+        value == null ? null : DateTime.parse(value as String).toLocal();
+    final records = (raw['records'] as List)
+        .map((value) {
+          final row = Map<String, dynamic>.from(value as Map);
+          return TodayAttendanceRecord(
+            workerId: row['worker_id'] as String,
+            workerName: row['worker_name'] as String,
+            affiliation: row['affiliation'] as String,
+            partnerCompanyName: row['partner_company_name'] as String?,
+            siteName: row['site_name'] as String?,
+            lastEventType: row['last_event_type'] as String?,
+            lastConfirmedAt: stamp(row['last_confirmed_at']),
+            clockInAt: stamp(row['clock_in_at']),
+            clockOutAt: stamp(row['clock_out_at']),
+          );
+        })
+        .toList(growable: false);
+    return TodayAttendanceSnapshot(
+      records: records,
+      history: const [],
+      loadedAt: DateTime.now(),
+    );
+  }
+
   Future<TodayAttendanceSnapshot> loadToday() async {
     final guard = SecondaryResetSessionGuard(
       currentSession: () => _client.auth.currentSession,

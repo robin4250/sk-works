@@ -30,9 +30,9 @@ class _Repository extends WorkerDocumentRepository {
     return {'requirements': [Map.of(row)], 'workers': [], 'statuses': []};
   }
   @override
-  Future<void> addRequirement({required String name, required String scope, required bool isRequired, required bool expiryRequired}) async { inserts++; }
+  Future<void> addRequirement({required String name, required String scope, required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async { inserts++; }
   @override
-  Future<void> updateRequirement({required String id, required String name, required String scope, required bool isRequired, required bool expiryRequired}) async {
+  Future<void> updateRequirement({required String id, required String name, required String scope, required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async {
     update = {'id': id, 'name': name, 'scope': scope, 'is_required': isRequired, 'expiry_required': expiryRequired};
     row.addAll(update!);
   }
@@ -53,6 +53,12 @@ void main() {
     await tester.pumpAndSettle();
   }
   testWidgets('hidden requirement remains in settings and can be shown again', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     repository.row['scope'] = 'internal';
     repository.row['is_active'] = false;
     await tester.pumpWidget(MaterialApp(home: WorkerDocumentPage(view: WorkerDocumentView.settings, repositoryOverride: repository)));
@@ -69,6 +75,12 @@ void main() {
     expect(find.text('履歴書'), findsOneWidget);
   });
   testWidgets('visibility checkbox preserves saved value until confirmation and cancellation writes nothing', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     repository.row['scope'] = 'internal';
     repository.row['is_active'] = true;
     await tester.pumpWidget(MaterialApp(home: WorkerDocumentPage(view: WorkerDocumentView.settings, repositoryOverride: repository)));
@@ -93,6 +105,12 @@ void main() {
     expect(repository.includedHidden, isTrue);
   });
   testWidgets('visibility save failure retains the checked value and allows retry', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     repository.row['scope'] = 'internal';
     repository.row['is_active'] = true;
     repository.visibilityFails = true;
@@ -109,6 +127,12 @@ void main() {
     expect(repository.visibilityWrites, [false]);
   });
   testWidgets('existing other-purpose document shares original ID and flags without insert', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await open(tester);
     await tester.tap(find.text('履歴書'));
     await tester.pumpAndSettle();
@@ -120,6 +144,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('cancel selected document makes no change', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await open(tester);
     await tester.tap(find.text('履歴書'));
     await tester.pumpAndSettle();
@@ -130,6 +160,12 @@ void main() {
     expect(repository.row['scope'], 'upstream');
   });
   testWidgets('new same-name entry directs user to original rather than duplicate', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await open(tester);
     await tester.tap(find.text('新しい書類を登録'));
     await tester.pumpAndSettle();

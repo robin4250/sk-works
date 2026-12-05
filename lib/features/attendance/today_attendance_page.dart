@@ -14,12 +14,14 @@ class TodayAttendancePage extends StatefulWidget {
     this.companyId,
     this.companyName,
     this.allowShared = false,
+    this.viewerTodayOnly142 = false,
     this.repository,
     this.sharedRepository,
     this.onOpenMonth,
   });
   final String? companyId, companyName;
   final bool allowShared;
+  final bool viewerTodayOnly142;
   final Future<void> Function(DateTime month)? onOpenMonth;
   final TodayAttendanceRepository? repository;
   final SharedCompanyRepository75? sharedRepository;
@@ -116,7 +118,9 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
     });
 
     try {
-      final snapshot = await repository.loadToday();
+      final snapshot = widget.viewerTodayOnly142
+          ? await repository.loadViewerToday142(widget.companyId!)
+          : await repository.loadToday();
       if (!mounted) return;
       setState(() {
         _snapshot = snapshot;
@@ -187,14 +191,21 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
           child: ExpansionTile(
             initiallyExpanded: true,
             title: CompanyLogoText113(entry.key),
-            subtitle: CompanyLogoText113(
-              SkoLanguageController.isEnglish
-                  ? 'Tap a name for today’s work details'
-                  : '氏名をタップすると本日の勤務詳細',
-            ),
+            subtitle: widget.viewerTodayOnly142
+                ? null
+                : CompanyLogoText113(
+                    SkoLanguageController.isEnglish
+                        ? 'Tap a name for today’s work details'
+                        : '氏名をタップすると本日の勤務詳細',
+                  ),
             children: [
               for (final r in entry.value)
-                _AttendanceCard(record: r, onTap: () => _normalDetail(r)),
+                _AttendanceCard(
+                  record: r,
+                  onTap: widget.viewerTodayOnly142
+                      ? null
+                      : () => _normalDetail(r),
+                ),
             ],
           ),
         ),
