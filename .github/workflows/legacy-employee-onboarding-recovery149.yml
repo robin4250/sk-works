@@ -1,0 +1,48 @@
+name: Legacy employee onboarding recovery149
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/employee-first-login/**'
+      - 'supabase/functions/reissue-employee-initial-password/**'
+      - 'supabase/functions/prepare-invitation-registration131/**'
+      - 'supabase/functions/_shared/employee_bootstrap_email.mjs'
+      - 'supabase/migrations/*legacy_employee_onboarding_recovery149.sql'
+      - 'tool/test_legacy_employee_recovery149.py'
+      - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
+  push:
+    branches: [main, fix/legacy-employee-onboarding-recovery-20261205]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/migrations/*legacy_employee_onboarding_recovery149.sql'
+      - 'tool/test_legacy_employee_recovery149.py'
+      - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
+permissions:
+  contents: read
+jobs:
+  recovery-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['55584:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Credential proof and atomic preparation tests
+        run: node --test supabase/functions/employee-first-login/recovery149_test.mjs supabase/functions/prepare-invitation-registration131/*test.mjs supabase/functions/reissue-employee-initial-password/handler_test.mjs
+      - name: Exact legacy eligibility and security denial tests
+        env:
+          SKO_RECOVERY_LOCAL_PG_USER: postgres
+          PGHOST: 127.0.0.1
+        run: python3 tool/test_legacy_employee_recovery149.py

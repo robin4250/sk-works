@@ -1,3 +1,4 @@
+import { prepareResourceHandover141 } from './resource-handover141.mjs';
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -35,7 +36,7 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
       const bytes = new Uint8Array(size); let offset = 0;
       for (const part of chunks) { bytes.set(part, offset); offset += part.byteLength; }
       const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-      const { phone, password } = payload; let code = payload.code;
+      const { phone, password } = payload; let code = payload.code; let legacyProof = null;
       if (typeof phone !== 'string' || !/^\+81(?:70|80|90)\d{8}$/.test(phone) || typeof password !== 'string' || password.length < 8 || new TextEncoder().encode(password).length > 72 || password.startsWith('SKO-') || typeof code !== 'string' || (!/^[a-f0-9]{48}$/.test(code) && !/^SKO-(?:B-)?[A-Za-z0-9-]{12,80}$/.test(code))) return denied();
       const digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))), b => b.toString(16).padStart(2,'0')).join('');
       const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
@@ -48,10 +49,9 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
           legacy = await response.json();
         } else legacy = await login(phone, code);
         if (!legacy?.user?.id || typeof legacy.access_token !== 'string') return denied();
-        // Proof of the original account password permits changing only that
-        // same account, through its own short-lived Auth session.
-        const changed = await requestFetch(`${origin}/auth/v1/user`, {method:'PUT',headers:{apikey:publicKey,Authorization:`Bearer ${legacy.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({password}),redirect:'error',signal:AbortSignal.timeout(10000)});
-        if (!changed.ok) return denied();
+        // Authenticate the current initial credential before issuing an alias.
+        // Never mutate Auth before the invitation transaction is ready.
+        legacyProof = legacy;
         const alias = await rpc('prepare_legacy_invitation131', {}, legacy.access_token);
         code = alias.code;
         if (typeof code !== 'string' || !/^[a-f0-9]{48}$/.test(code)) return denied();
@@ -59,6 +59,9 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
       const context = await rpc('invitation_preparation_context131', { p_code: code, p_phone: phone });
       if (typeof context?.id !== 'string' || !['employee','viewer','sko','trade'].includes(context.kind)) return denied();
       let userId = context.user_id; let session;
+      if (legacyProof && (userId !== legacyProof.user.id ||
+          !['employee', 'viewer'].includes(context.kind) ||
+          context.state !== 'pending_registration')) return denied();
       let reservedId;
       if (!userId) {
         const reservation = await rpc('reserve_invitation_auth131', {p_code:code,p_phone:phone,p_user_id:crypto.randomUUID()});
@@ -67,10 +70,11 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
       }
       // Existing accounts authenticate their real password; never reset it from
       // a phone match. Only exact precreated employee placeholders may set one.
-      if (userId && context.can_set_password !== true) {
+      if (userId && context.can_set_password !== true && !legacyProof) {
         session = await login(phone, password, context.login_email);
         if (session.user.id !== userId) return denied();
       }
+      await prepareResourceHandover141({rpc, requestFetch, origin, serviceHeaders, code, phone, context});
       let metadata = {};
       if (userId) {
         const response = await requestFetch(`${origin}/auth/v1/admin/users/${userId}`, { method: 'GET', headers: serviceHeaders, redirect: 'error', signal: AbortSignal.timeout(10000) });
@@ -82,7 +86,7 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
       // DB triggers validate this code and bind/prepare in the same Auth
       // transaction. Any failure rolls back user creation/password mutation.
       if (context.state === 'pending_registration') {
-        const body = { ...(userId ? {} : { id: reservedId, phone, phone_confirm: true }), ...(!userId || context.can_set_password === true ? { password } : {}), app_metadata: { ...metadata, sko_invitation_registration131: context.id, sko_invitation_code131: code } };
+        const body = { ...(userId ? {} : { id: reservedId, phone, phone_confirm: true }), ...(!userId || context.can_set_password === true || legacyProof ? { password } : {}), app_metadata: { ...metadata, sko_invitation_registration131: context.id, sko_invitation_code131: code } };
         const response = await requestFetch(`${origin}/auth/v1/admin/users${userId ? `/${userId}` : ''}`, { method: userId ? 'PUT' : 'POST', headers: serviceHeaders, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(15000) });
         if (!response.ok) return denied();
         const user = await response.json();
