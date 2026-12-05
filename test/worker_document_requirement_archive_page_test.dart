@@ -42,7 +42,7 @@ class _Repository extends WorkerDocumentRepository {
   }
   @override
   Future<void> addRequirement({required String name, required String scope,
-    required bool isRequired, required bool expiryRequired}) async { inserts++; }
+    required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async { inserts++; }
 }
 
 void main() {
@@ -67,6 +67,12 @@ void main() {
     await tester.pumpAndSettle();
   }
   testWidgets('delete confirms both destinations and hides only the item; restore keeps ID hidden', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await open(tester);
     await tester.tap(find.byTooltip('書類項目を削除'));
     await tester.pumpAndSettle();
@@ -92,6 +98,12 @@ void main() {
     expect(find.text('非表示'), findsOneWidget);
   });
   testWidgets('cancel and CAS failure preserve item and checkbox', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await open(tester);
     await tester.tap(find.byTooltip('書類項目を削除'));
     await tester.pumpAndSettle();
@@ -108,6 +120,12 @@ void main() {
     expect(repo.archives, 0);
   });
   testWidgets('old backend has disabled archive while existing visibility stays available', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     repo.row.remove('archived_at');
     await open(tester);
     expect(tester.widget<IconButton>(find.byWidgetPredicate((widget) =>
@@ -115,6 +133,12 @@ void main() {
     expect(tester.widget<Checkbox>(find.byKey(const ValueKey('requirement-visible-original-id'))).onChanged, isNotNull);
   });
   testWidgets('new document pages use 320px screen and remain operable above keyboard', (tester) async {
+    // Keep the complete standard-document settings visible in behavior tests.
+    // The dedicated phone test below overrides this size explicitly.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

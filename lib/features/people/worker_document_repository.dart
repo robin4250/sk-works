@@ -1,3 +1,4 @@
+import 'document_role_exemptions144.dart';
 import 'standard_employee_documents111.dart';
 import '../../data/document_thumbnail109.dart';
 import 'dart:math';
@@ -311,7 +312,7 @@ class WorkerDocumentRepository {
   }
 
   static const _requirementColumns =
-      'id, company_id, name, scope, upstream_name, company_template_id, is_required, expiry_required, renewal_reminder_days, is_active, sort_order, created_at, updated_at';
+      'id, company_id, name, scope, upstream_name, company_template_id, exempt_roles, is_required, expiry_required, renewal_reminder_days, is_active, sort_order, created_at, updated_at';
 
   Future<List<Map<String, dynamic>>> _readRequirementRows(
     String companyId, {
@@ -1080,6 +1081,7 @@ class WorkerDocumentRepository {
     required String scope,
     required bool isRequired,
     required bool expiryRequired,
+    List<String> exemptRoles = const [],
   }) async {
     await _requireManagePeople();
     final companyId = await _companyId();
@@ -1089,6 +1091,7 @@ class WorkerDocumentRepository {
       'scope': scope,
       'is_required': isRequired,
       'expiry_required': expiryRequired,
+      'exempt_roles': documentExemptRoles144(exemptRoles),
       'renewal_reminder_days': 30,
     });
   }
@@ -1099,12 +1102,23 @@ class WorkerDocumentRepository {
     required String scope,
     required bool isRequired,
     required bool expiryRequired,
+    List<String> exemptRoles = const [],
   }) => _changeRequirement(id, {
     'name': name.trim(),
     'scope': scope,
     'is_required': isRequired,
     'expiry_required': expiryRequired,
+      'exempt_roles': documentExemptRoles144(exemptRoles),
   });
+
+  Future<void> setRequirementRoleExemptions145({
+    required String id,
+    required List<String> exemptRoles,
+    required bool expectedActive,
+    required String expectedUpdatedAt,
+  }) => _changeRequirement(id, {
+    'exempt_roles': documentExemptRoles144(exemptRoles),
+  }, expectedActive: expectedActive, expectedUpdatedAt: expectedUpdatedAt);
 
   // Hide the requirement without cascading deletion into submitted documents.
   Future<void> deactivateRequirement(String id) =>
@@ -1117,6 +1131,7 @@ class WorkerDocumentRepository {
     String id,
     Map<String, dynamic> values, {
     bool expectedActive = true,
+    String? expectedUpdatedAt,
   }) async {
     final actor = actorId;
     await _requireManagePeople();
@@ -1124,13 +1139,10 @@ class WorkerDocumentRepository {
     if (actor == null || actorId != actor) {
       throw StateError('ログイン情報が変更されました。再読み込みしてください。');
     }
-    final rows = await _client
-        .from('document_requirements')
-        .update(values)
-        .eq('company_id', companyId)
-        .eq('id', id)
-        .eq('is_active', expectedActive)
-        .select('id');
+    var query = _client.from('document_requirements').update(values)
+        .eq('company_id', companyId).eq('id', id).eq('is_active', expectedActive);
+    if (expectedUpdatedAt != null) query = query.eq('updated_at', expectedUpdatedAt);
+    final rows = await query.select('id');
     if (actorId != actor) throw StateError('ログイン情報が変更されました。再読み込みしてください。');
     if (rows.length != 1 || rows.single['id'] != id) {
       throw StateError('書類項目を更新できませんでした。再読み込みしてください。');

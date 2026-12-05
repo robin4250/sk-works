@@ -20,6 +20,8 @@ import 'group_daily_report_roster.dart';
 import 'vehicle_report_snapshot.dart';
 import '../notifications/saved_group_report_publication.dart';
 import 'route_visit_report_context.dart';
+import 'work_session_report_repository139.dart';
+import '../auth/secondary_reset_session_guard.dart';
 import '../notifications/saved_report_notification_retry_store.dart';
 
 class DailyReportWorkerDraft {
@@ -80,6 +82,66 @@ class DailyReportWorkerDraft {
     if (companyAllowanceSelections != null)
       'company_allowance_selections': companyAllowanceSelections!.toJson(),
   };
+}
+
+/// Restores immutable source identity without merging two starts by worker/date.
+/// All saved hours, registered allowances and vehicle fields are preserved.
+List<DailyReportWorkerDraft> restoreExactWorkSessionWorkers139({
+  required List<DailyReportWorkerDraft> workers,
+  required WorkSessionCandidates139 candidates,
+  required PreparedWorkSessionReport139 prepared,
+}) {
+  if (candidates.isLegacy ||
+      candidates.actorId != prepared.actorId ||
+      candidates.companyId != prepared.companyId ||
+      (candidates.currentReportId != null &&
+          candidates.currentReportId != prepared.reportId)) {
+    throw StateError('日報の勤務原本が一致しません。再読み込みしてください。');
+  }
+  final selected = {
+    for (final source in candidates.sources)
+      if (prepared.sourceIds.contains(source.sourceId)) source.workerId: source,
+  };
+  if (selected.length != prepared.sourceIds.length ||
+      workers.length != selected.length ||
+      workers.map((w) => w.workerId).toSet().length != workers.length ||
+      workers.any((w) => !selected.containsKey(w.workerId))) {
+    throw StateError('日報の出勤メンバーを確認できません。再読み込みしてください。');
+  }
+  return [
+    for (final w in workers)
+      () {
+        final source = selected[w.workerId]!;
+        if (prepared.sourceWorkers[source.sourceId] != w.workerId ||
+            (w.sourceClockInId != null &&
+                w.sourceClockInId != source.sourceId)) {
+          throw StateError('同じ日の別勤務が混在しています。再読み込みしてください。');
+        }
+        return DailyReportWorkerDraft(
+          workerId: w.workerId,
+          workerName: w.workerName,
+          overtimeHours: w.overtimeHours,
+          earlyHours: w.earlyHours,
+          nightHours: w.nightHours,
+          workCategory: w.workCategory,
+          allowanceAmount: w.allowanceAmount,
+          allowanceLabel: w.allowanceLabel,
+          companyAllowanceSelections: w.companyAllowanceSelections,
+          vehicleId: w.vehicleId,
+          vehicleName: w.vehicleName,
+          routeId: w.routeId,
+          routeName: w.routeName,
+          odometerKm: w.odometerKm,
+          sourceClockInId: source.sourceId,
+          sourceClockOutAt: source.actualEnd,
+          meterManaged: w.meterManaged,
+          meterEventId: w.meterEventId,
+          meterSourceClockInId: w.meterSourceClockInId,
+          previousOdometerKm: w.previousOdometerKm,
+          tripDistanceKm: w.tripDistanceKm,
+        );
+      }(),
+  ];
 }
 
 class DailyReportSiteGroup {
@@ -270,16 +332,38 @@ class DailyReportRepository {
 
   String? get currentActorId => _client.auth.currentUser?.id;
 
-  Future<({String workerId, String companyId, String name})?> loadOwnReporterIdentity(String companyId) async {
+  Future<({String workerId, String companyId, String name})?>
+  loadOwnReporterIdentity(String companyId) async {
     final actor = currentActorId;
     final session = _client.auth.currentSession;
-    if (actor == null || session == null || session.isExpired || companyId.isEmpty) return null;
-    final rows = await _client.from('workers').select('id,company_id,name')
-        .eq('company_id', companyId).eq('user_id', actor).eq('status', 'active').limit(2)
+    if (actor == null ||
+        session == null ||
+        session.isExpired ||
+        companyId.isEmpty) {
+      return null;
+    }
+    final rows = await _client
+        .from('workers')
+        .select('id,company_id,name')
+        .eq('company_id', companyId)
+        .eq('user_id', actor)
+        .eq('status', 'active')
+        .limit(2)
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
-    if (currentActorId != actor || !identical(session, _client.auth.currentSession)) throw const DailyReportActorChanged();
-    if (rows.length != 1 || rows.single['name'] is! String || (rows.single['name'] as String).trim().isEmpty) return null;
-    return (workerId: rows.single['id'] as String, companyId: rows.single['company_id'] as String, name: (rows.single['name'] as String).trim());
+    if (currentActorId != actor ||
+        !identical(session, _client.auth.currentSession)) {
+      throw const DailyReportActorChanged();
+    }
+    if (rows.length != 1 ||
+        rows.single['name'] is! String ||
+        (rows.single['name'] as String).trim().isEmpty) {
+      return null;
+    }
+    return (
+      workerId: rows.single['id'] as String,
+      companyId: rows.single['company_id'] as String,
+      name: (rows.single['name'] as String).trim(),
+    );
   }
 
   static DailyReportRepository? maybeCreate() {
@@ -316,8 +400,9 @@ class DailyReportRepository {
   Future<(String, String)?> _selectionWriteBinding(
     List<DailyReportWorkerDraft> workers,
   ) async {
-    if (!workers.any((worker) => worker.companyAllowanceSelections != null))
+    if (!workers.any((worker) => worker.companyAllowanceSelections != null)) {
       return null;
+    }
     final actor = currentActorId;
     final token = _client.auth.currentSession?.accessToken;
     if (actor == null ||
@@ -708,8 +793,9 @@ class DailyReportRepository {
     var invalidated = false;
     final subscription = _client.auth.onAuthStateChange.listen((event) {
       if (event.session?.user.id != actor ||
-          event.session?.accessToken != token)
+          event.session?.accessToken != token) {
         invalidated = true;
+      }
     });
     try {
       final result = await _client.rpc(rpc, params: params);
@@ -825,8 +911,9 @@ class DailyReportRepository {
       reporterSignatureJson: row['representative_signature_json'],
       responsibleSignerName: row['supervisor_signer_name']?.toString(),
       responsibleSignatureJson: row['supervisor_signature_json'],
-      signedAt: DateTime.tryParse(row['signed_at']?.toString() ?? '')
-          ?.toLocal(),
+      signedAt: DateTime.tryParse(
+        row['signed_at']?.toString() ?? '',
+      )?.toLocal(),
     );
   }
 
@@ -982,10 +1069,12 @@ class DailyReportRepository {
         ? query.eq('site_id', siteId)
         : query.eq('route_assignment_id', routeAssignmentId!);
     if (reportId != null) query = query.eq('id', reportId);
-    final rows = await VehicleRouteOperationalLabels61(_client)
-        .list(() => query.limit(1));
+    final rows = await VehicleRouteOperationalLabels61(
+      _client,
+    ).list(() => query.limit(2));
 
     if (rows.isEmpty) return null;
+    if (rows.length != 1) throw StateError('同じ日に複数の日報があります。対象の勤務から開いてください。');
 
     final row = Map<String, dynamic>.from(rows.first);
     final site = row['sites'];
@@ -1102,8 +1191,9 @@ class DailyReportRepository {
           row['signer_name']?.toString(),
       responsibleSignatureJson:
           row['supervisor_signature_json'] ?? row['signature_json'],
-      signedAt: DateTime.tryParse(row['signed_at']?.toString() ?? '')
-          ?.toLocal(),
+      signedAt: DateTime.tryParse(
+        row['signed_at']?.toString() ?? '',
+      )?.toLocal(),
       workers: workers,
     );
   }
@@ -1115,25 +1205,127 @@ class DailyReportRepository {
     required List<DailyReportWorkerDraft> fallback,
     required bool allowNewMembers,
   }) async {
-    final candidates = await GroupCheckoutRepository(_client)
-        .loadIfEnabled(anchorId, workDate);
+    final candidates = await GroupCheckoutRepository(
+      _client,
+    ).loadIfEnabled(anchorId, workDate);
     if (candidates == null) return existing;
     final existingIds = existing.map((worker) => worker.workerId).toSet();
     // Current classification applies only to newly offered members. Preserve
     // all saved members and their punch evidence, including historical rows.
     final newCandidates = allowNewMembers
         ? await WorkerCandidateFilter74(_client).filterVisible(
-            rows: candidates.where((row) => !existingIds.contains(row.workerId)).toList(),
+            rows: candidates
+                .where((row) => !existingIds.contains(row.workerId))
+                .toList(),
             workerId: (row) => row.workerId,
           )
         : const <GroupCheckoutCandidate>[];
-    final allowedIds = {...existingIds, ...newCandidates.map((row) => row.workerId)};
+    final allowedIds = {
+      ...existingIds,
+      ...newCandidates.map((row) => row.workerId),
+    };
     return mergeAnchoredGroupRoster(
       existing: existing,
       fallback: fallback,
-      candidates: candidates.where((row) => allowedIds.contains(row.workerId)).toList(),
+      candidates: candidates
+          .where((row) => allowedIds.contains(row.workerId))
+          .toList(),
       allowNewMembers: allowNewMembers,
     );
+  }
+
+  Future<PreparedWorkSessionReport139> saveWorkSessionDraft139({
+    required PreparedWorkSessionReport139 before,
+    required WorkSessionReportRepository139 sessionRepository,
+    required DateTime expectedUpdatedAt,
+    required String expectedSignatureScope,
+    required DateTime date,
+    required String workDescription,
+    required List<DailyReportWorkerDraft> workers,
+    String? siteId,
+    String? routeAssignmentId,
+    String? vehicleClockInAnchorId,
+  }) async {
+    final guard = SecondaryResetSessionGuard(
+      currentSession: () => _client.auth.currentSession,
+      changes: _client.auth.onAuthStateChange,
+    );
+    try {
+      await guard.checkAfterQueuedEvents();
+      if (before.actorId != currentActorId ||
+          before.sourceIds.length != workers.length ||
+          workers.any(
+            (w) =>
+                w.sourceClockInId == null ||
+                before.sourceWorkers[w.sourceClockInId] != w.workerId,
+          ) ||
+          workers.map((w) => w.sourceClockInId).toSet().length !=
+              workers.length) {
+        throw StateError('対象の勤務原本が変わりました。再読み込みしてください。');
+      }
+      final identity = await _client
+          .from('daily_reports')
+          .select('id,company_id,report_date,site_id,route_assignment_id')
+          .eq('id', before.reportId)
+          .maybeSingle();
+      await guard.checkAfterQueuedEvents();
+      if (identity == null ||
+          identity['company_id'] != before.companyId ||
+          identity['report_date'] != _dbDate(date) ||
+          identity['site_id'] != siteId ||
+          identity['route_assignment_id'] != routeAssignmentId) {
+        throw StateError('日報の勤務日・現場が一致しません。再読み込みしてください。');
+      }
+      final binding = await _selectionWriteBinding(workers);
+      await guard.checkAfterQueuedEvents();
+      final meterEnabled = await vehicleMeterEnabledForAnchor(
+        vehicleClockInAnchorId,
+      );
+      await guard.checkAfterQueuedEvents();
+      if (!meterEnabled && workers.any((w) => w.meterManaged)) {
+        throw StateError('車両の勤務記録を再確認してください。');
+      }
+      if (meterEnabled) {
+        final snapshots = await _vehicleReportContext(before.reportId, date);
+        await guard.checkAfterQueuedEvents();
+        if (snapshots.any(
+          (s) => before.sourceWorkers[s.sourceId] != s.workerId,
+        )) {
+          throw StateError('別の勤務の車両記録が混在しています。再読み込みしてください。');
+        }
+        _applyMeterSnapshots(workers, snapshots);
+      }
+      final rebound = await sessionRepository.rebindCas139(
+        before,
+        reportUpdatedAt: expectedUpdatedAt,
+        signatureScope: expectedSignatureScope,
+      );
+      await guard.checkAfterQueuedEvents();
+      _checkSelectionBinding(binding);
+      final saved = await sessionRepository.saveDraft139(
+        rebound,
+        workDescription: workDescription.trim(),
+        workers: [
+          for (final w in workers)
+            {
+              ...w.toRpcJson(),
+              'vehicle_id': w.vehicleId,
+              'route_assignment_id': w.routeId,
+              'odometer_km': w.odometerKm,
+              'meter_managed': w.meterManaged,
+              'meter_source_clock_in_id': w.meterSourceClockInId,
+              'meter_event_id': w.meterEventId,
+            },
+        ],
+      );
+      await guard.checkAfterQueuedEvents();
+      _checkSelectionBinding(binding);
+      await _verifySavedCompanySelections(saved.reportId, workers, binding);
+      await guard.checkAfterQueuedEvents();
+      return saved;
+    } finally {
+      await guard.close();
+    }
   }
 
   Future<String> saveDraft({
@@ -1148,8 +1340,9 @@ class DailyReportRepository {
   }) async {
     if (groupClockInAnchorId != null &&
         workers.any((worker) => worker.sourceClockInId != null)) {
-      final candidates = await GroupCheckoutRepository(_client)
-          .loadIfEnabled(groupClockInAnchorId, date);
+      final candidates = await GroupCheckoutRepository(
+        _client,
+      ).loadIfEnabled(groupClockInAnchorId, date);
       if (candidates == null) {
         throw StateError('現場メンバーの勤務を再確認してください');
       }
@@ -1283,8 +1476,9 @@ class DailyReportRepository {
   Future<void> verifySavedNotificationScope(
     SavedReportNotificationRetry retry,
   ) async {
-    if (notificationRetryUserId != retry.userId)
+    if (notificationRetryUserId != retry.userId) {
       throw StateError('日報通知の利用者が変更されています');
+    }
     final row = await _client
         .from('daily_reports')
         .select('id,company_id,updated_by')
@@ -1470,8 +1664,9 @@ class DailyReportRepository {
               : '',
           eventType: raw['event_type']?.toString() ?? '',
           confirmedAt:
-              DateTime.tryParse(raw['confirmed_at']?.toString() ?? '')
-                  ?.toLocal() ??
+              DateTime.tryParse(
+                raw['confirmed_at']?.toString() ?? '',
+              )?.toLocal() ??
               DateTime.fromMillisecondsSinceEpoch(0),
           timeOnly: raw['verification_mode'] == 'manual',
           storagePath: raw['photo_storage_path']?.toString() ?? '',
@@ -1640,8 +1835,9 @@ class DailyReportRepository {
 
   /// Checks this exact consumed request, never a historical request by date/name.
   Future<bool> verifyEditSession(DailyReportEditSession session) async {
-    if (currentActorId != session.actorId)
+    if (currentActorId != session.actorId) {
       throw const DailyReportActorChanged();
+    }
     final row = await _client
         .from('daily_report_edit_requests')
         .select('id')
@@ -1651,8 +1847,9 @@ class DailyReportRepository {
         .eq('requested_by', session.actorId)
         .eq('status', 'used')
         .maybeSingle();
-    if (currentActorId != session.actorId)
+    if (currentActorId != session.actorId) {
       throw const DailyReportActorChanged();
+    }
     return row != null;
   }
 

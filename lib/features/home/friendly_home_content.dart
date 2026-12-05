@@ -129,7 +129,8 @@ class FriendlyHomeContent extends StatelessWidget {
               children: [
                 if (announcementCard != null) announcementCard!,
                 if (tutorialCard != null) tutorialCard!,
-                if (requiredDocumentAttention.hasMissing) ...[
+                if (requiredDocumentAttention.hasMissing ||
+                    identity.isViewer) ...[
                   const SizedBox(height: 12),
                   Opacity(
                     opacity: appearance.cardOpacity,
@@ -220,25 +221,25 @@ class _RequiredDocumentAttentionCardState
     SkoLanguageController.watch(context);
     final scheme = Theme.of(context).colorScheme;
     return HomeInformationCard(
-        heightFactor: 0.8,
-        icon: Icons.notifications_active_outlined,
-        leading: const Text('⚠️', style: TextStyle(fontSize: 25, height: 1)),
-        title: SkoLanguageController.tr('要対応'),
-        details:
-            (widget.attention.notificationPreviewItems.isEmpty
-                    ? widget.attention.notificationPreviews
-                    : widget.attention.notificationPreviewItems
-                          .map(attentionItemPreview)
-                          .toList())
-                .join('\n'),
-        trailing: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '${SkoLanguageController.tr('未対応')} ${widget.attention.unresolvedCount}${SkoLanguageController.isEnglish ? '' : '件'}',
-            style: TextStyle(color: scheme.error, fontWeight: FontWeight.w900),
-          ),
+      heightFactor: 0.8,
+      icon: Icons.notifications_active_outlined,
+      leading: const Text('⚠️', style: TextStyle(fontSize: 25, height: 1)),
+      title: SkoLanguageController.tr('要対応'),
+      details:
+          (widget.attention.notificationPreviewItems.isEmpty
+                  ? widget.attention.notificationPreviews
+                  : widget.attention.notificationPreviewItems
+                        .map(attentionItemPreview)
+                        .toList())
+              .join('\n'),
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '${SkoLanguageController.tr('未対応')} ${widget.attention.unresolvedCount}${SkoLanguageController.isEnglish ? '' : '件'}',
+          style: TextStyle(color: scheme.error, fontWeight: FontWeight.w900),
         ),
-        onTap: () => widget.onOpen('notifications'),
+      ),
+      onTap: () => widget.onOpen('notifications'),
     );
   }
 }

@@ -47,11 +47,18 @@ String batchConfirmedHours133(
 }
 
 class _Review133 {
-  const _Review133(this.entry, this.report, this.before);
+  const _Review133(
+    this.entry,
+    this.report,
+    this.before, {
+    this.identifiable139 = true,
+  });
+  final bool identifiable139;
   final DailyReportMonthEntry entry;
   final DailyReportRecord report;
   final SharedDailyReportContext? before;
-  bool get ready => before?.canCollectSupervisor == true && !entry.isVisit;
+  bool get ready =>
+      before?.canCollectSupervisor == true && !entry.isVisit && identifiable139;
 }
 
 class DailyReportBatchReview133Page extends StatefulWidget {
@@ -213,7 +220,7 @@ class _DailyReportBatchReview133PageState
       };
       if (!groups.containsKey(_destination))
         _destination = groups.keys.firstOrNull;
-      final entries =
+      var entries =
           _periodEntries
               .where((entry) => !entry.isVisit && _key(entry) == _destination)
               .toList()
@@ -225,6 +232,16 @@ class _DailyReportBatchReview133PageState
           entries.length)
         throw StateError('Duplicate report');
       if (entries.length > 100) throw const BatchPlanError135('limit');
+      entries = await widget.repository.enrichWorkSessions139(entries);
+      if (!_current(generation)) return;
+      String group139(DailyReportMonthEntry e) =>
+          '${e.date.year}-${e.date.month}-${e.date.day}:${e.siteId}:${e.routeId}';
+      final multiplicity139 = <String, int>{};
+      for (final entry in entries) {
+        final k = group139(entry);
+        multiplicity139[k] = (multiplicity139[k] ?? 0) + 1;
+      }
+
       final rows = <_Review133>[];
       String? company;
       for (final entry in entries) {
@@ -245,7 +262,16 @@ class _DailyReportBatchReview133PageState
           throw StateError('Report scope changed');
         company ??= report.companyId;
         if (report.companyId != company) throw StateError('Company changed');
-        rows.add(_Review133(entry, report, after));
+        rows.add(
+          _Review133(
+            entry,
+            report,
+            after,
+            identifiable139:
+                entry.workSessionMetadataKnown139 ||
+                multiplicity139[group139(entry)] == 1,
+          ),
+        );
       }
       String foreman = '';
       if (entries.isNotEmpty)
@@ -293,6 +319,8 @@ class _DailyReportBatchReview133PageState
   }.join('、');
   String _summary(_Review133 row) => [
     '${_date(row.entry.date)} ${row.entry.name}',
+    if (row.entry.workSessionSummary139 != null)
+      row.entry.workSessionSummary139!.label,
     row.report.workDescription,
     for (final worker in row.report.workers)
       '${worker.workerName} / ${_t('勤務時間', 'Work hours')} ${batchConfirmedHours133(row.before, worker.workerId)} / ${_t('早出', 'Early')} ${worker.earlyHours}h / ${_t('残業', 'Overtime')} ${worker.overtimeHours}h / ${_t('夜間', 'Night')} ${worker.nightHours}h / ${_allowances(worker)}',
@@ -469,6 +497,7 @@ class _DailyReportBatchReview133PageState
           initialSiteId: row.entry.siteId,
           initialRouteAssignmentId: row.entry.routeId,
           initialReportId: row.entry.id,
+          workSessionSummary139: row.entry.workSessionSummary139,
           routeVisitContext: row.entry.visitContext,
           autoStartGuided135:
               row.before?.reporterSaved != true &&
@@ -635,6 +664,11 @@ class _DailyReportBatchReview133PageState
                               title: Text(
                                 '${_date(row.entry.date)} ${row.entry.name}',
                               ),
+                              subtitle: row.entry.workSessionSummary139 == null
+                                  ? null
+                                  : Text(
+                                      row.entry.workSessionSummary139!.label,
+                                    ),
                               value: _selected.contains(row.entry.id),
                               onChanged:
                                   _saving ||
@@ -659,7 +693,14 @@ class _DailyReportBatchReview133PageState
                                   '${worker.workerName}\n${_t('勤務時間', 'Work hours')} ${batchConfirmedHours133(row.before, worker.workerId)}\n${_t('早出', 'Early')} ${worker.earlyHours}h　${_t('残業', 'Overtime')} ${worker.overtimeHours}h　${_t('夜間', 'Night')} ${worker.nightHours}h\n${_t('手当', 'Allowances')}：${_allowances(worker).isEmpty ? _t('なし', 'None') : _allowances(worker)}',
                                 ),
                               ),
-                            if (!row.ready)
+                            if (!row.identifiable139)
+                              Text(
+                                _t(
+                                  '出勤時刻を確認できません。再読み込みしてください。',
+                                  'Reload to verify the work times.',
+                                ),
+                              )
+                            else if (!row.ready)
                               Text(
                                 row.before?.supervisorSaved == true
                                     ? (row.before?.explicitFinalizationRequired ==

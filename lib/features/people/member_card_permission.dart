@@ -77,6 +77,18 @@ const memberPermissionCards = <MemberCardDefinition>[
     Icons.calendar_month_outlined,
     supportsEditing: false,
   ),
+  MemberCardDefinition(
+    'attendance_today',
+    '本日の出勤',
+    Icons.groups_outlined,
+    supportsEditing: false,
+  ),
+  MemberCardDefinition(
+    'shift_schedule',
+    'シフト表',
+    Icons.calendar_month_outlined,
+    supportsEditing: false,
+  ),
   MemberCardDefinition('vehicle_routes', '車両ルート', Icons.route_outlined),
   MemberCardDefinition('employee_register', '従業員登録', Icons.person_add_alt_1),
   MemberCardDefinition(
@@ -155,7 +167,9 @@ class MemberCardGrantSnapshot {
     final values = raw['cards'] as Map;
     if (values.keys.toSet().difference(knownMemberCardKeys).isNotEmpty ||
         supportedMemberCardKeys.difference(values.keys.toSet()).isNotEmpty ||
-        values.values.any((v) => !['none', 'read', 'edit'].contains(v))) {
+        values.values.any((v) => !['none', 'read', 'edit'].contains(v)) ||
+        values['shift_schedule'] == 'edit' ||
+        values['attendance_today'] == 'edit') {
       throw StateError('カードの権限を読み込めませんでした。');
     }
     return MemberCardGrantSnapshot(

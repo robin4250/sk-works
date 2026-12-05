@@ -1,4 +1,5 @@
-import 'widgets/collapsible_controls133.dart';
+import 'features/support/support_sub_id_page142.dart';
+import 'widgets/menu_layout_controls142.dart';
 import 'features/shifts/shift_schedule_page133.dart';
 import 'branding/company_logo_text113.dart';
 import 'widgets/task_page.dart';
@@ -11,6 +12,7 @@ import 'features/payroll/common_allowance_entry_access.dart';
 import 'international/feature_display_label.dart';
 import 'features/auth/invitation_launch_context.dart';
 import 'international/language_switcher.dart';
+import 'international/transient_language_header141.dart';
 import 'features/attendance/checkout_report_gate.dart';
 import 'features/auth/authenticated_navigation_boundary.dart';
 import 'features/payroll/company_common_allowance_entry_page.dart';
@@ -167,15 +169,17 @@ class SkWorksApp extends StatelessWidget {
                   supportedLocales: const [Locale('ja'), Locale('en')],
                   localizationsDelegates: GlobalMaterialLocalizations.delegates,
                   theme: SkoTheme.light(palette),
-                  builder: (context, child) => CheckoutReportGate(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        SkoGlobalScrollChrome(
-                          child: child ?? const SizedBox.shrink(),
-                        ),
-                        const FloatingHelpOverlay(),
-                      ],
+                  builder: (context, child) => SkoTransientLanguageHeader141(
+                    child: CheckoutReportGate(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          SkoGlobalScrollChrome(
+                            child: child ?? const SizedBox.shrink(),
+                          ),
+                          const FloatingHelpOverlay(),
+                        ],
+                      ),
                     ),
                   ),
                   home: SupabaseBackend.isInitialized
@@ -238,8 +242,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       : _hiddenHomeActionKeys.contains(key);
   Map<String, bool> _subAdminHomeStates = const {};
   Map<String, int> _usage = const {};
-  int _homeGridColumns = 3;
+  int _homeGridColumns = 4;
   List<String> _homeActionOrder = const [];
+  bool _homeCategoryBaseOrder = true;
   Set<String> _hiddenHomeActionKeys = <String>{};
   Map<String, String> _homeLabelOverrides = const {};
   HomeAppearance _homeAppearance = const HomeAppearance();
@@ -956,7 +961,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final friendVisible =
         actor != null &&
         (prefs.getBool('sko_friend_home_visible_$actor') ?? true);
-    final columns = (prefs.getInt('sko_home_grid_columns') ?? 3).clamp(1, 4);
+    final columns = (prefs.getInt('sko_home_grid_columns') ?? 4).clamp(1, 4);
     var order =
         prefs.getStringList('sko_home_action_order') ?? const <String>[];
     var hidden =
@@ -991,6 +996,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _friendHomeVisible = friendVisible;
       _homeGridColumns = columns;
       _homeActionOrder = List<String>.from(order);
+      _homeCategoryBaseOrder =
+          !(prefs.getBool('sko_home_custom_order142') ?? false);
       _hiddenHomeActionKeys = hidden.toSet();
       _homeLabelOverrides = labelOverrides;
     });
@@ -1123,14 +1130,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     final ordered = reorderHomeMenuActions(
-      _homeActionOrder,
+      items.map((item) => item.key).toList(),
       items.map((item) => item.key).toList(),
       oldIndex,
       newIndex,
     );
-    setState(() => _homeActionOrder = ordered);
+    setState(() {
+      _homeActionOrder = ordered;
+      _homeCategoryBaseOrder = false;
+    });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('sko_home_action_order', ordered);
+    await prefs.setBool('sko_home_custom_order142', true);
   }
 
   Future<void> _reorderHomeActionByKey(
@@ -1144,11 +1155,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
 
-    final ordered = normalizeHomeActionOrder(_homeActionOrder, [
-      if (available.contains('attendance_verify')) 'attendance_verify',
-      if (available.contains('attendance_today')) 'attendance_today',
-      ...available,
-    ]);
+    final ordered =
+        normalizeHomeActionOrder(_menuItems.map((item) => item.key).toList(), [
+          if (available.contains('attendance_verify')) 'attendance_verify',
+          if (available.contains('attendance_today')) 'attendance_today',
+          ...available,
+        ]);
 
     final oldIndex = ordered.indexOf(draggedKey);
     final targetIndex = ordered.indexOf(targetKey);
@@ -1158,9 +1170,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final insertIndex = ordered.indexOf(targetKey);
     ordered.insert(insertIndex < 0 ? ordered.length : insertIndex, moved);
 
-    setState(() => _homeActionOrder = ordered);
+    setState(() {
+      _homeActionOrder = ordered;
+      _homeCategoryBaseOrder = false;
+    });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('sko_home_action_order', ordered);
+    await prefs.setBool('sko_home_custom_order142', true);
   }
 
   void _recordCloudUsageForAction(String key) {
@@ -1549,6 +1565,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     if (key == 'attendance_today') {
+      if (_isViewer && !_identity.can('can_view_card_attendance_today')) return;
       if (_attendanceBadgeOpening) return;
       _attendanceBadgeOpening = true;
       final openedAt = DateTime.now();
@@ -1558,6 +1575,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           companyId: _identity.companyId,
           companyName: _identity.companyName,
           allowShared: _isAdmin,
+          viewerTodayOnly142: _isViewer,
           onOpenMonth:
               _identity.can('can_view_card_attendance_list') &&
                   _subAdminFeatureEnabled('attendance_list')
@@ -2089,7 +2107,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         page = attendanceManagementDestination(companyId: _identity.companyId);
         break;
       case 'shift_schedule':
-        if (_identity.companyId == null || _identity.role == 'viewer') return;
+        if (_identity.role == 'viewer' &&
+            !_identity.can('can_view_card_shift_schedule'))
+          return;
+        if (_identity.companyId == null) return;
         page = ShiftSchedulePage133(companyId: _identity.companyId);
         break;
       case 'line_talk':
@@ -2129,6 +2150,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           canInviteViewers: true,
           companyId: _identity.companyId,
         );
+        break;
+      case 'support_sub_ids':
+        page = const SupportSubIdPage142();
         break;
       case 'settings':
         page = const SettingsPage();
@@ -2238,15 +2262,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   List<_MenuAction> get _menuItems {
     final items = <_MenuAction>[
+      _MenuAction(
+        key: 'support_sub_ids',
+        label: SkoLanguageController.isEnglish ? 'Support sub IDs' : 'サブID管理',
+        icon: Icons.business_center_outlined,
+        homeEligible: true,
+        accessLabel: SkoLanguageController.isEnglish ? 'Main ID' : '本ID',
+      ),
       if (_moduleEnabled('attendance') &&
           _identity.companyId != null &&
-          _identity.role != 'viewer')
+          (_identity.role != 'viewer' ||
+              _identity.can('can_view_card_shift_schedule')))
         _MenuAction(
           key: 'shift_schedule',
           label: SkoLanguageController.tr('シフト表'),
           icon: Icons.calendar_month_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('管理者・サブ管理者は編集、従業員は閲覧'),
+          accessLabel: SkoLanguageController.tr(
+            _identity.role == 'viewer' ? '閲覧のみ' : '管理者・サブ管理者は編集、従業員は閲覧',
+          ),
         ),
       if (_canOpenApprovals)
         _MenuAction(
@@ -2351,6 +2385,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       _MenuAction(
         key: 'payroll',
+        requiresSecondaryPassword: true,
         label: SkoLanguageController.tr('給与明細'),
         icon: Icons.payments_outlined,
         homeEligible: true,
@@ -2359,6 +2394,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_identity.can('can_view_card_payroll_adjustments'))
         _MenuAction(
           key: 'payroll_adjustments',
+          requiresSecondaryPassword: true,
           label: featureDisplayLabel(
             _payrollAdjustmentLabel,
             defaultLabel: '給与調整',
@@ -2369,6 +2405,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_identity.can('can_view_card_payroll_review'))
         _MenuAction(
           key: 'payroll_review',
+          requiresSecondaryPassword: true,
           label: SkoLanguageController.tr('給料一覧'),
           icon: Icons.fact_check_outlined,
           homeEligible: true,
@@ -2447,6 +2484,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_identity.can('can_view_card_trade_documents'))
         _MenuAction(
           key: 'trade_documents',
+          requiresSecondaryPassword: true,
           label: SkoLanguageController.tr('書類制作'),
           icon: Icons.description_outlined,
           homeEligible: true,
@@ -2455,6 +2493,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_moduleEnabled('sites') && _identity.can('can_view_card_admin_sites'))
         _MenuAction(
           key: 'admin_sites',
+          requiresSecondaryPassword: true,
           label: SkoLanguageController.tr('現場管理'),
           icon: Icons.admin_panel_settings_outlined,
           homeEligible: true,
@@ -2485,6 +2524,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       _MenuAction(
         key: 'settings',
+        shortcutAccess: HomeShortcutAccess.general,
         label: SkoLanguageController.tr('設定'),
         icon: Icons.settings_outlined,
         homeEligible: false,
@@ -2514,12 +2554,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final defaults = List<_MenuAction>.from(items)
       ..sort((a, b) => a.label.compareTo(b.label));
     final keys = items.map((item) => item.key).toSet();
-    final normalized = effectiveHomeMenuActionOrder(_homeActionOrder, [
-      if (keys.contains('attendance_verify')) 'attendance_verify',
-      if (keys.contains('attendance_today')) 'attendance_today',
-      ...defaults.map((item) => item.key),
-      'home_attention',
-    ]);
+    final normalized = effectiveHomeMenuActionOrder(
+      _homeActionOrder,
+      [
+        if (keys.contains('attendance_verify')) 'attendance_verify',
+        if (keys.contains('attendance_today')) 'attendance_today',
+        ...defaults.map((item) => item.key),
+        'home_attention',
+      ],
+      cardGroups: {for (final item in items) item.key: _menuCardGroup(item)},
+      categoryBase: _homeCategoryBaseOrder,
+    );
     final rank = <String, int>{
       for (var i = 0; i < normalized.length; i++) normalized[i]: i,
     };
@@ -2617,7 +2662,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 !_isViewer &&
                 !_hiddenHomeActionKeys.contains('attendance_verify'),
             showTodayAttendance:
-                !_isViewer &&
+                (!_isViewer ||
+                    _identity.can('can_view_card_attendance_today')) &&
                 !_hiddenHomeActionKeys.contains('attendance_today'),
             attendanceStatus: _homeAttendanceStatus,
             attendanceUpdateCount: _attendanceBadgeCount,
@@ -2716,6 +2762,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   HomeShortcutAccess _shortcutAccessForMenuItem(_MenuAction item) {
+    if (item.shortcutAccess != null) return item.shortcutAccess!;
     const general = <String>{
       'help',
       'appearance',
@@ -2771,6 +2818,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return HomeShortcutAccess.general;
   }
 
+  bool _menuDoubleBorder(_MenuAction item) =>
+      (_shortcutAccessForMenuItem(item) == HomeShortcutAccess.viewer ||
+          item.key == 'payment_certificates' ||
+          item.key == invoicePaymentsActionKey) &&
+      item.key != 'employee_resources';
+
+  HomeMenuCardGroup _menuCardGroup(_MenuAction item) {
+    final access = _shortcutAccessForMenuItem(item);
+    if (access == HomeShortcutAccess.admin) return HomeMenuCardGroup.thick;
+    if (_menuDoubleBorder(item)) return HomeMenuCardGroup.doubleBorder;
+    if (access == HomeShortcutAccess.subAdmin ||
+        access == HomeShortcutAccess.viewer) {
+      return HomeMenuCardGroup.thin;
+    }
+    return item.requiresSecondaryPassword
+        ? HomeMenuCardGroup.secondaryPassword
+        : HomeMenuCardGroup.regular;
+  }
+
   List<_HomeLayoutItem> get _homeLayoutItems {
     return [
       for (final item in _menuItems)
@@ -2797,7 +2863,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ReorderableListView.builder(
           padding: const EdgeInsets.all(12),
           buildDefaultDragHandles: true,
-          header: CollapsibleControls133(
+          header: MenuLayoutControls142(
+            actor: _currentHomeActor ?? 'local',
+            isActive: _selectedIndex == 4,
             child: Column(
               children: [
                 Card(
@@ -2820,6 +2888,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               : SkoLanguageController.tr(
                                   "ホームとメニューを同じ一覧で管理します。管理者メニューに表示される全項目をホームボタンにできます。スイッチで表示ON/OFF、項目を長押しして上下へドラッグ、1〜4列を選択できます。カードの枠はホームと共通で、管理者は太枠、閲覧権限は二重枠、サブ管理者は一本枠です。請求・支払も二重枠です。枠は区分の目安で、実際に利用できる機能は付与された権限で決まります。",
                                 ),
+                        ),
+                        const SizedBox(height: 8),
+                        CompanyLogoText113(
+                          SkoLanguageController.isEnglish
+                              ? 'Button columns: Home starts with 4 columns. Choose 1–4 columns below to change the button size and number per row. Background: open Background, header and footer settings to choose a wallpaper photo and adjust the opacity of the wallpaper, buttons, cards, header and footer. These appearance settings apply only to you. This explanation opens automatically once; tap Details to open it again.'
+                              : 'ボタンの列数：ホームの初期値は4列です。下の1〜4列で、1行に並ぶボタン数と大きさを変更できます。背景：「背景・ヘッダー・フッター設定」から壁紙の写真を選び、壁紙・ボタン・カード・ヘッダー・フッターの透明度を調整できます。背景の設定は自分だけに反映されます。この説明が自動で開くのは初回だけです。次回からは「説明」をタップすると開けます。',
                         ),
                         const SizedBox(height: 12),
                         SegmentedButton<int>(
@@ -2876,11 +2950,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           itemBuilder: (context, i) {
             final item = items[i];
             final access = _shortcutAccessForMenuItem(item);
-            final doubleBorder =
-                (access == HomeShortcutAccess.viewer ||
-                    item.key == 'payment_certificates' ||
-                    item.key == invoicePaymentsActionKey) &&
-                item.key != 'employee_resources';
+            final doubleBorder = _menuDoubleBorder(item);
             final borderWidth = access == HomeShortcutAccess.admin
                 ? 4.0
                 : (access == HomeShortcutAccess.subAdmin ||
@@ -3108,6 +3178,8 @@ class _MenuAction {
     required this.icon,
     required this.accessLabel,
     this.homeEligible = true,
+    this.shortcutAccess,
+    this.requiresSecondaryPassword = false,
   });
 
   final String key;
@@ -3115,6 +3187,8 @@ class _MenuAction {
   final IconData icon;
   final String accessLabel;
   final bool homeEligible;
+  final HomeShortcutAccess? shortcutAccess;
+  final bool requiresSecondaryPassword;
 }
 
 class _HomeLayoutItem {

@@ -1,4 +1,5 @@
 import '../../international/language_controller.dart';
+import 'signature_ink_optimizer139.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import '../../widgets/sko_orientation_policy.dart';
@@ -139,8 +140,11 @@ class SignatureCapturePage extends StatefulWidget {
     this.reviewText,
     this.exampleSignerName,
     this.allowRememberOwnSignature = false,
+    this.fullscreenOwnSignature140 = false,
   });
 
+  /// Profile registration keeps the verified name fixed and maximizes ink area.
+  final bool fullscreenOwnSignature140;
   final bool allowRememberOwnSignature;
   final String title;
   final String signerLabel;
@@ -166,6 +170,7 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
   bool _landscape = false;
   bool _strokeActive = false;
   bool _rememberOwnSignature = true;
+  bool _profileInkReady140 = false;
   DialogRoute<void>? _reviewRoute135;
 
   Future<void> _showReview135() async {
@@ -262,12 +267,17 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
         _canvasSize.height <= 0) {
       return;
     }
-    _strokes.last.add(
-      Offset(
-        (details.localPosition.dx / _canvasSize.width).clamp(0, 1),
-        (details.localPosition.dy / _canvasSize.height).clamp(0, 1),
-      ),
+    final point = Offset(
+      (details.localPosition.dx / _canvasSize.width).clamp(0, 1),
+      (details.localPosition.dy / _canvasSize.height).clamp(0, 1),
     );
+    final previous = _strokes.last.last;
+    final distance = Offset(
+      (point.dx - previous.dx) * _canvasSize.width,
+      (point.dy - previous.dy) * _canvasSize.height,
+    ).distanceSquared;
+    if (distance < .75 * .75) return;
+    _strokes.last.add(point);
     // Drawing repaints the ink only, rather than rebuilding the whole form.
     _inkRevision.value++;
   }
@@ -300,16 +310,208 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
       return;
     }
 
+    final compact = compactNewSignatureInk139(
+      _strokes,
+      _captureSize ?? const Size(400, 120),
+    );
+    final savedInk = signatureHasDrawableInk(compact, canvasSize: _captureSize)
+        ? compact
+        : [for (final stroke in _strokes) List<Offset>.of(stroke)];
     Navigator.of(context).pop(
       SignatureResult(
         signerName: _signer.text.trim(),
         canvasSize: _captureSize,
         rememberOwnSignature:
             widget.allowRememberOwnSignature && _rememberOwnSignature,
-        strokes: [for (final stroke in _strokes) List<Offset>.from(stroke)],
+        strokes: savedInk,
       ),
     );
   }
+
+  void _endStroke139() {
+    if (!_strokeActive) return;
+    _strokeActive = false;
+    final size = _captureSize;
+    if (_strokes.isEmpty || size == null) return;
+    final compact = compactNewSignatureInk139([_strokes.last], size).single;
+    if (compact.length < _strokes.last.length &&
+        signatureHasDrawableInk([compact], canvasSize: size)) {
+      _strokes[_strokes.length - 1] = compact;
+      _inkRevision.value++;
+    }
+  }
+
+  Widget _canvas140(BoxConstraints constraints, {required bool editingName}) {
+    final available = Size(constraints.maxWidth, constraints.maxHeight);
+    final fitted = _captureSize == null
+        ? available
+        : applyBoxFit(BoxFit.contain, _captureSize!, available).destination;
+    _canvasSize = fitted;
+    return Center(
+      child: SizedBox(
+        width: fitted.width,
+        height: fitted.height,
+        child: GestureDetector(
+          key: const ValueKey('signature-drawing-surface'),
+          behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
+          onTap: editingName ? _finishNameInput : null,
+          onPanStart: _landscape ? _startStroke : null,
+          onPanUpdate: _landscape ? _addPoint : null,
+          onPanEnd: _landscape ? (_) => _endStroke139() : null,
+          onPanCancel: _landscape
+              ? () {
+                  _strokeActive = false;
+                }
+              : null,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            foregroundDecoration: BoxDecoration(
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: SignaturePainter(
+                      strokes: _strokes,
+                      canvasSize: _captureSize ?? _canvasSize,
+                      repaint: _inkRevision,
+                    ),
+                  ),
+                ),
+                if (_strokes.isEmpty && widget.exampleSignerName != null)
+                  IgnorePointer(
+                    child: Center(
+                      child: Text(
+                        '記入例：${widget.exampleSignerName}',
+                        key: const ValueKey('signature-example-guide'),
+                        style: const TextStyle(
+                          color: Color(0x44777777),
+                          fontSize: 30,
+                          fontWeight: FontWeight.w300,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Captured points only append until clear; validate once for button readiness.
+  // The final submit still runs the full original signature validation.
+  bool _profileHasInk140() {
+    if (_strokes.isEmpty) return _profileInkReady140 = false;
+    if (!_profileInkReady140) {
+      _profileInkReady140 = signatureHasDrawableInk(
+        _strokes,
+        canvasSize: _captureSize,
+      );
+    }
+    return _profileInkReady140;
+  }
+
+  Widget _fullscreenOwn140() => Scaffold(
+    resizeToAvoidBottomInset: false,
+    body: SafeArea(
+      maintainBottomViewPadding: true,
+      child: Semantics(
+        namesRoute: true,
+        label: SkoLanguageController.tr(widget.title),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _canvas140(constraints, editingName: false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 112,
+              child: SingleChildScrollView(
+                key: const ValueKey('signature-profile-actions140'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: CloseButton(
+                        key: const ValueKey('signature-back140'),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).maybePop();
+                        },
+                      ),
+                    ),
+                    Align(
+                      key: const ValueKey('signature-name-slot140'),
+                      alignment: Alignment.centerRight,
+                      child: Tooltip(
+                        message: _signer.text,
+                        child: Text(
+                          _signer.text,
+                          key: const ValueKey('signature-fixed-name140'),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      key: const ValueKey('signature-clear140'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: _strokes.isEmpty
+                          ? null
+                          : () => setState(() {
+                              _strokes.clear();
+                              _captureSize = null;
+                              _strokeActive = false;
+                              _profileInkReady140 = false;
+                            }),
+                      child: Text(SkoLanguageController.tr('消去')),
+                    ),
+                    const SizedBox(height: 8),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _inkRevision,
+                      builder: (context, revision, _) => FilledButton(
+                        key: const ValueKey('signature-confirm-corner'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: _profileHasInk140() ? _submit : null,
+                        child: Text(
+                          SkoLanguageController.tr(widget.submitLabel),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -333,6 +535,9 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
           ),
         ),
       );
+    }
+    if (widget.fullscreenOwnSignature140 && _signer.text.trim().isNotEmpty) {
+      return _fullscreenOwn140();
     }
     final hasOptions = widget.signerNameOptions.any(
       (name) => name.trim().isNotEmpty,
@@ -455,92 +660,8 @@ class _SignatureCapturePageState extends State<SignatureCapturePage> {
                     children: [
                       Expanded(
                         child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final available = Size(
-                              constraints.maxWidth,
-                              constraints.maxHeight,
-                            );
-                            final fitted = _captureSize == null
-                                ? available
-                                : applyBoxFit(
-                                    BoxFit.contain,
-                                    _captureSize!,
-                                    available,
-                                  ).destination;
-                            _canvasSize = fitted;
-                            return Center(
-                              child: SizedBox(
-                                width: fitted.width,
-                                height: fitted.height,
-                                child: GestureDetector(
-                                  key: const ValueKey(
-                                    'signature-drawing-surface',
-                                  ),
-                                  behavior: HitTestBehavior.opaque,
-                                  dragStartBehavior: DragStartBehavior.down,
-                                  onTap: editingName ? _finishNameInput : null,
-                                  onPanStart: _landscape ? _startStroke : null,
-                                  onPanUpdate: _landscape ? _addPoint : null,
-                                  onPanEnd: _landscape
-                                      ? (_) {
-                                          _strokeActive = false;
-                                        }
-                                      : null,
-                                  onPanCancel: _landscape
-                                      ? () {
-                                          _strokeActive = false;
-                                        }
-                                      : null,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                    foregroundDecoration: BoxDecoration(
-                                      border: Border.all(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.outlineVariant,
-                                      ),
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      children: [
-                                        RepaintBoundary(
-                                          child: CustomPaint(
-                                            painter: SignaturePainter(
-                                              strokes: _strokes,
-                                              canvasSize:
-                                                  _captureSize ?? _canvasSize,
-                                              repaint: _inkRevision,
-                                            ),
-                                          ),
-                                        ),
-                                        if (_strokes.isEmpty &&
-                                            widget.exampleSignerName != null)
-                                          IgnorePointer(
-                                            child: Center(
-                                              child: Text(
-                                                '記入例：${widget.exampleSignerName}',
-                                                key: const ValueKey(
-                                                  'signature-example-guide',
-                                                ),
-                                                style: const TextStyle(
-                                                  color: Color(0x44777777),
-                                                  fontSize: 30,
-                                                  fontWeight: FontWeight.w300,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                          builder: (context, constraints) =>
+                              _canvas140(constraints, editingName: editingName),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -754,17 +875,19 @@ class SignaturePreview extends StatelessWidget {
     required this.strokes,
     this.height = 120,
     this.canvasSize,
+    this.preserveCanvasAspect = false,
   });
 
   final List<List<Offset>> strokes;
   final double height;
   final Size? canvasSize;
+  final bool preserveCanvasAspect;
 
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    return Container(
-      height: height,
+    Widget preview(double fittedHeight) => Container(
+      height: fittedHeight,
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: Theme.of(context).dividerColor),
@@ -774,10 +897,26 @@ class SignaturePreview extends StatelessWidget {
         painter: SignaturePainter(
           strokes: strokes,
           canvasSize: canvasSize,
-          fitInk: true,
+          fitInk: !preserveCanvasAspect,
         ),
         size: Size.infinite,
       ),
+    );
+    if (!preserveCanvasAspect) return preview(height);
+    final source = canvasSize ?? const Size(400, 120);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final fittedHeight =
+            availableWidth.isFinite &&
+                source.width.isFinite &&
+                source.width > 0 &&
+                source.height.isFinite &&
+                source.height > 0
+            ? (availableWidth * source.height / source.width).clamp(0.0, height)
+            : height;
+        return preview(fittedHeight);
+      },
     );
   }
 }

@@ -90,7 +90,9 @@ Map<String, MemberCardAccess> parseViewerCards71(Object? raw) {
       raw.keys.toSet().difference(knownMemberCardKeys).isNotEmpty ||
       supportedMemberCardKeys.difference(raw.keys.toSet()).isNotEmpty ||
       raw.values.any((v) => !['none', 'read', 'edit'].contains(v)) ||
-      raw['attendance_list'] == 'edit') {
+      raw['attendance_list'] == 'edit' ||
+      raw['shift_schedule'] == 'edit' ||
+      raw['attendance_today'] == 'edit') {
     throw const FormatException('Invalid viewer card grant');
   }
   return Map.unmodifiable({
@@ -141,6 +143,7 @@ class ViewerRegistrationRepository71
     _loadedSession = null;
     final context = await client
         .rpc('employee_registration_context61')
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_session != key ||
         context is! Map ||
@@ -154,6 +157,7 @@ class ViewerRegistrationRepository71
     final cid = context['company_id'] as String;
     final raw = await client
         .rpc('viewer_registration_workspace71', params: {'p_company_id': cid})
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_session != key ||
         raw is! Map ||
@@ -211,6 +215,7 @@ class ViewerRegistrationRepository71
           'employee_invitation_resend132',
           params: {'p_invitation_id': current.invitationId},
         )
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_session != key ||
         raw is! Map ||
@@ -263,6 +268,7 @@ class ViewerRegistrationRepository71
             'p_cards': {for (final e in saved.entries) e.key: e.value.name},
           },
         )
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_session != key ||
         raw is! Map ||

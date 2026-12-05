@@ -1,3 +1,8 @@
+import '../daily_reports/work_session_report_entry139.dart';
+import '../settings/company_work_category_policy.dart';
+import '../settings/company_work_category_repository.dart';
+import 'clock_in_intent139.dart';
+import 'self_declared_attendance_repository139.dart';
 import '../../widgets/input_step_heading.dart';
 import 'saved_capture_photo_status.dart';
 import 'dart:async';
@@ -35,6 +40,7 @@ import 'checkout_native_reminder_coordinator.dart';
 import 'checkout_report_resume_repository.dart';
 import 'checkout_report_gate.dart';
 import 'checkout_report_resume_action.dart';
+import '../auth/secondary_reset_session_guard.dart';
 
 /// Today's explicit destination wins over a saved GPS schedule, including nulls.
 ({String? siteId, String? routeId}) resolveAttendanceClockInDestination({
@@ -123,8 +129,13 @@ class AttendanceVerificationPage extends StatefulWidget {
     @visibleForTesting this.reportResumeRepository,
     @visibleForTesting this.scheduledCheckoutRepositoryForTesting,
     @visibleForTesting this.groupCheckoutForTesting,
+    @visibleForTesting this.journeyRepositoryForTesting,
+    @visibleForTesting this.companyCategoryRepositoryForTesting,
+    @visibleForTesting this.selfDeclaredRepositoryForTesting,
   });
 
+  final CompanyWorkCategoryRepository? companyCategoryRepositoryForTesting;
+  final SelfDeclaredAttendanceRepository139? selfDeclaredRepositoryForTesting;
   final String? initialEventType;
 
   /// Scheduled confirmation is bound to one saved clock-in, never the first
@@ -140,6 +151,7 @@ class AttendanceVerificationPage extends StatefulWidget {
   @visibleForTesting
   final Future<void> Function(BuildContext, String sourceId, DateTime workDate)?
   groupCheckoutForTesting;
+  final RouteJourneyCaptureRepository? journeyRepositoryForTesting;
 
   @override
   State<AttendanceVerificationPage> createState() =>
@@ -155,9 +167,22 @@ class _AttendanceVerificationPageState
       (widget.repository == null && SupabaseBackend.isInitialized
           ? ScheduledCheckoutRepository(SupabaseBackend.client)
           : null);
+  late final _categoryRepository139 =
+      widget.companyCategoryRepositoryForTesting ??
+      CompanyWorkCategoryRepository.maybeCreate();
+  late final SelfDeclaredAttendanceRepository139? _selfDeclaredRepository139 =
+      widget.selfDeclaredRepositoryForTesting ??
+      (widget.repository == null && SupabaseBackend.isInitialized
+          ? SelfDeclaredAttendanceRepository139(SupabaseBackend.client)
+          : null);
+  SelfDeclaredAttendanceRequest139? _pendingSelfDeclared139;
+  SecondaryResetSessionGuard? _pendingDeclarationGuard139;
+  String? _pendingDeclarationActor139;
   final _bulkAttendanceRepository = AttendanceCloudRepository.maybeCreate();
   final _picker = ImagePicker();
-  final _journeyRepository = RouteJourneyCaptureRepository.maybeCreate();
+  late final _journeyRepository =
+      widget.journeyRepositoryForTesting ??
+      RouteJourneyCaptureRepository.maybeCreate();
   List<AttendanceShiftContext> _journeyShifts = const [];
   List<String> _pendingJourneySourceIds = const [];
   final _captureMetadata = const AttendanceCaptureMetadataService();
@@ -166,7 +191,49 @@ class _AttendanceVerificationPageState
   List<Map<String, dynamic>> _workers = const [];
   List<Map<String, dynamic>> _sites = const [];
   List<Map<String, dynamic>> _recent = const [];
+  int _loadEpoch139 = 0, _recentRequest139 = 0, _journeyRequest139 = 0;
+  bool _recentLoading139 = false,
+      _recentLoaded139 = false,
+      _journeyLoading139 = false;
+  String? _recentError139,
+      _journeyError139,
+      _recentContext139,
+      _journeyContext139;
+  SecondaryResetSessionGuard? _recentGuard139, _journeyGuard139;
+
+  String get _deferredContext139 => [
+    _loadEpoch139,
+    _repository?.userId,
+    _eventType,
+    _workerId,
+    _siteId,
+    _routeId,
+    _shift?.id,
+    _shift?.workDate.toIso8601String(),
+    DateUtils.dateOnly(DateTime.now()).toIso8601String(),
+  ].join('|');
+
+  void _resetDeferred139() {
+    _recentRequest139++;
+    _journeyRequest139++;
+    unawaited(_recentGuard139?.close());
+    unawaited(_journeyGuard139?.close());
+    _recentGuard139 = null;
+    _journeyGuard139 = null;
+    _recent = const [];
+    _recentLoading139 = false;
+    _recentLoaded139 = false;
+    _recentError139 = null;
+    _recentContext139 = null;
+    _journeyShifts = const [];
+    _pendingJourneySourceIds = const [];
+    _journeyLoading139 = false;
+    _journeyError139 = null;
+    _journeyContext139 = null;
+  }
+
   List<AttendanceShiftContext> _openShifts = const [];
+  bool _declaredSourcesUnavailable139 = false;
   AttendanceShiftContext? _shift;
   String? _pinnedCheckoutActor;
 
@@ -196,6 +263,7 @@ class _AttendanceVerificationPageState
   bool get _editingLocked =>
       _saving ||
       _pendingCaptureDraft != null ||
+      _pendingSelfDeclared139 != null ||
       _savedCaptureVerification != null ||
       _unconfirmedCheckout != null;
   bool _canManageAttendance = false;
@@ -212,11 +280,19 @@ class _AttendanceVerificationPageState
 
   @override
   void dispose() {
+    unawaited(_pendingDeclarationGuard139?.close());
+    _loadEpoch139++;
+    _resetDeferred139();
     _noteController.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final loadEpoch = ++_loadEpoch139;
+    setState(() {
+      _loading = true;
+      _resetDeferred139();
+    });
     final repository = _repository;
     if (repository == null) {
       setState(() {
@@ -237,21 +313,60 @@ class _AttendanceVerificationPageState
       final values = await Future.wait([
         repository.loadWorkers(),
         repository.loadSites(),
-        repository.loadRecent(),
         repository.loadAttendanceSelectionWorkspace(),
         repository.loadHomeAttendanceStatus(),
         repository.canManageAttendance(),
         repository.loadEmployeeShiftCapability58(),
       ]);
 
-      final workspace = values[3] as Map<String, dynamic>;
+      if (!mounted || loadEpoch != _loadEpoch139) return;
+      final workspace = values[2] as Map<String, dynamic>;
       final selection = workspace['selection'] is Map
           ? Map<String, dynamic>.from(workspace['selection'] as Map)
           : const <String, dynamic>{};
       final schedule = workspace['gps_schedule'] is Map
           ? Map<String, dynamic>.from(workspace['gps_schedule'] as Map)
           : const <String, dynamic>{};
-      final status = values[4] as HomeAttendanceStatus;
+      final status = values[3] as HomeAttendanceStatus;
+      var openShifts = status.openShifts;
+      var unavailableDeclared = false;
+      final declarationReader = _selfDeclaredRepository139;
+      final workerRows = values[0] as List<Map<String, dynamic>>;
+      if (_eventType == 'clock_out' &&
+          declarationReader != null &&
+          workerRows.isNotEmpty) {
+        final worker = workerRows.first['id']?.toString();
+        final guard = repository.captureDeferredRead139();
+        var changedScope = false;
+        try {
+          if (worker == null || guard == null)
+            throw const SelfDeclaredAttendanceUnavailable139();
+          await guard.checkAfterQueuedEvents();
+          final company = await repository.captureCompanyId();
+          final additional = await declarationReader
+              .loadOpenSources(companyId: company, workerId: worker)
+              .timeout(const Duration(seconds: 2));
+          await guard.checkAfterQueuedEvents();
+          if (!mounted || loadEpoch != _loadEpoch139) return;
+          if (await repository.captureCompanyId() != company) {
+            changedScope = true;
+            throw StateError('会社が変わりました。出退勤を開き直してください。');
+          }
+          await guard.checkAfterQueuedEvents();
+          final combined = {for (final item in openShifts) item.id: item};
+          for (final item in additional) {
+            if (item.workerId != worker) throw StateError('未退勤の本人を確認してください。');
+            combined[item.id] = item;
+          }
+          openShifts = combined.values.toList()
+            ..sort((a, b) => a.clockIn.compareTo(b.clockIn));
+        } catch (_) {
+          if (changedScope || (guard != null && !guard.isCurrent)) rethrow;
+          unavailableDeclared = true;
+        } finally {
+          unawaited(guard?.close());
+        }
+      }
 
       final scheduleDays = schedule['weekdays'] is List
           ? (schedule['weekdays'] as List)
@@ -289,9 +404,7 @@ class _AttendanceVerificationPageState
       final requestedSource = widget.initialSourceClockInId;
       if (requestedSource != null &&
           (widget.initialEventType != 'clock_out' ||
-              status.openShifts
-                      .where((shift) => shift.id == requestedSource)
-                      .length !=
+              openShifts.where((shift) => shift.id == requestedSource).length !=
                   1 ||
               (pendingCapture != null &&
                   (pendingCapture.payload['event_type'] != 'clock_out' ||
@@ -301,7 +414,7 @@ class _AttendanceVerificationPageState
       }
       final scheduledTarget = widget.scheduledCheckoutTarget;
       if (scheduledTarget != null) {
-        final selected = status.openShifts
+        final selected = openShifts
             .where((shift) => shift.id == scheduledTarget.sourceId)
             .toList();
         if (requestedSource != scheduledTarget.sourceId ||
@@ -315,26 +428,7 @@ class _AttendanceVerificationPageState
           throw StateError('通知の本人・会社・勤務日・現場が一致しません。退勤確認へ戻ってください。');
         }
       }
-      final journeyShifts = <AttendanceShiftContext>[];
-      List<String> pendingJourneySourceIds = const [];
-      final journeys = _journeyRepository;
-      if (journeys != null) {
-        // Staged optional feature must never block existing attendance loading.
-        try {
-          pendingJourneySourceIds = (await journeys.allPending())
-              .map((draft) => draft.sourceId)
-              .toList();
-        } catch (_) {
-          /* Preserve the stored record. */
-        }
-        for (final shift in status.openShifts.where(
-          (row) =>
-              row.routeId != null && row.verificationMode == 'location_photo',
-        )) {
-          if (await journeys.enabled(shift.id)) journeyShifts.add(shift);
-        }
-      }
-      if (!mounted) return;
+      if (!mounted || loadEpoch != _loadEpoch139) return;
       if (widget.initialSourceClockInId != null &&
           repository.userId != _pinnedCheckoutActor) {
         throw StateError('通知のログイン状態が変わりました。退勤確認を開き直してください。');
@@ -345,12 +439,11 @@ class _AttendanceVerificationPageState
             .where(
               (row) =>
                   row['status']?.toString() != 'completed' ||
-                  status.openShifts.any(
+                  openShifts.any(
                     (shift) => shift.siteId == row['id']?.toString(),
                   ),
             )
             .toList(growable: false);
-        _recent = values[2] as List<Map<String, dynamic>>;
         _workerId = _workers.isEmpty ? null : _workers.first['id']?.toString();
         _siteId = destination.siteId;
         _mode = selectedMode;
@@ -370,12 +463,11 @@ class _AttendanceVerificationPageState
         _vehicleId = status.selectedVehicleId;
         _routeId = destination.routeId;
         _routeName = status.selectedRouteName;
-        _canManageAttendance = values[5] == true;
+        _canManageAttendance = values[4] == true;
         _employeeShiftCapability58 =
-            values[6] as EmployeeShiftCaptureCapability58?;
-        _openShifts = status.openShifts;
-        _journeyShifts = journeyShifts;
-        _pendingJourneySourceIds = pendingJourneySourceIds;
+            values[5] as EmployeeShiftCaptureCapability58?;
+        _openShifts = openShifts;
+        _declaredSourcesUnavailable139 = unavailableDeclared;
         _shift = requestedSource != null
             ? _openShifts.singleWhere((shift) => shift.id == requestedSource)
             : _eventType == 'clock_out' && _openShifts.length == 1
@@ -407,13 +499,226 @@ class _AttendanceVerificationPageState
         _loading = false;
         _error = null;
       });
+      unawaited(_loadJourneys139());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || loadEpoch != _loadEpoch139) return;
       setState(() {
         _loading = false;
         _error = error.toString();
       });
     }
+  }
+
+  Future<T> _readDeferred139<T>(
+    SecondaryResetSessionGuard guard,
+    bool Function() current,
+    Future<T> Function() read,
+  ) async {
+    final repository = _repository!;
+    await guard.checkAfterQueuedEvents();
+    if (!current()) throw StateError('Attendance context changed');
+    final company = await repository.captureCompanyId();
+    await guard.checkAfterQueuedEvents();
+    if (!current()) throw StateError('Attendance context changed');
+    final result = await read();
+    await guard.checkAfterQueuedEvents();
+    if (!current() || await repository.captureCompanyId() != company) {
+      throw StateError('Attendance company changed');
+    }
+    await guard.checkAfterQueuedEvents();
+    if (!current()) throw StateError('Attendance context changed');
+    return result;
+  }
+
+  Future<void> _loadRecent139() async {
+    final repository = _repository;
+    if (repository == null) return;
+    final contextKey = _deferredContext139;
+    if (_recentLoading139 && _recentContext139 == contextKey) return;
+    final request = ++_recentRequest139;
+    await _recentGuard139?.close();
+    _recentGuard139 = null;
+    if (!mounted || request != _recentRequest139) return;
+    setState(() {
+      _recentLoading139 = true;
+      _recentLoaded139 = false;
+      _recentContext139 = contextKey;
+      _recentError139 = null;
+      _recent = const [];
+    });
+    SecondaryResetSessionGuard? guard;
+    var accepted = false;
+    bool current() =>
+        mounted &&
+        request == _recentRequest139 &&
+        contextKey == _deferredContext139;
+    try {
+      guard = repository.captureDeferredRead139(
+        onInvalidated: () {
+          if (!mounted || request != _recentRequest139) return;
+          setState(() {
+            _recent = const [];
+            _recentLoaded139 = false;
+            _recentLoading139 = false;
+            _recentError139 = 'ログイン状態が変わりました。再読み込みしてください。';
+          });
+        },
+      );
+      if (guard == null) throw StateError('Session verification unavailable');
+      _recentGuard139 = guard;
+      final rows = await _readDeferred139(
+        guard,
+        current,
+        () => repository.loadRecent(),
+      );
+      if (!current()) return;
+      setState(() {
+        _recent = rows;
+        _recentLoaded139 = true;
+        _recentLoading139 = false;
+      });
+      accepted = true;
+    } catch (_) {
+      if (mounted && request == _recentRequest139) {
+        setState(() {
+          _recentLoading139 = false;
+          _recentError139 = '履歴を確認できません。再読み込みしてください。';
+        });
+      }
+    } finally {
+      if (!accepted) {
+        await guard?.close();
+        if (identical(_recentGuard139, guard)) _recentGuard139 = null;
+      }
+    }
+  }
+
+  Future<void> _loadJourneys139() async {
+    final journeys = _journeyRepository;
+    final repository = _repository;
+    if (journeys == null || repository == null) return;
+    final request = ++_journeyRequest139;
+    final contextKey = _deferredContext139;
+    await _journeyGuard139?.close();
+    _journeyGuard139 = null;
+    if (!mounted || request != _journeyRequest139) return;
+    setState(() {
+      _journeyLoading139 = true;
+      _journeyError139 = null;
+      _journeyContext139 = contextKey;
+      _journeyShifts = const [];
+      _pendingJourneySourceIds = const [];
+    });
+    SecondaryResetSessionGuard? guard;
+    var accepted = false;
+    bool current() =>
+        mounted &&
+        request == _journeyRequest139 &&
+        contextKey == _deferredContext139;
+    try {
+      guard = repository.captureDeferredRead139(
+        onInvalidated: () {
+          if (!mounted || request != _journeyRequest139) return;
+          setState(() {
+            _journeyShifts = const [];
+            _pendingJourneySourceIds = const [];
+            _journeyLoading139 = false;
+            _journeyError139 = 'ログイン状態が変わりました。再読み込みしてください。';
+          });
+        },
+      );
+      if (guard == null) throw StateError('Session verification unavailable');
+      _journeyGuard139 = guard;
+      final result = await _readDeferred139(guard, current, () async {
+        final pending = await journeys.allPending();
+        final shifts = <AttendanceShiftContext>[];
+        for (final shift in _openShifts.where(
+          (row) =>
+              row.routeId != null && row.verificationMode == 'location_photo',
+        )) {
+          // Do not convert transport/authorization failure into "not enabled".
+          final workspace = await journeys.workspace(shift.id);
+          if (workspace['enabled'] == true) shifts.add(shift);
+        }
+        return (
+          pending: pending.map((draft) => draft.sourceId).toList(),
+          shifts: shifts,
+        );
+      });
+      if (!current()) return;
+      setState(() {
+        _pendingJourneySourceIds = result.pending;
+        _journeyShifts = result.shifts;
+        _journeyLoading139 = false;
+      });
+      accepted = true;
+    } catch (_) {
+      if (mounted && request == _journeyRequest139) {
+        setState(() {
+          _journeyLoading139 = false;
+          _journeyError139 = '途中現場を確認できません。再読み込みしてください。';
+        });
+      }
+    } finally {
+      if (!accepted) {
+        await guard?.close();
+        if (identical(_journeyGuard139, guard)) _journeyGuard139 = null;
+      }
+    }
+  }
+
+  Widget _recentSection139() {
+    final contextMatches = _recentContext139 == _deferredContext139;
+    final ready =
+        _recentLoaded139 &&
+        contextMatches &&
+        _recentGuard139?.isCurrent == true;
+    final loading = _recentLoading139 && contextMatches;
+    return ExpansionTile(
+      key: const ValueKey('attendance-recent139'),
+      title: Text(SkoLanguageController.tr('最近の確認')),
+      onExpansionChanged: (expanded) {
+        if (expanded && !ready) unawaited(_loadRecent139());
+      },
+      children: [
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: CircularProgressIndicator(),
+          )
+        else if (!ready)
+          TextButton.icon(
+            key: const ValueKey('attendance-recent-retry139'),
+            onPressed: () => unawaited(_loadRecent139()),
+            icon: const Icon(Icons.refresh),
+            label: Text(SkoLanguageController.tr(_recentError139 ?? '履歴を読み込む')),
+          )
+        else if (_recent.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(SkoLanguageController.tr('確認履歴はまだありません。')),
+          )
+        else
+          for (final item in _recent)
+            ListTile(
+              leading: Icon(
+                item['event_type'] == 'clock_in' ? Icons.login : Icons.logout,
+              ),
+              title: Text('${_workerName(item)} / ${_siteName(item)}'),
+              subtitle: Text(
+                SkoLanguageController.trParams(
+                  '{value0} ・ {value1}\n{value2}',
+                  {
+                    'value0': _eventLabel(item['event_type']),
+                    'value1': _modeLabel(item['verification_mode']),
+                    'value2': _statusLabel(item),
+                  },
+                ),
+              ),
+              isThreeLine: true,
+            ),
+      ],
+    );
   }
 
   void _selectShift(AttendanceShiftContext shift) {
@@ -539,22 +844,15 @@ class _AttendanceVerificationPageState
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                 children: [
-                  if (!isClockOut &&
-                      _employeeShiftCapability58?.nightCapture == true)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: EmployeeShiftChoice58(
-                        capability: _employeeShiftCapability58!,
-                        value: _employeeShiftKind58,
-                        enabled:
-                            !_editingLocked && _pendingCaptureDraft == null,
-                        english: SkoLanguageController.isEnglish,
-                        onChanged: (value) => setState(() {
-                          _employeeShiftKind58 = value;
-                          if (value == EmployeeShiftKind58.night) {
-                            _mode = 'location_photo';
-                          }
-                        }),
+                  if (_pendingSelfDeclared139 != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          SkoLanguageController.isEnglish
+                              ? 'The selected date and time are kept. Confirm again with the same entry.'
+                              : '選んだ日時を保持しています。同じ日時で再確認してください。',
+                        ),
                       ),
                     ),
                   if (_pendingCaptureDraft != null)
@@ -580,40 +878,85 @@ class _AttendanceVerificationPageState
                         ),
                       ),
                     ),
-                  for (final pendingJourneySourceId in _pendingJourneySourceIds)
+                  if (_journeyRepository != null &&
+                      (_journeyLoading139 ||
+                          _journeyError139 != null ||
+                          _journeyContext139 != _deferredContext139 ||
+                          _journeyGuard139?.isCurrent != true))
                     OutlinedButton.icon(
-                      onPressed: _saving
+                      key: const ValueKey('attendance-journey-state139'),
+                      onPressed:
+                          _saving ||
+                              (_journeyLoading139 &&
+                                  _journeyContext139 == _deferredContext139)
                           ? null
-                          : () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => RouteJourneyCapturePage(
-                                    sourceId: pendingJourneySourceId,
-                                  ),
-                                ),
-                              );
-                              if (mounted) await _load();
-                            },
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: Text(SkoLanguageController.tr('保留中の途中現場記録を再確認')),
-                    ),
-                  for (final journey in _journeyShifts)
-                    OutlinedButton.icon(
-                      onPressed: _saving || _pendingCaptureDraft != null
-                          ? null
-                          : () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => RouteJourneyCapturePage(
-                                    sourceId: journey.id,
-                                  ),
-                                ),
-                              );
-                              if (mounted) await _load();
-                            },
-                      icon: const Icon(Icons.add_a_photo_outlined),
+                          : () => unawaited(_loadJourneys139()),
+                      icon:
+                          _journeyLoading139 &&
+                              _journeyContext139 == _deferredContext139
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh),
                       label: Text(
-                        '${SkoLanguageController.tr('途中現場のGPS＋写真')}: ${_shiftLabel(journey)}',
+                        SkoLanguageController.tr(
+                          _journeyLoading139 &&
+                                  _journeyContext139 == _deferredContext139
+                              ? '途中現場を確認中…'
+                              : '途中現場を再確認',
+                        ),
+                      ),
+                    ),
+                  if (_journeyContext139 == _deferredContext139 &&
+                      _journeyGuard139?.isCurrent == true)
+                    for (final pendingJourneySourceId
+                        in _pendingJourneySourceIds)
+                      OutlinedButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => RouteJourneyCapturePage(
+                                      sourceId: pendingJourneySourceId,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) await _load();
+                              },
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: Text(SkoLanguageController.tr('保留中の途中現場記録を再確認')),
+                      ),
+                  if (_journeyContext139 == _deferredContext139 &&
+                      _journeyGuard139?.isCurrent == true)
+                    for (final journey in _journeyShifts)
+                      OutlinedButton.icon(
+                        onPressed: _saving || _pendingCaptureDraft != null
+                            ? null
+                            : () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => RouteJourneyCapturePage(
+                                      sourceId: journey.id,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) await _load();
+                              },
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: Text(
+                          '${SkoLanguageController.tr('途中現場のGPS＋写真')}: ${_shiftLabel(journey)}',
+                        ),
+                      ),
+                  if (isClockOut && _declaredSourcesUnavailable139)
+                    TextButton.icon(
+                      onPressed: _editingLocked ? null : _load,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(
+                        SkoLanguageController.isEnglish
+                            ? 'Other clock-ins could not be checked. Retry'
+                            : 'ほかの出勤の読込を再確認',
                       ),
                     ),
                   if (isClockOut && _openShifts.isNotEmpty) ...[
@@ -816,6 +1159,8 @@ class _AttendanceVerificationPageState
                           ? SkoLanguageController.tr("確認中…")
                           : _savedCaptureVerification != null
                           ? SkoLanguageController.tr('日報を再開')
+                          : _pendingSelfDeclared139 != null
+                          ? SkoLanguageController.tr('同じ日時で再確認')
                           : _pendingCaptureDraft != null
                           ? SkoLanguageController.tr('同じ撮影記録で再確認')
                           : isClockOut
@@ -842,45 +1187,7 @@ class _AttendanceVerificationPageState
                     ),
                   ],
                   const SizedBox(height: 20),
-                  Text(
-                    SkoLanguageController.tr("最近の確認"),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_recent.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(SkoLanguageController.tr("確認履歴はまだありません。")),
-                      ),
-                    )
-                  else
-                    for (final item in _recent)
-                      Card(
-                        child: ListTile(
-                          leading: Icon(
-                            item['event_type'] == 'clock_in'
-                                ? Icons.login
-                                : Icons.logout,
-                          ),
-                          title: Text(
-                            '${_workerName(item)} / ${_siteName(item)}',
-                          ),
-                          subtitle: Text(
-                            SkoLanguageController.trParams(
-                              "{value0} ・ {value1}\n{value2}",
-                              {
-                                "value0": _eventLabel(item['event_type']),
-                                "value1": _modeLabel(item['verification_mode']),
-                                "value2": _statusLabel(item),
-                              },
-                            ),
-                          ),
-                          isThreeLine: true,
-                        ),
-                      ),
+                  _recentSection139(),
                 ],
               ),
       ),
@@ -952,6 +1259,34 @@ class _AttendanceVerificationPageState
     }
   }
 
+  Future<void> _submitSelfDeclared139() async {
+    final request = _pendingSelfDeclared139;
+    final guard = _pendingDeclarationGuard139;
+    final target = _selfDeclaredRepository139;
+    if (request == null || guard == null || target == null)
+      throw const SelfDeclaredAttendanceUnavailable139();
+    await guard.checkAfterQueuedEvents();
+    if (_repository?.userId != _pendingDeclarationActor139)
+      throw StateError('ログイン状態を再確認してください。');
+    if (!await target.enabled(
+      companyId: request.companyId,
+      workerId: request.workerId,
+    ))
+      throw const SelfDeclaredAttendanceUnavailable139();
+    await guard.checkAfterQueuedEvents();
+    final saved = await target.record(request);
+    await guard.checkAfterQueuedEvents();
+    if (!mounted || !identical(request, _pendingSelfDeclared139)) return;
+    setState(() {
+      _savedCaptureVerification = saved;
+      _savedVerificationActor = _pendingDeclarationActor139;
+      _pendingSelfDeclared139 = null;
+      _pendingDeclarationGuard139 = null;
+    });
+    unawaited(guard.close());
+    await _finishSavedVerification(saved);
+  }
+
   Future<void> _confirm() async {
     final repository = _repository;
     final workerId = _workerId;
@@ -988,8 +1323,10 @@ class _AttendanceVerificationPageState
 
     final operationActor = repository.userId;
     if (operationActor == null) return;
+    SecondaryResetSessionGuard? submissionGuard139;
     void requireActor() {
-      if (repository.userId != operationActor) {
+      if (repository.userId != operationActor ||
+          (submissionGuard139 != null && !submissionGuard139.isCurrent)) {
         throw StateError('操作したアカウントを再確認してください');
       }
     }
@@ -1032,6 +1369,109 @@ class _AttendanceVerificationPageState
       if (workerId == null) {
         throw StateError('社員情報を確認してください');
       }
+      if (_pendingSelfDeclared139 != null) {
+        await _submitSelfDeclared139();
+        return;
+      }
+      final intentGuard = repository.captureDeferredRead139();
+      submissionGuard139 = intentGuard;
+      if (intentGuard == null) throw StateError('ログイン状態を再確認してください。');
+      await intentGuard.checkAfterQueuedEvents();
+      final companyFuture = repository
+          .captureCompanyId()
+          .timeout(const Duration(seconds: 2))
+          .then<String?>(
+            (value) => value,
+            onError: (Object _, StackTrace __) => null,
+          );
+      final source = _shift;
+      final event = _eventType;
+      final route = _routeId;
+      bool current() =>
+          mounted &&
+          intentGuard.isCurrent &&
+          repository.userId == operationActor &&
+          _workerId == workerId &&
+          _siteId == siteId &&
+          _routeId == route &&
+          _eventType == event &&
+          _shift?.id == source?.id;
+      Future<CompanyWorkCategoryPolicy?> readPolicy() async {
+        final company = await companyFuture;
+        if (company == null) throw StateError('会社を確認できません。再確認してください。');
+        await intentGuard.checkAfterQueuedEvents();
+        if (!current()) throw StateError('出退勤の対象を再確認してください。');
+        final policy = _categoryRepository139 == null
+            ? null
+            : (await _categoryRepository139
+                      .load(company)
+                      .timeout(const Duration(seconds: 2)))
+                  .policy;
+        await intentGuard.checkAfterQueuedEvents();
+        if (!current()) throw StateError('出退勤の対象を再確認してください。');
+        return policy;
+      }
+
+      if (!current()) throw StateError('出退勤の対象を再確認してください。');
+      final intent = event == 'clock_in'
+          ? await showClockInIntent139(
+              context,
+              now: DateTime.now(),
+              isCurrent: current,
+              policyFuture: readPolicy(),
+            )
+          : await showClockOutIntent139(
+              context,
+              now: DateTime.now(),
+              sourceClockInAt: source!.clockIn,
+              sourceCategory:
+                  source.declaredWorkCategory ?? source.workCategory,
+              isCurrent: current,
+            );
+      await intentGuard.checkAfterQueuedEvents();
+      if (!current() || intent == null) return;
+      final company = await companyFuture;
+      if (company == null) throw StateError('会社を確認できません。再確認してください。');
+      if (await repository.captureCompanyId() != company)
+        throw StateError('会社を再確認してください。');
+      await intentGuard.checkAfterQueuedEvents();
+      if (intent.enteredLater) {
+        final jst = intent.actualAt.toUtc().add(const Duration(hours: 9));
+        final request = SelfDeclaredAttendanceRequest139(
+          companyId: company,
+          workerId: workerId,
+          eventType: event,
+          actualAt: intent.actualAt,
+          workDate: event == 'clock_out'
+              ? source!.workDate
+              : DateTime(jst.year, jst.month, jst.day),
+          workCategory: intent.workCategory,
+          siteId: siteId,
+          routeAssignmentId: route,
+          sourceClockInId: event == 'clock_out' ? source!.id : null,
+          expectedSourceRevision: event == 'clock_out'
+              ? source!.sourceRevision
+              : 0,
+        );
+        setState(() {
+          _pendingSelfDeclared139 = request;
+          _pendingDeclarationGuard139 = intentGuard;
+          _pendingDeclarationActor139 = operationActor;
+        });
+        await _submitSelfDeclared139();
+        return;
+      }
+      if (event == 'clock_in') {
+        final night = intent.workCategory.contains('night');
+        if (night && _employeeShiftCapability58?.nightCapture != true)
+          throw StateError('夜勤の登録機能を確認できません。選択した夜勤を日勤として保存せず、再確認してください。');
+        setState(() {
+          _employeeShiftKind58 = night
+              ? EmployeeShiftKind58.night
+              : EmployeeShiftKind58.day;
+          if (night) _mode = 'location_photo';
+        });
+      }
       // Recover already-saved/uncertain requests above before checking a new end.
       // Fail before requesting a new photograph, location or signature.
       if (_eventType == 'clock_out' &&
@@ -1049,7 +1489,11 @@ class _AttendanceVerificationPageState
           if (!mounted) return;
           final selection = _gpsSelection;
           if (selection == null) throw StateError('出退勤時刻の保存機能を確認できません。');
-          if (!await selection.save(context, siteId: siteId, routeId: _routeId)) {
+          if (!await selection.save(
+            context,
+            siteId: siteId,
+            routeId: _routeId,
+          )) {
             return;
           }
           requireActor();
@@ -1228,6 +1672,7 @@ class _AttendanceVerificationPageState
         _unconfirmedCheckout = capture == null ? _shift : null;
         _savedVerificationActor = operationActor;
       }
+      requireActor();
       final saved = await repository.createVerification(
         workerId: workerId,
         siteId: siteId,
@@ -1317,9 +1762,13 @@ class _AttendanceVerificationPageState
       if (error is PostgrestException &&
           error.message == 'existing_night_record_requires_manager_review') {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(SkoLanguageController.isEnglish
-              ? 'A night shift is already recorded for this date. Ask your administrator to check it.'
-              : '同日に夜勤扱いの既存記録があります。管理者に確認してください。')),
+          SnackBar(
+            content: Text(
+              SkoLanguageController.isEnglish
+                  ? 'A night shift is already recorded for this date. Ask your administrator to check it.'
+                  : '同日に夜勤扱いの既存記録があります。管理者に確認してください。',
+            ),
+          ),
         );
         return;
       }
@@ -1361,6 +1810,9 @@ class _AttendanceVerificationPageState
         ),
       );
     } finally {
+      if (!identical(submissionGuard139, _pendingDeclarationGuard139)) {
+        unawaited(submissionGuard139?.close());
+      }
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -1412,7 +1864,8 @@ class _AttendanceVerificationPageState
         }
         return;
       }
-      if (sourceId.isNotEmpty &&
+      if (widget.openSavedReport != null &&
+          sourceId.isNotEmpty &&
           date != null &&
           siteId != null &&
           routeId == null) {
@@ -1445,20 +1898,37 @@ class _AttendanceVerificationPageState
       }
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => DailyReportPage(
-            initialDate:
-                DateTime.tryParse(saved['work_date']?.toString() ?? '') ??
-                _shift?.workDate,
-            initialSiteId:
-                saved['site_id']?.toString() ?? _shift?.siteId ?? _siteId,
-            initialRouteAssignmentId:
-                saved['route_assignment_id']?.toString() ??
-                _shift?.routeId ??
-                _routeId,
-            vehicleClockInId:
-                saved['source_clock_in_id']?.toString() ?? _shift?.id,
-            groupClockInAnchorId:
-                saved['source_clock_in_id']?.toString() ?? _shift?.id,
+          builder: (_) => WorkSessionReportEntry139(
+            anchorSourceId: sourceId,
+            expectedReportId: null,
+            beforeLegacy: (context) async {
+              if (sourceId.isNotEmpty &&
+                  date != null &&
+                  siteId != null &&
+                  routeId == null) {
+                final group = widget.groupCheckoutForTesting;
+                if (group != null) {
+                  await group(context, sourceId, date);
+                } else {
+                  await showGroupCheckoutAfterPersonalSave(
+                    context,
+                    anchorId: sourceId,
+                    workDate: date,
+                  );
+                }
+              }
+            },
+            reportBuilder: (context, binding) => DailyReportPage(
+              initialReportId: binding.reportId,
+              workSession139: binding,
+              initialDate: binding.candidates.workDate,
+              initialSiteId: binding.candidates.siteId,
+              initialRouteAssignmentId: binding.candidates.routeAssignmentId,
+              vehicleClockInId:
+                  saved['source_clock_in_id']?.toString() ?? _shift?.id,
+              groupClockInAnchorId:
+                  saved['source_clock_in_id']?.toString() ?? _shift?.id,
+            ),
           ),
         ),
       );

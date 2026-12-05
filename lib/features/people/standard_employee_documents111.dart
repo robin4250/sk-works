@@ -46,10 +46,18 @@ class StandardEmployeeDocuments111 extends StatelessWidget {
     required this.rows,
     required this.busy,
     required this.onChanged,
+    this.onEditRoles,
   });
   final List<Map<String, dynamic>> rows;
   final Set<String> busy;
   final void Function(StandardEmployeeDocument111, bool) onChanged;
+  final void Function(StandardEmployeeDocument111, Map<String, dynamic>?)? onEditRoles;
+
+  Map<String, dynamic>? _saved(StandardEmployeeDocument111 item) {
+    final matches = rows.where((r) => matchesStandardEmployeeDocument111(item.name, r) && r['archived_at'] == null).toList();
+    return matches.length == 1 ? matches.single : null;
+  }
+
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -66,6 +74,7 @@ class StandardEmployeeDocuments111 extends StatelessWidget {
           ),
         ),
         for (final item in standardEmployeeDocuments111)
+          Column(children: [
           CheckboxListTile(
             key: ValueKey('standard-document111:${item.name}'),
             title: Text(SkoLanguageController.tr(item.name)),
@@ -82,6 +91,14 @@ class StandardEmployeeDocuments111 extends StatelessWidget {
                     if (value != null) onChanged(item, value);
                   },
           ),
+          if (onEditRoles != null)
+            Align(alignment: Alignment.centerRight, child: TextButton.icon(
+              key: ValueKey('standard-roles145:${item.name}'),
+              onPressed: busy.contains(item.name) ? null : () => onEditRoles!(item, _saved(item)),
+              icon: const Icon(Icons.rule_outlined),
+              label: Text(SkoLanguageController.tr('役割別免除を設定')),
+            )),
+          ]),
       ],
     ),
   );

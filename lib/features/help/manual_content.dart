@@ -1,5 +1,3 @@
-import 'manual_version.dart';
-
 class ManualSection {
   const ManualSection({
     required this.title,
@@ -35,12 +33,122 @@ class ManualContent {
     ManualRole.viewer => "閲覧者",
   };
 
-  static List<ManualSection> forRole(ManualRole role) => switch (role) {
-    ManualRole.general => general,
-    ManualRole.subAdmin => subAdmin,
-    ManualRole.admin => admin,
-    ManualRole.viewer => viewer,
-  };
+  static List<ManualSection> forRole(ManualRole role) => _organized([
+    ...switch (role) {
+      ManualRole.general => general,
+      ManualRole.subAdmin => subAdmin,
+      ManualRole.admin => admin,
+      ManualRole.viewer => viewer,
+    },
+    ..._release141General,
+    ..._release144General,
+    if (role == ManualRole.admin || role == ManualRole.subAdmin) ..._release144Author,
+    if (role == ManualRole.admin) ..._release141Admin,
+  ]);
+
+  static List<ManualSection> _organized(List<ManualSection> sections) {
+    // Later chapters contain the current instructions for a repeated topic.
+    final byTitle = {for (final section in sections) section.title: section};
+    const first = [
+      '招待コードで初回登録',
+      'はじめに・SKOの基本',
+      '日本語／Englishの切り替え',
+      '本人情報・本登録',
+      '出勤・退勤',
+      '出勤表',
+      '日報・責任者サイン',
+      '必要書類・資格証',
+      'プロフィール写真と本人サイン',
+      'チャットの参加者',
+    ];
+    return List.unmodifiable([
+      for (final title in first)
+        if (byTitle.containsKey(title)) byTitle.remove(title)!,
+      ...byTitle.values,
+    ]);
+  }
+
+  static const _release144General = <ManualSection>[
+    ManualSection(title: "メニューの表示設定", summary: "初回だけ説明を開き、2回目以降は折りたたみます。", buttonLabel: "メニュー / 表示設定", steps: ["初めてメニューを開いたらボタン列と背景の説明を確認する", "初期値は4列。必要に応じて列数や背景を変更する", "説明は「詳細」から再び開く"], support: "初期のカード順は設定、本日の勤怠報告、本日の出勤、交通、太枠、二重枠、細枠、第2パスワードが必要なカード、通常カードです。"),
+    ManualSection(title: "サブIDの表示名", summary: "発行元の名前と、自分用の表示名を分けます。", buttonLabel: "サブID管理 / 表示名", steps: ["サブID管理で対象の会社を確認する", "名前の編集から自分用の表示名を保存する", "空欄で保存すると発行元の名前に戻る"], support: "例は仮名です。「田中先生」などの表示名は自分だけに表示され、相手側の名前・権限・パスワードは変わりません。"),
+  ];
+  static const _release144Author = <ManualSection>[
+    ManualSection(title: "必要書類の役割別免除", summary: "書類を作る側が、提出を免除する役割を決めます。", buttonLabel: "必要書類 / 設定 / 追加・編集", steps: ["書類の追加または編集を開く", "「提出を免除する役割」で管理者・サブ管理者・一般・閲覧者を選ぶ", "保存して、もう一度編集を開き選択状態を確認する"], support: "写真・証明書と倉庫から選んだ書式の両方に設定できます。キャリアアップカードや雇用保険も同じです。未選択の役割は提出対象です。役割の免除を変更しても、保存済みの書類と社員ごとの免除履歴は残ります。"),
+  ];
+  static const _release141General = <ManualSection>[
+    ManualSection(
+      title: "日本語／Englishの切り替え",
+      summary: "起動時のヘッダーから表示言語を選びます。",
+      buttonLabel: "日本語 / English",
+      steps: [
+        "起動後5秒以内にヘッダーの「日本語」または「English」を押す",
+        "切り替え後も5秒間表示されるので、必要ならもう一度選ぶ",
+      ],
+      support: "選んだ言語はこの端末に保存します。会社名・人名・入力した文章は翻訳しません。",
+    ),
+    ManualSection(
+      title: "プロフィール写真と本人サイン",
+      summary: "写真の使う範囲を選び、保存後の表示を確認します。",
+      buttonLabel: "プロフィール",
+      steps: [
+        "プロフィールの本人写真または背景写真の変更を開く",
+        "写真を選び、枠の中に使う部分を合わせる",
+        "切り取りを確定し、保存後の表示を確認する",
+        "本人サインはプレビューで確認する",
+      ],
+      support:
+          "本人写真と背景写真は別に保存します。サインは縦横比を保って表示します。写真やサインの変更は、画面に表示される本人確認・承認の手順に従います。",
+    ),
+    ManualSection(
+      title: "チャットの参加者",
+      summary: "トーク名の右に人数を表示します。参加者は名前から確認できます。",
+      buttonLabel: "チャット / トーク名",
+      steps: ["トーク上部の名前をタップする", "表示されたプロフィールアイコンをタップする", "参加者一覧と閲覧範囲を確認する"],
+      support:
+          "参加者限定・個人トークは、管理者でも参加が必要です。会社・現場など権限で見えるトークでは、参加者一覧が閲覧可能な全員を表すとは限りません。元のLINEの参加者とSKOの参加者は別です。",
+    ),
+  ];
+
+  static const _release141Admin = <ManualSection>[
+    ManualSection(
+      title: "LINE出勤まとめ・その1（日ごと）",
+      summary: "その日の出勤者全員の〆がそろったら、指定したSKOトークへ自動投稿します。",
+      buttonLabel: "LINEトーク / 自動投稿ルール",
+      steps: [
+        "読取元のLINEトーク、投稿先、対象開始日と稼働状態を確認する",
+        "朝の現場・出勤者と、定時・残業などの〆報告がそろうまで待つ",
+        "保留があれば、不明な日付・名前・時間を確認する",
+        "投稿後の訂正は、訂正前後を確認してから反映する",
+      ],
+      support:
+          "未報告を定時や休日として補完しません。正式なSKO出勤の保存とは別です。投稿前の明確な訂正は反映し、投稿後に集計が変わる訂正は確認待ちにします。下書き保存だけでは稼働中のルールは変わりません。",
+    ),
+    ManualSection(
+      title: "LINE出勤まとめ・その2（月ごと）",
+      summary: "月末を過ぎ、対象月の全日分が確定したら、投稿先のノートへ月次集計を載せます。",
+      buttonLabel: "自動投稿ルール / その2・月ごと",
+      steps: [
+        "対象月の未報告日と、訂正の確認待ちがないか確認する",
+        "休日も「全員休み」などの報告で確定する",
+        "翌月になってから、ノートの「何年何月分の集計」を確認する",
+      ],
+      support:
+          "現場別に出勤・残業・早出・手当・夜勤を集計し、最後に出勤・早出・残業・手当の総合計を載せます。出勤と夜勤は人日、残業と早出は時間、手当は回数です。金額は載せません。例：A現場、山田・佐藤。実際の設定は権限のあるトークを選びます。",
+    ),
+    ManualSection(
+      title: "準備済み会社を引き継ぐ",
+      summary: "管理者が準備した会社を、代表者本人の登録と最終承認で受け取ります。",
+      buttonLabel: "案内URL / 初回登録",
+      steps: [
+        "案内URLを開き、自分の端末にSKOを入れる",
+        "初回登録でコード、招待された番号、パスワードを入力する",
+        "登録準備を送信し、招待元の最終承認を待つ",
+        "承認後にログインし、会社名・本人情報・引き継いだデータを確認する",
+      ],
+      support:
+          "登録済みの番号では現在のパスワードを使います。対象として準備された資格証・提出書類と、2026年10月1日から本人が引き継ぎを完了した日までの出勤を確認します。通常の会社移動で提出書類を一律に共有する設定ではありません。検証用コードは本人用コードと別です。",
+    ),
+  ];
 
   static const _generalBase = <ManualSection>[
     ManualSection(
@@ -497,8 +605,7 @@ class ManualContent {
       summary: '運用準備チェックと役割別説明書を使い、設定漏れがないか確認します。',
       buttonLabel: '運用準備チェック / 使い方・説明書',
       steps: ['運用準備チェックを開く', '未完了項目を確認', '役割別説明書を確認', '必要ならA4印刷'],
-      support:
-          '${ManualVersion.revisionDate}改訂のベータ版です。社内試験の結果を反映し、公開前に全役割の説明書とパンフレットを最終改訂します。',
+      support: 'ベータ版の利用手順です。自分の役割と、画面に表示される権限を確認してご利用ください。',
     ),
 
     ..._latestGeneral,
@@ -559,7 +666,7 @@ class ManualContent {
         '通常の請求書でプレビュー・承認・発行を確認する',
       ],
       support:
-          'SKOからLINEへの送信・返信は行いません。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。9月17日を履歴の最終日と決めず保存データを確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。',
+          '保存済み受信トークは閲覧専用です。LINE連携が有効な共有チャットでは、新しいテキストをLINEへ送信できます。出勤の自動まとめは指定したSKOトーク・ノートへ投稿します。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。対象月の保存データと集計範囲を確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。',
     ),
     ..._latestPersonalWorkflows,
     ..._latestManagementWorkflows,
@@ -1077,7 +1184,10 @@ class ManualContent {
     ),
   ];
 
-  static const pamphlet = <ManualSection>[
+  static List<ManualSection> get pamphlet =>
+      _organized([..._pamphlet, ..._release141General, ..._release141Admin]);
+
+  static const _pamphlet = <ManualSection>[
     ManualSection(
       title: 'SKOとは',
       summary: '現場と会社をつなぐ業務アプリです。',
@@ -1220,7 +1330,7 @@ class ManualContent {
       summary: 'アプリ内で役割別説明書とパンフレットを確認できます。',
       buttonLabel: '使い方・説明書',
       steps: ['プレビュー', '印刷', 'いつでも見直す'],
-      support: '${ManualVersion.revisionDate}改訂のベータ版です。公開前に実機操作と照合して最終改訂します。',
+      support: 'ベータ版の主な機能と操作手順をまとめています。',
     ),
     ManualSection(
       title: 'ベータ版と実機確認',
@@ -1357,7 +1467,7 @@ class ManualContent {
         '通常の請求書でプレビュー・承認・発行を確認する',
       ],
       support:
-          'SKOからLINEへの送信・返信は行いません。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。9月17日を履歴の最終日と決めず保存データを確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。',
+          '保存済み受信トークは閲覧専用です。LINE連携が有効な共有チャットでは、新しいテキストをLINEへ送信できます。出勤の自動まとめは指定したSKOトーク・ノートへ投稿します。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。対象月の保存データと集計範囲を確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。',
     ),
     ..._latestPersonalWorkflows,
     ..._latestManagementWorkflows,
