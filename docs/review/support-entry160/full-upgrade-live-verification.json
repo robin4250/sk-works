@@ -9,6 +9,18 @@
   "activationCount": 1,
   "androidListShowsFullAccessAvailable": true,
   "finalApprovalPending": false,
-  "androidCompanyPasswordPromptOpen": true,
-  "sameIdAndPasswordPreserved": true
+  "androidCompanyPasswordPromptOpen": false,
+  "sameIdAndPasswordPreserved": true,
+  "androidCompanyOpenedWithFullAccess": true,
+  "androidBusinessCardsVerified": [
+    "会社データ",
+    "現場管理",
+    "給料一覧",
+    "請求・支払",
+    "従業員登録",
+    "社員資格書類",
+    "承認一覧",
+    "シフト表"
+  ],
+  "yoshidaRestorationPending": true
 }
