@@ -1,0 +1,22 @@
+{
+  "base": "published Web153",
+  "build": 154,
+  "sourceChanges": [
+    "lib/features/auth/auth_gate.dart",
+    "lib/features/auth/initial_or_returning_auth131.dart",
+    "lib/features/support/issued_support_page147.dart",
+    "lib/features/support/support_invitation_page147.dart",
+    "lib/features/support/support_invitation_sms159.dart",
+    "test/support_first_use159_test.dart"
+  ],
+  "sha256": {
+    "lib/features/auth/auth_gate.dart": "52d3a5a3f59624a62a6e9dd13a23090a75cfcd2a96548328a0c8b88e09da7908",
+    "lib/features/auth/initial_or_returning_auth131.dart": "dbfcc11794fa456b73dd17f0c3652ff9bf419f45d326f5e9c7470c9601663018",
+    "lib/features/support/issued_support_page147.dart": "2b94787db6fe9702a2a424e7721482889af1b6951b41cb6ae16380e7286c854a",
+    "lib/features/support/support_invitation_page147.dart": "493e5300aa49cec488e27a176b093fe44dc0b224b93df16ad25fde6732be111f",
+    "lib/features/support/support_invitation_sms159.dart": "60c6cd92077c377a9e535e41a3d6d6d9716bb5ee90beaf3526cfc2266622c7ae",
+    "test/support_first_use159_test.dart": "57ea3ed2ab7bcc35cdf81980d7c4dbaafedc1cc6dbacb5d78b94b6cd88405af3"
+  },
+  "backendSchemaChanged": false,
+  "reusesRegistrationRpc": "app_referral_prepare131"
+}

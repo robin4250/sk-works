@@ -1,0 +1,11 @@
+{
+  "newSupportAndRegistrationTestsPassed": 19,
+  "existingIssuerTestsPassed": 3,
+  "existingAuthFixtureSkippedWithoutSyntheticConfig": 1,
+  "changedFilesAnalyze": "No issues found",
+  "backendSchemaChanged": false,
+  "registrationCodeUsesExistingProtectedRpc": true,
+  "phoneBindingAndActorSwitchRejected": true,
+  "productionPublished": false,
+  "androidE2EComplete": false
+}
