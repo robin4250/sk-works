@@ -2589,7 +2589,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 : null,
             moduleEnabled: _moduleEnabled,
             gridColumns: _homeGridColumns,
-            actionOrder: _homeActionOrder,
+            // Home and Menu must use the same resolved category/custom order.
+            actionOrder: [for (final item in _menuItems) item.key],
             visibleHomeKeys: {
               for (final item in _menuItems)
                 if (!_homeActionHidden(item.key)) item.key,
