@@ -67,6 +67,33 @@ try:
  # A currently unrestricted, unstarted invitation still follows its original path.
  assert 't' in sql("begin;delete from private.invitation_registrations131;"+query+';rollback;').splitlines();cases.append('ordinary unstarted legacy eligibility unchanged')
  assert sql(f"select public.account_server_access_allowed('{U}')")=='f';cases.append('pending employee still has no normal business access')
+
+ # Reproduce the deferred-commit account barrier without any global access grant.
+ sql("""create table private.initial_password_rotation_operations(operation_id uuid,auth_user_id uuid,invitation_id uuid,actor_id uuid,expected_generation bigint,state text,expires_at timestamptz);
+ create function private.account_deletion_barrier_key(uuid)returns bigint language sql immutable as $$select hashtextextended($1::text,0)$$;
+ create function private.employee_rotation_operation_allowed61(invite uuid,actor uuid,operation uuid)returns boolean language sql as $$select private.initial_password_rotation_eligible(invite,actor)$$;
+ """)
+ sql((root/'tool/fixtures/legacy149/rotation_account_lock_before.sql').read_text())
+ lock=f"select private.lock_initial_password_rotation_accounts('{A}','{U}')"
+ sql(lock,fail=True);cases.append('original commit barrier rejects pending employee')
+ sql((root/'supabase/migrations/20261205124211_legacy_initial_rotation_commit_access149.sql').read_text())
+ sql(lock,fail=True);cases.append('pending commit without Auth operation marker remains denied')
+ op='60000000-0000-4000-8000-000000000001'
+ sql(f"insert into private.initial_password_rotation_operations values('{op}','{U}','{I}','{A}',3,'processing',now()+interval '10 minutes')")
+ marker=f"select set_config('sko.rotation_{U.replace('-','_')}','{op}',true);"
+ sql('begin;'+marker+lock+';rollback;');cases.append('exact live initial-PW operation passes pending employee commit barrier')
+ for label,change in {
+  'expired commit operation':"update private.initial_password_rotation_operations set expires_at=now()-interval '1 second'",
+  'superseded commit operation':"update private.initial_password_rotation_operations set state='superseded'",
+  'wrong commit actor':f"update private.initial_password_rotation_operations set actor_id='{U}'",
+  'wrong commit generation':"update private.initial_password_rotation_operations set expected_generation=2",
+  'wrong commit target':f"update private.initial_password_rotation_operations set auth_user_id='{A}'",
+  'started commit invitation':"update employee_registration_invites set submitted_at=now()",
+  'revoked commit administrator':"update company_members set role='employee'",
+  'restricted commit target':f"insert into private.account_deletion_access_restrictions values('{U}')",
+ }.items():
+  sql('begin;'+change+';'+marker+lock+';rollback;',fail=True);cases.append('reject '+label)
+ assert sql(f"select public.account_server_access_allowed('{U}')")=='f';cases.append('commit compatibility does not grant normal business access')
  print(json.dumps({'passed':len(cases),'cases':cases,'fixtureOnly':True,'productionChanged':False},indent=2))
 finally:
  subprocess.run(base+['-d','postgres','-c','drop database '+db],check=True,capture_output=True)

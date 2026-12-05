@@ -10,6 +10,8 @@ on:
       - 'tool/test_legacy_employee_recovery149.py'
       - 'tool/test_service_account_access149.py'
       - 'supabase/migrations/*restore_service_account_access_predicate149.sql'
+      - 'supabase/migrations/*legacy_initial_rotation_commit_access149.sql'
+      - 'tool/fixtures/legacy149/**'
       - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
   push:
     branches: [main, fix/legacy-employee-onboarding-recovery-20261205]
@@ -19,6 +21,8 @@ on:
       - 'tool/test_legacy_employee_recovery149.py'
       - 'tool/test_service_account_access149.py'
       - 'supabase/migrations/*restore_service_account_access_predicate149.sql'
+      - 'supabase/migrations/*legacy_initial_rotation_commit_access149.sql'
+      - 'tool/fixtures/legacy149/**'
       - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
 permissions:
   contents: read
