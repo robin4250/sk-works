@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>SKO ご利用案内</title><link rel="icon" href="https://app.skojapan.com/sko-web-shortcut132/sko-web-48.png"><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#15233a;font:17px/1.6 system-ui,sans-serif}main{max-width:42rem;margin:auto;padding:12px}header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.brand{font-size:22px;font-weight:750}nav{display:flex;gap:6px;flex-wrap:wrap}button,a.action{font:inherit;min-height:48px;padding:10px 14px;border:1px solid #b9c9de;border-radius:10px;cursor:pointer;overflow-wrap:anywhere}button{background:white;color:#154c92}button[aria-pressed=true]{background:#e3edff;border-color:#1155b6}h1{font-size:24px;line-height:1.4;margin:14px 0 8px}h2{font-size:20px;line-height:1.5;margin:0 0 10px}p{margin:8px 0}.intro{font-weight:650;color:#154c92}.choices{display:grid;gap:12px;margin-top:16px}.card{background:white;border:1px solid #dbe4f0;border-radius:14px;padding:16px;margin:14px 0}.action{display:block;text-align:center;text-decoration:none;font-weight:700;background:#1155b6;color:white;margin:10px 0}.action.secondary{background:white;color:#154c92}.note{font-size:15px;color:#46576f}.shot{display:block;width:100%;max-width:32rem;height:auto;margin:12px auto;border:2px solid #1559bd;border-radius:10px}.smallshot{max-width:26rem}details{margin-top:10px}summary{cursor:pointer;min-height:48px;padding:10px 0;color:#154c92}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #df9700;outline-offset:3px}[hidden]{display:none!important}#back{margin-top:10px}.stepnum{color:#1155b6}footer{margin:18px 0;font-size:15px}ol{padding-left:1.5em}li{margin:10px 0}h3{font-size:18px;margin:16px 0 6px}#codeNote{background:#e7efff;border-left:4px solid #1155b6;padding:12px}#deviceIntro{background:white;padding:14px;border-radius:10px}a{color:#154c92}#guideTitle:focus{outline:none}@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style></head><body><main>
+<header><span class="brand">SKO</span><nav aria-label="Language"><button id="ja" lang="ja" aria-pressed="true">日本語</button><button id="en" lang="en" aria-pressed="false">English</button></nav></header>
+<div id="device"><h1 id="deviceTitle"></h1><p id="deviceIntro"></p><div class="choices"><button id="android" data-device="android"></button><button id="apple" data-device="apple"></button></div></div>
+<div id="guide" hidden><button id="back"></button><h1 id="guideTitle" tabindex="-1"></h1><p class="intro" id="intro"></p><p class="note" id="codeNote"></p><div id="cards"></div><footer id="footer"></footer></div>
+</main><script>
+'use strict';
+// This query only skips the group explanation; it never grants Google test access.
+const registered=new URLSearchParams(location.search).get('tester')==='registered';
+let language=new URLSearchParams(location.search).get('lang')==='en'?'en':'ja';
+let device=registered?'android':null;
+const T={ja:{deviceTitle:'お使いの端末を選んでください',deviceIntro:'SMSにコードがある方は、先に1行目のコードを長押ししてコピーしてください。その後、お使いの端末を選びます。コードのない招待は、そのまま端末を選んでください。',android:'Android',apple:'iPhone・iPad',back:'‹ 端末を選び直す',androidTitle:'AndroidでSKOを始める',appleTitle:'iPhone・iPadでSKOを始める',intro:'先にアプリをダウンロード。コードはSKOアプリで入力します。',codeNote:'SMSのコードを先にコピーしてください。アプリへ自動では引き継がれません。分からなくなったらSMSに戻って確認できます。',googleNote:'ここで選ぶGoogleアカウントはダウンロード用です。SKOの登録とは別です。',groupTitle:'Googleグループに参加',groupButton:'Googleグループに参加する',groupText:'Playストアで使うGoogleアカウントを選び、「グループに参加」を押します。参加が終わったら、この案内に戻って次へ。',groupNote:'Googleグループへの参加は、最初の1回だけです。',playTitle:'Google Playを開く',playButton:'Google Playでダウンロード・更新',account:'Googleアカウントの選択が出たら、グループに参加したメールアドレスを選びます。Playストアでも同じアカウントを使います。',registeredAccount:'Googleアカウントの選択が出たら、登録したメールアドレスを選びます。Playストアでも同じアカウントを使います。',returnText:'別の画面が開きます。この案内は開いたままなので、あとから戻って確認できます。',becomeTitle:'「Become a tester」を押す',becomeText:'テストに参加するためのボタンです。参加済みなら次へ進みます。',downloadTitle:'青い「download it on Google Play」を押す',downloadText:'Google PlayのSKOの画面へ進みます。',installTitle:'「インストール」を押す',installText:'すでに入っている場合は「更新」を押します。',openTitle:'終わるまで待ち、「開く」を押す',openText:'Google Playの「開く」からSKOアプリを開きます。',registerTitle:'SKOで初回登録',registerText:'ログイン画面なら「初回登録へ進む」を押します。コード欄が出ていれば、そのまま入力できます。',fields:'初めてSKOを使う方は、コピーしたコードを貼り付け、招待SMSを受け取った電話番号・今後使うパスワード（8文字以上）を入力します。',send:'「登録準備を送信」を押したら、管理者の承認を待ちます。承認後は電話番号とパスワードでログインします。待っている間は「承認状況を確認」で確認できます。',existingTitle:'登録済みの方',existing:'入れ直しやWEB版からの移行では初回登録は不要です。「登録済み・入れ直した方はログイン」から、普段の方法でログインしてください。',existingExtraTitle:'新しい招待コードで登録準備をする場合',existingExtra:'電話番号・本パスワードで登録済みの方は、現在の本パスワードを入力します。パスワードを作り直す必要はありません。',photoHelp:'入力画面の例を見る',troubleTitle:'「アイテムが見つかりません」と出たとき',trouble:'Googleアカウントが同じか確認し、数分待って上のGoogle Playボタンをもう一度押してください。',pdf:'画像付きのPDFを開く',pdfNote:'Googleグループに参加した後の手順をまとめたPDFです。',appleDownload:'TestFlightからSKOを入れる',appleButton:'TestFlightでSKOを入れる',appleText:'リンクを開き、TestFlightを入れてテストに参加し、SKOをインストールします。',appleOpen:'SKOを開く',appleOpenText:'インストールしたSKOを開きます。',footer:'コードは、GoogleやTestFlightの画面ではなく、SKOアプリで入力します。',lineHelp:'LINE内でうまく開けないとき',lineText:'LINEのメニューからAndroidはChrome、iPhone・iPadはSafariで開いてください。',imageLabel:'押す場所の実際の画面'},en:{deviceTitle:'Choose your device',deviceIntro:'If your SMS includes a code, press and hold the code on the first line to copy it first. Then choose your device. If there is no code, choose your device below.',android:'Android',apple:'iPhone / iPad',back:'‹ Choose another device',androidTitle:'Get SKO on Android',appleTitle:'Get SKO on iPhone / iPad',intro:'Download the app first. Enter the code inside the SKO app.',codeNote:'Copy your SMS code first. It is not transferred to the app automatically. Return to your SMS if you need to check it.',googleNote:'This Google account is used for downloading. It is separate from your SKO registration.',groupTitle:'Join the Google group',groupButton:'Join the Google group',groupText:'Choose the Google account used in your Play Store and tap “Join group”. After joining, return to this guide and continue.',groupNote:'You only need to join the Google group once.',playTitle:'Open Google Play',playButton:'Download or update on Google Play',account:'If Google asks you to choose an account, select the email address you used to join the group. Use the same account in Play Store.',registeredAccount:'If Google asks you to choose an account, select your registered email address. Use the same account in Play Store.',returnText:'A separate page opens. Keep this guide open and return to it whenever you need the next step.',becomeTitle:'Tap “Become a tester”',becomeText:'This joins the test. If you are already a tester, continue to the next step.',downloadTitle:'Tap the blue “download it on Google Play” link',downloadText:'This opens the SKO page in Google Play.',installTitle:'Tap “Install”',installText:'If SKO is already installed, tap “Update”.',openTitle:'Wait, then tap “Open”',openText:'Use “Open” in Google Play to open the SKO app.',registerTitle:'First-time setup in SKO',registerText:'On the sign-in screen, tap “Go to first-time setup”. If the code field is already shown, enter your details there.',fields:'If you are new to SKO, paste the code you copied. Enter the phone number that received the invitation SMS and choose your SKO password (at least 8 characters).',send:'Tap “Submit registration”, then wait for your administrator to approve. While waiting, tap “Check approval status” to check. After approval, sign in with your phone number and password.',existingTitle:'Already registered?',existing:'If reinstalling or moving from SKO WEB, you do not need to register again. Choose the existing-user sign-in link and use your usual sign-in method.',existingExtraTitle:'Preparing registration with a new invitation code',existingExtra:'If you already registered with a phone number and SKO password, enter your current SKO password. Do not create a new one.',photoHelp:'See the entry screen',troubleTitle:'If Google Play says “Item not found”',trouble:'Check that you are using the same Google account. Wait a few minutes, then tap the Google Play button above again.',pdf:'Open the illustrated PDF (Japanese)',pdfNote:'This PDF shows the steps after joining the Google group.',appleDownload:'Install SKO through TestFlight',appleButton:'Get SKO in TestFlight',appleText:'Open the link, install TestFlight, join the test, and install SKO.',appleOpen:'Open SKO',appleOpenText:'Open the SKO app you installed.',footer:'Enter your code inside SKO, not on Google or TestFlight pages.',lineHelp:'If the page does not open correctly inside LINE',lineText:'Use the LINE menu to open this page in Chrome on Android, or Safari on iPhone / iPad.',imageLabel:'Actual screen showing where to tap'}};
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+function paragraph(parent,text,cls){parent.append(el('p',text,cls));}
+function action(parent,id,label,url){const a=el('a',label,'action');a.id=id;a.href=url;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);return a;}
+function shot(parent,file,alt,small=false){const img=el('img');img.src='steps/'+file;img.alt=alt;img.className='shot'+(small?' smallshot':'');img.loading='lazy';img.decoding='async';parent.append(img);}
+Object.assign(T.ja,{
+ intro:'コードをコピー → テスター参加 → SKOを入れる → 初回登録・ログイン',
+ codeNote:'コード付きSMSは、先に1行目のコードをコピーしてください。コードはSKOアプリで使い、自動では引き継がれません。コードのない招待は、そのまま次へ進めます。',
+ groupTitle:'Googleグループに参加する',
+ groupText:'Playストアで使うGoogleアカウントを選び、「グループに参加」を押してください。参加できたら、端末の「戻る」でこの案内へ戻ります。',
+ groupNote:'すでに参加済みなら、次の「テスター参加とダウンロード」へ進みます。',
+ playTitle:'テスター参加とダウンロード',playButton:'テスター参加へ進む',
+ account:'①と同じGoogleアカウントを選んでください。Playストアでも同じメールアドレスを使います。',
+ registeredAccount:'参加に使ったGoogleアカウントを選んでください。Playストアでも同じメールアドレスを使います。',
+ googleNote:'Googleのパスワードを求められた場合は、そのGoogleアカウントのパスワードです。SKO用とは別です。新しいGoogleアカウントを作る必要はありません。',
+ playSteps:['「Become a tester（テスターになる）」を押す。参加済みなら、そのまま次へ。','「You are a tester」と表示されたら、青い「download it on Google Play」を押す。','SKOの「インストール」を押す。インストールが終わったら「開く」を押す。すでに入っている場合は「更新」。'],
+ playPhotos:'押す場所を画像で確認する',
+ registerTitle:'SKOで初回登録し、ログインする',
+ registerSteps:['SKOを開き、「初回登録へ進む」を押す。コード欄が表示されていれば、そのまま入力。','コピーしたコードを貼り付け、案内を受け取った電話番号と、今後使うSKOのパスワード（8文字以上）を入力する。','「登録準備を送信」を押し、画面に表示された登録手順を続ける。'],
+ approval:'「承認待ち」と表示されたら、招待元へ承認を依頼してください。「承認状況を確認」で進み具合を確認できます。',
+ loginTitle:'登録・必要な承認が終わったら',
+ loginText:'電話番号と、今設定したSKOのパスワードでログインします。通常のログインでは招待コードを入力しません。',
+ existingTitle:'すでにSKOに登録済みの方',
+ existing:'初回登録をやり直さず、「登録済み・入れ直した方はログイン」から、普段の電話番号とSKOのパスワードでログインしてください。新たな招待の手続きは、画面の案内に従います。',
+ supportTitle:'サポート用サブIDの招待を受けた方',
+ supportText:'アプリを入れた後、元のSMSのサポート招待リンクを開き直してください。ご自身のSKO本IDで登録またはログインし、サブIDの紐付け・専用パスワード設定へ進みます。',
+ troubleTitle:'Google Playで進めないとき',
+ trouble:'「アイテムが見つかりません」などと表示されたら、グループ参加・テスター参加・Playストアの3か所で、同じGoogleアカウントを選んでいるか確認してください。参加後すぐは数分待ってから、上の「テスター参加へ進む」を開き直します。',
+ playExtra:'Google Playを初めて使う場合は、アカウントの確認などが表示されることがあります。Googleの画面の案内に従い、完了後にSKOのインストールを続けてください。',
+ footer:'招待の種類によって、本人情報・会社情報・承認の画面は異なります。SKOに表示される案内に従ってください。'
+});
+Object.assign(T.en,{
+ intro:'Copy the code → Join the test → Install SKO → Register and sign in',
+ codeNote:'If your SMS includes a code, copy it from the first line first. You will paste it inside SKO; it is not transferred automatically. If there is no code, continue below.',
+ groupTitle:'Join the Google group',
+ groupText:'Choose the Google account you use in Play Store and tap “Join group”. Once you have joined, use your device’s Back button to return to this guide.',
+ groupNote:'Already a group member? Continue to “Join the test and install SKO”.',
+ playTitle:'Join the test and install SKO',playButton:'Continue to test enrollment',
+ account:'Choose the same Google account as in step 1. Use that email address in Play Store too.',
+ registeredAccount:'Choose the Google account you used to join. Use that email address in Play Store too.',
+ googleNote:'If Google asks for a password, use that Google account’s password, not your SKO password. You do not need to create a new Google account.',
+ playSteps:['Tap “Become a tester”. If you are already enrolled, continue.','When “You are a tester” appears, tap the blue “download it on Google Play” link.','On the SKO page, tap “Install”, wait for it to finish, then tap “Open”. If already installed, tap “Update”.'],
+ playPhotos:'See where to tap',
+ registerTitle:'Register in SKO, then sign in',
+ registerSteps:['Open SKO and tap “Go to first-time setup”. If the code field is already visible, continue there.','Paste the code you copied. Enter the phone number that received the invitation and choose your SKO password (at least 8 characters).','Tap “Submit registration” and continue with the registration steps shown on screen.'],
+ approval:'If “Awaiting approval” appears, ask the sender to approve your registration. Use “Check approval status” to check progress.',
+ loginTitle:'After registration and any required approval',
+ loginText:'Sign in with your phone number and the SKO password you just set. You do not need the invitation code for normal sign-in.',
+ existingTitle:'Already registered with SKO?',
+ existing:'Do not register again. Use the existing-user sign-in link with your usual phone number and SKO password. Follow the on-screen instructions to accept a new invitation.',
+ supportTitle:'Invited to use a support sub ID?',
+ supportText:'After installing SKO, reopen the support invitation link in the original SMS. Register or sign in with your own SKO main ID, then link the sub ID and set its separate password.',
+ troubleTitle:'Cannot continue in Google Play?',
+ trouble:'For “Item not found” or similar errors, check that the Google group, test enrollment page and Play Store all use the same Google account. If you just joined, wait a few minutes and reopen “Continue to test enrollment” above.',
+ playExtra:'If this is your first time using Google Play, Google may ask you to verify or set up the account. Follow Google’s instructions, then continue installing SKO.',
+ footer:'Personal details, company details and approval steps depend on the invitation type. Follow the instructions shown in SKO.'
+});
+Object.assign(T.ja,{
+ registerTitle:'招待に合わせて登録・ログインする',choosePath:'届いた招待の種類を選んでください。',employeePath:'従業員として登録する方',companyPath:'連携会社・SKO招待で自分の会社を登録する方',viewerPath:'閲覧者・サポートとして連携する方',
+ companySteps:['招待SMSのコードをコピーしてSKOを開きます。初回登録のコード欄に貼り付け、案内を受けた電話番号とSKOのパスワードを入力します。','画面の案内に従い、ご自身の会社情報と担当者情報を登録します。既存の会社データを引き継ぐ招待では、表示された引き継ぎ先を確認します。','登録・必要な承認や会社連携の手続きを完了します。'],
+ viewerSteps:['インストール後、元のSMSの閲覧・サポート招待リンクを開き直します。SKOが初めてなら「SKOを初めて登録する」から、ご自身の会社で本IDを登録します。本IDがある方は、その本IDでログインします。','招待元の会社のサブIDをご自身の本IDに紐付け、サブID専用のパスワードを設定します。','招待元の会社の承認後、「サブID管理」から会社を開きます。利用できるのは、その会社から許可された範囲です。'],
+ viewerNote:'閲覧者も、ご自身の会社の本IDを使います。招待元の従業員として登録する手順とは異なります。本IDとサブIDのパスワードも別です。',
+ loginText:'通常のログインは、登録した電話番号とSKO本IDのパスワードを使います。招待コードは不要です。サブIDで会社を開く場合は、そのサブID専用のパスワードを使います。'
+});
+Object.assign(T.en,{
+ registerTitle:'Register and sign in for your invitation type',choosePath:'Choose the type of invitation you received.',employeePath:'Register as an employee',companyPath:'Register your company through a partner-company or SKO invitation',viewerPath:'Connect as a viewer or support contact',
+ companySteps:['Copy the code from your invitation SMS and open SKO. Paste it into the first-time setup code field, then enter the invited phone number and your SKO password.','Follow the on-screen instructions to register your own company and contact details. If the invitation transfers an existing company, check the company shown before proceeding.','Complete registration and any required approval or company-linking steps.'],
+ viewerSteps:['After installing SKO, reopen the viewer or support invitation link in the original SMS. If new to SKO, choose first-time registration and create your main ID for your own company. If you already have a main ID, sign in with it.','Link the inviting company’s sub ID to your own main ID and set a separate password for that sub ID.','After the inviting company approves, open the company from Sub-ID management. Access is limited to the permissions that company granted.'],
+ viewerNote:'Viewers also use a main ID for their own company. This differs from joining the inviting company as an employee. Main-ID and sub-ID passwords are separate.',
+ loginText:'For normal sign-in, use your registered phone number and SKO main-ID password. No invitation code is needed. To open a company through a sub ID, use that sub ID’s separate password.'
+});
+function list(parent,items){const l=el('ol');for(const item of items)l.append(el('li',item));parent.append(l);}
+function fold(parent,title){const d=el('details');d.append(el('summary',title));parent.append(d);return d;}
+function render(){
+ const t=T[language];document.documentElement.lang=language;
+ $('ja').setAttribute('aria-pressed',String(language==='ja'));$('en').setAttribute('aria-pressed',String(language==='en'));
+ for(const id of ['deviceTitle','deviceIntro','android','apple','back'])$(id).textContent=t[id];
+ $('device').hidden=!!device;$('guide').hidden=!device;if(!device)return;
+ $('guideTitle').textContent=device==='android'?t.androidTitle:t.appleTitle;
+ $('intro').textContent=t.intro;$('codeNote').textContent=t.codeNote;$('footer').textContent=t.footer;
+ const cards=$('cards');cards.replaceChildren();let n=0;
+ function card(title,id){const s=el('section',null,'card');if(id)s.id=id;s.append(el('h2',`${++n}. ${title}`));cards.append(s);return s;}
+ if(device==='android'){
+  if(!registered){const g=card(t.groupTitle,'groupStep');action(g,'joinGroup',t.groupButton,'https://accounts.google.com/AccountChooser?continue='+encodeURIComponent('https://groups.google.com/g/skojapan-android-testers/about?hl='+language)+'&hl='+language);paragraph(g,t.groupText);paragraph(g,t.groupNote,'note');}
+  const p=card(t.playTitle,'playStep');paragraph(p,registered?t.registeredAccount:t.account);action(p,'joinTest',t.playButton,'https://accounts.google.com/AccountChooser?continue='+encodeURIComponent('https://play.google.com/apps/testing/com.skworks.sko')+'&hl='+language);
+  list(p,t.playSteps);const photos=fold(p,t.playPhotos);for(const [file,alt] of [['become-tester.jpg','Become a tester'],['download-play.jpg','download it on Google Play'],['install.jpg','Install / Update'],['open.jpg','Open']])shot(photos,file,alt,true);
+  const help=fold(p,language==='ja'?'Googleのパスワード・初回設定が表示されたとき':'Google password or account setup prompts');paragraph(help,t.googleNote,'note');paragraph(help,t.playExtra,'note');
+ }else{const a=card(t.appleDownload,'appleStep');action(a,'open',t.appleButton,'https://testflight.apple.com/join/1rNHSpdC');paragraph(a,t.appleText);paragraph(a,t.appleOpenText);}
+ const r=card(t.registerTitle,'firstStep');paragraph(r,t.choosePath);
+ const employee=fold(r,t.employeePath);employee.id='employeePath';list(employee,t.registerSteps);const photos=fold(employee,t.photoHelp);shot(photos,'first-access.jpg',language==='ja'?'初回登録へ進む':'Go to first-time setup',true);shot(photos,'registration.jpg',t.imageLabel,true);paragraph(employee,t.approval);
+ const company=fold(r,t.companyPath);company.id='companyPath';list(company,t.companySteps);
+ const viewer=fold(r,t.viewerPath);viewer.id='supportStep';list(viewer,t.viewerSteps);paragraph(viewer,t.viewerNote,'note');
+ r.append(el('h3',t.loginTitle));paragraph(r,t.loginText,'intro');
+ const existing=fold(cards,t.existingTitle);existing.id='existingStep';paragraph(existing,t.existing);const extra=fold(existing,t.existingExtraTitle);paragraph(extra,t.existingExtra);
+ const line=fold(cards,t.lineHelp);paragraph(line,t.lineText);
+ if(device==='android'){const help=fold(cards,t.troubleTitle);help.id='troubleshooting';paragraph(help,t.trouble);const pdf=el('a',t.pdf);pdf.id='pdf';pdf.href='https://skojapan.com/install/invite/SKO-Android-140-guide.pdf';pdf.target='_blank';pdf.rel='noopener noreferrer';cards.append(pdf);}
+}
+$('ja').addEventListener('click',()=>{language='ja';render();});$('en').addEventListener('click',()=>{language='en';render();});document.querySelectorAll('[data-device]').forEach(b=>b.addEventListener('click',()=>{device=b.dataset.device;render();$('guideTitle').focus();window.scrollTo(0,0);}));$('back').addEventListener('click',()=>{device=null;render();$('deviceTitle').scrollIntoView();});render();
+</script></body></html>
