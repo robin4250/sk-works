@@ -345,6 +345,12 @@ class _EmployeeInitialRegistrationPageState
           employee: employee,
           actor: actor,
           repository: repository,
+          onReissued: () {
+            if (mounted && _repository?.actorId == actor) {
+              _smsDrafts.remove(employee.id);
+              repository.clearRegistrationSecrets();
+            }
+          },
           initialResult:
               _smsDrafts[employee.id]?.actor == actor &&
                   _smsDrafts[employee.id]?.employee.phone == employee.phone &&
@@ -538,12 +544,14 @@ class _EmployeeDistributionPage extends StatefulWidget {
     required this.actor,
     required this.repository,
     this.initialResult,
+    this.onReissued,
   });
 
   final InitialRegistrationEmployee employee;
   final String actor;
   final EmployeeInviteRepository repository;
   final EmployeeInviteResult? initialResult;
+  final VoidCallback? onReissued;
 
   @override
   State<_EmployeeDistributionPage> createState() =>
@@ -601,6 +609,15 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
 
   bool get _sameActor =>
       SupabaseBackend.client.auth.currentUser?.id == widget.actor;
+
+  void _initialPasswordReissued() {
+    if (!mounted || !_sameActor) return;
+    widget.onReissued?.call();
+    setState(() {
+      _result = null;
+      _existingAccountCode = null;
+    });
+  }
 
   Future<void> _createInvite() async {
     if (!_sameActor ||
@@ -739,14 +756,15 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
                   title: Text(widget.employee.name),
                   subtitle: Text(widget.employee.phone),
                 ),
-                if (result == null &&
-                    widget.repository.registrationIsAdministrator)
+                // A resumed invitation already has a result. Keep recovery
+                // available when opening its QR/guide from the employee list.
+                if (widget.repository.registrationIsAdministrator)
                   EmployeeInvitationResumeCard(
                     workerId: widget.employee.id,
                     onLegacyRetired: _createAndOpenSms,
+                    onReissued: _initialPasswordReissued,
                   ),
-                if (result == null &&
-                    !widget.repository.registrationIsAdministrator &&
+                if (!widget.repository.registrationIsAdministrator &&
                     widget.repository.registrationCanEdit &&
                     widget.employee.invitationId != null)
                   EmployeeInitialPasswordRotationCard(
@@ -755,6 +773,7 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
                     ),
                     workerId: widget.employee.id,
                     invitationId: widget.employee.invitationId!,
+                    onReissued: _initialPasswordReissued,
                   ),
                 if (_error != null)
                   Text(

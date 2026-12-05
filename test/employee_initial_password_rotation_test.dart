@@ -138,7 +138,7 @@ void main() {
       expect(v.sms, contains('lang=ja'));
       expect(v.sms, contains('lang=en'));
       expect(v.sms, contains(invite));
-      expect(v.sms, contains('\n\nSynthetic-LOCAL-57'));
+      expect(v.sms, startsWith('Synthetic-LOCAL-57\n\n'));
       expect(v.sms, isNot(contains('+817099990001')));
       expect(() => g.value(op).sms, throwsStateError);
       expect(
