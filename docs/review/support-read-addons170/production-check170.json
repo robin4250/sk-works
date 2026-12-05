@@ -1,0 +1,12 @@
+{
+  "migrationApplied": true,
+  "privateAddonTableRLS": true,
+  "directAuthenticatedTableAccess": false,
+  "anonymousExpenseRpcExecute": false,
+  "directAuthenticatedPrivateHelperExecute": false,
+  "newRequestsCreated": 0,
+  "existingSubIdsSnapshotBefore": "4466fda83a5ecab6f5371d8da1545332",
+  "existingSubIdsSnapshotAfter": "4466fda83a5ecab6f5371d8da1545332",
+  "advisorNewWarningOrError": false,
+  "advisorExpectedInfo": "private.support_read_addons170 intentionally has RLS with no client policies"
+}

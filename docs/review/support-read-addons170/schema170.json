@@ -1,0 +1,252 @@
+[
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "company_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "applicant_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "applicant_name",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "created_by",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "incurred_on",
+    "data_type": "date"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "description",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "amount_yen",
+    "data_type": "integer"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "submitted_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "approval",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "allocation",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "counterparty_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "counterparty_name",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "revision",
+    "data_type": "integer"
+  },
+  {
+    "table_name": "private.expense_claims",
+    "column_name": "withdrawn",
+    "data_type": "boolean"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "claim_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "company_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "applicant_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "created_by",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "object_path",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "sha256",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "size_bytes",
+    "data_type": "integer"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "mime_type",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "attached",
+    "data_type": "boolean"
+  },
+  {
+    "table_name": "private.expense_receipts",
+    "column_name": "created_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "sub_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "main_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "state",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "approved_by",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "approved_session_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_company_approvals147",
+    "column_name": "approved_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "sub_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "company_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "requested_access_profile",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "cards",
+    "data_type": "jsonb"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "created_by",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "created_session_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_issued_access147",
+    "column_name": "created_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "company_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "auth_user_id",
+    "data_type": "uuid"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "requested_role",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "registration_state",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "credential_state",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "company_state",
+    "data_type": "text"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "company_approved_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "ended_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "created_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "revision",
+    "data_type": "bigint"
+  },
+  {
+    "table_name": "private.support_sub_ids142",
+    "column_name": "display_name",
+    "data_type": "text"
+  }
+]

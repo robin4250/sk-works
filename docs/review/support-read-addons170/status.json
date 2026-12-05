@@ -1,0 +1,36 @@
+{
+  "serverDeployed": true,
+  "clientTestsPassed": 26,
+  "isolatedServerCasesPassed": 65,
+  "analyzerIssues": 0,
+  "webPublished": false,
+  "realInvitationsCreated": 0,
+  "SMSsent": 0,
+  "existingSubSnapshotUnchanged": "4466fda83a5ecab6f5371d8da1545332",
+  "nativeUpdated": false,
+  "securityAdvisorNewFinding": "INFO only: private add-on table RLS enabled with no policies; direct client access revoked by design",
+  "logs": {
+    "tests170.log": {
+      "sha256": "7d4cb0257b0da0b95e51ad5dc86ae7f91ff0a0aa5ce1d1c34f2a6fdcd21804fb",
+      "bytes": 5776
+    },
+    "analyze170.log": {
+      "sha256": "8125a6261a017be5a820336ff79f3f605cfcb12f4a715ef25cee2edba79580f3",
+      "bytes": 96
+    },
+    "analyze170-language.log": {
+      "sha256": "61146744c9f8b4ccceb562f82ca4fa63753a89c87fdb8ede79ac682ec3e659a3",
+      "bytes": 96
+    },
+    "web-build170.log": {
+      "sha256": "07b8b77c2403ffe06e59530c7e28393cafd87e5608d334e9eeea3e6890f7f3c1",
+      "bytes": 796
+    },
+    "security-results170.log": {
+      "sha256": "83c5d7dabb57bb3c006961ad5801d5324b4df930477d9cd42c642ffa81a7324e",
+      "bytes": 11509
+    }
+  },
+  "webBuildSucceeded": true,
+  "publicationStatus": "upload attempted; hosting session expired; re-login required; root remains169"
+}

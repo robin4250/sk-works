@@ -1,0 +1,834 @@
+--- a/lib/features/support/issued_support_page147.dart
++++ b/lib/features/support/issued_support_page147.dart
+@@ -0,0 +1 @@
++import 'support_extra_permissions170.dart';
+@@ -372 +373 @@
+-                                      memberPermissionCards
++                                      supportPermissionCards170
+@@ -561 +562,6 @@
+-      (_full || _cards.values.any((v) => v != MemberCardAccess.none));
++      (_full ||
++          _cards.entries.any(
++            (e) =>
++                knownMemberCardKeys.contains(e.key) &&
++                e.value != MemberCardAccess.none,
++          ));
+@@ -590,2 +596,2 @@
+-                  'カードごとに表示と操作範囲を選んでください。',
+-                  'Choose visibility and access for each card.',
++                  'カードごとに表示と操作範囲を選んでください。会社業務のカードを１枚以上選択してください。',
++                  'Choose visibility and access for each card, including at least one company business card.',
+@@ -603 +609 @@
+-                        memberPermissionCards
++                        supportPermissionCards170
+@@ -608 +614 @@
+-                          memberPermissionCards
++                          supportPermissionCards170
+@@ -620 +626 @@
+-                            memberPermissionCards
++                            supportPermissionCards170
+--- a/lib/features/support/issued_support_repository147.dart
++++ b/lib/features/support/issued_support_repository147.dart
+@@ -0,0 +1 @@
++import 'support_extra_permissions170.dart';
+@@ -64,0 +66,10 @@
++    final addons = value['requested_addons'];
++    if (addons != null &&
++        (addons is! Map ||
++            addons.entries.any(
++              (e) =>
++                  !supportReadAddonKeys170.contains(e.key) ||
++                  !const ['none', 'read'].contains(e.value),
++            ))) {
++      throw const FormatException('Invalid read-only support add-ons');
++    }
+@@ -110 +121,6 @@
+-      Map.unmodifiable(cards),
++      Map.unmodifiable({
++        ...cards,
++        if (addons is Map)
++          for (final e in addons.entries)
++            e.key as String: MemberCardAccess.values.byName(e.value as String),
++      }),
+@@ -148 +164 @@
+-          (key) => key is! String || !knownMemberCardKeys.contains(key),
++          (key) => key is! String || !knownSupportCardKeys170.contains(key),
+@@ -284 +300 @@
+-    'issued_support_workspace168',
++    'issued_support_workspace170',
+@@ -312 +328,5 @@
+-        !cards.values.any((v) => v != MemberCardAccess.none) ||
++        !cards.entries.any(
++          (e) =>
++              knownMemberCardKeys.contains(e.key) &&
++              e.value != MemberCardAccess.none,
++        ) ||
+@@ -315 +335 @@
+-              !knownMemberCardKeys.contains(k) ||
++              !knownSupportCardKeys170.contains(k) ||
+@@ -321 +341 @@
+-              !memberPermissionCards
++              !supportPermissionCards170
+@@ -327,6 +347,18 @@
+-    return _rpc('issue_support_sub147', {
+-      'p_company_id': companyId,
+-      'p_name': name.trim(),
+-      'p_profile': 'company_selected',
+-      'p_cards': {for (final e in cards.entries) e.key: e.value.name},
+-    }, (value, actor) => SupportIssuedInvite147.parse(value, actor, companyId));
++    final addons = {
++      for (final e in cards.entries)
++        if (supportReadAddonKeys170.contains(e.key)) e.key: e.value.name,
++    };
++    return _rpc(
++      addons.isEmpty ? 'issue_support_sub147' : 'issue_support_sub170',
++      {
++        'p_company_id': companyId,
++        'p_name': name.trim(),
++        if (addons.isEmpty) 'p_profile': 'company_selected',
++        'p_cards': {
++          for (final e in cards.entries)
++            if (!supportReadAddonKeys170.contains(e.key)) e.key: e.value.name,
++        },
++        if (addons.isNotEmpty) 'p_addons': addons,
++      },
++      (value, actor) => SupportIssuedInvite147.parse(value, actor, companyId),
++    );
+--- a/lib/features/support/support_extra_permissions170.dart
++++ b/lib/features/support/support_extra_permissions170.dart
+@@ -0,0 +1,47 @@
++import 'package:flutter/material.dart';
++import '../people/member_card_permission.dart';
++
++const supportReadAddonKeys170 = {'expense_claims', 'document_warehouse'};
++const supportPermissionCards170 = <MemberCardDefinition>[
++  ...memberPermissionCards,
++  MemberCardDefinition(
++    'expense_claims',
++    '経費申請',
++    Icons.receipt_long_outlined,
++    supportsEditing: false,
++  ),
++  MemberCardDefinition(
++    'document_warehouse',
++    '書類倉庫',
++    Icons.inventory_2_outlined,
++    supportsEditing: false,
++  ),
++];
++Set<String> get knownSupportCardKeys170 => {
++  for (final c in supportPermissionCards170) c.key,
++};
++
++Map<String, bool> supportExtraContext170(
++  Object? value, {
++  required String actor,
++  required String company,
++  required String sub,
++  required String session,
++}) {
++  if (value is! Map ||
++      value['protocol'] != 'sko-support-extras-v170' ||
++      value['actor_id'] != actor ||
++      value['company_id'] != company ||
++      value['sub_id'] != sub ||
++      value['session_id'] != session ||
++      value['addons'] is! Map) {
++    throw const FormatException('Invalid support read-only scope');
++  }
++  final addons = value['addons'] as Map;
++  if (addons.length != supportReadAddonKeys170.length ||
++      addons.keys.any((k) => !supportReadAddonKeys170.contains(k)) ||
++      addons.values.any((v) => v is! bool)) {
++    throw const FormatException('Invalid support add-ons');
++  }
++  return {for (final key in supportReadAddonKeys170) key: addons[key] as bool};
++}
+--- a/lib/features/home/home_membership_repository.dart
++++ b/lib/features/home/home_membership_repository.dart
+@@ -0,0 +1 @@
++import '../support/support_extra_permissions170.dart';
+@@ -184,0 +186 @@
++      var supportAddons = <String, bool>{};
+@@ -198,0 +201,7 @@
++        supportAddons = supportExtraContext170(
++          await lease.rpc('support_extra_context170', {}),
++          actor: user.id,
++          company: selectedCompany,
++          sub: user.appMetadata['sko_support_sub_id'] as String,
++          session: binding.sessionId,
++        );
+@@ -370,0 +380,5 @@
++      for (final key in supportReadAddonKeys170) {
++        permissions['can_view_card_$key'] =
++            supportSubAccount && supportAddons[key] == true;
++        permissions['can_edit_card_$key'] = false;
++      }
+--- a/lib/features/home/home_viewer_policy71.dart
++++ b/lib/features/home/home_viewer_policy71.dart
+@@ -29,7 +29,9 @@
+-    (!identity.isSupportAccount ||
+-        (!viewerPersonalActionKeys.contains(key) &&
+-         !supportExcludedActionKeys.contains(key))) &&
+-    (identity.role != 'viewer' ||
+-        (key == 'attendance_today'
+-            ? identity.can('can_view_card_attendance_today')
+-            : !viewerPersonalActionKeys.contains(key)));
++    key == 'expense_claims' && identity.isSupportAccount
++    ? identity.permissions['can_view_card_expense_claims'] == true
++    : (!identity.isSupportAccount ||
++              (!viewerPersonalActionKeys.contains(key) &&
++                  !supportExcludedActionKeys.contains(key))) &&
++          (identity.role != 'viewer' ||
++              (key == 'attendance_today'
++                  ? identity.can('can_view_card_attendance_today')
++                  : !viewerPersonalActionKeys.contains(key)));
+--- a/lib/features/expenses/support_expense_read_repository170.dart
++++ b/lib/features/expenses/support_expense_read_repository170.dart
+@@ -0,0 +1,85 @@
++import 'package:supabase_flutter/supabase_flutter.dart';
++import '../shared/trade_document_form_session.dart';
++import '../auth/apple_session_navigation_binding.dart';
++import '../support/support_extra_permissions170.dart';
++import 'expense_management_repository.dart';
++
++/// There is deliberately no mutation RPC or pending-command store here.
++class SupportExpenseReadRepository170 implements ExpenseManagementAccess {
++  SupportExpenseReadRepository170(this.client, {required this.companyId});
++  final SupabaseClient client;
++  final String companyId;
++  @override
++  String? get actor => client.auth.currentUser?.id;
++
++  Future<Map<String, dynamic>> _read(
++    String method,
++    Map<String, dynamic> params,
++  ) async {
++    final captured = client.auth.currentSession;
++    final binding = AppleSessionNavigationBinding.fromSession(captured);
++    final user = captured?.user;
++    final sub = user?.appMetadata['sko_support_sub_id'];
++    if (user == null || binding == null || sub is! String) {
++      throw StateError('Support sign-in required');
++    }
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final value = await lease.rpc(method, params);
++      await lease.ready();
++      final addons = supportExtraContext170(
++        value,
++        actor: user.id,
++        company: companyId,
++        sub: sub,
++        session: binding.sessionId,
++      );
++      if (addons['expense_claims'] != true) {
++        throw StateError('Expense reading unavailable');
++      }
++      return Map<String, dynamic>.from(value as Map);
++    } finally {
++      lease.dispose();
++    }
++  }
++
++  @override
++  Future<List<Map<String, dynamic>>> companies() async {
++    final value = await _read('support_extra_context170', {});
++    if (value['company_name'] is! String) {
++      throw StateError('Company unavailable');
++    }
++    return [
++      {'company_id': companyId, 'company_name': value['company_name']},
++    ];
++  }
++
++  @override
++  Future<ExpenseReviewWorkspace> load(String company, DateTime month) async {
++    if (company != companyId) throw StateError('Company mismatch');
++    final value = await _read('support_expense_workspace170', {
++      'p_company': company,
++      'p_month':
++          '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}-01',
++    });
++    if (value['can_review'] != false ||
++        value['can_configure'] != false ||
++        value['can_settle'] != false) {
++      throw StateError('Unexpected expense write capability');
++    }
++    return ExpenseReviewWorkspace(value, company, month);
++  }
++
++  @override
++  Future<ExpenseReviewCommand?> pending(String company) async => null;
++  @override
++  Future<void> execute(ExpenseReviewCommand command) async =>
++      throw StateError('Read-only access');
++  @override
++  Future<void> configure(
++    String company,
++    List<String> users,
++    int revision,
++  ) async => throw StateError('Read-only access');
++}
+--- a/lib/features/expenses/expense_claims_page.dart
++++ b/lib/features/expenses/expense_claims_page.dart
+@@ -15,0 +16 @@
++    this.readOnly = false,
+@@ -28,0 +30 @@
++  final bool readOnly;
+@@ -424,0 +427 @@
++                          readOnly: widget.readOnly,
+@@ -448,35 +451,38 @@
+-                  TextButton(
+-                    style: TextButton.styleFrom(
+-                      minimumSize: const Size(112, 48),
+-                      textStyle: const TextStyle(
+-                        fontSize: 13,
+-                        fontWeight: FontWeight.w700,
+-                      ),
+-                      shape: RoundedRectangleBorder(
+-                        borderRadius: BorderRadius.circular(8),
+-                      ),
+-                      backgroundColor: Theme.of(context).colorScheme.primary,
+-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+-                      disabledBackgroundColor: Theme.of(
+-                        context,
+-                      ).colorScheme.surfaceContainerHighest,
+-                    ),
+-                    onPressed:
+-                        !canDecide ||
+-                            onApprove == null ||
+-                            (claim.approval == ExpenseApproval.approved &&
+-                                !(widget.allowSettlementSetup &&
+-                                    claim.settlement == null))
+-                        ? null
+-                        : () => _request(generation, () => onApprove(claim)),
+-                    child: Text(
+-                      approved &&
+-                              widget.allowSettlementSetup &&
+-                              claim.settlement == null
+-                          ? SkoLanguageController.tr("精算方法を設定")
+-                          : widget.reviewFlowEnabled
+-                          ? SkoLanguageController.tr("承認・却下を選ぶ")
+-                          : SkoLanguageController.tr("承認"),
+-                    ),
+-                  ),
+-                  if (!widget.reviewFlowEnabled)
++                  if (!widget.readOnly)
++                    TextButton(
++                      style: TextButton.styleFrom(
++                        minimumSize: const Size(112, 48),
++                        textStyle: const TextStyle(
++                          fontSize: 13,
++                          fontWeight: FontWeight.w700,
++                        ),
++                        shape: RoundedRectangleBorder(
++                          borderRadius: BorderRadius.circular(8),
++                        ),
++                        backgroundColor: Theme.of(context).colorScheme.primary,
++                        foregroundColor: Theme.of(
++                          context,
++                        ).colorScheme.onPrimary,
++                        disabledBackgroundColor: Theme.of(
++                          context,
++                        ).colorScheme.surfaceContainerHighest,
++                      ),
++                      onPressed:
++                          !canDecide ||
++                              onApprove == null ||
++                              (claim.approval == ExpenseApproval.approved &&
++                                  !(widget.allowSettlementSetup &&
++                                      claim.settlement == null))
++                          ? null
++                          : () => _request(generation, () => onApprove(claim)),
++                      child: Text(
++                        approved &&
++                                widget.allowSettlementSetup &&
++                                claim.settlement == null
++                            ? SkoLanguageController.tr("精算方法を設定")
++                            : widget.reviewFlowEnabled
++                            ? SkoLanguageController.tr("承認・却下を選ぶ")
++                            : SkoLanguageController.tr("承認"),
++                      ),
++                    ),
++                  if (!widget.readOnly && !widget.reviewFlowEnabled)
+@@ -517,3 +523,9 @@
+-                      child: Text(SkoLanguageController.tr("詳細・履歴")),
+-                    ),
+-                  if (approved && !widget.reviewFlowEnabled)
++                      child: Text(
++                        widget.readOnly
++                            ? (SkoLanguageController.isEnglish
++                                  ? 'Details'
++                                  : '詳細')
++                            : SkoLanguageController.tr("詳細・履歴"),
++                      ),
++                    ),
++                  if (!widget.readOnly && approved && !widget.reviewFlowEnabled)
+@@ -544 +556 @@
+-              if (approved && !widget.reviewFlowEnabled)
++              if (!widget.readOnly && approved && !widget.reviewFlowEnabled)
+@@ -579 +591,5 @@
+-          widget.applicantId == null
++          widget.readOnly
++              ? (SkoLanguageController.isEnglish
++                    ? 'Expense claims (read only)'
++                    : '経費申請一覧（閲覧のみ）')
++              : widget.applicantId == null
+@@ -584,5 +600,6 @@
+-          IconButton(
+-            tooltip: SkoLanguageController.tr("経費の承認・振り分けのヘルプ"),
+-            onPressed: _help,
+-            icon: const Icon(Icons.help_outline),
+-          ),
++          if (!widget.readOnly)
++            IconButton(
++              tooltip: SkoLanguageController.tr("経費の承認・振り分けのヘルプ"),
++              onPressed: _help,
++              icon: const Icon(Icons.help_outline),
++            ),
+@@ -603 +620,9 @@
+-                      Text(SkoLanguageController.tr("まず申請内容を確認し、承認または却下します。")),
++                      Text(
++                        widget.readOnly
++                            ? (SkoLanguageController.isEnglish
++                                  ? 'View submitted claims and receipts.'
++                                  : '申請内容と領収書を閲覧できます。')
++                            : SkoLanguageController.tr(
++                                "まず申請内容を確認し、承認または却下します。",
++                              ),
++                      ),
+@@ -625 +650 @@
+-                                if (value != null)
++                                if (value != null) {
+@@ -626,0 +652 @@
++                                }
+@@ -651 +677 @@
+-                                if (value != null)
++                                if (value != null) {
+@@ -652,0 +679 @@
++                                }
+--- a/lib/features/expenses/expense_management_page.dart
++++ b/lib/features/expenses/expense_management_page.dart
+@@ -17 +17,2 @@
+-  const ExpenseManagementPage({super.key, this.access});
++  const ExpenseManagementPage({super.key, this.access, this.readOnly = false});
++  final bool readOnly;
+@@ -194,0 +196 @@
++          readOnly: widget.readOnly,
+@@ -499 +501,2 @@
+-    final enabled = !_busy && _pending == null && data.canReview;
++    final enabled =
++        !widget.readOnly && !_busy && _pending == null && data.canReview;
+@@ -501,0 +505 @@
++      readOnly: widget.readOnly,
+--- a/lib/features/expenses/expense_review_detail_page.dart
++++ b/lib/features/expenses/expense_review_detail_page.dart
+@@ -11,0 +12 @@
++    this.readOnly = false,
+@@ -15,0 +17 @@
++  final bool readOnly;
+@@ -58 +60,2 @@
+-        label: '${SkoLanguageController.tr(label)}${SkoLanguageController.isEnglish ? ": " : "："}$value',
++        label:
++            '${SkoLanguageController.tr(label)}${SkoLanguageController.isEnglish ? ": " : "："}$value',
+@@ -87 +90,7 @@
+-        title: Text(SkoLanguageController.tr("経費の承認・振り分け")),
++        title: Text(
++          readOnly
++              ? (SkoLanguageController.isEnglish
++                    ? 'Expense claim details'
++                    : '経費申請の詳細')
++              : SkoLanguageController.tr("経費の承認・振り分け"),
++        ),
+@@ -195 +204,3 @@
+-                        "value0": claim.reviewedByName ?? SkoLanguageController.tr("経費承認担当"),
++                        "value0":
++                            claim.reviewedByName ??
++                            SkoLanguageController.tr("経費承認担当"),
+--- a/lib/app_v2.dart
++++ b/lib/app_v2.dart
+@@ -0,0 +1,2 @@
++import 'features/expenses/support_expense_read_repository170.dart';
++import 'features/expenses/expense_management_page.dart';
+@@ -1818 +1820,12 @@
+-        page = const ExpenseHomePage();
++        page = _identity.isSupportAccount
++            ? SecondaryProtectedPage(
++                title: '経費申請',
++                child: ExpenseManagementPage(
++                  readOnly: true,
++                  access: SupportExpenseReadRepository170(
++                    SupabaseBackend.client,
++                    companyId: _identity.companyId!,
++                  ),
++                ),
++              )
++            : const ExpenseHomePage();
+@@ -2302,8 +2315,8 @@
+-        key: 'support_sub_ids',
+-        label: SkoLanguageController.isEnglish ? 'Support sub IDs' : 'サブID管理',
+-        icon: Icons.business_center_outlined,
+-        homeEligible: true,
+-        accessLabel: SkoLanguageController.isEnglish
+-            ? 'Administrators / sub-administrators · Main ID'
+-            : '管理者・サブ管理者／本ID',
+-      ),
++          key: 'support_sub_ids',
++          label: SkoLanguageController.isEnglish ? 'Support sub IDs' : 'サブID管理',
++          icon: Icons.business_center_outlined,
++          homeEligible: true,
++          accessLabel: SkoLanguageController.isEnglish
++              ? 'Administrators / sub-administrators · Main ID'
++              : '管理者・サブ管理者／本ID',
++        ),
+@@ -2650 +2663,2 @@
+-            showTrafficGuidance: !_identity.isSupportAccount &&
++            showTrafficGuidance:
++                !_identity.isSupportAccount &&
+--- a/lib/international/languages/en/english_language_pack.dart
++++ b/lib/international/languages/en/english_language_pack.dart
+@@ -6,0 +7 @@
++    "書類倉庫": "Document warehouse",
+--- a/test/support_read_addons170_test.dart
++++ b/test/support_read_addons170_test.dart
+@@ -0,0 +1,338 @@
++import 'package:sk_works/features/expenses/expense_management_page.dart';
++import 'package:sk_works/features/expenses/expense_management_repository.dart';
++import 'dart:convert';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:sk_works/features/people/member_card_permission.dart';
++import 'package:sk_works/features/support/issued_support_repository147.dart';
++import 'package:sk_works/features/support/support_extra_permissions170.dart';
++import 'package:sk_works/features/expenses/support_expense_read_repository170.dart';
++import 'package:sk_works/features/expenses/expense_claim.dart';
++import 'package:sk_works/features/expenses/expense_claims_page.dart';
++import 'package:sk_works/features/home/home_membership_repository.dart';
++import 'package:sk_works/features/home/home_viewer_policy71.dart';
++import 'app_auth_mutation_gateway_test.dart' as fixture;
++
++const cid = '60000000-0000-0000-0000-000000000006';
++Map<String, dynamic> context170() => {
++  'protocol': 'sko-support-extras-v170',
++  'actor_id': fixture.actor,
++  'session_id': fixture.sid,
++  'company_id': cid,
++  'company_name': 'Synthetic company',
++  'sub_id': fixture.other,
++  'addons': {'expense_claims': true, 'document_warehouse': true},
++};
++Future<void> seed170(fixture.Wire wire) async {
++  final data = fixture.session();
++  (data['user'] as Map)['app_metadata'] = {'sko_support_sub_id': fixture.other};
++  final parts = (data['access_token'] as String).split('.');
++  final claims =
++      jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
++          as Map;
++  claims['role'] = 'authenticated';
++  parts[1] = base64Url
++      .encode(utf8.encode(jsonEncode(claims)))
++      .replaceAll('=', '');
++  data['access_token'] = parts.join('.');
++  await wire.client.auth.setInitialSession(jsonEncode(data));
++  await Future<void>.delayed(Duration.zero);
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  test('support add-on context binds account, session, company and sub ID', () {
++    expect(
++      supportExtraContext170(
++        context170(),
++        actor: fixture.actor,
++        company: cid,
++        sub: fixture.other,
++        session: fixture.sid,
++      )['expense_claims'],
++      isTrue,
++    );
++    for (final changed in ['actor_id', 'session_id', 'company_id', 'sub_id']) {
++      expect(
++        () => supportExtraContext170(
++          {...context170(), changed: 'wrong'},
++          actor: fixture.actor,
++          company: cid,
++          sub: fixture.other,
++          session: fixture.sid,
++        ),
++        throwsFormatException,
++      );
++    }
++    expect(
++      () => supportExtraContext170(
++        {
++          ...context170(),
++          'addons': {'expense_claims': 'read', 'document_warehouse': true},
++        },
++        actor: fixture.actor,
++        company: cid,
++        sub: fixture.other,
++        session: fixture.sid,
++      ),
++      throwsFormatException,
++    );
++  });
++  test('support expense menu requires its explicit read flag', () {
++    const hidden = HomeIdentity(
++      role: 'viewer',
++      companyName: 'Synthetic',
++      displayName: 'Reader',
++      supportSubAccount: true,
++    );
++    const shown = HomeIdentity(
++      role: 'viewer',
++      companyName: 'Synthetic',
++      displayName: 'Reader',
++      supportSubAccount: true,
++      permissions: {'can_view_card_expense_claims': true},
++    );
++    expect(viewerHomeActionVisible(hidden, 'expense_claims'), isFalse);
++    expect(viewerHomeActionVisible(shown, 'expense_claims'), isTrue);
++    expect(viewerHomeActionVisible(shown, 'daily_report'), isFalse);
++    expect(
++      viewerHomeActionVisible(
++        const HomeIdentity(
++          role: 'worker',
++          companyName: 'Synthetic',
++          displayName: 'Worker',
++        ),
++        'expense_claims',
++      ),
++      isTrue,
++    );
++  });
++  test(
++    'expense and warehouse cannot request editing or replace the core card contract',
++    () async {
++      final wire = fixture.Wire();
++      addTearDown(wire.client.dispose);
++      await seed170(wire);
++      final repo = SupportIssuerRepository147(wire.client, cid);
++      for (final addon in supportReadAddonKeys170) {
++        expect(
++          () => repo.createSelected('Synthetic adviser', {
++            'trade_documents': MemberCardAccess.read,
++            addon: MemberCardAccess.edit,
++          }),
++          throwsFormatException,
++        );
++      }
++      expect(
++        () => repo.createSelected('Synthetic adviser', {
++          'expense_claims': MemberCardAccess.read,
++        }),
++        throwsFormatException,
++      );
++      expect(wire.calls, isEmpty);
++      wire.respond = (_) async => fixture.Wire.json({
++        'protocol': 'sko-support-issued-v1',
++        'actor_id': fixture.actor,
++        'company_id': cid,
++        'sub_id': fixture.other,
++        'issued_name': 'Synthetic adviser',
++        'invite_url':
++            'https://app.skojapan.com/#/support-invite?token=${'a' * 64}',
++        'expires_at': DateTime.now()
++            .add(const Duration(days: 1))
++            .toUtc()
++            .toIso8601String(),
++        'access_effective': false,
++      });
++      await repo.createSelected('Synthetic adviser', {
++        'trade_documents': MemberCardAccess.read,
++        'employee_resources': MemberCardAccess.read,
++        'expense_claims': MemberCardAccess.read,
++        'document_warehouse': MemberCardAccess.read,
++      });
++      final call = wire.calls.singleWhere(
++        (r) => r.url.path.endsWith('/issue_support_sub170'),
++      );
++      final body = jsonDecode(call.body) as Map;
++      expect(body['p_cards'], {
++        'trade_documents': 'read',
++        'employee_resources': 'read',
++      });
++      expect(body['p_addons'], {
++        'expense_claims': 'read',
++        'document_warehouse': 'read',
++      });
++      expect(body.containsKey('p_profile'), isFalse);
++    },
++  );
++  test(
++    'expense repository only sends bound read RPCs and rejects write responses',
++    () async {
++      final wire = fixture.Wire();
++      addTearDown(wire.client.dispose);
++      await seed170(wire);
++      final repo = SupportExpenseReadRepository170(wire.client, companyId: cid);
++      var writable = false;
++      wire.respond = (_) async => fixture.Wire.json({
++        ...context170(),
++        'can_review': writable,
++        'can_configure': false,
++        'can_settle': false,
++        'settings_revision': 0,
++        'claims': [],
++        'approver_ids': [],
++        'candidates': [],
++        'destinations': [],
++      });
++      expect((await repo.companies()).single['company_id'], cid);
++      final value = await repo.load(cid, DateTime(2026, 12));
++      expect(value.canReview, isFalse);
++      expect(value.claims.entries, isEmpty);
++      await expectLater(repo.configure(cid, [], 0), throwsStateError);
++      await expectLater(
++        repo.execute(
++          ExpenseReviewCommand.create(
++            fixture.actor,
++            cid,
++            'synthetic',
++            1,
++            'approve',
++            null,
++          ),
++        ),
++        throwsStateError,
++      );
++      await expectLater(
++        repo.load(fixture.other, DateTime(2026, 12)),
++        throwsStateError,
++      );
++      expect(
++        wire.calls.every(
++          (r) =>
++              r.url.path.endsWith('/support_extra_context170') ||
++              r.url.path.endsWith('/support_expense_workspace170'),
++        ),
++        isTrue,
++      );
++      writable = true;
++      await expectLater(repo.load(cid, DateTime(2026, 12)), throwsStateError);
++    },
++  );
++  testWidgets(
++    'management read-only host loads claims without exposing mutation actions',
++    (tester) async {
++      final access = ReadFixture170();
++      await tester.pumpWidget(
++        MaterialApp(
++          home: ExpenseManagementPage(access: access, readOnly: true),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('経費申請一覧（閲覧のみ）'), findsOneWidget);
++      expect(find.widgetWithText(TextButton, '承認'), findsNothing);
++      await tester.ensureVisible(find.widgetWithText(OutlinedButton, '詳細'));
++      await tester.tap(find.widgetWithText(OutlinedButton, '詳細'));
++      await tester.pumpAndSettle();
++      expect(find.text('経費申請の詳細'), findsOneWidget);
++      expect(find.text('編集'), findsNothing);
++      expect(access.writes, 0);
++    },
++  );
++  testWidgets(
++    'read-only expense list hides approval actions and retains applicant reading',
++    (tester) async {
++      final claim = ExpenseClaim(
++        id: 'synthetic-claim',
++        companyId: cid,
++        applicantId: fixture.actor,
++        applicantName: 'Synthetic worker',
++        incurredOn: DateTime(2026, 12, 1),
++        submittedAt: DateTime(2026, 12, 2),
++        description: 'Synthetic expense',
++        amountYen: 100,
++        approval: ExpenseApproval.pending,
++        allocation: ExpenseAllocation(ExpenseCategory.unallocated),
++      );
++      await tester.pumpWidget(
++        MaterialApp(
++          home: ExpenseClaimsPage(
++            claims: ExpenseClaims(companyId: cid, claims: [claim]),
++            readOnly: true,
++          ),
++        ),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('経費申請一覧（閲覧のみ）'), findsOneWidget);
++      expect(find.widgetWithText(TextButton, '承認'), findsNothing);
++      expect(find.widgetWithText(TextButton, '却下'), findsNothing);
++      expect(find.widgetWithText(OutlinedButton, '振り分け'), findsNothing);
++      await tester.ensureVisible(find.text('Synthetic worker'));
++      await tester.tap(find.text('Synthetic worker'));
++      await tester.pumpAndSettle();
++      expect(find.text('経費申請一覧（閲覧のみ）'), findsOneWidget);
++      expect(tester.takeException(), isNull);
++    },
++  );
++}
++
++class ReadFixture170 implements ExpenseManagementAccess {
++  int writes = 0;
++  @override
++  String? get actor => fixture.actor;
++  @override
++  Future<List<Map<String, dynamic>>> companies() async => [
++    {'company_id': cid, 'company_name': 'Synthetic'},
++  ];
++  @override
++  Future<ExpenseReviewCommand?> pending(String company) async => null;
++  @override
++  Future<void> execute(ExpenseReviewCommand command) async {
++    writes++;
++    throw StateError('No mutation');
++  }
++
++  @override
++  Future<void> configure(
++    String company,
++    List<String> users,
++    int revision,
++  ) async {
++    writes++;
++    throw StateError('No mutation');
++  }
++
++  @override
++  Future<ExpenseReviewWorkspace> load(String company, DateTime month) async =>
++      ExpenseReviewWorkspace(
++        {
++          'company_id': cid,
++          'can_review': false,
++          'can_configure': false,
++          'can_settle': false,
++          'review_flow_enabled': true,
++          'settings_revision': 0,
++          'approver_ids': [],
++          'candidates': [],
++          'destinations': [],
++          'claims': [
++            {
++              'id': 'synthetic',
++              'company_id': cid,
++              'incurred_on':
++                  '${month.year}-${month.month.toString().padLeft(2, '0')}-01',
++              'submitted_at': '2026-01-01T00:00:00Z',
++              'created_by': fixture.actor,
++              'applicant_id': fixture.actor,
++              'applicant_name': 'Synthetic worker',
++              'description': 'Synthetic expense',
++              'amount_yen': 100,
++              'approval': 'pending',
++              'revision': 1,
++              'allocation': 'unallocated',
++            },
++          ],
++        },
++        company,
++        month,
++      );
++}
