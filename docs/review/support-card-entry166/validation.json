@@ -1,0 +1,20 @@
+{
+  "clientRegressionTests": 20,
+  "readOnlyAuthorizationCases": 10,
+  "analyzerErrors": 0,
+  "analyzerWarnings": 0,
+  "logs": {
+    "tests166.log": {
+      "sha256": "5e7305140092954419927ce0e9d47fc096a0396e4ba8377cabc60c8f6aeb6bab",
+      "bytes": 4363
+    },
+    "analyze166.log": {
+      "sha256": "8c93ebeffbe5b528a26dbd9cc0d1f3c68049f79c5774e637bbc104129898380b",
+      "bytes": 96
+    },
+    "read-list-results166.log": {
+      "sha256": "f59d70486cedc39c2c53fa75956531283a2c754598b1a74062153b7b6ecf3a5c",
+      "bytes": 1746
+    }
+  }
+}

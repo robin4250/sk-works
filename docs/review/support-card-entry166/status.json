@@ -1,0 +1,11 @@
+{
+  "server166Deployed": true,
+  "serverReadOnlyAuthorizationTests": 10,
+  "clientRegressionTests": 20,
+  "analyzerErrors": 0,
+  "analyzerWarnings": 0,
+  "android166Installed": false,
+  "actualCardsVerified": false,
+  "webRootVersion": 161,
+  "webStagedVersion": 165
+}
