@@ -1,0 +1,33 @@
+{
+  "serverDeployed": true,
+  "newProductionIdsCreated": 0,
+  "clientTestsPassed": 43,
+  "isolatedDatabaseCases": 32,
+  "analyzerErrors": 0,
+  "analyzerWarnings": 0,
+  "threeExistingIds": 3,
+  "permissionFingerprintBeforeAndAfter": "1a89738cb15d50846a318d110f7f6e8f",
+  "web168Published": true,
+  "androidInstalled": 166,
+  "iosUpdatedForSelectedProfiles": false,
+  "logs": {
+    "tests168.log": {
+      "sha256": "de3a8da39cd5d5be77b171546e669e1f4ebe4b138095a185269a0a4821a26b6a",
+      "bytes": 9302
+    },
+    "analyze168.log": {
+      "sha256": "63761458a9362a1eb6e5440047c387fd3c89e63aadaab11c98dc3570ac0215bb",
+      "bytes": 96
+    },
+    "final-security-results168.log": {
+      "sha256": "d10d1ff720cdd3c4a0d9bdfff9e474aeae9a08db8f6c943b119bbc28789f520f",
+      "bytes": 4079
+    },
+    "approval-proof-results168.log": {
+      "sha256": "962bdc60f99e256df9aee3559fa360478d8712f74c7eb07d79324b50c66f66b1",
+      "bytes": 624
+    }
+  },
+  "publishedAssetsMatched": 96,
+  "liveUiVerification": "awaiting main secondary password; published home and protected entry opened"
+}

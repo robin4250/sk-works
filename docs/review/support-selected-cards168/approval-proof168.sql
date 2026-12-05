@@ -1,0 +1,10 @@
+create temp table issued168(kind text,sub_id uuid);
+select public.actor168('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001');
+select set_config('fixture.verified','true',false);
+insert into issued168 select 'proof',(private.issue_support_sub147('30000000-0000-0000-0000-000000000001','SyntheticProof','company_selected','{"employee_resources":"read"}')->>'sub_id')::uuid;
+select public.claim168((select sub_id from issued168 where kind='proof'));
+select set_config('fixture.verified','false',false);
+do $$begin begin perform private.approve_issued_support147((select sub_id from issued168 where kind='proof'));raise exception 'unverified approval accepted';exception when insufficient_privilege then raise notice 'PASS: selected approval requires main secondary verification';end;end$$;
+select public.assert168(not exists(select 1 from private.member_card_access where user_id=(select auth_user_id from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='proof'))),'failed verification creates no card grants');
+select set_config('fixture.verified','true',false);
+select public.assert168((private.approve_issued_support147((select sub_id from issued168 where kind='proof'))->>'approved')::bool,'verified issuer can resume approval safely');
