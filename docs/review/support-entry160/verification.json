@@ -1,0 +1,33 @@
+{
+  "webBuild": 160,
+  "androidInstalledBuild": 159,
+  "webPublished": true,
+  "migrationApplied": "issued_support_full_access_request160",
+  "permissionChecks": {
+    "anonExecute": false,
+    "serviceRoleExecute": false,
+    "authenticatedExecute": true,
+    "auditRls": true,
+    "anonymousCallRejected": "42501 reauthentication_required"
+  },
+  "newFunctionHasNotChangedAnySupportId": true,
+  "upgradeRequiresRealIssuerSessionAndCompanyReapproval": true,
+  "viewerLoginVerified": true,
+  "fullUpgradeStillPending": true,
+  "yoshidaRestorationPending": true,
+  "sourceSha256": {
+    "lib/app_v2.dart": "e1b73855efeb13c351e97aef4935e1550eead55419299e9c58c3fe76576e27a4",
+    "lib/main.dart": "efb2c6ed01d8b3b1301cf4232cce7613d01f20a89a67bdc5261bbf70df03ae68",
+    "lib/features/auth/auth_gate.dart": "0bbab9904af223b44dd05d8f8a53b0a13c8f53b864f0a3c652a795bc5d9e94f6",
+    "lib/features/auth/admin_initial_setup_page.dart": "db895955073bbc676d8e054e902c222357c2fb5c04d4899b184af409699ad403",
+    "lib/features/home/home_viewer_policy71.dart": "bb5e838dce84484048218f11968fac946ec68ab811acb7bbfb4220503c2bd4a0",
+    "lib/features/home/friendly_home_content.dart": "d33ae3896190ccfb92568e203c865c8901ec08e119956a3b0d0b10eb8defc622",
+    "lib/features/support/support_invitation_page147.dart": "231ec2de862607fa9f348b3a62b757021a997f148cf38fb54c7c7d550d6be0af",
+    "lib/features/support/issued_support_repository147.dart": "6541b1908933a9f505ab8259d578ed75718e7c588922a86fbcd6d7cd6580117b",
+    "lib/features/support/issued_support_page147.dart": "70874ef1d6c06d55ee2629c7fde8088a99c206b17ccd3b80b65bcdc53b7b2d77",
+    "lib/features/support/support_login_dialog146.dart": "a84d5a44d235642f857ac36e80ebb11926db43171833d97ec382cf27ae9f6493",
+    "lib/features/support/support_credential_setup143.dart": "95afb3d523ea5b9dde437691195a46bb1a49485e1e5ddebf787e0eda30e9f114",
+    "test/support_home148_test.dart": "7460e6f10a870336a2b0bd691ce5873b6587ce4a67cbeb66efbc5fc1566646d9",
+    "test/issued_support147_test.dart": "301259e855485f56b5e2ccc2585110cfe1044d0a930f8c9c5499813a1ce61da0"
+  }
+}

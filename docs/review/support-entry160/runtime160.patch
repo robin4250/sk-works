@@ -1,0 +1,470 @@
+--- a/lib/app_v2.dart
++++ b/lib/app_v2.dart
+@@ -144,6 +144,7 @@
+     this.employeeInvitationOnly = false,
+     this.invitationLifecycle,
+     this.initialAuthEntry,
++    this.supportInvitationPending = false,
+     this.authenticatedHomeBuilder,
+   });
+ 
+@@ -157,6 +158,7 @@
+   final bool employeeInvitationOnly;
+   final InvitationGuideLifecycle? invitationLifecycle;
+   final SecureAuthEntry? initialAuthEntry;
++  final bool supportInvitationPending;
+   final Widget Function(VoidCallback)? authenticatedHomeBuilder;
+ 
+   @override
+@@ -193,6 +195,8 @@
+                   ),
+                   home: SupabaseBackend.isInitialized
+                       ? SupabaseAuthGate(
++                          key: ValueKey(supportInvitationPending),
++                          supportInvitationPending: supportInvitationPending,
+                           companyInvitation: companyInvitation,
+                           invitationHeading: invitationHeading,
+                           invitationSender: invitationSender,
+@@ -2172,9 +2176,12 @@
+         break;
+       case 'support_sub_ids':
+         if (!_identity.isManagement) return;
+-        page = SupportSubManagement147(
+-          companyId: _identity.companyId,
+-          canIssue: const ['owner', 'admin'].contains(_identity.role),
++        page = SecondaryProtectedPage(
++          title: 'サブID管理',
++          child: SupportSubManagement147(
++            companyId: _identity.companyId,
++            canIssue: const ['owner', 'admin'].contains(_identity.role),
++          ),
+         );
+         break;
+       case 'settings':
+@@ -2525,14 +2532,6 @@
+           homeEligible: true,
+           accessLabel: SkoLanguageController.tr('管理者・現場閲覧権限'),
+         ),
+-      if (_isViewer && _moduleEnabled('sites'))
+-        _MenuAction(
+-          key: 'site_register',
+-          label: SkoLanguageController.tr('現場登録'),
+-          icon: Icons.add_business_outlined,
+-          homeEligible: true,
+-          accessLabel: SkoLanguageController.tr('閲覧権限'),
+-        ),
+       _MenuAction(
+         key: 'appearance',
+         label: SkoLanguageController.tr('背景'),
+@@ -2643,9 +2642,8 @@
+               canEditShortcuts: _isAdmin,
+             ),
+             showWeatherForecast: false,
+-            showTrafficGuidance: !_hiddenHomeActionKeys.contains(
+-              'traffic_guidance',
+-            ),
++            showTrafficGuidance: !_identity.isSupportAccount &&
++                !_hiddenHomeActionKeys.contains('traffic_guidance'),
+             tutorialCard:
+                 !_isViewer &&
+                     !_identity.isSupportAccount &&
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -338,6 +338,7 @@
+         )
+       : SkWorksApp(
+           initialAuthEntry: _entry,
++          supportInvitationPending: !_completed,
+           authenticatedHomeBuilder: (signOut) =>
+               _completed ||
+                   SupabaseBackend
+--- a/lib/features/auth/auth_gate.dart
++++ b/lib/features/auth/auth_gate.dart
+@@ -39,6 +39,7 @@
+     this.employeeInvitationOnly = false,
+     this.invitationLifecycle,
+     this.initialAuthEntry,
++    this.supportInvitationPending = false,
+   });
+ 
+   final Widget Function(VoidCallback onSignOut) homeBuilder;
+@@ -49,6 +50,11 @@
+   final bool employeeInvitationOnly;
+   final InvitationGuideLifecycle? invitationLifecycle;
+   final SecureAuthEntry? initialAuthEntry;
++
++  /// Defer only this user's own-company wizard while accepting an external
++  /// support invitation. Registration approval and company-profile checks
++  /// above this branch remain mandatory; server permissions are unchanged.
++  final bool supportInvitationPending;
+ 
+   @override
+   State<SupabaseAuthGate> createState() => _SupabaseAuthGateState();
+@@ -214,7 +220,8 @@
+       return const _GateState.needsCompany();
+     }
+ 
+-    final adminSetupRepository = companyScope.needsAdminSetupCheck
++    final adminSetupRepository =
++        companyScope.needsAdminSetupCheck && !widget.supportInvitationPending
+         ? AdminInitialSetupRepository.maybeCreate()
+         : null;
+     if (adminSetupRepository != null) {
+--- a/lib/features/auth/admin_initial_setup_page.dart
++++ b/lib/features/auth/admin_initial_setup_page.dart
+@@ -7,6 +7,8 @@
+ import '../people/employee_registration_page.dart';
+ import '../qualifications/qualification_cloud_page.dart';
+ import 'admin_initial_setup_repository.dart';
++import 'secondary_protected_page.dart';
++import '../support/support_sub_id_page142.dart';
+ 
+ class AdminInitialSetupWizardPage extends StatefulWidget {
+   const AdminInitialSetupWizardPage({
+@@ -178,6 +180,20 @@
+                       ),
+                     ),
+                   ),
++                  OutlinedButton.icon(
++                    icon: const Icon(Icons.support_agent),
++                    label: Text(SkoLanguageController.isEnglish
++                        ? 'Open support sub IDs'
++                        : 'サブID管理を開く'),
++                    onPressed: () => Navigator.of(context).push<void>(
++                      MaterialPageRoute(
++                        builder: (_) => const SecondaryProtectedPage(
++                          title: 'サブID管理',
++                          child: SupportSubIdPage142(),
++                        ),
++                      ),
++                    ),
++                  ),
+                   if (_error != null) ...[
+                     const SizedBox(height: 8),
+                     Text(
+--- a/lib/features/home/home_viewer_policy71.dart
++++ b/lib/features/home/home_viewer_policy71.dart
+@@ -20,8 +20,22 @@
+   'route_visit_recover',
+ };
+ 
++// These personal/common cards are not selectable for a company support ID,
++// including full-access support. Ordinary main-ID menus retain their choices.
++const supportExcludedActionKeys = <String>{
++  'home_attention',
++  'traffic_guidance',
++  'profile',
++  'friends',
++  'line_talk',
++  'site_register',
++  'help',
++};
++
+ bool viewerHomeActionVisible(HomeIdentity identity, String key) =>
+-    (!identity.isSupportAccount || !viewerPersonalActionKeys.contains(key)) &&
++    (!identity.isSupportAccount ||
++        (!viewerPersonalActionKeys.contains(key) &&
++         !supportExcludedActionKeys.contains(key))) &&
+     (identity.role != 'viewer' ||
+         (key == 'attendance_today'
+             ? identity.can('can_view_card_attendance_today')
+--- a/lib/features/home/friendly_home_content.dart
++++ b/lib/features/home/friendly_home_content.dart
+@@ -129,27 +129,10 @@
+               crossAxisAlignment: CrossAxisAlignment.stretch,
+               children: [
+                 if (announcementCard != null) announcementCard!,
+-                if (identity.isSupportAccount)
+-                  Card(
+-                    child: ListTile(
+-                      leading: const Icon(Icons.support_agent),
+-                      title: Text(
+-                        SkoLanguageController.isEnglish
+-                            ? 'Support contact'
+-                            : 'サポート担当者情報',
+-                      ),
+-                      subtitle: Text(
+-                        SkoLanguageController.isEnglish
+-                            ? 'Company, name and phone'
+-                            : '所属会社・本人の名前・電話番号',
+-                      ),
+-                      trailing: const Icon(Icons.chevron_right),
+-                      onTap: () => onOpen('profile'),
+-                    ),
+-                  ),
+                 if (tutorialCard != null) tutorialCard!,
+-                if (requiredDocumentAttention.hasMissing ||
+-                    identity.isViewer) ...[
++                if (!identity.isSupportAccount &&
++                    (requiredDocumentAttention.hasMissing ||
++                    identity.isViewer)) ...[
+                   const SizedBox(height: 12),
+                   Opacity(
+                     opacity: appearance.cardOpacity,
+@@ -160,7 +143,8 @@
+                     ),
+                   ),
+                 ],
+-                if (requiredDocumentAttention.hasUnknownDocumentEvidence) ...[
++                if (!identity.isSupportAccount &&
++                    requiredDocumentAttention.hasUnknownDocumentEvidence) ...[
+                   const SizedBox(height: 12),
+                   RequiredDocumentEvidenceNotice(
+                     attention: requiredDocumentAttention,
+--- a/lib/features/support/support_invitation_page147.dart
++++ b/lib/features/support/support_invitation_page147.dart
+@@ -8,6 +8,7 @@
+ 
+ import '../../data/supabase_backend.dart';
+ import '../auth/secure_onboarding_pages.dart';
++import '../auth/secondary_protected_page.dart';
+ import '../companies/company_invitation_tab.dart';
+ import '../auth/invitation_installation_destination.dart';
+ import '../shared/trade_document_form_session.dart';
+@@ -220,7 +221,12 @@
+ 
+   @override
+   Widget build(BuildContext context) {
+-    if (_linked) return SupportSubIdPage142(onOpenMain: widget.onOpenMain);
++    if (_linked) {
++      return SecondaryProtectedPage(
++        title: supportText147('サブID管理'),
++        child: SupportSubIdPage142(onOpenMain: widget.onOpenMain),
++      );
++    }
+     final user = SupabaseBackend.client.auth.currentUser;
+     return Scaffold(
+       appBar: AppBar(title: Text(supportText147('サポートIDの受け取り'))),
+--- a/lib/features/support/issued_support_repository147.dart
++++ b/lib/features/support/issued_support_repository147.dart
+@@ -185,6 +185,8 @@
+   Future<void> approve(IssuedSupport147 row);
+   Future<void> rename(IssuedSupport147 row, String name);
+   Future<void> manage(IssuedSupport147 row, String action);
++  Future<void> requestFull(IssuedSupport147 row) =>
++      throw UnsupportedError('Full-access upgrade unavailable');
+ }
+ 
+ class SupportIssuerRepository147 implements SupportIssuerGateway147 {
+@@ -279,6 +281,23 @@
+     sub: row.id,
+   );
+   @override
++  Future<void> requestFull(IssuedSupport147 row) => _rpc<void>(
++    'request_issued_support_full160',
++    {'p_sub_id': row.id, 'p_expected_revision': row.revision},
++    (value, actor) {
++      if (value is! Map ||
++          value['protocol'] != 'sko-support-full-request-v1' ||
++          value['actor_id'] != actor ||
++          value['company_id'] != companyId ||
++          value['sub_id'] != row.id ||
++          value['requested_profile'] != 'company_full_support' ||
++          value['approval_pending'] != true ||
++          value['access_effective'] != false) {
++        throw StateError('Full-access request not verified');
++      }
++    },
++  );
++  @override
+   Future<void> manage(IssuedSupport147 row, String action) => _change(
+     'manage_issued_support147',
+     {
+--- a/lib/features/support/issued_support_page147.dart
++++ b/lib/features/support/issued_support_page147.dart
+@@ -299,6 +299,23 @@
+                               onPressed: _busy ? null : () => _rename(row),
+                               child: Text(supportText147('表示名')),
+                             ),
++                            if (row.state == 'active' &&
++                                row.profile == 'company_read_only')
++                              TextButton(
++                                onPressed: _busy ? null : () async {
++                                  final gen = _generation;
++                                  if (await _confirm(
++                                    supportChoice147('フルアクセスへ変更', 'Change to full access'),
++                                    supportChoice147(
++                                      '${row.name}を、会社業務の編集を含むフルアクセスへ変更します。再承認まで利用は一時停止します。IDとパスワードは変わりません。',
++                                      'Request full business access, including editing, for ${row.name}. Access pauses until company reapproval. The ID and password stay the same.',
++                                    ),
++                                  ) && mounted && gen == _generation) {
++                                    await _run(() => widget.repository.requestFull(row));
++                                  }
++                                },
++                                child: Text(supportChoice147('フルアクセスへ変更', 'Change to full access')),
++                              ),
+                             if (row.canRotate)
+                               TextButton(
+                                 onPressed: _busy
+--- a/lib/features/support/support_login_dialog146.dart
++++ b/lib/features/support/support_login_dialog146.dart
+@@ -16,7 +16,7 @@
+ 
+ class _SupportLoginDialog146State extends State<SupportLoginDialog146> {
+   final _password = TextEditingController();
+-  bool _busy = false, _failed = false;
++  bool _busy = false, _failed = false, _obscure = true;
+   String t(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
+   @override
+   void dispose() {
+@@ -55,19 +55,30 @@
+         children: [
+           Text(
+             t(
+-              'この会社のサブID用パスワードを入力してください。本IDのログインから切り替わります。本IDに戻る際は、再度ログインしてください。',
+-              'Enter this company sub ID password. This replaces your main sign-in. Sign in again to return to your main ID.',
++              '認証設定で決めた、この会社専用の12文字以上のパスワードを入力してください。本IDのログイン用・第2パスワードとは別です。本IDに戻る際は、再度ログインしてください。',
++              'Enter the company-specific password of at least 12 characters that you chose during credential setup. It is separate from your main sign-in and secondary passwords. Sign in again to return to your main ID.',
+             ),
+           ),
+           const SizedBox(height: 16),
+           TextField(
+             controller: _password,
+-            obscureText: true,
++            obscureText: _obscure,
+             enabled: !_busy,
+             autocorrect: false,
+             enableSuggestions: false,
+             decoration: InputDecoration(
+-              labelText: t('サブIDのパスワード', 'Sub ID password'),
++              labelText: t('サブIDのパスワード（12文字以上で設定したもの）', 'Sub ID password (set with 12+ characters)'),
++              suffixIcon: IconButton(
++                tooltip: _obscure
++                    ? t('パスワードを表示', 'Show password')
++                    : t('パスワードを隠す', 'Hide password'),
++                onPressed: _busy
++                    ? null
++                    : () => setState(() => _obscure = !_obscure),
++                icon: Icon(_obscure
++                    ? Icons.visibility_outlined
++                    : Icons.visibility_off_outlined),
++              ),
+             ),
+             onSubmitted: (_) => _login(),
+           ),
+--- a/lib/features/support/support_credential_setup143.dart
++++ b/lib/features/support/support_credential_setup143.dart
+@@ -18,6 +18,7 @@
+       _secondary = TextEditingController(),
+       _password = TextEditingController(),
+       _confirm = TextEditingController();
++  final _visible = <TextEditingController>{};
+   bool _busy = false;
+   String? _error;
+   String t(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
+@@ -106,6 +107,7 @@
+       }
+     } finally {
+       lease.dispose();
++      _visible.clear();
+       _main.clear();
+       _secondary.clear();
+       _password.clear();
+@@ -157,12 +159,23 @@
+                 child: TextField(
+                   controller: field.$1,
+                   enabled: !_busy,
+-                  obscureText: true,
++                  obscureText: !_visible.contains(field.$1),
+                   autocorrect: false,
+                   enableSuggestions: false,
+                   decoration: InputDecoration(
+                     labelText: field.$2,
+                     border: const OutlineInputBorder(),
++                    suffixIcon: IconButton(
++                      tooltip: _visible.contains(field.$1)
++                          ? t('パスワードを隠す', 'Hide password')
++                          : t('パスワードを表示', 'Show password'),
++                      onPressed: _busy ? null : () => setState(() {
++                        if (!_visible.add(field.$1)) _visible.remove(field.$1);
++                      }),
++                      icon: Icon(_visible.contains(field.$1)
++                          ? Icons.visibility_off_outlined
++                          : Icons.visibility_outlined),
++                    ),
+                   ),
+                 ),
+               ),
+--- a/test/support_home148_test.dart
++++ b/test/support_home148_test.dart
+@@ -19,6 +19,13 @@
+         'document_register',
+         'qualification_register',
+         'attendance_verify',
++        'home_attention',
++        'traffic_guidance',
++        'profile',
++        'friends',
++        'line_talk',
++        'site_register',
++        'help',
+       ]) {
+         expect(viewerHomeActionVisible(support, key), false, reason: key);
+       }
+@@ -51,6 +58,9 @@
+       );
+       expect(viewerHomeActionVisible(allowed, 'attendance_today'), true);
+       expect(viewerHomeActionVisible(allowed, 'clock_in'), false);
++      for (final key in supportExcludedActionKeys) {
++        expect(viewerHomeActionVisible(allowed, key), false, reason: key);
++      }
+     },
+   );
+   test('an ordinary company manager keeps personal employee actions', () {
+@@ -61,5 +71,8 @@
+     );
+     expect(manager.isSupportAccount, false);
+     expect(viewerHomeActionVisible(manager, 'clock_in'), true);
++    for (final key in supportExcludedActionKeys) {
++      expect(viewerHomeActionVisible(manager, key), true, reason: key);
++    }
+   });
+ }
+--- a/test/issued_support147_test.dart
++++ b/test/issued_support147_test.dart
+@@ -20,12 +20,16 @@
+ class Gateway extends SupportIssuerGateway147 {
+   final changes = StreamController<void>.broadcast(sync: true);
+   bool? full;
++  int fullRequests = 0;
++  List<Map<String, dynamic>> rows = [];
++  @override
++  Future<void> requestFull(IssuedSupport147 row) async { fullRequests++; }
+   Set<String>? reads;
+   @override
+   Stream<void> get identityChanges => changes.stream;
+   @override
+   Future<IssuedSupportWorkspace147> load() async =>
+-      IssuedSupportWorkspace147.parse(workspace(), actor, company);
++      IssuedSupportWorkspace147.parse({...workspace(), 'items': rows}, actor, company);
+   @override
+   Future<SupportIssuedInvite147> create(
+     String name,
+@@ -51,6 +55,27 @@
+ }
+ 
+ void main() {
++  testWidgets('full upgrade requires explicit confirmation for the active read-only ID', (tester) async {
++    final g = Gateway(); addTearDown(g.changes.close);
++    g.rows = [{
++      'sub_id': '33333333-3333-4333-8333-333333333333',
++      'issued_name': '仮名テストID', 'revision': 4, 'state': 'active',
++      'company_state': 'enabled', 'recipient_name': '仮名担当者',
++      'recipient_contact': null, 'can_approve': false, 'can_rotate': false,
++      'requested_access_profile': 'company_read_only',
++    }];
++    await tester.pumpWidget(MaterialApp(home: Scaffold(body: IssuedSupportPage147(repository: g))));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('フルアクセスへ変更')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 0);
++    expect(find.textContaining('再承認まで利用は一時停止'), findsOneWidget);
++    await tester.tap(find.text('キャンセル')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 0);
++    await tester.tap(find.text('フルアクセスへ変更')); await tester.pumpAndSettle();
++    await tester.tap(find.text('確認して実行')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 1);
++  });
++
+   test(
+     'issuer workspace rejects another actor or company and unknown cards',
+     () {
