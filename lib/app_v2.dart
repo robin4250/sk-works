@@ -2460,13 +2460,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           homeEligible: true,
           accessLabel: SkoLanguageController.tr('管理者・現場閲覧権限'),
         ),
-      if (!_identity.isManagement && _moduleEnabled('sites'))
+      if (_isViewer && _moduleEnabled('sites'))
         _MenuAction(
           key: 'site_register',
           label: SkoLanguageController.tr('現場登録'),
           icon: Icons.add_business_outlined,
           homeEligible: true,
-          accessLabel: SkoLanguageController.tr('一般・閲覧権限'),
+          accessLabel: SkoLanguageController.tr('閲覧権限'),
         ),
       _MenuAction(
         key: 'appearance',
