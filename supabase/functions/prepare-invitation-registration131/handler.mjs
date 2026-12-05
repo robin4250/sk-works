@@ -44,9 +44,14 @@ export function preparationHandler131({ fetch: requestFetch = fetch, env }) {
       if (!/^[a-f0-9]{48}$/.test(code)) {
         let legacy;
         if (code.startsWith('SKO-B-')) {
+          // Reissued legacy credentials authenticate by the verified phone in
+          // any company. Alias-only bootstrap credentials keep their gateway.
+          try { legacy = await login(phone, code); } catch { /* alias fallback */ }
+          if (!legacy) {
           const response = await requestFetch(`${origin}/functions/v1/employee-first-login`, { method: 'POST', headers: { apikey: publicKey, Authorization: `Bearer ${publicKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, password: code }), redirect: 'error', signal: AbortSignal.timeout(15000) });
           if (!response.ok) return denied();
           legacy = await response.json();
+          }
         } else legacy = await login(phone, code);
         if (!legacy?.user?.id || typeof legacy.access_token !== 'string') return denied();
         // Authenticate the current initial credential before issuing an alias.

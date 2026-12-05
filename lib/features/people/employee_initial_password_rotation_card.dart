@@ -11,9 +11,11 @@ class EmployeeInitialPasswordRotationCard extends StatefulWidget {
     required this.workerId,
     required this.invitationId,
     this.gateway,
+    this.onReissued,
   });
   final String workerId, invitationId;
   final EmployeeInitialPasswordRotationGateway? gateway;
+  final VoidCallback? onReissued;
   @override
   State<EmployeeInitialPasswordRotationCard> createState() =>
       _EmployeeInitialPasswordRotationCardState();
@@ -114,6 +116,7 @@ class _EmployeeInitialPasswordRotationCardState
         widget.invitationId,
         operationId!,
       );
+      if (mounted && value.canCompose) widget.onReissued?.call();
       if (mounted) {
         setState(() {
           result = value;

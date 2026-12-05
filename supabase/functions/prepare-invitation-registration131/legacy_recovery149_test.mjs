@@ -10,7 +10,7 @@ function setup(options={}){
   const b=req.body?JSON.parse(req.body):null;calls.push({url,method:req.method,b});
   if(url.endsWith('/invitation_attempt131'))return Response.json(true);
   if(url.includes('/token?')){
-   if(options.badCredential || b.password!==(changed?desired:initial))return Response.json({}, {status:400});
+   if(options.badCredential || b.password!==(changed?desired:(options.credential??initial)))return Response.json({}, {status:400});
    return Response.json(session);
   }
   if(url.endsWith('/prepare_legacy_invitation131')){
@@ -44,4 +44,8 @@ test('48-character invite alone cannot set a legacy account password',async()=>{
 });
 test('rejected approval gate never returns an authenticated session',async()=>{
  const f=setup({gateRejected:true});assert.equal((await f.run()).status,403);
+});
+
+test('reissued client-compatible credential uses verified phone without a company-specific bootstrap route',async()=>{
+ const credential='SKO-B-ABCDEFGHJKLMNP';const f=setup({credential});const r=await f.run({code:credential});assert.equal(r.status,200);assert(!f.calls.some(c=>c.url.includes('/functions/v1/employee-first-login')));
 });

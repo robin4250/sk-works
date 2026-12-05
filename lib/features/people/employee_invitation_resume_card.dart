@@ -12,10 +12,12 @@ class EmployeeInvitationResumeCard extends StatefulWidget {
     required this.workerId,
     this.gateway,
     this.onLegacyRetired,
+    this.onReissued,
   });
   final String workerId;
   final EmployeeInvitationResumeGateway? gateway;
   final Future<void> Function()? onLegacyRetired;
+  final VoidCallback? onReissued;
   @override
   State<EmployeeInvitationResumeCard> createState() =>
       _EmployeeInvitationResumeCardState();
@@ -177,6 +179,7 @@ class _EmployeeInvitationResumeCardState
                   key: ValueKey('rotate-${value.invitationId}'),
                   workerId: widget.workerId,
                   invitationId: value.invitationId,
+                  onReissued: widget.onReissued,
                 ),
               if (value.legacyWithoutAuth && widget.onLegacyRetired != null)
                 FilledButton(
