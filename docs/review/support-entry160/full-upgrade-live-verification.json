@@ -1,0 +1,12 @@
+{
+  "actualIssuerUIRequestSucceeded": true,
+  "onlyTestSubIdChanged": true,
+  "expectedRole": "manager",
+  "requestedProfile": "company_full_support",
+  "credentialState": "ready",
+  "companyApprovalState": "pending",
+  "businessAccessActive": false,
+  "auditedRequestCount": 1,
+  "finalApprovalPending": true,
+  "androidRefreshPending": true
+}
