@@ -1,0 +1,20 @@
+{
+  "sharedExclusions": [
+    "会社データ",
+    "現場管理",
+    "車両ルート",
+    "背景",
+    "アルバム"
+  ],
+  "appliesTo": [
+    "professional support IDs",
+    "Saito three-company support IDs"
+  ],
+  "androidInstalledBuild": 163,
+  "androidHomeAndMenuVerified": true,
+  "testsPassed": 11,
+  "web163PackageReady": true,
+  "web163Published": false,
+  "webPublicationBlocker": "hosting control panel session expired; user login requested",
+  "perIdUsecaseTemplateEditorImplemented": false
+}

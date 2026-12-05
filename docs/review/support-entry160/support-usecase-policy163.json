@@ -1,0 +1,24 @@
+{
+  "confirmedCommonExclusions": [
+    "会社データ",
+    "現場管理",
+    "車両ルート",
+    "背景",
+    "アルバム"
+  ],
+  "appliesTo": [
+    "先生方のサブID",
+    "齊藤の3社サポート用サブID"
+  ],
+  "commonExclusionImplementation": "shared policy filters support home/menu/action entries and support invitation card choices",
+  "testsPassed": true,
+  "normalCompanyMainIdMenusUnchanged": true,
+  "proposedPerIdDefaults": {
+    "professional": "only necessary cards; choose read/edit individually",
+    "companySupport": "full business support as initial default"
+  },
+  "perIdDefaultTemplateEditorImplemented": false,
+  "perIdEditableReadWriteGrantEditorImplemented": false,
+  "requestedIndividualRightsMustRemainSeparateFromCommonExclusions": true,
+  "note": "Existing production profiles remain company_read_only and company_full_support; do not claim new per-card edit permissions exist."
+}
