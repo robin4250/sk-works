@@ -77,6 +77,16 @@ class AttendanceVerificationRepository {
       AttendanceVerificationRepository._(client);
 
   final SupabaseClient _client;
+  Future<Map<String, dynamic>>? _selectionRead139;
+  String? _selectionIdentity139;
+
+  SecondaryResetSessionGuard? captureDeferredRead139({
+    void Function()? onInvalidated,
+  }) => SecondaryResetSessionGuard(
+    currentSession: () => _client.auth.currentSession,
+    changes: _client.auth.onAuthStateChange,
+    onInvalidated: onInvalidated,
+  );
 
   /// Compatibility check only; never submits or approves a billing quantity.
   Future<bool> usesSignedCheckoutBilling() async {
@@ -126,11 +136,38 @@ class AttendanceVerificationRepository {
     return permissions['can_manage_attendance'] == true;
   }
 
-  Future<Map<String, dynamic>> loadAttendanceSelectionWorkspace() async {
-    final raw = await _client.rpc('my_attendance_selection_workspace');
-    return raw is Map
-        ? Map<String, dynamic>.from(raw)
-        : const <String, dynamic>{};
+  Future<Map<String, dynamic>> loadAttendanceSelectionWorkspace() {
+    final identity = SecondaryResetSessionGuard.identityOf(
+      _client.auth.currentSession,
+    );
+    if (identity == null) throw StateError('ログイン状態を確認してください。');
+    final inFlight = _selectionRead139;
+    if (inFlight != null && _selectionIdentity139 == identity) {
+      return inFlight.then(Map<String, dynamic>.from);
+    }
+    final guard = captureDeferredRead139()!;
+    late final Future<Map<String, dynamic>> read;
+    read =
+        (() async {
+          await guard.checkAfterQueuedEvents();
+          final token = _client.auth.currentSession!.accessToken;
+          final raw = await _client
+              .rpc('my_attendance_selection_workspace')
+              .setHeader('Authorization', 'Bearer $token');
+          await guard.checkAfterQueuedEvents();
+          return raw is Map
+              ? Map<String, dynamic>.from(raw)
+              : <String, dynamic>{};
+        })().whenComplete(() async {
+          await guard.close();
+          if (identical(_selectionRead139, read)) {
+            _selectionRead139 = null;
+            _selectionIdentity139 = null;
+          }
+        });
+    _selectionRead139 = read;
+    _selectionIdentity139 = identity;
+    return read.then(Map<String, dynamic>.from);
   }
 
   void _requireMutationActor(String? actor) {
@@ -310,6 +347,47 @@ class AttendanceVerificationRepository {
     return Map<String, dynamic>.from(row);
   }
 
+  Future<List<Map<String, dynamic>>> _readHomeSources139(
+    String workerId,
+    Future<void> Function() checkCurrent,
+    Future<List<Map<String, dynamic>>> Function() legacy,
+  ) async {
+    try {
+      final actor = _client.auth.currentUser?.id;
+      await checkCurrent();
+      final raw = await _client.rpc(
+        'read_home_work_sources139',
+        params: {'p_worker_id': workerId},
+      );
+      await checkCurrent();
+      if (raw is! Map ||
+          raw['schema'] != 1 ||
+          raw['actor_id'] != actor ||
+          raw['worker_id'] != workerId ||
+          raw['company_id'] is! String ||
+          raw['sources'] is! List) {
+        throw StateError('出勤原本を確認できません。');
+      }
+      final rows = <Map<String, dynamic>>[], ids = <String>{};
+      for (final row in raw['sources'] as List) {
+        if (row is! Map ||
+            row['company_id'] != raw['company_id'] ||
+            row['worker_id'] != workerId ||
+            row['id'] is! String ||
+            !ids.add(row['id']) ||
+            row['_verified_open139'] is! bool) {
+          throw StateError('出勤原本の対象が一致しません。');
+        }
+        rows.add(Map<String, dynamic>.from(row));
+      }
+      return rows;
+    } on PostgrestException catch (e) {
+      await checkCurrent();
+      if (const ['PGRST202', '42883'].contains(e.code)) return legacy();
+      rethrow;
+    }
+  }
+
   Future<HomeAttendanceStatus> loadHomeAttendanceStatus() async {
     final captured = _client.auth.currentSession;
     if (captured == null) {
@@ -355,8 +433,9 @@ class AttendanceVerificationRepository {
           now.month.toString().padLeft(2, '0') +
           '-' +
           now.day.toString().padLeft(2, '0');
-      Map<String, dynamic>? selection = await VehicleRouteCardRead60(_client)
-          .selection();
+      Map<String, dynamic>? selection = await VehicleRouteCardRead60(
+        _client,
+      ).selection();
       if (selection == null) {
         try {
           final row = await VehicleRouteOperationalLabels61(_client).one(
@@ -380,30 +459,44 @@ class AttendanceVerificationRepository {
 
       final start = DateTime(now.year, now.month, now.day);
       final end = start.add(const Duration(days: 1));
-      final rows = await readAttendanceHomeProjection(
-        checkCurrent: readScope.checkAfterQueuedEvents,
-        read: (projection) async =>
-            await VehicleRouteOperationalLabels61(_client).list(
-              () => _client
-                  .from('attendance_verifications')
-                  .select(projection)
-                  .eq('worker_id', workerId)
-                  .gte(
-                    'confirmed_at',
-                    DateTime(
-                      now.year,
-                      now.month,
-                      now.day - 1,
-                    ).toUtc().toIso8601String(),
-                  )
-                  .lt('confirmed_at', end.toUtc().toIso8601String())
-                  .order('confirmed_at')
-                  .setHeader('Authorization', 'Bearer ${captured.accessToken}'),
-            ),
+      final rows = await _readHomeSources139(
+        workerId,
+        readScope.checkAfterQueuedEvents,
+        () => readAttendanceHomeProjection(
+          checkCurrent: readScope.checkAfterQueuedEvents,
+          read: (projection) async =>
+              await VehicleRouteOperationalLabels61(_client).list(
+                () => _client
+                    .from('attendance_verifications')
+                    .select(projection)
+                    .eq('worker_id', workerId)
+                    .gte(
+                      'confirmed_at',
+                      DateTime(
+                        now.year,
+                        now.month,
+                        now.day - 1,
+                      ).toUtc().toIso8601String(),
+                    )
+                    .lt('confirmed_at', end.toUtc().toIso8601String())
+                    .order('confirmed_at')
+                    .setHeader(
+                      'Authorization',
+                      'Bearer ${captured.accessToken}',
+                    ),
+              ),
+        ),
       );
 
-      final operational = await VehicleRouteCardRead60(_client)
-          .workspace(operational: true);
+      // This catalog supplies only names for IDs present in saved evidence.
+      // Ordinary site-only attendance needs no vehicle/route roster download.
+      final needsOperationalNames = rows.any(
+        (row) =>
+            row['vehicle_id'] != null || row['route_assignment_id'] != null,
+      );
+      final operational = needsOperationalNames
+          ? await VehicleRouteCardRead60(_client).workspace(operational: true)
+          : null;
       final vehicleNames = <String, dynamic>{
         if (operational != null)
           for (final row in operational['vehicles'] as List)
@@ -544,7 +637,8 @@ class AttendanceVerificationRepository {
         .eq('id', id)
         .limit(1);
     return WorkerCandidateFilter74(_client).filter(
-      companyId: companyId, rows: rows,
+      companyId: companyId,
+      rows: rows,
       workerId: (row) => row['id']?.toString() ?? '',
     );
   }
@@ -652,54 +746,74 @@ class AttendanceVerificationRepository {
   Future<Map<String, dynamic>> submitCaptureDraft(
     CaptureVerificationDraft draft,
   ) async {
-    final actor = _client.auth.currentUser?.id;
-    _requireMutationActor(actor);
-    if (draft.payload['created_by'] != actor ||
-        draft.payload['company_id'] != await _companyId()) {
-      throw StateError('保留中の勤怠の本人・会社が一致しません');
-    }
-    final preferences = await SharedPreferences.getInstance();
-    final key = await _captureDraftKey();
-    _requireMutationActor(actor);
-    final previous = preferences.getString(key);
-    if (previous != null && previous != draft.encoded) {
-      throw StateError('先に保留中の撮影記録を確認してください');
-    }
-    if (!await preferences.setString(key, draft.encoded)) {
-      throw StateError('再確認用の撮影記録を保存できません');
-    }
-    final saved = await recoverOrInsertCaptureDraft(
-      draft,
-      readExact: () {
-        _requireMutationActor(actor);
-        return _recoverCaptureDraft(draft);
-      },
-      insert: () async {
-        if (!draft.canInsertOn(DateTime.now())) {
-          throw StateError('勤務日が変わったため新規登録せず、保留中の登録結果だけ確認しています');
-        }
-        if (draft.payload['event_type'] == 'clock_in') {
-          await _requireNewOptionalWork(
-            vehicleId: draft.payload['vehicle_id'] as String?,
-            routeId: draft.payload['route_assignment_id'] as String?,
-          );
-        }
-        if (!await captureEnabled()) {
-          throw StateError('撮影記録の登録設定を確認してください');
-        }
-        _requireMutationActor(actor);
-        final row = await _client
-            .from('attendance_verifications')
-            .insert(draft.payload)
-            .select()
-            .single();
-        return Map<String, dynamic>.from(row);
-      },
+    final captured = _client.auth.currentSession;
+    if (captured == null) throw StateError('ログイン情報を確認してください。');
+    final operation = SecondaryResetSessionGuard(
+      currentSession: () => _client.auth.currentSession,
+      changes: _client.auth.onAuthStateChange,
     );
-    // A failed preference cleanup keeps the same identity for harmless exact recovery.
-    _requireMutationActor(actor);
-    await preferences.remove(key);
-    return saved;
+    try {
+      final actor = _client.auth.currentUser?.id;
+      await operation.checkAfterQueuedEvents();
+      _requireMutationActor(actor);
+      if (draft.payload['created_by'] != actor ||
+          draft.payload['company_id'] != await _companyId()) {
+        throw StateError('保留中の勤怠の本人・会社が一致しません');
+      }
+      final preferences = await SharedPreferences.getInstance();
+      final key = await _captureDraftKey();
+      await operation.checkAfterQueuedEvents();
+      _requireMutationActor(actor);
+      final previous = preferences.getString(key);
+      if (previous != null && previous != draft.encoded) {
+        throw StateError('先に保留中の撮影記録を確認してください');
+      }
+      if (!await preferences.setString(key, draft.encoded)) {
+        throw StateError('再確認用の撮影記録を保存できません');
+      }
+      final saved = await recoverOrInsertCaptureDraft(
+        draft,
+        readExact: () async {
+          await operation.checkAfterQueuedEvents();
+          _requireMutationActor(actor);
+          return _recoverCaptureDraft(draft);
+        },
+        insert: () async {
+          if (!draft.canInsertOn(DateTime.now())) {
+            throw StateError('勤務日が変わったため新規登録せず、保留中の登録結果だけ確認しています');
+          }
+          if (draft.payload['event_type'] == 'clock_in') {
+            await _requireNewOptionalWork(
+              vehicleId: draft.payload['vehicle_id'] as String?,
+              routeId: draft.payload['route_assignment_id'] as String?,
+            );
+          }
+          if (!await captureEnabled()) {
+            throw StateError('撮影記録の登録設定を確認してください');
+          }
+          await operation.checkAfterQueuedEvents();
+          _requireMutationActor(actor);
+          final row = await _client
+              .from('attendance_verifications')
+              .insert(draft.payload)
+              .setHeader('Authorization', 'Bearer ${captured.accessToken}')
+              .select()
+              .single();
+          return Map<String, dynamic>.from(row);
+        },
+      );
+      // A failed preference cleanup keeps the same identity for harmless exact recovery.
+      await operation.checkAfterQueuedEvents();
+      _requireMutationActor(actor);
+      await preferences.remove(key);
+      await operation.checkAfterQueuedEvents();
+      return saved;
+    } catch (_) {
+      await operation.checkAfterQueuedEvents();
+      rethrow;
+    } finally {
+      await operation.close();
+    }
   }
 
   Future<void> acknowledgeArchivedCaptureDraft(
@@ -858,166 +972,192 @@ class AttendanceVerificationRepository {
     GpsPhotoCaptureResult? capture,
     void Function(CaptureVerificationDraft)? onCaptureDraftPrepared,
   }) async {
-    final actor = _client.auth.currentUser?.id;
-    _requireMutationActor(actor);
-    final companyId = await _companyId();
-    _requireMutationActor(actor);
-    if (shift != null &&
-        (eventType != 'clock_out' ||
-            shift.workerId != workerId ||
-            shift.siteId != siteId)) {
-      throw StateError('退勤対象の勤務を確認してください');
-    }
-
-    if (eventType == 'clock_out' && shift == null) {
-      throw StateError('退勤対象の勤務を確認してください');
-    }
-    if (shift != null && capture == null) {
-      _requireMutationActor(actor);
-      final existing = await recoverClockOut(shift);
-      _requireMutationActor(actor);
-      if (existing != null) return existing;
-    }
-
-    Map<String, dynamic>? selection;
+    final captured = _client.auth.currentSession;
+    if (captured == null) throw StateError('ログイン情報を確認してください。');
+    final operation = SecondaryResetSessionGuard(
+      currentSession: () => _client.auth.currentSession,
+      changes: _client.auth.onAuthStateChange,
+    );
     try {
-      final row = await _client
-          .from('work_vehicle_route_selections')
-          .select('vehicle_id,route_assignment_id')
-          .eq('company_id', companyId)
-          .eq('worker_id', workerId)
-          .eq(
-            'work_date',
-            DateTime.now().year.toString().padLeft(4, '0') +
-                '-' +
-                DateTime.now().month.toString().padLeft(2, '0') +
-                '-' +
-                DateTime.now().day.toString().padLeft(2, '0'),
-          )
-          .maybeSingle();
-      if (row != null) selection = Map<String, dynamic>.from(row);
-    } catch (_) {
-      selection = null;
-    }
-
-    if (shift != null) {
-      selection = {
-        'vehicle_id': shift.vehicleId,
-        'route_assignment_id': shift.routeId,
-      };
-    }
-    final routeId = selection?['route_assignment_id']?.toString();
-    if (eventType == 'clock_in') {
-      await _requireNewOptionalWork(
-        vehicleId: selection?['vehicle_id']?.toString(),
-        routeId: routeId,
-      );
-    }
-    _requireMutationActor(actor);
-    if ((siteId == null || siteId.trim().isEmpty) &&
-        (routeId == null || routeId.trim().isEmpty)) {
-      throw StateError('現場またはルートを選択してください。');
-    }
-
-    if (capture != null &&
-        (verificationMode != 'location_photo' ||
-            capture.context.companyId != companyId ||
-            capture.context.sourceClockInId != shift?.id ||
-            capture.context.siteId != siteId ||
-            capture.context.routeId != routeId ||
-            capture.context.vehicleId != selection?['vehicle_id']?.toString() ||
-            !await captureEnabled())) {
-      throw StateError('撮影対象の勤務を再確認してください');
-    }
-    String? storagePath = capture?.storagePath;
-    _requireMutationActor(actor);
-
-    if (capture == null && photoBytes != null) {
-      final extension = _extensionOf(photoFilename ?? 'attendance.jpg');
-      final objectName = '${DateTime.now().microsecondsSinceEpoch}$extension';
-      storagePath =
-          '$companyId/attendance/${siteId ?? routeId ?? 'route'}/$workerId/$objectName';
-      await _client.storage
-          .from(_bucket)
-          .uploadBinary(
-            storagePath,
-            photoBytes,
-            fileOptions: const FileOptions(upsert: false),
-          );
-    }
-
-    // Once a legacy INSERT starts, a missing reply cannot prove its photo is unused.
-    var legacyInsertStarted = false;
-    try {
-      final resolvedCategory = shift?.workCategory ?? workCategory.name;
-      if (eventType == 'clock_in' && resolvedCategory == 'night') {
-        final capability = await loadEmployeeShiftCapability58();
-        if (capability == null) {
-          throw StateError('夜勤の設定を確認できません / Night shift unavailable');
-        }
-        capability.clockInMetadata(
-          EmployeeShiftKind58.night,
-          verificationMode: verificationMode,
-          hasOpenShift: false,
-        );
-      }
+      final actor = _client.auth.currentUser?.id;
+      await operation.checkAfterQueuedEvents();
       _requireMutationActor(actor);
-      final payload = <String, Object?>{
-        'company_id': companyId,
-        'worker_id': workerId,
-        'site_id': _nullable(siteId),
-        'event_type': eventType,
-        if (resolvedCategory == 'night') 'work_category': 'night',
-        if (resolvedCategory == 'night') 'shift_occurrence': 1,
-        if (shift != null) 'source_clock_in_id': shift.id,
-        'verification_mode': verificationMode,
-        'latitude': latitude,
-        'longitude': longitude,
-        'accuracy_m': accuracyM,
-        'distance_to_site_m': distanceToSiteM,
-        'proximity_status': proximityStatus,
-        'photo_storage_path': storagePath,
-        if (capture != null) ...capture.insertMetadata,
-        'note': _nullable(note),
-        'vehicle_id': selection?['vehicle_id'],
-        'route_assignment_id': selection?['route_assignment_id'],
-        'created_by': actor,
-      };
-      if (capture != null) {
-        final draft = CaptureVerificationDraft(payload);
-        onCaptureDraftPrepared?.call(draft);
-        return await submitCaptureDraft(draft);
-      }
-      legacyInsertStarted = true;
-      final row = await _client
-          .from('attendance_verifications')
-          .insert(payload)
-          .select()
-          .single();
+      final companyId = await _companyId();
+      await operation.checkAfterQueuedEvents();
       _requireMutationActor(actor);
-      return Map<String, dynamic>.from(row);
-    } catch (_) {
-      if (capture == null && shift != null) {
+      if (shift != null &&
+          (eventType != 'clock_out' ||
+              shift.workerId != workerId ||
+              shift.siteId != siteId)) {
+        throw StateError('退勤対象の勤務を確認してください');
+      }
+
+      if (eventType == 'clock_out' && shift == null) {
+        throw StateError('退勤対象の勤務を確認してください');
+      }
+      if (shift != null && capture == null) {
+        await operation.checkAfterQueuedEvents();
         _requireMutationActor(actor);
         final existing = await recoverClockOut(shift);
+        await operation.checkAfterQueuedEvents();
         _requireMutationActor(actor);
         if (existing != null) return existing;
-        // An unknown insert result must never delete potentially saved evidence.
+      }
+
+      Map<String, dynamic>? selection;
+      try {
+        final row = await _client
+            .from('work_vehicle_route_selections')
+            .select('vehicle_id,route_assignment_id')
+            .eq('company_id', companyId)
+            .eq('worker_id', workerId)
+            .eq(
+              'work_date',
+              DateTime.now().year.toString().padLeft(4, '0') +
+                  '-' +
+                  DateTime.now().month.toString().padLeft(2, '0') +
+                  '-' +
+                  DateTime.now().day.toString().padLeft(2, '0'),
+            )
+            .maybeSingle();
+        if (row != null) selection = Map<String, dynamic>.from(row);
+      } catch (_) {
+        selection = null;
+      }
+
+      if (shift != null) {
+        selection = {
+          'vehicle_id': shift.vehicleId,
+          'route_assignment_id': shift.routeId,
+        };
+      }
+      final routeId = selection?['route_assignment_id']?.toString();
+      if (eventType == 'clock_in') {
+        await _requireNewOptionalWork(
+          vehicleId: selection?['vehicle_id']?.toString(),
+          routeId: routeId,
+        );
+      }
+      await operation.checkAfterQueuedEvents();
+      _requireMutationActor(actor);
+      if ((siteId == null || siteId.trim().isEmpty) &&
+          (routeId == null || routeId.trim().isEmpty)) {
+        throw StateError('現場またはルートを選択してください。');
+      }
+
+      if (capture != null &&
+          (verificationMode != 'location_photo' ||
+              capture.context.companyId != companyId ||
+              capture.context.sourceClockInId != shift?.id ||
+              capture.context.siteId != siteId ||
+              capture.context.routeId != routeId ||
+              capture.context.vehicleId !=
+                  selection?['vehicle_id']?.toString() ||
+              !await captureEnabled())) {
+        throw StateError('撮影対象の勤務を再確認してください');
+      }
+      String? storagePath = capture?.storagePath;
+      await operation.checkAfterQueuedEvents();
+      _requireMutationActor(actor);
+
+      if (capture == null && photoBytes != null) {
+        final extension = _extensionOf(photoFilename ?? 'attendance.jpg');
+        final objectName = '${DateTime.now().microsecondsSinceEpoch}$extension';
+        storagePath =
+            '$companyId/attendance/${siteId ?? routeId ?? 'route'}/$workerId/$objectName';
+        await _client.storage
+            .from(_bucket)
+            .uploadBinary(
+              storagePath,
+              photoBytes,
+              fileOptions: const FileOptions(upsert: false),
+            );
+      }
+
+      // Once a legacy INSERT starts, a missing reply cannot prove its photo is unused.
+      var legacyInsertStarted = false;
+      try {
+        final resolvedCategory = shift?.workCategory ?? workCategory.name;
+        if (eventType == 'clock_in' && resolvedCategory == 'night') {
+          final capability = await loadEmployeeShiftCapability58();
+          if (capability == null) {
+            throw StateError('夜勤の設定を確認できません / Night shift unavailable');
+          }
+          capability.clockInMetadata(
+            EmployeeShiftKind58.night,
+            verificationMode: verificationMode,
+            hasOpenShift: false,
+          );
+        }
+        await operation.checkAfterQueuedEvents();
+        _requireMutationActor(actor);
+        final payload = <String, Object?>{
+          'company_id': companyId,
+          'worker_id': workerId,
+          'site_id': _nullable(siteId),
+          'event_type': eventType,
+          if (resolvedCategory == 'night') 'work_category': 'night',
+          'shift_occurrence': 0,
+          if (shift != null) 'source_clock_in_id': shift.id,
+          'verification_mode': verificationMode,
+          'latitude': latitude,
+          'longitude': longitude,
+          'accuracy_m': accuracyM,
+          'distance_to_site_m': distanceToSiteM,
+          'proximity_status': proximityStatus,
+          'photo_storage_path': storagePath,
+          if (capture != null) ...capture.insertMetadata,
+          'note': _nullable(note),
+          'vehicle_id': selection?['vehicle_id'],
+          'route_assignment_id': selection?['route_assignment_id'],
+          'created_by': actor,
+        };
+        if (capture != null) {
+          final draft = CaptureVerificationDraft(payload);
+          onCaptureDraftPrepared?.call(draft);
+          return await submitCaptureDraft(draft);
+        }
+        legacyInsertStarted = true;
+        final row = await _client
+            .from('attendance_verifications')
+            .insert(payload)
+            .setHeader('Authorization', 'Bearer ${captured.accessToken}')
+            .select()
+            .single();
+        await operation.checkAfterQueuedEvents();
+        _requireMutationActor(actor);
+        return Map<String, dynamic>.from(row);
+      } catch (_) {
+        if (capture == null && shift != null) {
+          await operation.checkAfterQueuedEvents();
+          _requireMutationActor(actor);
+          final existing = await recoverClockOut(shift);
+          await operation.checkAfterQueuedEvents();
+          _requireMutationActor(actor);
+          if (existing != null) return existing;
+          // An unknown insert result must never delete potentially saved evidence.
+          rethrow;
+        }
+        // Post-start errors, including explicit rejections, retain evidence for
+        // separately verified unused-object cleanup instead of risking originals.
+        if (!legacyInsertStarted &&
+            capture == null &&
+            storagePath != null &&
+            operation.isCurrent &&
+            _client.auth.currentUser?.id == actor) {
+          try {
+            await _client.storage.from(_bucket).remove([storagePath]);
+          } catch (_) {
+            // Preserve the original persistence failure.
+          }
+        }
         rethrow;
       }
-      // Post-start errors, including explicit rejections, retain evidence for
-      // separately verified unused-object cleanup instead of risking originals.
-      if (!legacyInsertStarted &&
-          capture == null &&
-          storagePath != null &&
-          _client.auth.currentUser?.id == actor) {
-        try {
-          await _client.storage.from(_bucket).remove([storagePath]);
-        } catch (_) {
-          // Preserve the original persistence failure.
-        }
-      }
+    } catch (_) {
+      await operation.checkAfterQueuedEvents();
       rethrow;
+    } finally {
+      await operation.close();
     }
   }
 

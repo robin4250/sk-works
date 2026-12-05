@@ -601,18 +601,16 @@ class _TodayAttendancePageState extends State<TodayAttendancePage>
                       const SizedBox(height: 6),
                       CompanyLogoText113(
                         SkoLanguageController.isEnglish
-                            ? 'Past Month'
-                            : SkoLanguageController.tr("過去1か月"),
+                            ? 'Past three calendar months'
+                            : '過去3か月の出勤実績',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 4),
                       CompanyLogoText113(
                         SkoLanguageController.isEnglish
-                            ? 'Starts with yesterday and continues backward in time. The first week is expanded, and you can scroll through one month.'
-                            : SkoLanguageController.tr(
-                                "昨日を先頭に、下へ向かって古い日付順です。最初の1週間分から、そのまま1か月分までスクロールできます。",
-                              ),
+                            ? 'Newest dates first. Saved attendance includes allowances and overtime.'
+                            : '昨日から古い順です。保存済みの出勤・手当・早出残業を表示します。',
                         style: const TextStyle(fontSize: 12),
                       ),
                       const SizedBox(height: 10),
@@ -721,15 +719,53 @@ class _HistoryAttendanceRow extends StatelessWidget {
                 : SkoLanguageController.tr(record.companyLabel),
           record.siteName ??
               (SkoLanguageController.isEnglish ? 'Site not set' : '現場未設定'),
-          SkoLanguageController.isEnglish
-              ? 'In ${_time(record.clockInAt)}'
-              : '出 ${_time(record.clockInAt)}',
-          SkoLanguageController.isEnglish
-              ? 'Out ${_time(record.clockOutAt)}'
-              : '退 ${_time(record.clockOutAt)}',
+          if (record.clockInAt == null &&
+              record.clockOutAt == null &&
+              record.workDetails.isNotEmpty)
+            SkoLanguageController.isEnglish
+                ? 'Time not recorded (saved attendance)'
+                : '時刻未登録（保存済み出勤）'
+          else ...[
+            SkoLanguageController.isEnglish
+                ? 'In ${_time(record.clockInAt)}'
+                : '出 ${_time(record.clockInAt)}',
+            SkoLanguageController.isEnglish
+                ? 'Out ${_time(record.clockOutAt)}'
+                : '退 ${_time(record.clockOutAt)}',
+          ],
+          for (final detail in record.workDetails) _savedDetail(detail),
         ].join(' / '),
       ),
     );
+  }
+
+  static String _savedDetail(Map<String, dynamic> row) {
+    final en = SkoLanguageController.isEnglish;
+    final site = row['sites'];
+    final category = switch (row['work_category']) {
+      'day' => en ? 'Day' : '日勤',
+      'night' => en ? 'Night' : '夜勤',
+      'holiday' => en ? 'Holiday' : '休日',
+      'holiday_night' => en ? 'Holiday night' : '休日夜勤',
+      _ => en ? 'Category not recorded' : '区分未登録',
+    };
+    return [
+      if (site is Map && site['name'] is String) site['name'] as String,
+      category,
+      if (row['base_man_days'] is num && (row['base_man_days'] as num) > 0)
+        '${en ? 'Units' : '人工'} ${row['base_man_days']}',
+      if (row['early_hours'] is num && (row['early_hours'] as num) > 0)
+        '${en ? 'Early' : '早出'} ${row['early_hours']}h',
+      if (row['overtime_hours'] is num && (row['overtime_hours'] as num) > 0)
+        '${en ? 'OT' : '残業'} ${row['overtime_hours']}h',
+      if (row['night_hours'] is num && (row['night_hours'] as num) > 0)
+        '${en ? 'Night hours' : '夜間'} ${row['night_hours']}h',
+      if (row['allowance_names'] is List)
+        ...(row['allowance_names'] as List).whereType<String>(),
+      if (row['allowance_amount'] is num &&
+          (row['allowance_amount'] as num) != 0)
+        '${en ? 'Allowance' : '手当'} ¥${row['allowance_amount']}',
+    ].join(' / ');
   }
 
   static String _time(DateTime? value) {

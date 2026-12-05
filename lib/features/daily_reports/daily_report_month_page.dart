@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'work_session_report_summary139.dart';
 import 'daily_report_batch_review133_page.dart';
 import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
@@ -109,6 +111,43 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     _load();
   }
 
+  Future<void> _enrich139(
+    List<DailyReportMonthEntry> entries,
+    int generation, {
+    bool pending = false,
+  }) async {
+    try {
+      final enriched = await _repository!.enrichWorkSessions139(entries);
+      if (!mounted ||
+          generation != (pending ? _pendingGeneration : _generation))
+        return;
+      _repository.checkActor(_actor!);
+      setState(() {
+        if (pending) {
+          _pending = enriched;
+        } else {
+          _entries = enriched;
+          _dayPresence.clear();
+        }
+      });
+    } on WorkSessionSummarySessionChanged139 {
+      if (!mounted ||
+          generation != (pending ? _pendingGeneration : _generation))
+        return;
+      setState(() {
+        if (pending) {
+          _pending = [];
+          _pendingError = 'ログイン状態を確認して再読み込みしてください。';
+        } else {
+          _entries = [];
+          _error = 'ログイン状態を確認して再読み込みしてください。';
+        }
+      });
+    } catch (_) {
+      /* Metadata must not invent or replace an existing report. */
+    }
+  }
+
   Future<void> _load() async {
     final generation = ++_generation;
     setState(() {
@@ -147,6 +186,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
             ? chronologicalDailyReports(entries)
             : entries,
       );
+      unawaited(
+        _enrich139(List<DailyReportMonthEntry>.of(_entries), generation),
+      );
     } catch (_) {
       if (!mounted || generation != _generation) return;
       setState(() => _error = '日報一覧を取得できません。ログイン状態を確認して再読み込みしてください。');
@@ -177,6 +219,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         _pending = result.entries;
         _pendingWarning = result.visitWarning;
       });
+      unawaited(_enrich139(result.entries, generation, pending: true));
     } catch (_) {
       if (mounted && generation == _pendingGeneration)
         setState(() => _pendingError = 'サイン待ちの日報を取得できません。再読み込みしてください。');
@@ -457,6 +500,8 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(SkoLanguageController.tr(entry.kindLabel)),
+                      if (entry.workSessionSummary139 != null)
+                        Text(entry.workSessionSummary139!.label),
                       if (entry.createdAt != null)
                         Text(_createdTime(entry.createdAt!)),
                       DailyReportSaveBadge(state: entry.saveState),
@@ -566,6 +611,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                 initialSiteId: entry.siteId,
                 initialRouteAssignmentId: entry.routeId,
                 initialReportId: entry.id,
+                workSessionSummary139: entry.workSessionSummary139,
                 routeVisitContext: entry.visitContext,
               ),
         ),
@@ -1308,9 +1354,10 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
                         style: const TextStyle(fontSize: 18),
                       ),
                       subtitle: Text(
-                        entries[i].createdAt == null
-                            ? SkoLanguageController.tr('作成時刻未取得')
-                            : _createdTime(entries[i].createdAt!),
+                        entries[i].workSessionSummary139?.label ??
+                            (entries[i].createdAt == null
+                                ? SkoLanguageController.tr('作成時刻未取得')
+                                : _createdTime(entries[i].createdAt!)),
                         style: const TextStyle(fontSize: 17),
                       ),
                       trailing: DailyReportSaveBadge(
@@ -1338,6 +1385,8 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     final parts = <String>[
       DailyReportMonthRepository.dateKey(entry.date),
       SkoLanguageController.tr(entry.kindLabel),
+      if (entry.workSessionSummary139 != null)
+        entry.workSessionSummary139!.label,
       if (count > 1)
         SkoLanguageController.trParams('{ordinal}／{count}件目', {
           'ordinal': ordinal,

@@ -373,15 +373,41 @@ class ChatCloudRepository {
   Future<List<Map<String, dynamic>>> loadCustomGroupMembers(
     String groupId,
   ) async {
+    final session = _client.auth.currentSession;
+    if (session == null) throw StateError('ログインが必要です。');
     final raw = await _client.rpc(
       'custom_chat_group_members',
       params: {'p_group_id': groupId},
     );
-    if (raw is! List) return const [];
-    return raw
+    if (!identical(session, _client.auth.currentSession)) throw StateError('ログイン状態が変わりました。');
+    if (raw is! List) throw StateError('参加者を確認できません。');
+    final members = raw
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList(growable: false);
+    final ids = members.map((m) => m['user_id']).whereType<String>().toList();
+    final paths = <String, String>{};
+    if (ids.isNotEmpty) {
+      try {
+        // Existing profile and Storage RLS still decide which photos are visible.
+        final profiles = await _client.from('user_profiles')
+          .select('user_id, avatar_storage_path').inFilter('user_id', ids);
+        for (final profile in profiles) {
+          final path = profile['avatar_storage_path']?.toString();
+          if (path != null && path.isNotEmpty) paths[profile['user_id'].toString()] = path;
+        }
+      } catch (_) { /* A restricted/missing photo never hides an authorized member. */ }
+    }
+    if (!identical(session, _client.auth.currentSession)) throw StateError('ログイン状態が変わりました。');
+    for (final member in members) {
+      final path = paths[member['user_id']];
+      if (path == null) continue;
+      try {
+        member['avatar_url'] = await _client.storage.from('profile-photos').createSignedUrl(path,3600);
+      } catch (_) { /* Use the standard person icon. */ }
+      if (!identical(session, _client.auth.currentSession)) throw StateError('ログイン状態が変わりました。');
+    }
+    return members;
   }
 
   Future<List<Map<String, dynamic>>> loadGroupMembers(String groupId) async {

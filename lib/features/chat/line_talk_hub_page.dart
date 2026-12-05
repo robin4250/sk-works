@@ -12,6 +12,7 @@ import 'line_talk_page.dart';
 import 'line_shared_groups_page.dart';
 import 'chat_cloud_page.dart';
 import 'line_joined_groups_page.dart';
+import 'line_auto_reply_rules_page.dart';
 
 class LineTalkHubAccess {
   const LineTalkHubAccess({
@@ -181,6 +182,14 @@ class _LineTalkHubPageState extends State<_LineTalkHubPageContent> {
           icon: const Icon(Icons.chat_bubble_outline),
           label: Text(SkoLanguageController.tr("トーク")),
         ),
+        if (_isMaster && MasterOwnerAccess.currentFor(_client)) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => _open(const LineAutoReplyRulesPage()),
+            icon: const Icon(Icons.rule_outlined),
+            label: Text(SkoLanguageController.tr('自動投稿ルール')),
+          ),
+        ],
         if (_features.attendance) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(

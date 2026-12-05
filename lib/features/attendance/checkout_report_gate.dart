@@ -1,3 +1,4 @@
+import '../daily_reports/work_session_report_entry139.dart';
 import '../../international/language_controller.dart';
 import 'dart:async';
 
@@ -338,13 +339,19 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
           unawaited(
             navigator!.push<void>(
               MaterialPageRoute(
-                builder: (_) => DailyReportPage(
-                  initialReportId: saved.reportId,
-                  initialDate: saved.workDate,
-                  initialSiteId: saved.siteId,
-                  initialRouteAssignmentId: saved.routeId,
-                  vehicleClockInId: saved.sourceClockInId,
-                  groupClockInAnchorId: saved.sourceClockInId,
+                builder: (_) => WorkSessionReportEntry139(
+                  anchorSourceId: saved.sourceClockInId,
+                  expectedReportId: saved.reportId,
+                  beforeLegacy: null,
+                  reportBuilder: (context, binding) => DailyReportPage(
+                    workSession139: binding,
+                    initialReportId: binding.reportId,
+                    initialDate: binding.candidates.workDate,
+                    initialSiteId: binding.candidates.siteId,
+                    initialRouteAssignmentId: binding.candidates.routeAssignmentId,
+                    vehicleClockInId: saved.sourceClockInId,
+                    groupClockInAnchorId: saved.sourceClockInId,
+                  ),
                 ),
               ),
             ),
@@ -752,17 +759,32 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
                                           if (mounted) _changed();
                                         },
                                       )
-                                    : _BeforeReportRegistration(
+                                    : widget.reportBuilder != null
+                                    ? _BeforeReportRegistration(
                                         key: ValueKey(
                                           '$_actor/${target.identity}/group',
                                         ),
                                         before:
+                                            widget.beforeRegistration == null
+                                            ? null
+                                            : (context) =>
+                                                  widget.beforeRegistration!(
+                                                    context,
+                                                    target,
+                                                  ),
+                                        child: widget.reportBuilder!(
+                                          target,
+                                          () => unawaited(
+                                            _continueSavedReport(target),
+                                          ),
+                                        ),
+                                      )
+                                    : WorkSessionReportEntry139(
+                                        anchorSourceId: target.sourceClockInId,
+                                        expectedReportId: target.reportId,
+                                        beforeLegacy:
                                             target.siteId != null &&
-                                                target.routeId == null &&
-                                                (widget.beforeRegistration !=
-                                                        null ||
-                                                    widget.reportBuilder ==
-                                                        null)
+                                                target.routeId == null
                                             ? (context) =>
                                                   widget.beforeRegistration
                                                       ?.call(context, target) ??
@@ -773,22 +795,17 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
                                                     workDate: target.workDate,
                                                   )
                                             : null,
-                                        child:
-                                            widget.reportBuilder?.call(
-                                              target,
-                                              () => unawaited(
-                                                _continueSavedReport(target),
-                                              ),
-                                            ) ??
+                                        reportBuilder: (context, binding) =>
                                             DailyReportPage(
+                                              workSession139: binding,
                                               key: ValueKey(
                                                 '$_actor/${target.identity}',
                                               ),
-                                              initialDate: target.workDate,
-                                              initialSiteId: target.siteId,
+                                              initialDate: binding.candidates.workDate,
+                                              initialSiteId: binding.candidates.siteId,
                                               initialRouteAssignmentId:
-                                                  target.routeId,
-                                              initialReportId: target.reportId,
+                                                  binding.candidates.routeAssignmentId,
+                                              initialReportId: binding.reportId,
                                               vehicleClockInId:
                                                   target.sourceClockInId,
                                               groupClockInAnchorId:

@@ -1,3 +1,10 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import '../profile/profile_image_upload_scope141.dart';
+import '../profile/avatar_upload_format.dart';
+
 import 'dart:typed_data';
 import 'dart:math';
 
@@ -104,7 +111,8 @@ class EmployeeResourceCardSnapshot {
             throw const FormatException('Invalid resource relationship');
           }
         }
-        if (keys.contains('requirement_id') && keys.contains('status') &&
+        if (keys.contains('requirement_id') &&
+            keys.contains('status') &&
             !const {
               'not_submitted',
               'submitted',
@@ -408,7 +416,11 @@ class EmployeeResourceCardRepository {
       'attachment_extra_paths',
       'original_verified',
       'license_not_held',
-    ].every((key) => key == 'license_not_held' && !after.containsKey(key) || same(before[key], after[key]));
+    ].every(
+      (key) =>
+          key == 'license_not_held' && !after.containsKey(key) ||
+          same(before[key], after[key]),
+    );
   }
 
   static bool same(Object? a, Object? b) {
@@ -424,7 +436,8 @@ class EmployeeResourceCardRepository {
   }
 
   Future<EmployeeResourceCardSnapshot> _edit(String workerId) async {
-    if (_needsReload) throw const EmployeeResourceOutcomeUnconfirmed();
+    if (_needsReload || hasPendingQualificationPhoto142)
+      throw const EmployeeResourceOutcomeUnconfirmed();
     final value = await read();
     if (!value.canEdit || !value.workers.any((w) => w['id'] == workerId)) {
       throw StateError('社員資格書類の編集権限を確認してください。');
@@ -711,6 +724,244 @@ class EmployeeResourceCardRepository {
     return bytes;
   }
 
+  bool _qualificationAppendBusy142 = false;
+  _QualificationPhotoAppend142? _qualificationPending142;
+  bool get hasPendingQualificationPhoto142 => _qualificationPending142 != null;
+
+  Future<void> closeQualificationAppend142() async {
+    final pending = _qualificationPending142;
+    if (pending != null) await pending.scope.close();
+  }
+
+  /// Add one immutable photo through the existing resource61 lease/CAS contract.
+  /// Never delegates to the legacy direct certificate UPDATE methods.
+  Future<void> uploadQualificationPhoto142(
+    Map<String, dynamic> expected,
+    Uint8List bytes,
+    String mime, {
+    bool Function()? isCurrent,
+  }) async {
+    if (_qualificationAppendBusy142 ||
+        hasPendingQualificationPhoto142 ||
+        _needsReload) {
+      throw const EmployeeResourceOutcomeUnconfirmed();
+    }
+    final extension = _qualificationPhotoExtension142(bytes, mime);
+    final frozen = Map<String, dynamic>.from(
+      jsonDecode(jsonEncode(expected)) as Map,
+    );
+    final immutableBytes = Uint8List.fromList(bytes);
+    final scope = ProfileImageUploadScope141(client, isCurrent: isCurrent);
+    _qualificationAppendBusy142 = true;
+    try {
+      await scope.ready();
+      final before = await _edit(frozen['worker_id'] as String);
+      await scope.check();
+      final current = before.qualifications
+          .where((q) => q['id'] == frozen['id'])
+          .toList();
+      if (before.selfWorkerId == frozen['worker_id'] ||
+          frozen['can_edit'] != true ||
+          !before.workers.any(
+            (w) => w['id'] == frozen['worker_id'] && w['status'] == 'active',
+          ) ||
+          current.length != 1 ||
+          !same(current.single, frozen) ||
+          !before.qualificationMasters.any(
+            (m) =>
+                m['id'] == frozen['qualification_master_id'] &&
+                m['is_active'] == true,
+          )) {
+        throw StateError('資格の対象・権限・保存済みの内容を再確認してください。');
+      }
+      final raw = await _qualificationRpc142(
+        scope,
+        'prepare_employee_resource_upload61',
+        {
+          'p_company_id': companyId,
+          'p_worker_id': frozen['worker_id'],
+          'p_kind': 'qualification',
+          'p_reference_id': frozen['qualification_master_id'],
+          'p_target_id': frozen['id'],
+          'p_extension': extension,
+        },
+      );
+      _receipt(raw, workerId: frozen['worker_id'] as String);
+      final lease = raw as Map;
+      final path = lease['path'];
+      final expiry = DateTime.tryParse(lease['expires_at']?.toString() ?? '');
+      final prefix =
+          '$companyId/${frozen['worker_id']}/${frozen['id']}/${lease['lease_id']}/';
+      if (!EmployeeResourceCardSnapshot.uuid(lease['lease_id']) ||
+          lease['kind'] != 'qualification' ||
+          lease['target_id'] != frozen['id'] ||
+          lease['reference_id'] != frozen['qualification_master_id'] ||
+          lease['bucket'] != 'qualification-certificates' ||
+          path is! String ||
+          !RegExp(
+            '^${RegExp.escape(prefix)}[0-9a-fA-F-]{36}\\.${RegExp.escape(extension)}\$',
+          ).hasMatch(path) ||
+          !EmployeeResourceCardSnapshot._path(
+            path,
+            companyId,
+            frozen['worker_id'],
+          ) ||
+          expiry == null ||
+          !expiry.isAfter(DateTime.now())) {
+        _needsReload = true;
+        throw const EmployeeResourceOutcomeUnconfirmed();
+      }
+      final pending = _QualificationPhotoAppend142(
+        scope: scope,
+        expected: frozen,
+        leaseId: lease['lease_id'] as String,
+        path: path,
+        operationId: _resourceOperationId(),
+        digest: sha256.convert(immutableBytes).toString(),
+        length: immutableBytes.length,
+      );
+      _qualificationPending142 = pending;
+      await scope.check();
+      await scope
+          .bucket('qualification-certificates')
+          .uploadBinary(
+            path,
+            immutableBytes,
+            fileOptions: FileOptions(contentType: mime, upsert: false),
+          );
+      await scope.check();
+      pending.uploadConfirmed = true;
+      await _commitQualificationPhoto142(pending);
+    } catch (_) {
+      if (_qualificationPending142 != null) {
+        _needsReload = true;
+        throw const EmployeeResourceOutcomeUnconfirmed();
+      }
+      rethrow;
+    } finally {
+      _qualificationAppendBusy142 = false;
+      if (_qualificationPending142 == null) await scope.close();
+    }
+  }
+
+  /// Explicit recovery never uploads again or invents another operation UUID.
+  /// A lost upload ACK is verified by reading the same immutable object first.
+  Future<void> resumeQualificationPhoto142() async {
+    final pending = _qualificationPending142;
+    if (pending == null || _qualificationAppendBusy142)
+      throw const EmployeeResourceOutcomeUnconfirmed();
+    _qualificationAppendBusy142 = true;
+    try {
+      await pending.scope.check();
+      if (!pending.uploadConfirmed) {
+        final stored = await pending.scope
+            .bucket('qualification-certificates')
+            .download(pending.path);
+        await pending.scope.check();
+        if (stored.length != pending.length ||
+            sha256.convert(stored).toString() != pending.digest) {
+          throw const EmployeeResourceOutcomeUnconfirmed();
+        }
+        pending.uploadConfirmed = true;
+      }
+      await _commitQualificationPhoto142(pending);
+    } catch (_) {
+      _needsReload = true;
+      throw const EmployeeResourceOutcomeUnconfirmed();
+    } finally {
+      _qualificationAppendBusy142 = false;
+    }
+  }
+
+  Future<Object?> _qualificationRpc142(
+    ProfileImageUploadScope141 scope,
+    String name,
+    Map<String, dynamic> body,
+  ) async {
+    await scope.check();
+    final raw = await client
+        .rpc(name, params: body)
+        .setHeader('Authorization', scope.authorization);
+    await scope.check();
+    return raw;
+  }
+
+  Future<void> _commitQualificationPhoto142(
+    _QualificationPhotoAppend142 pending,
+  ) async {
+    final old = pending.expected;
+    final raw = await _qualificationRpc142(
+      pending.scope,
+      'save_employee_resource_record61',
+      {
+        'p_company_id': companyId,
+        'p_worker_id': old['worker_id'],
+        'p_kind': 'qualification',
+        'p_reference_id': old['qualification_master_id'],
+        'p_target_id': old['id'],
+        'p_expected_snapshot': old['_snapshot'],
+        'p_values': <String, dynamic>{},
+        'p_operation_id': pending.operationId,
+        'p_lease_id': pending.leaseId,
+      },
+    );
+    _receipt(
+      raw,
+      workerId: old['worker_id'] as String,
+      operationId: pending.operationId,
+    );
+    final record = (raw as Map)['record'];
+    final snapshot = old['_snapshot'];
+    if (raw['kind'] != 'qualification' ||
+        record is! Map ||
+        snapshot is! Map ||
+        record.length != snapshot.length ||
+        !snapshot.keys.every(record.containsKey) ||
+        snapshot.keys
+            .where(
+              (k) => !const {
+                'attachment_path',
+                'attachment_extra_paths',
+                'updated_at',
+              }.contains(k),
+            )
+            .any((k) => !same(snapshot[k], record[k])) ||
+        DateTime.tryParse(record['updated_at']?.toString() ?? '') == null ||
+        record['attachment_path'] !=
+            (snapshot['attachment_path'] ?? pending.path) ||
+        !same(record['attachment_extra_paths'], [
+          ...(snapshot['attachment_extra_paths'] as List),
+          if (snapshot['attachment_path'] != null) pending.path,
+        ])) {
+      _needsReload = true;
+      throw const EmployeeResourceOutcomeUnconfirmed();
+    }
+    _qualificationPending142 = null;
+    _needsReload = false;
+    await pending.scope.close();
+  }
+
+  static String _qualificationPhotoExtension142(Uint8List bytes, String mime) {
+    if (bytes.isEmpty || bytes.length > 10485760)
+      throw StateError('10MB以内の写真またはPDFを選択してください。');
+    const formats = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'application/pdf': 'pdf',
+      'image/heic': 'heic',
+      'image/heif': 'heif',
+    };
+    final extension = formats[mime];
+    if (extension == null) throw StateError('写真またはPDFを選択してください。');
+    if (mime == 'application/pdf') {
+      if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-')
+        throw StateError('ファイル形式を確認してください。');
+    } else if (AvatarUploadFormat.inspect(bytes).mime != mime) {
+      throw StateError('ファイル形式を確認してください。');
+    }
+    return extension;
+  }
+
   Future<void> upload(
     Map<String, dynamic> expected,
     Uint8List bytes,
@@ -798,4 +1049,21 @@ class EmployeeResourceCardRepository {
 /// An uncertain mutation must be reconciled by a fresh server read, never retried.
 class EmployeeResourceOutcomeUnconfirmed implements Exception {
   const EmployeeResourceOutcomeUnconfirmed();
+}
+
+class _QualificationPhotoAppend142 {
+  _QualificationPhotoAppend142({
+    required this.scope,
+    required this.expected,
+    required this.leaseId,
+    required this.path,
+    required this.operationId,
+    required this.digest,
+    required this.length,
+  });
+  final ProfileImageUploadScope141 scope;
+  final Map<String, dynamic> expected;
+  final String leaseId, path, operationId, digest;
+  final int length;
+  bool uploadConfirmed = false;
 }

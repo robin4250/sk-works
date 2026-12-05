@@ -1,6 +1,8 @@
 import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../auth/secondary_reset_session_guard.dart';
+
+import 'profile_image_upload_scope141.dart';
 import 'avatar_upload_format.dart';
 
 class ProfileCoverRepository137 {
@@ -10,54 +12,53 @@ class ProfileCoverRepository137 {
   static const filename = 'background137.jpg';
 
   Future<T> _scoped<T>(
-    Future<T> Function(String path, SecondaryResetSessionGuard guard) action,
-  ) async {
-    final guard = SecondaryResetSessionGuard(
-      currentSession: () => client.auth.currentSession,
-      changes: client.auth.onAuthStateChange,
-    );
+    Future<T> Function(String path, ProfileImageUploadScope141 scope) action, {
+    bool Function()? isCurrent,
+  }) async {
+    final scope = ProfileImageUploadScope141(client, isCurrent: isCurrent);
     try {
-      await guard.checkAfterQueuedEvents();
-      final actor = client.auth.currentUser?.id;
-      if (actor == null) throw StateError('ログインが必要です。');
-      final result = await action('$actor/cover/$filename', guard);
-      await guard.checkAfterQueuedEvents();
+      await scope.ready();
+      final result = await action('${scope.actor}/cover/$filename', scope);
+      await scope.check();
       return result;
     } finally {
-      await guard.close();
+      await scope.close();
     }
   }
 
   Future<Uint8List?> load() => _scoped((path, guard) async {
-    final rows = await client.storage
-        .from(bucket)
+    final rows = await guard
+        .bucket(bucket)
         .list(
           path: path.substring(0, path.lastIndexOf('/')),
           searchOptions: const SearchOptions(search: filename, limit: 2),
         );
-    await guard.checkAfterQueuedEvents();
+    await guard.check();
     if (!rows.any((row) => row.name == filename)) return null;
-    final bytes = await client.storage.from(bucket).download(path);
+    final bytes = await guard.bucket(bucket).download(path);
     if (bytes.length > 96 * 1024) throw const FormatException('背景画像を確認できません。');
     return bytes;
   });
 
-  Future<void> save(Uint8List jpeg) => _scoped((path, guard) async {
+  Future<void> save(Uint8List jpeg, {bool Function()? isCurrent}) async {
     if (jpeg.length > 96 * 1024 ||
         AvatarUploadFormat.inspect(jpeg).mime != 'image/jpeg') {
       throw const FormatException('背景画像を確認できません。');
     }
-    await guard.checkAfterQueuedEvents();
-    await client.storage
-        .from(bucket)
-        .uploadBinary(
-          path,
-          jpeg,
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'image/jpeg',
-            cacheControl: '3600',
-          ),
-        );
-  });
+    final immutableBytes = Uint8List.fromList(jpeg);
+    return _scoped((path, guard) async {
+      await guard.check();
+      await guard
+          .bucket(bucket)
+          .uploadBinary(
+            path,
+            immutableBytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+              cacheControl: '3600',
+            ),
+          );
+    }, isCurrent: isCurrent);
+  }
 }

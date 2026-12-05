@@ -9,6 +9,9 @@ class AttendanceShiftContext {
     required this.clockIn,
     required this.verificationMode,
     this.workCategory = 'day',
+    this.inputKind = 'captured',
+    this.sourceRevision = 0,
+    this.declaredWorkCategory,
     this.siteId,
     this.routeId,
     this.vehicleId,
@@ -23,6 +26,10 @@ class AttendanceShiftContext {
   final DateTime clockIn;
   final String verificationMode;
   final String workCategory;
+  final String inputKind;
+  final int sourceRevision;
+  final String? declaredWorkCategory;
+  bool get isSelfDeclared => inputKind == 'self_declared';
   final String? siteId;
   final String? routeId;
   final String? vehicleId;
@@ -36,6 +43,19 @@ class AttendanceShiftContext {
     )?.toLocal();
     final id = row['id']?.toString() ?? '';
     final workerId = row['worker_id']?.toString() ?? '';
+    final inputKind = row['input_kind']?.toString() ?? 'captured';
+    final revision = row['source_revision'];
+    final declared = row['declared_work_category'];
+    if (inputKind == 'self_declared' &&
+        ((revision != null && (revision is! int || revision < 0)) ||
+            (declared != null &&
+                !const {
+                  'day',
+                  'night',
+                  'holiday',
+                  'holiday_night',
+                }.contains(declared))))
+      return null;
     if (row['event_type'] != 'clock_in' ||
         confirmed == null ||
         id.isEmpty ||
@@ -58,6 +78,9 @@ class AttendanceShiftContext {
       clockIn: confirmed,
       verificationMode: row['verification_mode']?.toString() ?? 'manual',
       workCategory: row['work_category']?.toString() ?? 'day',
+      inputKind: inputKind,
+      sourceRevision: revision is int ? revision : 0,
+      declaredWorkCategory: declared is String ? declared : null,
       siteId: row['site_id']?.toString(),
       routeId: row['route_assignment_id']?.toString(),
       vehicleId: row['vehicle_id']?.toString(),
@@ -102,7 +125,7 @@ List<AttendanceShiftContext> openAttendanceShifts(
     if (start == null ||
         closedIds.contains(start.id) ||
         start.clockIn.isAfter(now) ||
-        start.clockIn.isBefore(previousDay) ||
+        (start.clockIn.isBefore(previousDay) && row['_verified_open139'] != true) ||
         (legacyEnd != null && !start.clockIn.isAfter(legacyEnd))) {
       continue;
     }

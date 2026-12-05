@@ -4,7 +4,12 @@ import 'company_work_category_policy.dart';
 import 'company_work_category_repository.dart';
 
 class CompanyWorkCategoryPage extends StatefulWidget {
-  const CompanyWorkCategoryPage({super.key, required this.companyId});
+  const CompanyWorkCategoryPage({
+    super.key,
+    required this.companyId,
+    this.repositoryForTesting,
+  });
+  final CompanyWorkCategoryRepository? repositoryForTesting;
   final String companyId;
   @override
   State<CompanyWorkCategoryPage> createState() =>
@@ -21,7 +26,9 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
   @override
   void initState() {
     super.initState();
-    _repository = CompanyWorkCategoryRepository.maybeCreate();
+    _repository =
+        widget.repositoryForTesting ??
+        CompanyWorkCategoryRepository.maybeCreate();
     _load();
   }
 
@@ -56,11 +63,16 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
   }
 
   CompanyWorkCategoryPolicy _copy({
+    int? dayStart,
+    int? dayEnd,
+    bool clearDayEnd = false,
     int? start,
     int? end,
     Set<int>? days,
     bool? national,
   }) => CompanyWorkCategoryPolicy(
+    dayStartMinute: dayStart ?? _value.dayStartMinute,
+    dayEndMinute: clearDayEnd ? null : dayEnd ?? _value.dayEndMinute,
     nightStartMinute: start ?? _value.nightStartMinute,
     nightEndMinute: end ?? _value.nightEndMinute,
     holidayWeekdays: days ?? _value.holidayWeekdays,
@@ -79,6 +91,21 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
       _value = start
           ? _copy(start: value.hour * 60 + value.minute)
           : _copy(end: value.hour * 60 + value.minute);
+      _result = null;
+    });
+  }
+
+  Future<void> _dayTime(bool start) async {
+    final minute = (start ? _value.dayStartMinute : _value.dayEndMinute) ?? 270;
+    final value = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    );
+    if (!mounted || value == null || _busy) return;
+    setState(() {
+      _value = start
+          ? _copy(dayStart: value.hour * 60 + value.minute)
+          : _copy(dayEnd: value.hour * 60 + value.minute);
       _result = null;
     });
   }
@@ -108,6 +135,8 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
     try {
       final value = CompanyWorkCategoryPolicy.parse(
         CompanyWorkCategoryPolicy(
+          dayStartMinute: _value.dayStartMinute,
+          dayEndMinute: _value.dayEndMinute,
           nightStartMinute: _value.nightStartMinute,
           nightEndMinute: _value.nightEndMinute,
           holidayWeekdays: _value.holidayWeekdays,
@@ -121,7 +150,7 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
         setState(() {
           _snapshot = saved;
           _value = saved.policy!;
-          _result = '勤務区分の設定を保存しました。新しく入力する日報の候補に使います。';
+          _result = '勤務区分の設定を保存しました。新しい出勤・日報の確認候補に使います。';
         });
     } on Object catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -157,7 +186,44 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                SkoLanguageController.tr("① 夜勤として入力する出勤時刻"),
+                SkoLanguageController.tr('日勤の稼働時間'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: editable ? () => _dayTime(true) : null,
+                    child: Text(
+                      '${SkoLanguageController.isEnglish ? 'Start' : '開始'} ${_value.dayStartMinute == null ? (SkoLanguageController.isEnglish ? 'Unset' : '未設定') : _timeText(_value.dayStartMinute!)}',
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: editable ? () => _dayTime(false) : null,
+                    child: Text(
+                      '${SkoLanguageController.isEnglish ? 'End' : '終了'} ${_value.dayEndMinute == null ? (SkoLanguageController.isEnglish ? 'Unset' : '未設定') : _timeText(_value.dayEndMinute!)}',
+                    ),
+                  ),
+                  if (_value.dayEndMinute != null)
+                    TextButton(
+                      onPressed: editable
+                          ? () => setState(
+                              () => _value = _copy(clearDayEnd: true),
+                            )
+                          : null,
+                      child: Text(SkoLanguageController.tr('終了を未設定に戻す')),
+                    ),
+                ],
+              ),
+              Text(
+                SkoLanguageController.tr(
+                  '日勤の終了時刻は未設定のまま保存できます。重なる時間は本人が日勤・夜勤を選びます。',
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                SkoLanguageController.tr("夜勤の稼働時間"),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Row(

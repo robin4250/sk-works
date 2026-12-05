@@ -4,6 +4,174 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    // Release141 fixed interface text
+    "LINEの出勤報告を待っています。": "Waiting for attendance reports from LINE.",
+    "〆確認済み（投稿前・過去分）": "Closing reports confirmed (historical, not posted)",
+    "この下書きの自動投稿：OFF": "Automatic posting for this draft: OFF",
+    "この範囲を使う": "Use this area",
+    "その1・日ごと": "Rule 1: Daily",
+    "その1：全員の〆後に日次投稿\nその2：月末後、全日分がそろったら月次ノート":
+        "Rule 1: Daily post after everyone closes\nRule 2: Monthly note after month-end and all days are confirmed",
+    "その1：日ごとの出勤まとめ": "Rule 1: Daily attendance summary",
+    "その2・月ごと": "Rule 2: Monthly",
+    "その2：月の現場別集計をノートへ": "Rule 2: Monthly site totals in notes",
+    "その日の出勤者全員の〆報告がそろったら、トークに投稿。":
+        "Post to the chat after every worker has a closing report for that day.",
+    "まとめ方・投稿する条件": "Summary instructions and posting conditions",
+    "コードコピー": "Copy code",
+    "ルールを追加": "Add rule",
+    "ルール名": "Rule name",
+    "ルール名を80文字以内で入力してください。": "Enter a rule name of no more than 80 characters.",
+    "ログインが切り替わりました。": "The signed-in account has changed.",
+    "ログインしてください。": "Please sign in.",
+    "ログインし直してください。": "Please sign in again.",
+    "下書きを保存しました。稼働中のルールにはまだ反映していません。":
+        "Draft saved. The active rules have not been changed.",
+    "例（氏名・現場名は仮名です）": "Example (fictional people and sites)",
+    "保存済みのルール": "Saved rules",
+    "保存済みの内容を再読み込み": "Reload saved details",
+    "保存結果を特定できません。": "The save result could not be identified.",
+    "保存結果を確認できませんでした。入力内容は残しています。再読み込みして保存済みの内容を確認してください。":
+        "The save result could not be confirmed. Your input is preserved. Reload and check the saved details.",
+    "元の報告や掲載内容を確認してください。自動では上書きしません。":
+        "Review the original reports and posted content. They will not be overwritten automatically.",
+    "写真を切り取れませんでした。選び直してください。":
+        "The photo could not be cropped. Please select it again.",
+    "写真を動かす・拡大して、枠の中に合わせます。":
+        "Move and zoom the photo to position it inside the frame.",
+    "切り取り": "Crop",
+    "報告・〆待ち": "Waiting for reports or closing reports",
+    "変更内容は下書きとして保存します。下書きの保存だけでは、稼働中のルールには反映されません。":
+        "Changes are saved as a draft. Saving a draft alone does not change the active rules.",
+    "対象の開始日": "Start date",
+    "投稿先のトーク": "Destination chat",
+    "投稿先は別のトークを選んでください。": "Choose a different chat as the destination.",
+    "投稿条件を4000文字以内で入力してください。":
+        "Enter posting conditions of no more than 4,000 characters.",
+    "拾うLINEトーク": "Source LINE chat",
+    "拾うトークと投稿先を選んでください。": "Choose both the source and destination chats.",
+    "掲載済み": "Posted",
+    "文章の形式": "Message format",
+    "文章の形式を2000文字以内で入力してください。":
+        "Enter a message format of no more than 2,000 characters.",
+    "月末を過ぎ、全日分の〆がそろったらチャットのノートに掲載。手当は回数、金額は載せません。":
+        "Post a chat note after month-end when closing reports cover every day. Allowances are occurrence counts; no monetary amounts are shown.",
+    "未対応のルールです。": "This rule is not supported.",
+    "状態を再読み込み": "Refresh status",
+    "稼働中の自動集計はありません。": "There are no active automatic summaries.",
+    "稼働状況を確認できません。再読み込みしてください。": "Status could not be checked. Please reload.",
+    "自動処理を停止": "Pause automation",
+    "自動処理を開始": "Start automation",
+    "自動投稿ルール": "Automatic posting rules",
+    "自動集計・投稿：停止中": "Automatic summaries and posting: Paused",
+    "自動集計・投稿：稼働中": "Automatic summaries and posting: Active",
+    "訂正を確認して反映": "Review and apply correction",
+    "訂正を確認して反映しますか？": "Review and apply this correction?",
+    "訂正・内容の確認待ち": "Awaiting review of corrections or content",
+    "訂正前": "Before correction",
+    "訂正後": "After correction",
+    "設定の権限または状態を確認できません。":
+        "Settings permission or status could not be verified.",
+    "設定を読み込めません。": "Settings could not be loaded.",
+    "設定を読み込めませんでした。権限と接続を確認して再読み込みしてください。":
+        "Settings could not be loaded. Check your permissions and connection, then reload.",
+    "設定・権限の確認が必要です。現在は投稿を保留しています。":
+        "Settings or permissions need review. Posting is currently on hold.",
+    "開始日より前の報告は対象にしません。": "Reports before the start date are excluded.",
+    "開始日を確認してください。": "Check the start date.",
+    "12/1（火）6名\n第1現場：山田・佐藤　定時／鉄骨\n第2現場：鈴木　定時\n第3現場：田中・高橋・伊藤　定時\n合計：6名／残業0h":
+        "Dec 1 (Tue): 6 workers\nSite 1: Yamada, Sato — regular hours / steelwork\nSite 2: Suzuki — regular hours\nSite 3: Tanaka, Takahashi, Ito — regular hours\nTotal: 6 workers / 0h overtime",
+
+    // Release141 help and verification
+    "LINEトーク / 自動投稿ルール": "LINE chats / Automatic posting rules",
+    "LINE出勤まとめ・その1（日ごと）": "LINE attendance summary: Rule 1 (daily)",
+    "LINE出勤まとめ・その2（月ごと）": "LINE attendance summary: Rule 2 (monthly)",
+    "その日の出勤者全員の〆がそろったら、指定したSKOトークへ自動投稿します。":
+        "A summary is posted to the selected SKO chat after every reported worker has a closing report for the day.",
+    "チャット / トーク名": "Chat / Chat name",
+    "チャットの参加者": "Chat participants",
+    "トーク上部の名前をタップする": "Tap the chat name at the top.",
+    "トーク名の右に人数を表示します。参加者は名前から確認できます。":
+        "The member count appears beside the chat name. Tap the name to check participants.",
+    "プロフィールの本人写真または背景写真の変更を開く":
+        "Open the option to change your profile or cover photo.",
+    "プロフィール写真と本人サイン": "Profile photos and your saved signature",
+    "休日も「全員休み」などの報告で確定する":
+        "Confirm days off with an explicit report such as Everyone off.",
+    "保存済み受信トークは閲覧専用です。LINE連携が有効な共有チャットでは、新しいテキストをLINEへ送信できます。出勤の自動まとめは指定したSKOトーク・ノートへ投稿します。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。対象月の保存データと集計範囲を確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。":
+        "Saved incoming chats are read-only. Shared chats with an active LINE connection can send new text messages to LINE. Automatic attendance summaries are posted to the selected SKO chat and notes. Monthly headcount and total person-days are separate. Current rates are not applied to past months automatically. Check saved records and the date range for the selected month. Verify incoming LINE messages and invoices against actual records during internal testing. Check participation and access in Joined groups. Adding a connection does not itself send a LINE message or grant attendance or invoice management permissions.",
+    "保留があれば、不明な日付・名前・時間を確認する":
+        "If processing is on hold, check unclear dates, names or hours.",
+    "共有チャットでは、LINE連携が有効なら新しいテキストをLINEへ送信できます。保存済み受信トークは閲覧専用です。「自動投稿ルール」で稼働状態と読取元・投稿先を確認します。その1は全員の〆がそろってから日次投稿し、投稿後の訂正は内容を確認して反映します。その2は月末後、全日分が確定してから現場別の月次ノートを作成します。手当は回数、金額は載せません。自動まとめの投稿先はSKOです。下書き保存だけでは稼働中のルールは変わりません。「マスター権限」に履歴のチャット・請求書・単価設定・月別の表をまとめています。保存済み履歴の集計と、正式な出勤・請求の登録はそれぞれの確認・承認手順で進めます。":
+        "Shared chats with an active LINE connection can send new text messages to LINE. Saved incoming chats are read-only. Open Automatic posting rules to check status, source and destination. Rule 1 posts daily after everyone has a closing report; review corrections before applying them to a posted summary. Rule 2 creates a monthly note after month-end when every day is confirmed. Allowances are occurrence counts; no monetary amounts are shown. Automatic summaries are posted within SKO. Saving a draft does not change active rules. Master permissions contains history chats, invoices, rates and monthly tables. Historical totals, official attendance and invoices retain their own review and approval procedures.",
+    "写真の使う範囲を選び、保存後の表示を確認します。":
+        "Select the area of the photo to use, then check the saved result.",
+    "写真を選び、枠の中に使う部分を合わせる":
+        "Choose a photo and position the area you want inside the crop frame.",
+    "切り取りを確定し、保存後の表示を確認する": "Confirm the crop and check the saved photo.",
+    "切り替え後も5秒間表示されるので、必要ならもう一度選ぶ":
+        "The controls stay visible for another five seconds after switching; choose again if needed.",
+    "初回登録でコード、招待された番号、パスワードを入力する":
+        "Enter the code, invited phone number and password in initial registration.",
+    "参加者一覧と閲覧範囲を確認する": "Check the participant list and access information.",
+    "参加者限定・個人トークは、管理者でも参加が必要です。会社・現場など権限で見えるトークでは、参加者一覧が閲覧可能な全員を表すとは限りません。元のLINEの参加者とSKOの参加者は別です。":
+        "Administrators also need to participate in member-only and private chats. For company, site and other permission-based chats, the list may not include everyone who can view the chat. LINE participants and SKO participants are separate.",
+    "名前の右に人数、右側に招待ボタンを表示します。トーク名をタップするとプロフィールアイコンが並び、アイコンから参加者一覧を開けます。参加者限定・個人トークは管理者でも参加が必要です。会社・現場などの権限で見えるトークでは、一覧が閲覧可能な全員を示すとは限りません。元のLINEとSKOの参加者は別です。友達・グループを選んでトークし、未読は赤い数字で確認します。右スワイプはピン留め・通知音、左スワイプは非表示・削除です。個別トークの削除は自分の端末の一覧だけに反映します。グループ設定から写真の変更・友達の招待・参加者の確認・LINEトークの追加ができます。":
+        "The member count appears beside the name, with Invite on the right. Tap the name to show profile icons, then tap an icon to open participants. Administrators also need to participate in member-only and private chats. For company, site and other permission-based chats, the list may not include everyone with access. LINE and SKO participants are separate. Choose a friend or group to chat; red numbers show unread messages. Swipe right for pin and notification sound settings, or left to hide or delete. Deleting a private chat removes it only from the list on your device. Group settings includes photo changes, invitations, participants and adding a LINE chat.",
+    "対象月の未報告日と、訂正の確認待ちがないか確認する":
+        "Check for missing days and corrections awaiting confirmation in the selected month.",
+    "承認後にログインし、会社名・本人情報・引き継いだデータを確認する":
+        "After approval, sign in and check the company, personal information and inherited records.",
+    "投稿後の訂正は、訂正前後を確認してから反映する":
+        "Review the original and corrected totals before applying a correction to a posted summary.",
+    "日本語 / English": "Japanese / English",
+    "日本語／Englishの切り替え": "Switching between Japanese and English",
+    "月末を過ぎ、対象月の全日分が確定したら、投稿先のノートへ月次集計を載せます。":
+        "After month-end, a monthly summary is added to the destination chat notes once every day in the month is confirmed.",
+    "朝の現場・出勤者と、定時・残業などの〆報告がそろうまで待つ":
+        "Wait for morning site and worker reports and closing reports, including regular hours or overtime.",
+    "未報告を定時や休日として補完しません。正式なSKO出勤の保存とは別です。投稿前の明確な訂正は反映し、投稿後に集計が変わる訂正は確認待ちにします。下書き保存だけでは稼働中のルールは変わりません。":
+        "Missing reports are not filled in as regular work or days off. This is separate from official SKO attendance. Clear corrections received before posting are reflected. Changes to a posted total await confirmation. Saving a draft does not change active rules.",
+    "本人サインはプレビューで確認する": "Check your saved signature in the preview.",
+    "本人写真と背景写真は別に保存します。サインは縦横比を保って表示します。写真やサインの変更は、画面に表示される本人確認・承認の手順に従います。":
+        "Your profile photo and cover photo are saved separately. Signatures retain their aspect ratio. Follow the identity verification and approval steps shown when changing a photo or signature.",
+    "案内URL / 初回登録": "Guide URL / Initial registration",
+    "案内URLを開き、自分の端末にSKOを入れる":
+        "Open the guide URL and install SKO on your device.",
+    "準備済み会社を引き継ぐ": "Receiving a prepared company",
+    "現場別に出勤・残業・早出・手当・夜勤を集計し、最後に出勤・早出・残業・手当の総合計を載せます。出勤と夜勤は人日、残業と早出は時間、手当は回数です。金額は載せません。例：A現場、山田・佐藤。実際の設定は権限のあるトークを選びます。":
+        "Each site lists attendance, overtime, early work, allowances and night shifts. The final total lists attendance, early work, overtime and allowances across all sites. Attendance and night shifts use person-days; overtime and early work use hours; allowances use occurrence counts. No monetary amounts are shown. Example: Site A, Yamada and Sato. Choose chats you have permission to use for the actual settings.",
+    "登録済みの番号では現在のパスワードを使います。対象として準備された資格証・提出書類と、2026年10月1日から本人が引き継ぎを完了した日までの出勤を確認します。通常の会社移動で提出書類を一律に共有する設定ではありません。検証用コードは本人用コードと別です。":
+        "For an existing phone account, use its current password. Check the qualifications, submitted documents and attendance prepared for transfer, from 1 October 2026 through the date the representative completes receipt. This does not automatically share submitted documents during ordinary company moves. Test codes are separate from representative codes.",
+    "登録準備を送信し、招待元の最終承認を待つ":
+        "Submit registration preparation and wait for final approval from the inviter.",
+    "管理者が準備した会社を、代表者本人の登録と最終承認で受け取ります。":
+        "The representative receives the company prepared by the administrator after registering and receiving final approval.",
+    "翌月になってから、ノートの「何年何月分の集計」を確認する":
+        "In the following month, check the note headed with the year and month of the summary.",
+    "自動投稿ルール / その2・月ごと": "Automatic posting rules / Rule 2: Monthly",
+    "表示されたプロフィールアイコンをタップする": "Tap one of the profile icons shown.",
+    "読取元のLINEトーク、投稿先、対象開始日と稼働状態を確認する":
+        "Check the source LINE chat, destination, start date and active status.",
+    "起動後5秒以内にヘッダーの「日本語」または「English」を押す":
+        "Within five seconds of launch, tap Japanese or English in the header.",
+    "起動時のヘッダーから表示言語を選びます。":
+        "Choose the display language from the header when the app starts.",
+    "選んだ言語はこの端末に保存します。会社名・人名・入力した文章は翻訳しません。":
+        "Your choice is saved on this device. Company names, personal names and text you enter are not translated.",
+    "ベータ版の利用手順です。自分の役割と、画面に表示される権限を確認してご利用ください。":
+        "These are beta instructions. Check your role and the permissions shown on each screen.",
+    "ベータ版の主な機能と操作手順をまとめています。":
+        "An overview of the beta features and how to use them.",
+    "検証用コードを発行": "Issue a test code",
+    "検証用コード": "Test code",
+    "末尾0001だけが使える検証用コードを発行します。本人用コードと会社の管理者は確定しません。":
+        "Issue a test code for the phone ending in 0001 only. The representative code stays unused and permanent company ownership is not assigned.",
+    "今回の検証を終了": "Finish this test",
+    "今回の検証用権限と、変更されていない検証用の添付を終了します。本人用コードと元の会社連携・出勤・書類は保持します。":
+        "Remove this test access and its unchanged test evidence. The representative code, original company connections, attendance and documents are preserved.",
+    "ベータ版 改訂 2026-12-05": "Beta edition, revised 5 December 2026",
+
     '「背景写真」から写真を選ぶ（横長・軽量で保存）':
         'Choose Cover photo to save a small landscape background image.',
     "休日日勤": "Holiday day shift",
@@ -956,8 +1124,8 @@ const englishLanguagePack = LanguagePack(
     "10月・11月は保存済みの手当明細を表示します。再計算は設定の「協力会社の特例登録」から行います。":
         "October and November show saved allowance statements. To recalculate them, use One-time partner registration in Settings.",
     "協力会社の特例登録": "One-time partner registration",
-    "対象2社の準備・検証・本人への引き継ぎ":
-        "Prepare and test the two companies, then hand them to their representatives",
+    "対象3社の準備・検証・本人への引き継ぎ":
+        "Prepare and test the three companies, then hand them to their representatives",
     "確認して進む": "Confirm and continue",
     "今回の対象2社だけを準備します。過去の出勤・給与はここでは移行しません。":
         "Prepare only the two designated companies. Past attendance and payroll are not migrated here.",

@@ -11,6 +11,7 @@ import 'features/payroll/common_allowance_entry_access.dart';
 import 'international/feature_display_label.dart';
 import 'features/auth/invitation_launch_context.dart';
 import 'international/language_switcher.dart';
+import 'international/transient_language_header141.dart';
 import 'features/attendance/checkout_report_gate.dart';
 import 'features/auth/authenticated_navigation_boundary.dart';
 import 'features/payroll/company_common_allowance_entry_page.dart';
@@ -167,15 +168,17 @@ class SkWorksApp extends StatelessWidget {
                   supportedLocales: const [Locale('ja'), Locale('en')],
                   localizationsDelegates: GlobalMaterialLocalizations.delegates,
                   theme: SkoTheme.light(palette),
-                  builder: (context, child) => CheckoutReportGate(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        SkoGlobalScrollChrome(
-                          child: child ?? const SizedBox.shrink(),
-                        ),
-                        const FloatingHelpOverlay(),
-                      ],
+                  builder: (context, child) => SkoTransientLanguageHeader141(
+                    child: CheckoutReportGate(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          SkoGlobalScrollChrome(
+                            child: child ?? const SizedBox.shrink(),
+                          ),
+                          const FloatingHelpOverlay(),
+                        ],
+                      ),
                     ),
                   ),
                   home: SupabaseBackend.isInitialized
