@@ -1,0 +1,10 @@
+{
+  "serverDeployed": true,
+  "syntheticAuthorizationCases": 7,
+  "changesReadOnlyDistributionLookup": true,
+  "mutationPermissionsChanged": false,
+  "newNativeBuildRequired": false,
+  "android166Installed": true,
+  "actualEmployeeListVerified": false,
+  "testLogSha256": "991063c6b49484f71c7048a2bdc498d5b1ddb8d56ac9cca890acacbe53eefb91"
+}

@@ -1,0 +1,16 @@
+insert into public.companies values('30000000-0000-0000-0000-000000000001','https://example.invalid/company-one'),('30000000-0000-0000-0000-000000000002','https://example.invalid/company-two');
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000002',false);
+select public.check166(public.initial_registration_distribution_settings()->>'testflight_url'='https://example.invalid/company-one','full support reads linked company distribution URL');
+update private.fixture_support166 set live=false where user_id=auth.uid();
+do $$begin begin perform public.initial_registration_distribution_settings();raise exception 'expired accepted';exception when insufficient_privilege then raise notice 'PASS: expired support denied';end;end$$;
+update private.fixture_support166 set live=true where user_id=auth.uid();
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000003',false);
+do $$begin begin perform public.initial_registration_distribution_settings();raise exception 'manager accepted';exception when raise_exception then if sqlerrm<>'管理者だけが設定できます'then raise;end if;raise notice 'PASS: ordinary manager remains denied';end;end$$;
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000004',false);
+do $$begin begin perform public.initial_registration_distribution_settings();raise exception 'viewer accepted';exception when raise_exception then if sqlerrm<>'管理者だけが設定できます'then raise;end if;raise notice 'PASS: viewer support remains denied';end;end$$;
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000001',false);
+select public.check166(public.initial_registration_distribution_settings()->>'testflight_url'='https://example.invalid/company-one','main owner unchanged');
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000005',false);
+select public.check166(public.initial_registration_distribution_settings()->>'testflight_url'='https://example.invalid/company-two','other company owner cannot read linked company URL');
+select set_config('fixture.actor','',false);
+do $$begin begin perform public.initial_registration_distribution_settings();raise exception 'anonymous accepted';exception when insufficient_privilege then raise notice 'PASS: anonymous denied';end;end$$;
