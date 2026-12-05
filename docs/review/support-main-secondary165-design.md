@@ -1,6 +1,6 @@
 # Support main-ID secondary authentication, revision 165
 
-Status: database migration deployed on 2026-12-06; client 165 built for staged verification, not yet published at the root or installed on Android. No sub IDs have adopted the protocol yet. This replaces neither company authorization nor the company-sub password.
+Status: database migration deployed on 2026-12-06; client 165 published at its staged Web URL (96/96 file hashes verified) and signed release 165 installed on the connected Android. The Web root remains on 161. No sub IDs have adopted the protocol yet. This replaces neither company authorization nor the company-sub password.
 
 ## Agreed behavior
 
@@ -50,3 +50,5 @@ Status: database migration deployed on 2026-12-06; client 165 built for staged v
 - Existing 3 support IDs must remain unadopted until real Android verification and a compatible-client rollout.
 
 Still required: real main-to-company login and page-open confirmation, expiry/revocation checks on the actual client, root Web publication, native distribution as appropriate, and eventual Yoshida phone restoration/login.
+
+Actual device handoff: legacy test-sub session signed out normally. Android 165 is at the test main-ID login screen, phone ending 3110 entered. Existing main password entry is pending from the user. No new credential has been created; no sub ID has adopted 165 yet. Revision saved on branch commit 6fd0b57a; runtime integration into main remains pending.
