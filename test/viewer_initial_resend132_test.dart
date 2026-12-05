@@ -72,7 +72,7 @@ void main() {
       final preview = t
           .widget<SelectableText>(find.byType(SelectableText))
           .data!;
-      expect(preview, startsWith('${'a' * 48}\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'));
+      expect(preview, startsWith('${'a' * 48}\n\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'));
       expect(preview, isNot(contains('Copy')));
       expect(RegExp(r'https://[^\s]+').allMatches(preview), hasLength(2));
       expect(preview, contains('Open the English guide here'));
