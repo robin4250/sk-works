@@ -1,12 +1,14 @@
 {
   "actualIssuerUIRequestSucceeded": true,
-  "onlyTestSubIdChanged": true,
-  "expectedRole": "manager",
+  "actualIssuerUIReapprovalSucceeded": true,
+  "role": "manager",
   "requestedProfile": "company_full_support",
   "credentialState": "ready",
-  "companyApprovalState": "pending",
-  "businessAccessActive": false,
-  "auditedRequestCount": 1,
-  "finalApprovalPending": true,
-  "androidRefreshPending": true
+  "companyApprovalState": "approved",
+  "businessAccessActive": true,
+  "activationCount": 1,
+  "androidListShowsFullAccessAvailable": true,
+  "finalApprovalPending": false,
+  "androidCompanyPasswordPromptOpen": true,
+  "sameIdAndPasswordPreserved": true
 }
