@@ -8,6 +8,8 @@ on:
       - 'supabase/functions/_shared/employee_bootstrap_email.mjs'
       - 'supabase/migrations/*legacy_employee_onboarding_recovery149.sql'
       - 'tool/test_legacy_employee_recovery149.py'
+      - 'tool/test_service_account_access149.py'
+      - 'supabase/migrations/*restore_service_account_access_predicate149.sql'
       - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
   push:
     branches: [main, fix/legacy-employee-onboarding-recovery-20261205]
@@ -15,6 +17,8 @@ on:
       - 'supabase/functions/**'
       - 'supabase/migrations/*legacy_employee_onboarding_recovery149.sql'
       - 'tool/test_legacy_employee_recovery149.py'
+      - 'tool/test_service_account_access149.py'
+      - 'supabase/migrations/*restore_service_account_access_predicate149.sql'
       - '.github/workflows/legacy-employee-onboarding-recovery149.yml'
 permissions:
   contents: read
@@ -46,3 +50,8 @@ jobs:
           SKO_RECOVERY_LOCAL_PG_USER: postgres
           PGHOST: 127.0.0.1
         run: python3 tool/test_legacy_employee_recovery149.py
+      - name: Real service-role access predicate and least-privilege checks
+        env:
+          SKO_RECOVERY_LOCAL_PG_USER: postgres
+          PGHOST: 127.0.0.1
+        run: python3 tool/test_service_account_access149.py
