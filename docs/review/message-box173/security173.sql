@@ -1,0 +1,25 @@
+\set ON_ERROR_STOP on
+select set_config('test.actor','20000000-0000-4000-8000-000000000001',false);
+update public.company_members set employment_ended_at=null;
+update private.support_main_sub_links142 set link_state='approved';
+create temporary table new173 as select public.message_box_save172('30000000-0000-4000-8000-000000000001',null,'Private title','Private body',2,null)v;
+select set_config('test.actor','40000000-0000-4000-8000-000000000001',false);
+select public.check172((public.message_box_list172('30000000-0000-4000-8000-000000000001')->>'total')::int=0,'draft hidden from recipient before attachments complete');
+select set_config('test.actor','20000000-0000-4000-8000-000000000001',false);
+select public.check172((public.message_box_publish173('30000000-0000-4000-8000-000000000001',(select(v->'message'->>'id')::uuid from new173),0)->>'notifications_created')::int=3,'notify selected manager plus linked main and sub identities');
+select public.check172((public.message_box_publish173('30000000-0000-4000-8000-000000000001',(select(v->'message'->>'id')::uuid from new173),0)->>'notifications_created')::int=0,'retry does not duplicate notifications');
+select public.check172(not exists(select 1 from public.app_notifications where recipient_user_id in('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000004')),'author and unselected staff not notified');
+select public.check172(not exists(select 1 from public.app_notifications where body like'%Private%'or title like'%Private%'),'notification history does not copy message content');
+select public.check172((select company_id='10000000-0000-4000-8000-000000000002'from public.app_notifications where recipient_user_id='20000000-0000-4000-8000-000000000005'),'recipient main notification appears in own company');
+select set_config('test.actor','20000000-0000-4000-8000-000000000005',false);
+select public.check172((public.message_box_notification_target173((select id from public.app_notifications where recipient_user_id=auth.uid()),(select(v->'message'->>'id')::uuid from new173))->'message'->>'title')='Private title','recipient notice resolves exact authorized message');
+select public.denied172($q$select public.message_box_notification_target173((select id from public.app_notifications where recipient_user_id='20000000-0000-4000-8000-000000000002'),(select(v->'message'->>'id')::uuid from new173))$q$,'cannot open another recipients notification');
+select public.denied172($q$select public.message_box_notification_target173((select id from public.app_notifications where recipient_user_id=auth.uid()),'99999999-9999-4999-8999-999999999999')$q$,'notice target UUID substitution rejected');
+update private.support_sub_ids142 set company_state='paused'where id='30000000-0000-4000-8000-000000000001';
+select public.denied172($q$select public.message_box_notification_target173((select id from public.app_notifications where recipient_user_id=auth.uid()),(select(v->'message'->>'id')::uuid from new173))$q$,'paused link denies saved notification target');
+update private.support_sub_ids142 set company_state='enabled'where id='30000000-0000-4000-8000-000000000001';
+select set_config('test.actor','20000000-0000-4000-8000-000000000002',false);
+delete from private.support_message_delegates172 where user_id=auth.uid();
+select public.denied172($q$select public.message_box_notification_target173((select id from public.app_notifications where recipient_user_id=auth.uid()),(select(v->'message'->>'id')::uuid from new173))$q$,'removed delegate cannot follow old notice');
+select public.check172(not has_table_privilege('authenticated','private.support_message_notice_receipts173','select'),'client cannot inspect recipient outbox');
+select public.check172(not has_function_privilege('anon','public.message_box_publish173(uuid,uuid,bigint)','execute'),'anonymous publish denied');
