@@ -8,6 +8,9 @@ import fitz
 
 root = Path('build/trade-document-label-spacing')
 geometry = json.loads(Path('docs/fixtures/trade-document-design/original-design-20261029.json').read_text())
+# Approved build 115 unit-column widening; the original fixture stays immutable.
+for kind in ['order', 'acceptance']:
+    geometry[kind]['grid_columns'][2] -= 10
 results = []
 for kind in ['order', 'acceptance']:
     document = fitz.open(root / f'{kind}.pdf')

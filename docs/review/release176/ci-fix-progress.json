@@ -24,7 +24,10 @@
     "fullLocalSuite": "Interrupted by host disk exhaustion after 1635 passes; two missing local PGlite path cases and contact envelope rendering rerun and passed separately. Exact-commit GitHub full suite required.",
     "explicitAppendixWorkflows": "All three invoice page/text/pixel comparisons and payment page/seal comparisons passed with separate standalone financial and appendix fixtures.",
     "sessionRecovery": "Dedicated synthetic SDK restoration/Face unlock workflow passed with current registration gate response.",
-    "payrollHistoricalFixtures": "Manual insurance and six-base payroll-unit SQL passed independent of runner-created execution months."
+    "payrollHistoricalFixtures": "Manual insurance and six-base payroll-unit SQL passed independent of runner-created execution months.",
+    "siteOrderUi": "299 passed across all 31 UI test files; seven existing native-artifact-dependent skips remain explicitly reported.",
+    "documentSettings": "82 passed; separate document and financial PDF pages, bounds, complete contract terms and all seven seal positions verified.",
+    "staticLabels": "Approved 130/110/42.5/25.5pt widths, full-em gaps and glyph pixels passed with approved build 115 geometry delta."
   },
   "published176": "Existing published native artifacts unchanged; this is a follow-up GitHub CI correction."
 }
