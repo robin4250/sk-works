@@ -36,7 +36,13 @@ void main(){
   expect(utf8.encode(jsonEncode(TradeDocumentTermsSnapshot.reference)).length,lessThan(512));
  });
  test('approved front geometry source is preserved exactly without sample company names',(){
-  final expected=jsonDecode(File('docs/fixtures/trade-document-design/original-design-20261029.json').readAsStringSync());expect(tradeDocumentFormGeometry,expected);
+  final expected=jsonDecode(File('docs/fixtures/trade-document-design/original-design-20261029.json').readAsStringSync());
+  // Build 115 (ed3c8f9b) deliberately widened both unit cells by 10pt.
+  // Retain the immutable original fixture and verify only those approved deltas.
+  for (final kind in ['order', 'acceptance']) {
+    (expected[kind]['grid_columns'] as List)[2] -= 10;
+  }
+  expect(tradeDocumentFormGeometry,expected);
  });
  test('unknown version/hash/title/null/additional fields fail closed and existing reference is never silently replaced',(){
   for(final value in [null,{...TradeDocumentTermsSnapshot.reference,'version':2},{...TradeDocumentTermsSnapshot.reference,'schema':1.0},{...TradeDocumentTermsSnapshot.reference,'design_sha256':'0'*64},{...TradeDocumentTermsSnapshot.reference,'renderer_contract':'unknown'},{...TradeDocumentTermsSnapshot.reference,'source_sha256':'0'*64},{...TradeDocumentTermsSnapshot.reference,'title':'別の題名'},{...TradeDocumentTermsSnapshot.reference,'extra':true}]){

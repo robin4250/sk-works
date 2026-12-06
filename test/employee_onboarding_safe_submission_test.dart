@@ -105,8 +105,9 @@ class Fixture {
         'Id': 'synthetic',
       });
     }
-    if (path.endsWith('/submit_claimed_employee_profile'))
+    if (path.endsWith('/submit_claimed_employee_profile')) {
       return json(claimedId);
+    }
     if (path.endsWith('/$safeName') || path.endsWith('/$oldName')) {
       if (saveError != null) return error(saveError!);
       return http.Response('', 204);
@@ -441,10 +442,12 @@ void main() {
         await fill(tester);
         f.onCap = (count) async {
           if (count != 3) return;
-          if (mode == 'network')
+          if (mode == 'network') {
             throw http.ClientException('synthetic offline');
-          if (mode == 'malformed')
+          }
+          if (mode == 'malformed') {
             f.capability = {'photo_upload_allowed': false};
+          }
           if (mode == 'denied') f.capError = '42501';
           if (mode == 'changed') f.capError = 'PGRST202';
           if (mode == 'actor') await f.login(other);

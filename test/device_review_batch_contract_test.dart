@@ -80,18 +80,11 @@ void main() {
     expect(map, source_match.code("if (data.home != null) ...["));
     expect(map, source_match.code('選択地点を複数ピンで地図表示'));
     expect(sitesPage, source_match.code('const GeneralSiteMapPage()'));
-    expect(sitesPage, source_match.code("SkoLanguageController.tr('現場データ')"));
-    expect(sitesPage, source_match.code("SkoLanguageController.tr('現場登録')"));
-    expect(sitesPage, source_match.code("SkoLanguageController.tr('現場マップ')"));
-    expect(sitesPage, source_match.code("controlKey: 'site_map'"));
-    expect(sitesPage, source_match.code("controlKey: 'site_register'"));
-    expect(RegExp(r'child: SiteCompactAction\(').allMatches(sitesPage), hasLength(2));
-    expect(sitesPage, source_match.code('floatingActionButton: Padding('));
-    expect(sitesPage, source_match.code('padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)'));
-    expect(sitesPage, source_match.code('FloatingActionButtonLocation.centerFloat'));
-    expect(sitesPage, source_match.code('width: MediaQuery.sizeOf(context).width - 32'));
-    expect(sitesPage, source_match.code('Expanded('));
-    expect(map, source_match.code("title: Text(SkoLanguageController.tr(widget.title))"));
+    expect(sitesPage, source_match.code("title: Text(SkoLanguageController.tr('現場'))"));
+    expect(sitesPage, source_match.code("key: const ValueKey('site_map')"));
+    expect(sitesPage, source_match.code("key: const ValueKey('site_register')"));
+    expect(sitesPage, source_match.code('_loading || !_canCreateSites ? null : _add'));
+    expect(map, source_match.code("title: CompanyLogoText113(SkoLanguageController.tr(widget.title))"));
     expect(app, source_match.code('const AdminSiteMapPage()'));
     expect(prepareIos, source_match.code('import MapKit'));
     expect(prepareIos, source_match.code('MKMarkerAnnotationView'));
@@ -117,7 +110,7 @@ void main() {
     expect(reportRepository, source_match.literal('save_daily_report_signature'));
     expect(reportRepository, source_match.code('route_assignment_id'));
 
-    expect(companyData, source_match.code("title: Text(SkoLanguageController.tr('会社データ'))"));
+    expect(companyData, source_match.code("title: CompanyLogoText113(SkoLanguageController.tr('会社データ'))"));
     expect(companyData, source_match.literal('法人番号（任意・13桁、個人事業主は空欄）'));
     expect(companyData, source_match.literal('会社FAX番号'));
     expect(companyData, source_match.literal('銀行名'));

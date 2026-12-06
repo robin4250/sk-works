@@ -59,8 +59,9 @@ class _EmployeeInitialRegistrationPageState
     _authSubscription = _repository?.authChanges.listen((event) {
       if (!mounted ||
           _loadedSession == null ||
-          _repository.sessionKey == _loadedSession)
+          _repository.sessionKey == _loadedSession) {
         return;
+      }
       _loadGeneration++;
       _smsDrafts.clear();
       _testFlightUrl.clear();
@@ -143,8 +144,9 @@ class _EmployeeInitialRegistrationPageState
     if (state == AppLifecycleState.resumed &&
         mounted &&
         ModalRoute.of(context)?.isCurrent == true &&
-        !_loading)
+        !_loading) {
       _load();
+    }
   }
 
   Future<void> _saveTestFlightUrl() async {
@@ -262,8 +264,9 @@ class _EmployeeInitialRegistrationPageState
       EmployeeInviteResult? renewed;
       if (resendInitial) {
         renewed = await repository.resendInitialInvitation132(current.id);
-        if (!mounted || repository.actorId != actor || _loadedActor != actor)
+        if (!mounted || repository.actorId != actor || _loadedActor != actor) {
           return;
+        }
       }
       String? messageFor(InitialRegistrationEmployee row) => resendInitial
           ? (renewed == null ? null : employeeInviteSms(renewed))
@@ -587,13 +590,14 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
       if (mounted && _sameActor) setState(() => _permissionCurrent = true);
     } catch (_) {
       widget.repository.clearRegistrationSecrets();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _permissionCurrent = false;
           _result = null;
           _existingAccountCode = null;
           _error = '従業員登録の編集権限を確認してください。';
         });
+      }
     } finally {
       _checkingPermission = false;
     }

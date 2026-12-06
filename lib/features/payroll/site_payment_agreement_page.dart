@@ -39,11 +39,12 @@ class _SitePaymentAgreementPageState extends State<SitePaymentAgreementPage> {
 
   Future<void> _load() async {
     if (!SupabaseBackend.isInitialized || _client.auth.currentUser == null) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = 'ログインが必要です。';
         });
+      }
       return;
     }
     setState(() {
@@ -133,11 +134,12 @@ class _SitePaymentAgreementPageState extends State<SitePaymentAgreementPage> {
       );
       await _load();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _busy = false;
         });
+      }
     }
   }
 
@@ -245,8 +247,9 @@ class _SitePaymentAgreementPageState extends State<SitePaymentAgreementPage> {
           area != null &&
           price.isFinite &&
           area.isFinite &&
-          (price * area).isFinite)
+          (price * area).isFinite) {
         fields['base_amount_yen']!.text = rounded(price * area).toString();
+      }
       final taxable = num.tryParse(fields['taxable_amount_yen']!.text);
       final rate = num.tryParse(fields['tax_rate']!.text);
       if (!manualTax &&
@@ -254,10 +257,11 @@ class _SitePaymentAgreementPageState extends State<SitePaymentAgreementPage> {
           rate != null &&
           taxable.isFinite &&
           rate.isFinite &&
-          (taxable * rate / 100).isFinite)
+          (taxable * rate / 100).isFinite) {
         fields['tax_amount_yen']!.text = rounded(
           taxable * rate / 100,
         ).toString();
+      }
     }
 
     recalculate();
@@ -560,11 +564,12 @@ class _SitePaymentAgreementPageState extends State<SitePaymentAgreementPage> {
       );
       await _load();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = e.toString();
         });
+      }
     }
   }
 

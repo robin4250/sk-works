@@ -31,8 +31,9 @@ class TradeDocumentAttachment {
     if (payload['kind'] == 'order' && payload['counterparty_bank'] != null) {
       PartnerCompanyBankAccount.fromJson(payload['counterparty_bank']);
     }
-    if (payload.containsKey('contract_terms'))
+    if (payload.containsKey('contract_terms')) {
       TradeDocumentTermsSnapshot.fromJson(payload['contract_terms']);
+    }
     CompanySealSnapshot.fromJson(payload['company_seal_snapshot']);
     return TradeDocumentAttachment(
       version: json['version'] as int,

@@ -150,8 +150,9 @@ void main() {
         rpc: (name, params) async {
           names.add(name);
           expect(params['p_allocation'], 'customer');
-          if (name == 'expense_allocate_with_cost')
+          if (name == 'expense_allocate_with_cost') {
             expect(params.containsKey('p_action'), isFalse);
+          }
           return {
             'id': 'claim',
             'company_id': 'company',

@@ -127,8 +127,9 @@ class AttendanceManagementEntryAccess extends SecondaryEntryAccess {
         raw['ttl_seconds'] != 900) {
       throw StateError('勤怠管理の入口認証を確認できませんでした。');
     }
-    if (_expectedCompany != null && raw['company_id'] != _expectedCompany)
+    if (_expectedCompany != null && raw['company_id'] != _expectedCompany) {
       throw StateError('選択中の会社が変わりました。勤怠管理を開き直してください。');
+    }
     _company = raw['company_id'] as String;
     _required = raw['enabled'] == true;
     _prepared = true;
@@ -150,8 +151,9 @@ class AttendanceManagementEntryAccess extends SecondaryEntryAccess {
     String? biometricReason,
     bool verifiedMain165 = false,
   }) async {
-    if (password == null && biometricReason == null && !verifiedMain165)
+    if (password == null && biometricReason == null && !verifiedMain165) {
       throw StateError('Authentication required');
+    }
     if (!_prepared || !_required || (password != null && password.isEmpty)) {
       throw StateError('勤怠管理を開き直してください。');
     }

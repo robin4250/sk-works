@@ -339,8 +339,9 @@ class _AttendanceVerificationPageState
         final guard = repository.captureDeferredRead139();
         var changedScope = false;
         try {
-          if (worker == null || guard == null)
+          if (worker == null || guard == null) {
             throw const SelfDeclaredAttendanceUnavailable139();
+          }
           await guard.checkAfterQueuedEvents();
           final company = await repository.captureCompanyId();
           final additional = await declarationReader
@@ -1263,16 +1264,19 @@ class _AttendanceVerificationPageState
     final request = _pendingSelfDeclared139;
     final guard = _pendingDeclarationGuard139;
     final target = _selfDeclaredRepository139;
-    if (request == null || guard == null || target == null)
+    if (request == null || guard == null || target == null) {
       throw const SelfDeclaredAttendanceUnavailable139();
+    }
     await guard.checkAfterQueuedEvents();
-    if (_repository?.userId != _pendingDeclarationActor139)
+    if (_repository?.userId != _pendingDeclarationActor139) {
       throw StateError('ログイン状態を再確認してください。');
+    }
     if (!await target.enabled(
       companyId: request.companyId,
       workerId: request.workerId,
-    ))
+    )) {
       throw const SelfDeclaredAttendanceUnavailable139();
+    }
     await guard.checkAfterQueuedEvents();
     final saved = await target.record(request);
     await guard.checkAfterQueuedEvents();
@@ -1413,6 +1417,7 @@ class _AttendanceVerificationPageState
       }
 
       if (!current()) throw StateError('出退勤の対象を再確認してください。');
+      if (!mounted) return;
       final intent = event == 'clock_in'
           ? await showClockInIntent139(
               context,
@@ -1432,8 +1437,9 @@ class _AttendanceVerificationPageState
       if (!current() || intent == null) return;
       final company = await companyFuture;
       if (company == null) throw StateError('会社を確認できません。再確認してください。');
-      if (await repository.captureCompanyId() != company)
+      if (await repository.captureCompanyId() != company) {
         throw StateError('会社を再確認してください。');
+      }
       await intentGuard.checkAfterQueuedEvents();
       if (intent.enteredLater) {
         final jst = intent.actualAt.toUtc().add(const Duration(hours: 9));
@@ -1463,8 +1469,9 @@ class _AttendanceVerificationPageState
       }
       if (event == 'clock_in') {
         final night = intent.workCategory.contains('night');
-        if (night && _employeeShiftCapability58?.nightCapture != true)
+        if (night && _employeeShiftCapability58?.nightCapture != true) {
           throw StateError('夜勤の登録機能を確認できません。選択した夜勤を日勤として保存せず、再確認してください。');
+        }
         setState(() {
           _employeeShiftKind58 = night
               ? EmployeeShiftKind58.night

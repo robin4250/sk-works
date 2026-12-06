@@ -34,7 +34,7 @@ void main() {
           Object? value;
           var status = 200;
           final path = r.url.path;
-          if (path.endsWith('/auth/v1/token'))
+          if (path.endsWith('/auth/v1/token')) {
             value = {
               'access_token': 'opaque-mock-http-session',
               'refresh_token': 'opaque-mock-refresh',
@@ -48,8 +48,8 @@ void main() {
                 'created_at': '2026-11-01T00:00:00Z',
               },
             };
-          else if (path.endsWith('/open_payroll_adjustment_card_access60'))
-            value = {
+          } else if (path.endsWith('/open_payroll_adjustment_card_access60'))
+            { value = {
               'protocol': 'sko-payroll-adjustment-entry-v1',
               'ok': true,
               'company_id': cid,
@@ -57,9 +57,9 @@ void main() {
               'expires_at': DateTime.now()
                   .add(const Duration(minutes: 15))
                   .toIso8601String(),
-            };
+            }; }
           else if (path.endsWith('/close_payroll_adjustment_card_access60'))
-            value = null;
+            { value = null; }
           else if (path.endsWith('/read_payroll_adjustment_card60')) {
             final args = jsonDecode(r.body) as Map;
             expect(args['p_company_id'], cid);
@@ -84,7 +84,7 @@ void main() {
               status = 503;
               value = {'code': 'unavailable', 'message': 'Unknown result'};
             } else
-              value = {
+              { value = {
                 'contract_version': 2,
                 'company_id': variation == 'wrong_receipt' ? 'other' : cid,
                 'actor_id': uid,
@@ -92,9 +92,9 @@ void main() {
                 'operation_id': p['p_operation_id'],
                 'record_id': id,
                 'snapshot': {'id': id, 'company_id': cid, 'amount_yen': 1500},
-              };
+              }; }
           } else
-            fail('Unexpected legacy endpoint $path');
+            { fail('Unexpected legacy endpoint $path'); }
           return http.Response(
             jsonEncode(value),
             status,
@@ -112,8 +112,8 @@ void main() {
         await entry.prepare();
         expect(await entry.unlock('mock-secondary'), true);
         final rpc = PayrollAdjustmentCardRpc60(client, entry);
-        if (variation != 'missing_snapshot') await rpc.read('rows');
-        if (variation == 'closed_entry') await entry.close();
+        if (variation != 'missing_snapshot') { await rpc.read('rows'); }
+        if (variation == 'closed_entry') { await entry.close(); }
         final args = {
           'p_id': id,
           'p_type_id': id,
@@ -121,9 +121,9 @@ void main() {
           'p_effective_date': '2026-11-20',
           'p_note': null,
         };
-        if (variation == 'success')
+        if (variation == 'success') {
           expect(await rpc.mutate('update', args), id);
-        else if (variation == 'unknown_retry') {
+        } else if (variation == 'unknown_retry') {
           await expectLater(
             rpc.mutate('update', args),
             throwsA(isA<PostgrestException>()),
@@ -135,14 +135,15 @@ void main() {
           expect(await rpc.mutate('update', args), id);
           expect(calls[1], calls[0]);
         } else if (variation == 'denied')
-          await expectLater(
+          { await expectLater(
             rpc.mutate('update', args),
             throwsA(isA<PostgrestException>()),
-          );
+          ); }
         else
-          await expectLater(rpc.mutate('update', args), throwsStateError);
-        if (['missing_snapshot', 'closed_entry'].contains(variation))
+          { await expectLater(rpc.mutate('update', args), throwsStateError); }
+        if (['missing_snapshot', 'closed_entry'].contains(variation)) {
           expect(calls, isEmpty);
+        }
       } finally {
         await entry.close();
         await client.dispose();

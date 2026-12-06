@@ -54,7 +54,7 @@ void main() {
               base64Url.encode(utf8.encode(jsonEncode(v))).replaceAll('=', '');
           response = {
             'access_token':
-                '${enc({'alg': 'HS256'})}.${enc({'sub': actor, 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.fixture',
+                '${enc({'alg': 'HS256'})}.${enc({'sub': actor, 'role': 'authenticated', 'session_id': 'fixture-checkout-session', 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.fixture',
             'refresh_token': 'fixture',
             'token_type': 'bearer',
             'expires_in': 3600,

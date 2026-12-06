@@ -6,19 +6,19 @@ void main() {
     final available = ['help', 'traffic_guidance', 'settings', 'tutorial'];
     expect(effectiveHomeMenuActionOrder([], available), [
       'settings',
-      'tutorial',
       'traffic_guidance',
+      'tutorial',
       'help',
     ]);
   });
 
-  test('saved menu order is preserved and unavailable items are removed', () {
+  test('saved menu order keeps Settings pinned and removes unavailable items', () {
     expect(
       effectiveHomeMenuActionOrder(
         ['help', 'invoices', 'settings'],
         ['settings', 'help', 'tutorial'],
       ),
-      ['help', 'settings', 'tutorial'],
+      ['settings', 'help', 'tutorial'],
     );
   });
 }

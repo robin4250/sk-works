@@ -10,7 +10,7 @@ void main() {
   test('known errors are localized without technical wrapper text', () {
     SkoLanguageController.pack.value = LanguagePackRegistry.resolve('en');
     for (final prefix in ['', 'Bad state: ', 'Exception: ', 'FormatException: ']) {
-      expect(SkoLanguageController.trError('${prefix}再読み込み'), 'Reload');
+      expect(SkoLanguageController.trError('$prefix再読み込み'), 'Reload');
     }
   });
 

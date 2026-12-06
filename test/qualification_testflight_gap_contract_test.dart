@@ -18,7 +18,7 @@ void main() {
       r"initialMasterId\s*:\s*row\['qualification_master_id'\]\s*\?\.toString\(\)\s*,?\s*\)",
     )));
     expect(cloud, source_match.code('insertWorkerQualification('));
-    expect(cloud, source_match.code('title: Text(SkoLanguageController.tr("従業員資格"))'));
+    expect(cloud, source_match.code('title: CompanyLogoText113(SkoLanguageController.tr("従業員資格"))'));
     expect(cloud, source_match.code('hintText: SkoLanguageController.tr("従業員名で検索")'));
     expect(cloud, source_match.code('hintText: SkoLanguageController.tr("資格種類・証明書番号で検索")'));
   });

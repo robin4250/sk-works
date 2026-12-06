@@ -210,8 +210,9 @@ void main() {
                 controller: c,
                 onSave: (document) async {
                   received.add(document.toJson());
-                  if (attempts++ == 0)
+                  if (attempts++ == 0) {
                     throw StateError('simulated lost receipt');
+                  }
                 },
               ),
             ),

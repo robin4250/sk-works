@@ -390,8 +390,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
 
       if (!mounted ||
           repository.currentUserId != actor ||
-          _dispatchEpoch != lineEpoch)
+          _dispatchEpoch != lineEpoch) {
         return;
+      }
       setState(() {
         if (_readScope != scope) {
           _dispatchEpoch++;
@@ -1058,8 +1059,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       final priorities = await repository.prioritizedSiteGroupIds();
       if (!mounted ||
           repository.currentUserId != actor ||
-          _dispatchEpoch != lineEpoch)
+          _dispatchEpoch != lineEpoch) {
         return;
+      }
       final previous = {for (final group in _groups) group['id']: group};
       setState(() {
         _groups = [
@@ -2513,8 +2515,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           tooltip: SkoLanguageController.tr('トーク機能'),
                           onSelected: (value) {
                             if (value == 'group_settings') _editGroupPhoto();
-                            if (value == 'delete_group')
+                            if (value == 'delete_group') {
                               _deleteCustomGroup(selected);
+                            }
                             if (value == 'line_sender') _editLineSender();
                             if (value == 'add_line') _addLineToSelectedGroup();
                             if (value == 'notes') _openNotes();
@@ -3132,8 +3135,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         if (!mounted ||
             confirmed != true ||
             _repository?.currentUserId != actor ||
-            _dispatchEpoch != epoch)
+            _dispatchEpoch != epoch) {
           return false;
+        }
         setState(() => _hiddenGroupIds.add(groupId));
         await _saveListPreference(
           'hidden',
@@ -3287,8 +3291,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     if (!mounted ||
         action == null ||
         _repository?.currentUserId != actor ||
-        _dispatchEpoch != epoch)
+        _dispatchEpoch != epoch) {
       return;
+    }
     if (action == 'pin') {
       setState(() {
         if (pinned) {

@@ -34,8 +34,9 @@ class RegistrationInitialSetup {
         (raw['applicable'] != null && raw['applicable'] is! bool) ||
         raw['tasks'] is! List ||
         (raw['unknown_reason'] != null && raw['unknown_reason'] is! String) ||
-        (raw['role'] != null && raw['role'] is! String))
+        (raw['role'] != null && raw['role'] is! String)) {
       invalid();
+    }
     final role = raw['role'] as String?;
     final applicable = raw['applicable'] as bool?;
     final reason = raw['unknown_reason']?.toString() ?? '';
@@ -48,11 +49,13 @@ class RegistrationInitialSetup {
           'worker',
           'member',
           'viewer',
-        }.contains(role))
+        }.contains(role)) {
       invalid();
+    }
     if (applicable == false &&
-        (role != 'viewer' || (raw['tasks'] as List).isNotEmpty))
+        (role != 'viewer' || (raw['tasks'] as List).isNotEmpty)) {
       invalid();
+    }
     final tasks = <TutorialEvidenceTask>[];
     final taskIds = <String>{};
     const actions = {
@@ -76,8 +79,9 @@ class RegistrationInitialSetup {
           item['action_key'] is! String ||
           !actions.contains(item['action_key']) ||
           item['required_for_completion'] is! bool ||
-          item['checkpoints'] is! List)
+          item['checkpoints'] is! List) {
         invalid();
+      }
       final checkpoints = <TutorialEvidenceCheckpoint>[];
       final ids = <String>{};
       for (final checkpoint in item['checkpoints'] as List) {
@@ -89,8 +93,9 @@ class RegistrationInitialSetup {
             (checkpoint['status_label'] != null &&
                 checkpoint['status_label'] is! String) ||
             (checkpoint['evidence_key'] != null &&
-                checkpoint['evidence_key'] is! String))
+                checkpoint['evidence_key'] is! String)) {
           invalid();
+        }
         final state = switch (checkpoint['state']) {
           'saved' => TutorialEvidenceState.saved,
           'missing' => TutorialEvidenceState.missing,
@@ -104,8 +109,9 @@ class RegistrationInitialSetup {
         };
         final evidence = checkpoint['evidence_key'] as String?;
         if (state == TutorialEvidenceState.saved &&
-            (evidence == null || evidence.trim().isEmpty))
+            (evidence == null || evidence.trim().isEmpty)) {
           invalid();
+        }
         checkpoints.add(
           TutorialEvidenceCheckpoint(
             checkpoint['key'] as String,

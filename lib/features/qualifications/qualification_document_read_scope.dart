@@ -37,8 +37,9 @@ class QualificationDocumentReadScope {
       ).hasMatch(value);
 
   static String? _sessionId(Session? session, String? actor) {
-    if (session == null || !uuid(actor) || session.accessToken.length > 16384)
+    if (session == null || !uuid(actor) || session.accessToken.length > 16384) {
       return null;
+    }
     try {
       final parts = session.accessToken.split('.');
       if (parts.length != 3 || parts.any((part) => part.isEmpty)) return null;

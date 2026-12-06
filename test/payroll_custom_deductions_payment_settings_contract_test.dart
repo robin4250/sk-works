@@ -74,7 +74,7 @@ void main() {
       'lib/features/payroll/payment_certificate_repository.dart',
     );
 
-    expect(page, contains("label: Text("));
+    expect(page, contains("label: CompanyLogoText113("));
     expect(page, contains("'プレビュー'"));
     expect(page, contains('_preview'));
     expect(

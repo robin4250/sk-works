@@ -36,8 +36,8 @@ void main() {
       'lib/features/people/employee_personnel_print_page.dart',
     ).readAsStringSync();
 
-    expect(main, contains('Uri launchUri = Uri.base;'));
-    expect(main, contains('SkoLanguageController.loadLocal(launchUri: launchUri)'));
+    expect(main, contains('final launchUri = await prepareAppStartup('));
+    expect(main, contains('loadLanguage: (uri) => SkoLanguageController.loadLocal(launchUri: uri)'));
     expect(app, contains('SkoLanguageController.pack'));
     expect(settings, contains("value: 'ja'"));
     expect(settings, contains("value: 'en'"));

@@ -125,8 +125,9 @@ class CheckoutNativeReminderCoordinator {
       (emitted) {
         if (_disposed ||
             !identical(_owner, this) ||
-            emitted == _observedSession)
+            emitted == _observedSession) {
           return;
+        }
         _observedSession = emitted;
         // Invalidate in-flight work immediately, including queued A→B→A events.
         _generation++;
@@ -244,12 +245,13 @@ class CheckoutNativeReminderCoordinator {
           if (!_current(generation, actor, session)) return;
           if (result != NativeReminderScheduleResult.scheduled) {
             await _bridge.cancelAll(preservePendingTap: true);
-            if (_current(generation, actor, session))
+            if (_current(generation, actor, session)) {
               _setStatus(
                 result == NativeReminderScheduleResult.permissionDenied
                     ? NativeCheckoutSyncStatus.permissionDenied
                     : NativeCheckoutSyncStatus.unavailable,
               );
+            }
             return;
           }
         }
@@ -257,12 +259,14 @@ class CheckoutNativeReminderCoordinator {
       });
       if (_current(generation, actor, session)) {
         final pending = await _bridge.consumePendingTap();
-        if (pending != null && _current(generation, actor, session))
+        if (pending != null && _current(generation, actor, session)) {
           await _handleCue(pending);
+        }
       }
     } catch (_) {
-      if (_current(generation, actor, session))
+      if (_current(generation, actor, session)) {
         _setStatus(NativeCheckoutSyncStatus.unavailable);
+      }
     }
   }
 
@@ -271,15 +275,17 @@ class CheckoutNativeReminderCoordinator {
     final actor = _actor(), session = _session();
     if (actor == null ||
         session == null ||
-        !_current(generation, actor, session))
+        !_current(generation, actor, session)) {
       return;
+    }
     final cueKey = '$session\n$source';
     if (!_checkingCues.add(cueKey)) return;
     try {
       final verified = await _requestGateCheck(source);
       await Future<void>.delayed(Duration.zero);
-      if (source.isNotEmpty && verified && _current(generation, actor, session))
+      if (source.isNotEmpty && verified && _current(generation, actor, session)) {
         await _bridge.acknowledgePendingTap(source);
+      }
     } catch (_) {
       // Keep the OS-side pending cue for a later server retry; no local unlock.
     } finally {

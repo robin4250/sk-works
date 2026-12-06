@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/domain/payment_certificate_display_labels99.dart';
-import '../lib/domain/contract_settlement.dart';
+import 'package:sk_works/domain/payment_certificate_display_labels99.dart';
+import 'package:sk_works/domain/contract_settlement.dart';
 
 Map<String, dynamic> receipt({bool draft = true}) => {
   'version': 1,

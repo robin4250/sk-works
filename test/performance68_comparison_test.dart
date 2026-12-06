@@ -12,8 +12,9 @@ class LatencyFixture extends cards.CardFixture {
   int active = 0, maxActive = 0, reads = 0;
   @override
   Future<http.Response> respond(http.Request request) async {
-    if (!request.url.path.startsWith('/rest/v1/'))
+    if (!request.url.path.startsWith('/rest/v1/')) {
       return super.respond(request);
+    }
     active++;
     reads++;
     if (active > maxActive) maxActive = active;

@@ -100,20 +100,25 @@ void main() {
           reason:
               'Candidate HTTP checks must not publish a sign-in or sign-out to the main SDK.',
         );
-        if (request.url.path.endsWith('/token') && rejectPassword)
+        if (request.url.path.endsWith('/token') && rejectPassword) {
           return http.Response('{}', 401, request: request);
-        if (request.url.path.endsWith('/token'))
+        }
+        if (request.url.path.endsWith('/token')) {
           return json({
             ...authenticatedSession(uid: fixture.other, sid: fixture.nextSid),
             'user': supportUser,
           });
+        }
         if (request.url.path.endsWith('/user')) return json(supportUser);
-        if (request.url.path.endsWith('/complete_support_login165'))
+        if (request.url.path.endsWith('/complete_support_login165')) {
           return json(bound);
-        if (request.url.path.endsWith('/support_business_identity146'))
+        }
+        if (request.url.path.endsWith('/support_business_identity146')) {
           return json(scope);
-        if (request.url.path.endsWith('/logout'))
+        }
+        if (request.url.path.endsWith('/logout')) {
           return http.Response('', 204, request: request);
+        }
         throw StateError('Unexpected fixture request');
       }),
     );

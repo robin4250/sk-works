@@ -85,13 +85,14 @@ void main() {
           '/rpc/write_company_document_card',
         )) {
           saveCount++;
-          if (unknownSave)
+          if (unknownSave) {
             return http.Response(
               '{"message":"unknown result"}',
               503,
               request: request,
               headers: {'content-type': 'application/json'},
             );
+          }
           response = saved;
         } else {
           return http.Response(

@@ -51,7 +51,7 @@ void main() {
       );
       expect(find.text('PDFs use your selected language.'), findsOneWidget);
       expect(
-        find.textContaining('${ManualContent.general.length} feature chapters'),
+        find.textContaining('${ManualContent.forRole(ManualRole.general).length} feature chapters'),
         findsOneWidget,
       );
       expect(find.text('Open Standard user Manual PDF'), findsOneWidget);
@@ -106,9 +106,9 @@ void main() {
         same(libraryElement),
       );
       expect(find.text('Instructions and manuals'), findsOneWidget);
-      final section = ManualContent.general.first;
+      final section = ManualContent.forRole(ManualRole.general).first;
       final englishTitle = SkoLanguageController.tr(section.title);
-      final contents = find.widgetWithText(ListTile, englishTitle).first;
+      final contents = find.widgetWithText(ListTile, englishTitle);
       await tester.scrollUntilVisible(contents, 200);
       await tester.tap(contents);
       await tester.pumpAndSettle();

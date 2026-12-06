@@ -270,8 +270,9 @@ class PayrollUnitConditionsRepository {
     final subscription = _client.auth.onAuthStateChange.listen(
       (event) {
         if (event.session?.accessToken != token ||
-            event.session?.user.id != actor)
+            event.session?.user.id != actor) {
           revoked = true;
+        }
       },
       onError: (Object _) {
         revoked = true;
@@ -295,11 +296,13 @@ class PayrollUnitConditionsRepository {
           : await _rpc('save_payroll_common_hours', parameters);
       if (revoked ||
           _actor() != actor ||
-          _client.auth.currentSession?.accessToken != token)
+          _client.auth.currentSession?.accessToken != token) {
         throw StateError('Session changed');
+      }
       final value = PayrollUnitConditions.fromJson(raw);
-      if (value.month != current.month)
+      if (value.month != current.month) {
         throw StateError('Payroll month changed');
+      }
       return value;
     } finally {
       await subscription.cancel();

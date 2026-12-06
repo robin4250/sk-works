@@ -25,7 +25,7 @@ void main() {
     expect(loadStart, greaterThanOrEqualTo(0));
     expect(loadEnd, greaterThan(loadStart));
     final documentRead = workerDocs.substring(loadStart, loadEnd);
-    expect(documentRead, source_match.code("if (!canManage) statusesQuery = statusesQuery.eq('worker_id', ownWorkerId!)"));
+    expect(documentRead, source_match.code("if (!canManage) { statusesQuery = statusesQuery.eq('worker_id', ownWorkerId!); }"));
     expect(documentRead, source_match.code("row['company_id'] != companyId || row['worker_id'] != ownWorkerId"));
     expect(documentRead, source_match.code(".eq('company_id', companyId).eq('status', 'active')"));
     expect(documentRead, isNot(source_match.code("rpc('ensure_current_user_worker')")));

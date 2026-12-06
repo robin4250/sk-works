@@ -185,6 +185,10 @@ void main() {
         const Duration(seconds: 3),
       );
       expect(reads, 1);
+      final source = find.byKey(ValueKey('common-override-item-${fixture.parse(fixture.raw()).sources.first.key}'));
+      await tester.ensureVisible(source);
+      await tester.tap(source);
+      await tester.pumpAndSettle();
       final field = find.byType(TextField).last;
       await tester.ensureVisible(field);
       await tester.enterText(field, '4321');

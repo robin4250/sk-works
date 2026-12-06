@@ -1,11 +1,10 @@
-import '../lib/domain/company_document_contact.dart';
+import 'package:sk_works/domain/company_document_contact.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import '../lib/domain/company_seal_snapshot.dart';
-import '../lib/domain/partner_company_bank_account.dart';
-import '../lib/domain/trade_document_form_draft.dart';
-import '../lib/features/shared/company_seal_pdf.dart';
-import '../lib/features/shared/trade_document_form_geometry.dart';
+import 'package:sk_works/domain/company_seal_snapshot.dart';
+import 'package:sk_works/domain/trade_document_form_draft.dart';
+import 'package:sk_works/features/shared/company_seal_pdf.dart';
+import 'package:sk_works/features/shared/trade_document_form_geometry.dart';
 
 /// Frozen schema-2 front. Keep this renderer unchanged for saved schema-2 originals.
 /// Existing saved documents without a terms marker never enter this renderer.
@@ -15,14 +14,10 @@ class ContractDeliveryFront99 {
     final raw = value?.toString() ?? '', d = DateTime.tryParse(raw);
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw) ||
         d == null ||
-        d.toIso8601String().substring(0, 10) != raw)
+        d.toIso8601String().substring(0, 10) != raw) {
       throw StateError('契約日を確認できません。');
+    }
     return d;
-  }
-
-  static String _fullDate(Object? value) {
-    final d = _date(value);
-    return '${d.year}年${d.month}月${d.day}日';
   }
 
   static Future<void> append(
@@ -50,8 +45,9 @@ class ContractDeliveryFront99 {
     required pw.Font regularFont,
     required pw.Font boldFont,
   }) async {
-    if (!const ['order', 'acceptance'].contains(p['kind']))
+    if (!const ['order', 'acceptance'].contains(p['kind'])) {
       throw StateError('契約書類の種類を確認できません。');
+    }
     final order = p['kind'] == 'order',
         g =
             tradeDocumentFormGeometry[p['kind'] == 'order'
@@ -282,8 +278,9 @@ class ContractDeliveryFront99 {
     );
     final seal = CompanySealSnapshot.fromJson(p['company_seal_snapshot']);
     final sealOn = p['company_seal_enabled'] == true && seal.name.isNotEmpty;
-    if (sealOn && seal.name != val(issuer['name']))
+    if (sealOn && seal.name != val(issuer['name'])) {
       throw StateError('自社名と登録角印の会社が一致しません。');
+    }
     final sealFont = sealOn
         ? await CompanySealPdf.loadStyleFont(seal.style)
         : regularFont;
@@ -444,7 +441,7 @@ class ContractDeliveryFront99 {
       size: 9,
     );
     label('工 事 内 容', m, n, ys[0], ys[1]);
-    if (fields != null)
+    if (fields != null) {
       text(
         fields['work_content'] as String,
         n + 3,
@@ -453,6 +450,7 @@ class ContractDeliveryFront99 {
         ys[0] - ys[1] - 6,
         size: 8,
       );
+    }
     label('工 事 場 所', left, a, ys[1], ys[2]);
     text(
       val(p['work_address']),
@@ -487,7 +485,7 @@ class ContractDeliveryFront99 {
         center: true,
       );
     } else {
-      if (p['total_amount_yen'] != null)
+      if (p['total_amount_yen'] != null) {
         text(
           '金 ${money(p['total_amount_yen'])} 円',
           a + 3,
@@ -496,7 +494,8 @@ class ContractDeliveryFront99 {
           ys[2] - ys[3] - 6,
           size: 9,
         );
-      if (fields?['schema'] != 2)
+      }
+      if (fields?['schema'] != 2) {
         text(
           '下記「施工単価内訳書」による',
           left + width * .45,
@@ -505,6 +504,7 @@ class ContractDeliveryFront99 {
           ys[2] - ys[3] - 6,
           size: 7.5,
         );
+      }
     }
     final spine = x(order ? 210 : 285),
         choice = x(order ? 465 : 536),
@@ -556,7 +556,7 @@ class ContractDeliveryFront99 {
           );
         }
         date(payment['date'], when + 3, low + 2, high - 2);
-        if (payment['amount_yen'] != null)
+        if (payment['amount_yen'] != null) {
           text(
             '${money(payment['amount_yen'])} 円',
             n + 3,
@@ -565,6 +565,7 @@ class ContractDeliveryFront99 {
             high - low - 4,
             size: 8,
           );
+        }
       }
     }
     for (final xx in [a, choice, when, m, n]) {
@@ -575,8 +576,9 @@ class ContractDeliveryFront99 {
     label('支　払　日', m, n, ys[6], ys[7]);
     for (final r in [(a, choice), (when, m)]) {
       text('毎月', r.$1 + 7, ys[7] + 3, 26, ys[6] - ys[7] - 6, size: 8);
-      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end')
+      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end') {
         text('日', r.$2 - 12, ys[7] + 3, 10, ys[6] - ys[7] - 6, size: 8);
+      }
     }
     final offset = fields?['payment_month_offset'];
     final months = [
@@ -621,7 +623,7 @@ class ContractDeliveryFront99 {
           center: true,
         );
       }
-      if (fields['cash_ratio_percent'] != null)
+      if (fields['cash_ratio_percent'] != null) {
         text(
           '${fields['cash_ratio_percent']} %',
           choice + 3,
@@ -631,7 +633,8 @@ class ContractDeliveryFront99 {
           size: 8,
           center: true,
         );
-      if (fields['bill_ratio_percent'] != null)
+      }
+      if (fields['bill_ratio_percent'] != null) {
         text(
           '${fields['bill_ratio_percent']} %',
           m + 3,
@@ -641,7 +644,8 @@ class ContractDeliveryFront99 {
           size: 8,
           center: true,
         );
-      if (fields['bill_months'] != null)
+      }
+      if (fields['bill_months'] != null) {
         text(
           '${fields['bill_months']}',
           right - 51,
@@ -651,6 +655,7 @@ class ContractDeliveryFront99 {
           size: 8,
           center: true,
         );
+      }
       text(
         fields['supplies'] as String,
         a + 3,
@@ -725,9 +730,6 @@ class ContractDeliveryFront99 {
       size: 7.4,
       bold: true,
     );
-    final bank = order && p['counterparty_bank'] != null
-        ? PartnerCompanyBankAccount.fromJson(p['counterparty_bank'])
-        : null;
     final details = [
       notesBody,
       '支払条件：${val(p['payment_conditions'])}',

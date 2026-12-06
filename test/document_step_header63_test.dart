@@ -1,3 +1,4 @@
+import 'package:sk_works/widgets/task_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -54,7 +55,7 @@ void main() {
           find.widgetWithText(FilledButton, SkoLanguageController.tr('書類を登録')),
         );
         await tester.pumpAndSettle();
-        final dialog = find.byType(AlertDialog);
+        final dialog = find.byType(TaskPage);
         final label = find.descendant(
           of: dialog,
           matching: find.text(SkoLanguageController.tr('有効期限')),
@@ -134,7 +135,7 @@ void main() {
           find.widgetWithText(TextButton, SkoLanguageController.tr('キャンセル')),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(TaskPage), findsNothing);
         expect(tester.state(find.byWidget(page)), same(pageState));
         expect(gateway.reads, 1);
         expect(gateway.writes, 0);

@@ -124,17 +124,18 @@ void main() {
           client,
           companyId: variant == 'foreign_company' ? 'other' : cid,
         );
-        if (variant != 'no_baseline')
+        if (variant != 'no_baseline') {
           writer.capture({
             'vehicles': [
               {'id': vid, '_snapshot': old},
             ],
           }, 'vehicle');
+        }
         Future<String> save() =>
             writer.save('vehicle', vid, {'display_name': 'Edited'});
-        if (variant == 'success')
+        if (variant == 'success') {
           expect(await save(), vid);
-        else if (variant == 'unknown_retry') {
+        } else if (variant == 'unknown_retry') {
           await expectLater(save(), throwsA(isA<PostgrestException>()));
           await expectLater(
             writer.save('vehicle', vid, {'display_name': 'Different'}),
@@ -144,16 +145,17 @@ void main() {
           expect(requests.length, 2);
           expect(requests[1], requests[0]);
         } else if (variant == 'denied')
-          await expectLater(save(), throwsA(isA<PostgrestException>()));
+          { await expectLater(save(), throwsA(isA<PostgrestException>())); }
         else
-          await expectLater(save(), throwsStateError);
+          { await expectLater(save(), throwsStateError); }
         if ([
           'no_baseline',
           'foreign_company',
           'read',
           'denied',
-        ].contains(variant))
+        ].contains(variant)) {
           expect(requests, isEmpty);
+        }
         if (variant == 'wrong_receipt') {
           await expectLater(
             writer.save('vehicle', vid, {'display_name': 'Different'}),

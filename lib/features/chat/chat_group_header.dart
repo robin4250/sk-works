@@ -53,12 +53,14 @@ class _ChatGroupHeaderState extends State<ChatGroupHeader> {
           .whereType<String>()
           .where((id) => id.isNotEmpty)
           .toSet();
-      if (members.isEmpty || ids.length != members.length)
+      if (members.isEmpty || ids.length != members.length) {
         throw StateError('Incomplete roster');
+      }
       if (!mounted ||
           generation != _generation ||
-          widget.currentActor() != actor)
+          widget.currentActor() != actor) {
         return;
+      }
       setState(() {
         _members = members;
         _loading = false;
@@ -66,8 +68,9 @@ class _ChatGroupHeaderState extends State<ChatGroupHeader> {
     } catch (_) {
       if (!mounted ||
           generation != _generation ||
-          widget.currentActor() != actor)
+          widget.currentActor() != actor) {
         return;
+      }
       setState(() {
         _loading = false;
         _failed = true;

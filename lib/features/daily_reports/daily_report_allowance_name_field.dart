@@ -65,8 +65,9 @@ class DailyReportAllowanceNameField extends StatelessWidget {
     final rendered = <CompanyAllowanceLabel>[];
     final renderedKeys = <String>{};
     for (final item in visible) {
-      if (_validName(item.name) && renderedKeys.add(_key(item)))
+      if (_validName(item.name) && renderedKeys.add(_key(item))) {
         rendered.add(item);
+      }
     }
     final unselectable = visible.any(
       (item) =>

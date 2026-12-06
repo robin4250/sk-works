@@ -94,8 +94,9 @@ class _PlatformMonitorPageState extends State<PlatformMonitorPage>
     if (_busy ||
         !_available ||
         _lifecycle != AppLifecycleState.resumed ||
-        _password.text.isEmpty)
+        _password.text.isEmpty) {
       return;
+    }
     final load = widget.loadSnapshot ?? _repository?.load;
     if (load == null) return;
     final generation = ++_generation;

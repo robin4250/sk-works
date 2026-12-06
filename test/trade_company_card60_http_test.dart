@@ -77,13 +77,14 @@ void main() {
           '/rpc/write_trade_company_directory61',
         )) {
           saves++;
-          if (unknownSave)
+          if (unknownSave) {
             return http.Response(
               '{"message":"unknown result"}',
               503,
               request: request,
               headers: {'content-type': 'application/json'},
             );
+          }
           final body = jsonDecode(request.body) as Map;
           final deleted = body['p_operation'] == 'delete';
           response = [
@@ -226,7 +227,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('会社情報を編集'), findsNothing);
       expect(find.text('削除'), findsNothing);
-      expect(find.text('契約設定'), findsNothing);
+      expect(find.widgetWithText(ButtonStyleButton, '契約設定'), findsNothing);
       expect(find.text('注文請書生成'), findsNothing);
       expect(find.text('計算元を確認・変更'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -251,7 +252,7 @@ void main() {
       await tester.tap(find.text('検証会社'));
       await tester.pumpAndSettle();
       expect(find.text('会社情報'), findsOneWidget);
-      expect(find.text('契約設定'), findsOneWidget);
+      expect(find.widgetWithText(ButtonStyleButton, '契約設定'), findsOneWidget);
       final other = find.text('その他の操作');
       await tester.ensureVisible(other);
       await tester.pumpAndSettle();
@@ -266,8 +267,9 @@ void main() {
         'SKO招待',
         '受領した承認済み書類',
         '共有設定',
-      ])
+      ]) {
         expect(find.text(denied), findsNothing);
+      }
       await tester.tap(find.text('会社情報を編集'));
       await tester.pumpAndSettle();
       expect(
@@ -282,8 +284,8 @@ void main() {
       await tester.tap(find.text('会社情報'));
       await tester.pumpAndSettle();
       expect(find.text('会社情報を編集'), findsOneWidget);
-      expect(find.text('契約設定'), findsOneWidget);
-      await tester.tap(find.text('契約設定'));
+      expect(find.widgetWithText(ButtonStyleButton, '契約設定'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ButtonStyleButton, '契約設定'));
       await tester.pumpAndSettle();
       expect(find.text('契約方式'), findsOneWidget);
       await tester.tap(find.text('キャンセル').last);

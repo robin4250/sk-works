@@ -101,11 +101,12 @@ class ResidentTaxSchedule {
     required ResidentTaxMonth payrollMonth,
   }) {
     _checkScope(companyId, workerId);
-    if (entries.isEmpty)
+    if (entries.isEmpty) {
       return const ResidentTaxSelection._(
         ResidentTaxSelectionStatus.unregistered,
         null,
       );
+    }
     ResidentTaxEntry? chosen;
     for (final entry in entries) {
       if (entry.startMonth.compareTo(payrollMonth) <= 0) {
@@ -169,17 +170,21 @@ class ResidentTaxSchedule {
   }) {
     _checkScope(companyId, workerId);
     _requireId(actorId, 'actorId');
-    if (expectedVersion != version)
+    if (expectedVersion != version) {
       throw StateError('Resident tax schedule version changed');
-    if (version >= maxExactInteger)
+    }
+    if (version >= maxExactInteger) {
       throw StateError('Resident tax schedule version limit reached');
+    }
     final index = entries.indexWhere(
       (existing) => existing.startMonth == entry.startMonth,
     );
-    if (!amend && index >= 0)
+    if (!amend && index >= 0) {
       throw StateError('Duplicate resident tax start month');
-    if (amend && index < 0)
+    }
+    if (amend && index < 0) {
       throw StateError('No resident tax start month to amend');
+    }
     final before = index < 0 ? null : entries[index];
     final updated = [...entries];
     if (index < 0) {
@@ -207,16 +212,18 @@ class ResidentTaxSchedule {
   }
 
   void _checkScope(String companyId, String workerId) {
-    if (companyId != this.companyId || workerId != this.workerId)
+    if (companyId != this.companyId || workerId != this.workerId) {
       throw StateError('Resident tax company/worker scope mismatch');
+    }
   }
 
   static void _requireId(String value, String name) {
-    if (value.trim().isEmpty || value != value.trim())
+    if (value.trim().isEmpty || value != value.trim()) {
       throw ArgumentError.value(
         value,
         name,
         'ID must be nonblank and unpadded',
       );
+    }
   }
 }

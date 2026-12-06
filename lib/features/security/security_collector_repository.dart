@@ -204,8 +204,9 @@ class SecurityCollectorRepository {
       },
     );
     void check() {
-      if (revoked || sessionKey() != initial || isActive?.call() == false)
+      if (revoked || sessionKey() != initial || isActive?.call() == false) {
         throw SecurityCollectorUnavailable();
+      }
     }
 
     try {
@@ -235,15 +236,17 @@ class SecurityCollectorRepository {
     String password, {
     bool Function()? isActive,
   }) => _bound((check) async {
-    if (password.isEmpty || !await available())
+    if (password.isEmpty || !await available()) {
       throw SecurityCollectorUnavailable();
+    }
     check();
     final proof = await issueProof(
       password,
     ).timeout(const Duration(seconds: 30));
     check();
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(proof))
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(proof)) {
       throw SecurityCollectorUnavailable();
+    }
     try {
       final raw = await readWithProof(
         proof,
@@ -251,8 +254,9 @@ class SecurityCollectorRepository {
       check();
       return SecurityCollectorSnapshot.parse(raw);
     } on PostgrestException catch (error) {
-      if (error.code == 'PGRST202' || error.code == '55000')
+      if (error.code == 'PGRST202' || error.code == '55000') {
         throw SecurityCollectorUnavailable();
+      }
       rethrow;
     }
   }, isActive: isActive);

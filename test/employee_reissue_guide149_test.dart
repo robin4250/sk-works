@@ -13,7 +13,7 @@ import 'employee_registration_progress57_test.dart' as fixture;
 const invite149 = '22222222-2222-4222-8222-222222222222';
 
 class ResumedRepository149 extends fixture.WidgetRegistrationRepository {
-  ResumedRepository149({required bool administrator})
+  ResumedRepository149({required super.administrator})
     : super(
         () => [
           InitialRegistrationEmployee(
@@ -27,7 +27,6 @@ class ResumedRepository149 extends fixture.WidgetRegistrationRepository {
             workerActive: true,
           ),
         ],
-        administrator: administrator,
       );
   int cleared = 0;
   @override

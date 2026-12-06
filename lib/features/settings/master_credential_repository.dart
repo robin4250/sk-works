@@ -127,18 +127,21 @@ final _uuid = RegExp(
 Map<String, dynamic> _response(dynamic raw) {
   if (raw is! Map) throw const FormatException('Invalid Master response');
   final value = Map<String, dynamic>.from(raw);
-  if (value['protocol'] != _protocol)
+  if (value['protocol'] != _protocol) {
     throw const FormatException('Invalid Master protocol');
-  if (_rejections.contains(value['status']) && value.length == 2)
+  }
+  if (_rejections.contains(value['status']) && value.length == 2) {
     throw MasterCredentialRejected(value['status'] as String);
+  }
   return value;
 }
 
 bool _keys(Map<String, dynamic> value, Set<String> keys) =>
     value.length == keys.length && value.keys.every(keys.contains);
 int _version(dynamic raw) {
-  if (raw is! int || raw < 0)
+  if (raw is! int || raw < 0) {
     throw const FormatException('Invalid credential version');
+  }
   return raw;
 }
 
@@ -181,8 +184,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
     MasterCredentialBinding captured,
     Map<String, dynamic> args,
   ) async {
-    if (!captured.sameAs(binding))
+    if (!captured.sameAs(binding)) {
       throw const MasterCredentialRejected('denied');
+    }
     return _response(
       await client
           .rpc(name, params: args)
@@ -194,10 +198,12 @@ class MasterCredentialRepository implements MasterCredentialAccess {
   Future<MasterCredentialStatus> read(MasterCredentialBinding captured) async {
     final capability = await _rpc('master_password_capability', captured, {});
     if (!_keys(capability, {'protocol', 'enabled'}) ||
-        capability['enabled'] is! bool)
+        capability['enabled'] is! bool) {
       throw const FormatException('Invalid Master capability');
-    if (capability['enabled'] != true)
+    }
+    if (capability['enabled'] != true) {
       throw const MasterCredentialRejected('disabled');
+    }
     final value = await _rpc('current_master_password_status', captured, {
       'p_device_key': captured.deviceKey,
     });
@@ -208,12 +214,14 @@ class MasterCredentialRepository implements MasterCredentialAccess {
           'credential_version',
         }) ||
         value['status'] != 'ready' ||
-        value['configured'] is! bool)
+        value['configured'] is! bool) {
       throw const FormatException('Invalid Master status');
+    }
     final version = _version(value['credential_version']);
     if (value['configured'] == false && version != 0 ||
-        value['configured'] == true && version < 1)
+        value['configured'] == true && version < 1) {
       throw const FormatException('Invalid Master credential state');
+    }
     return MasterCredentialStatus(
       configured: value['configured'] as bool,
       version: version,
@@ -227,8 +235,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
     if (!pending.belongsTo(captured) ||
         !{'setup', 'change'}.contains(pending.operation) ||
         pending.version < 0 ||
-        !_uuid.hasMatch(pending.requestId))
+        !_uuid.hasMatch(pending.requestId)) {
       throw const MasterCredentialRejected('denied');
+    }
   }
 
   @override
@@ -268,8 +277,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
         expiry == null ||
         !expiry.isUtc ||
         !expiry.isAfter(DateTime.now()) ||
-        expiry.difference(DateTime.now()).inSeconds > 120)
+        expiry.difference(DateTime.now()).inSeconds > 120) {
       throw const FormatException('Invalid Master challenge');
+    }
     return MasterCredentialChallenge(id: id, nonce: nonce, expiresAt: expiry);
   }
 
@@ -286,8 +296,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
         value['operation'] != pending.operation ||
         value['request_id'] != pending.requestId ||
         value['configured'] != true ||
-        _version(value['credential_version']) != pending.version + 1)
+        _version(value['credential_version']) != pending.version + 1) {
       throw const FormatException('Invalid Master result');
+    }
   }
 
   @override
@@ -299,8 +310,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
     required String newPassword,
   }) async {
     _pendingBinding(captured, pending);
-    if (!challenge.expiresAt.isAfter(DateTime.now()))
+    if (!challenge.expiresAt.isAfter(DateTime.now())) {
       throw const MasterCredentialRejected('expired');
+    }
     final value = await _rpc('complete_master_password_operation', captured, {
       'p_device_key': captured.deviceKey,
       'p_challenge_id': challenge.id,
@@ -322,17 +334,21 @@ class MasterCredentialRepository implements MasterCredentialAccess {
       'p_device_key': captured.deviceKey,
       'p_request_id': pending.requestId,
     });
-    if (value['request_id'] != pending.requestId)
+    if (value['request_id'] != pending.requestId) {
       throw const FormatException('Invalid Master receipt');
+    }
     if (_keys(value, {'protocol', 'status', 'request_id'})) {
-      if (value['status'] == 'not_found')
+      if (value['status'] == 'not_found') {
         return MasterCredentialReceipt.pending;
-      if (value['status'] == 'not_applied')
+      }
+      if (value['status'] == 'not_applied') {
         return MasterCredentialReceipt.notApplied;
+      }
     }
     if (value['status'] != 'found' ||
-        !_keys(value, {'protocol', 'status', 'request_id', 'result'}))
+        !_keys(value, {'protocol', 'status', 'request_id', 'result'})) {
       throw const FormatException('Invalid Master receipt');
+    }
     _applied(_response(value['result']), pending);
     return MasterCredentialReceipt.applied;
   }
@@ -364,8 +380,9 @@ class MasterCredentialRepository implements MasterCredentialAccess {
         ).hasMatch(value['device_fingerprint'] as String) ||
         value['request_id'] is! String ||
         !_uuid.hasMatch(value['request_id'] as String) ||
-        !{'setup', 'change'}.contains(value['operation']))
+        !{'setup', 'change'}.contains(value['operation'])) {
       throw const FormatException('Unresolved Master operation');
+    }
     return MasterCredentialPending(
       actor: value['actor'] as String,
       sessionId: value['session_id'] as String,
@@ -385,10 +402,12 @@ class MasterCredentialRepository implements MasterCredentialAccess {
         .where((k) => k.startsWith(_prefix(pending.actor, pending.sessionId)))
         .toList();
     if (keys.any((k) => k != key) ||
-        prefs.containsKey(key) && prefs.getString(key) != raw)
+        prefs.containsKey(key) && prefs.getString(key) != raw) {
       throw StateError('Unresolved Master operation');
-    if (!await prefs.setString(key, raw) || prefs.getString(key) != raw)
+    }
+    if (!await prefs.setString(key, raw) || prefs.getString(key) != raw) {
       throw StateError('Unable to retain operation identity');
+    }
   }
 
   @override
@@ -401,11 +420,13 @@ class MasterCredentialRepository implements MasterCredentialAccess {
         .where((k) => k.startsWith(_prefix(captured.actor, captured.sessionId)))
         .toList();
     if (keys.isEmpty) return null;
-    if (keys.length != 1)
+    if (keys.length != 1) {
       throw const FormatException('Conflicting Master operations');
+    }
     final value = _decode(prefs.getString(keys.single) ?? '');
-    if (!value.belongsTo(captured) || _key(value) != keys.single)
+    if (!value.belongsTo(captured) || _key(value) != keys.single) {
       throw const FormatException('Unresolved Master operation');
+    }
     return value;
   }
 
@@ -414,9 +435,11 @@ class MasterCredentialRepository implements MasterCredentialAccess {
     final prefs = await SharedPreferences.getInstance();
     final key = _key(pending);
     if (!prefs.containsKey(key)) return;
-    if (prefs.getString(key) != jsonEncode(pending.toJson()))
+    if (prefs.getString(key) != jsonEncode(pending.toJson())) {
       throw StateError('Operation identity changed');
-    if (!await prefs.remove(key))
+    }
+    if (!await prefs.remove(key)) {
       throw StateError('Unable to clear operation identity');
+    }
   }
 }

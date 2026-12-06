@@ -113,8 +113,9 @@ class ScannerRegistrationController extends ChangeNotifier {
   void _adopt(ScannerRegistrationPending value) {
     final old = pending;
     if (old != null &&
-        (!old.sameImmutable(value) || value.version < old.version))
+        (!old.sameImmutable(value) || value.version < old.version)) {
       throw const _RecoveryBlocked();
+    }
     pending = value;
   }
 
@@ -160,8 +161,9 @@ class ScannerRegistrationController extends ChangeNotifier {
   }
 
   Future<void> createExplicitNewLogicalDevice() async {
-    if (view != ScannerRegistrationView.newLogicalDevice || _setupAttempted)
+    if (view != ScannerRegistrationView.newLogicalDevice || _setupAttempted) {
       return;
+    }
     _setupAttempted = true;
     await _run((epoch) async {
       // Native local presence precedes the durable initial intent. No remote write.
@@ -186,8 +188,9 @@ class ScannerRegistrationController extends ChangeNotifier {
       );
       _live(epoch);
       if (key.actor != pending!.data['actor'] ||
-          key.handle != pending!.data['handle'])
+          key.handle != pending!.data['handle']) {
         throw StateError('鍵が一致しません。');
+      }
       await _advance(epoch, 'key_ready', {'publicKeyHex': key.publicKeyHex});
       _emit(ScannerRegistrationView.ready);
     });
@@ -234,16 +237,18 @@ class ScannerRegistrationController extends ChangeNotifier {
           'nonce',
           'createdMs',
           'expiresMs',
-        ].every((k) => value[k] == old[k]))
+        ].every((k) => value[k] == old[k])) {
       throw StateError('元のチャレンジを確認できません。');
+    }
     return value;
   }
 
   Future<void> submitPassword(String password) async {
     if (!['challenge_ready', 'proof_rejected'].contains(pending?.stage) ||
         password.length > 1024 ||
-        (pending!.data['proofRequestIds'] as List).length >= 5)
+        (pending!.data['proofRequestIds'] as List).length >= 5) {
       return;
+    }
     await _run((epoch) async {
       await _currentChallenge(epoch);
       final proofRequestId = scannerRequestId();
@@ -314,8 +319,9 @@ class ScannerRegistrationController extends ChangeNotifier {
     _live(epoch);
     if (receipt == null) throw StateError('登録結果を確認できません。');
     if (pending!.stage == 'confirmed') {
-      if (pending!.data['registrationEventId'] != receipt)
+      if (pending!.data['registrationEventId'] != receipt) {
         throw StateError('元の履歴が一致しません。');
+      }
     } else {
       await _advance(epoch, 'confirmed', {'registrationEventId': receipt});
     }
@@ -359,10 +365,12 @@ class ScannerRegistrationController extends ChangeNotifier {
           pending!.challenge!['id'] as String,
         );
         _live(epoch);
-        if (status != 'committed_unrecoverable')
+        if (status != 'committed_unrecoverable') {
           throw StateError('本人確認の結果が不明です。');
-        if (pending!.stage != 'proof_lost')
+        }
+        if (pending!.stage != 'proof_lost') {
           await _advance(epoch, 'proof_lost', {});
+        }
         _emit(ScannerRegistrationView.proofLost);
         return;
       case 'completion_sent':

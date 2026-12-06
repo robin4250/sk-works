@@ -70,7 +70,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home:PeopleCloudPage(
       companyId:company,repositoryOverride:repository)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(workerName));
+    await tester.tap(find.byKey(const ValueKey('document-worker-picker136')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
     await tester.pumpAndSettle();
     expect(find.byType(EmployeePersonnelDetailPage),findsWidgets);
   }

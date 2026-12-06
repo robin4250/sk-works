@@ -47,8 +47,9 @@ class MasterRecoveryRepository {
     if (!SupabaseBackend.isInitialized) return null;
     final client = SupabaseBackend.client;
     final deviceRepository = MasterDeviceRepository.maybeCreate();
-    if (client.auth.currentUser == null || deviceRepository == null)
+    if (client.auth.currentUser == null || deviceRepository == null) {
       return null;
+    }
     return MasterRecoveryRepository._(client, deviceRepository);
   }
 

@@ -30,9 +30,9 @@ class _Repository extends WorkerDocumentRepository {
     return {'requirements': [Map.of(row)], 'workers': [], 'statuses': []};
   }
   @override
-  Future<void> addRequirement({required String name, required String scope, required bool isRequired, required bool expiryRequired}) async { inserts++; }
+  Future<void> addRequirement({required String name, required String scope, required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async { inserts++; }
   @override
-  Future<void> updateRequirement({required String id, required String name, required String scope, required bool isRequired, required bool expiryRequired}) async {
+  Future<void> updateRequirement({required String id, required String name, required String scope, required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async {
     update = {'id': id, 'name': name, 'scope': scope, 'is_required': isRequired, 'expiry_required': expiryRequired};
     row.addAll(update!);
   }

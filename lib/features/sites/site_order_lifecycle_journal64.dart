@@ -151,8 +151,9 @@ class SiteOrderLifecycleJournal64 {
     }
     final prepare = raw['prepare'];
     if (raw['kind'] == 'delete') {
-      if (prepare != null || raw['connection_fingerprint'] != null)
+      if (prepare != null || raw['connection_fingerprint'] != null) {
         throw StateError('注文書の変更状態を確認してください。');
+      }
     } else {
       const ids = {
         'site_id',

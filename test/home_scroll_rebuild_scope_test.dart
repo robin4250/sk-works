@@ -52,6 +52,10 @@ void main() {
       await settleStartup(tester);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(FriendlyHomeContent), findsOneWidget);
+      // IndexedStack builds inactive pages lazily; open chat once before
+      // observing that later chrome updates do not rebuild the shell.
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline).last);
+      await settleStartup(tester);
       expect(find.byType(ChatCloudPage, skipOffstage: false), findsOneWidget);
       var homeBuilds = 0;
       var chatBuilds = 0;
@@ -81,15 +85,15 @@ void main() {
     await tester.pumpWidget(const SkWorksApp(allowLocalFallback: true));
     await settleStartup(tester);
     final content = find.byType(FriendlyHomeContent);
-    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 3);
+    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 4);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('sko_home_grid_columns', 4);
+    await prefs.setInt('sko_home_grid_columns', 3);
     await prefs.setStringList('sko_home_hidden_actions', ['weather_forecast']);
     final refresh = tester.widget<RefreshIndicator>(find.descendant(
         of: content, matching: find.byType(RefreshIndicator)));
     await refresh.onRefresh();
     await settleStartup(tester);
-    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 4);
+    expect(tester.widget<FriendlyHomeContent>(content).gridColumns, 3);
     expect(tester.widget<FriendlyHomeContent>(content).showWeatherForecast, false);
     expect(tester.takeException(), isNull);
   });

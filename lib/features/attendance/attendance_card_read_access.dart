@@ -38,17 +38,19 @@ class AttendanceCardReadAccess {
       ).hasMatch(value);
   Future<AttendanceCardReadContext?> context({String? workerId}) async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError(attendanceReadError('Check your sign-in session.'));
+    }
     final actor = session.user.id, bearer = session.accessToken;
     void current() {
       if (client.auth.currentUser?.id != actor ||
-          client.auth.currentSession?.accessToken != bearer)
+          client.auth.currentSession?.accessToken != bearer) {
         throw StateError(
           attendanceReadError(
             'Your sign-in session changed. Reload this page.',
           ),
         );
+      }
     }
 
     Object? raw;
@@ -73,8 +75,9 @@ class AttendanceCardReadAccess {
         raw['own'] is! bool ||
         !['none', 'read', 'edit'].contains(raw['access']) ||
         (workerId == null && raw['own'] == true) ||
-        (raw['access'] == 'none' && raw['own'] != true))
+        (raw['access'] == 'none' && raw['own'] != true)) {
       throw const FormatException('Attendance permission response is invalid.');
+    }
     return AttendanceCardReadContext(
       companyId: raw['company_id'] as String,
       access: raw['access'] as String,
@@ -127,8 +130,9 @@ class AttendanceCardReadAccess {
     String companyId,
   ) async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError(attendanceReadError('Check your sign-in session.'));
+    }
     final actor = session.user.id, bearer = session.accessToken;
     Object? raw;
     try {
@@ -140,14 +144,16 @@ class AttendanceCardReadAccess {
           .setHeader('Authorization', 'Bearer $bearer');
     } on PostgrestException catch (error) {
       if (client.auth.currentUser?.id != actor ||
-          client.auth.currentSession?.accessToken != bearer)
+          client.auth.currentSession?.accessToken != bearer) {
         throw StateError(attendanceReadError('Your sign-in session changed.'));
+      }
       if (error.code == 'PGRST202' || error.code == '42883') return null;
       rethrow;
     }
     if (client.auth.currentUser?.id != actor ||
-        client.auth.currentSession?.accessToken != bearer)
+        client.auth.currentSession?.accessToken != bearer) {
       throw StateError(attendanceReadError('Your sign-in session changed.'));
+    }
     if (raw is! Map ||
         raw['contract_version'] != 2 ||
         raw['company_id'] != companyId ||
@@ -166,10 +172,11 @@ class AttendanceCardReadAccess {
           'granted_days',
           'used_days',
           'remaining_days',
-        ].any((k) => (raw as Map)[k] is! num || (raw[k] as num) < 0))
+        ].any((k) => (raw as Map)[k] is! num || (raw[k] as num) < 0)) {
       throw FormatException(
         attendanceReadError('Attendance leave summary response is invalid.'),
       );
+    }
     return Map<String, dynamic>.from(raw);
   }
 }

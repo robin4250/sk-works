@@ -151,12 +151,13 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
                 .toList(growable: false);
             if (session.snapshot?.canManage != true ||
                 current.length != 1 ||
-                current.single['personnelBasicOnly'] == true)
+                current.single['personnelBasicOnly'] == true) {
               return Center(
                 child: CompanyLogoText113(
                   SkoLanguageController.tr("編集権限を確認できません。"),
                 ),
               );
+            }
             return EmployeePersonnelEditPage(
               record: PersonRecord.fromJson(current.single),
               privacySession: session,
@@ -371,12 +372,13 @@ class EmployeePersonnelDetailPage extends StatelessWidget {
           final current = raw
               .where((row) => row['id']?.toString() == record.id)
               .toList(growable: false);
-          if (current.length != 1)
+          if (current.length != 1) {
             return Center(
               child: CompanyLogoText113(
                 SkoLanguageController.tr("対象の社員情報を表示できません。"),
               ),
             );
+          }
           return EmployeePersonnelDetailPage(
             record: PersonRecord.fromJson(current.single),
             allEmployees: raw

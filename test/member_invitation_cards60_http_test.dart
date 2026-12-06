@@ -38,8 +38,8 @@ Map<String, dynamic> session(String sid) {
 }
 
 class UnconfirmedInvitationRepository extends EmployeeInviteRepository {
-  UnconfirmedInvitationRepository(SupabaseClient client)
-    : super.forTesting(client);
+  UnconfirmedInvitationRepository(super.client)
+    : super.forTesting();
   int creationCalls = 0;
   @override
   Future<EmployeeInviteResult> createInvite({
@@ -81,12 +81,13 @@ void main() {
       'synthetic-public',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
-        if (r.url.path.startsWith('/auth/'))
+        if (r.url.path.startsWith('/auth/')) {
           return http.Response(
             '{}',
             200,
             headers: {'content-type': 'application/json'},
           );
+        }
         requests.add(r);
         Object? reply;
         int status;
@@ -107,6 +108,10 @@ void main() {
             'employee_register_access': 'edit',
             'employee_register_admin': false,
           };
+          status = 200;
+        } else if (r.url.path == '/rest/v1/rpc/employee_invitation_code131') {
+          expect(jsonDecode(r.body), {'p_invitation_id': invite});
+          reply = {'id': invite, 'code': 'a' * 48};
           status = 200;
         } else {
           expect(r.url.path, '/functions/v1/create-employee-invite');
@@ -227,7 +232,7 @@ void main() {
           keys[2]: 'none',
         });
         expect(posted!['requestedApprovalAssignee'], false);
-        expect(requests.length, 2);
+        expect(requests.length, 3);
       },
     );
   }

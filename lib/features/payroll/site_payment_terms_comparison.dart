@@ -61,10 +61,11 @@ class SitePaymentTermsComparison {
       proposal == null ? null : (proposal['terms'] as Map)[field];
 
   Object? _canonical(dynamic value) {
-    if (value is num)
+    if (value is num) {
       return value.isFinite && value == value.roundToDouble()
           ? value.toInt()
           : value;
+    }
     if (value is String) return value;
     if (value is List) {
       final items = value.map((item) => jsonEncode(_canonical(item))).toList()
@@ -87,16 +88,18 @@ class SitePaymentTermsComparison {
     if (proposal == null) return '未共有';
     final value = _value(proposal, field);
     if (value == null) return '未設定';
-    if (field == 'mode')
+    if (field == 'mode') {
       return value == 'square_meter'
           ? '平米計算'
           : value == 'lump_sum'
           ? '請け負い'
           : value.toString();
+    }
     if (field == 'tax_included') return value == true ? '税込（税額を加算しない）' : '税別';
-    if (field == 'rounding_rule')
+    if (field == 'rounding_rule') {
       return {'floor': '切り捨て', 'nearest': '四捨五入', 'ceil': '切り上げ'}[value] ??
           value.toString();
+    }
     if (field == 'adjustments' && value is List) {
       if (value.isEmpty) return 'なし';
       return value

@@ -67,8 +67,9 @@ class _SavedOrdersState64 extends State<SiteOrderSavedOrdersPage64> {
     });
     try {
       await widget.api.verify();
-      if (!await widget.api.canManageSavedOrders64())
+      if (!await widget.api.canManageSavedOrders64()) {
         throw StateError('保存した注文書の変更権限を確認してください。');
+      }
       final last = more && _rows.isNotEmpty ? _rows.last : null;
       final rows = await widget.api.savedOrders64(
         widget.siteId,
@@ -78,20 +79,22 @@ class _SavedOrdersState64 extends State<SiteOrderSavedOrdersPage64> {
       widget.api.requireCurrent();
       if (!mounted || generation != _generation || _retired) return;
       if (more &&
-          rows.any((r) => _rows.any((old) => old['order_id'] == r['order_id'])))
+          rows.any((r) => _rows.any((old) => old['order_id'] == r['order_id']))) {
         throw StateError('一覧を更新してください。');
+      }
       setState(() {
         if (!more) _rows.clear();
         _rows.addAll(rows);
         _more = rows.length == 50;
       });
     } catch (_) {
-      if (mounted && !_retired)
+      if (mounted && !_retired) {
         setState(() {
           _rows.clear();
           _more = false;
           _error = '保存した注文書を確認できません。更新して確認してください。';
         });
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -244,12 +247,13 @@ class _SavedOrderState64 extends State<SiteOrderSavedOrderPage64>
         _pending = pending;
       });
     } catch (_) {
-      if (mounted && !_retired)
+      if (mounted && !_retired) {
         setState(() {
           _saved = null;
           _edited = null;
           _message = '保存状態を確認できません。開き直してください。';
         });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -283,8 +287,9 @@ class _SavedOrderState64 extends State<SiteOrderSavedOrderPage64>
         _message = '変更内容を保存すると、新しい版を確認できます。まだ送信されません。';
       });
     } catch (_) {
-      if (mounted && !_retired)
+      if (mounted && !_retired) {
         setState(() => _message = '変更内容を確認できません。保存状態を確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -432,8 +437,9 @@ class _SavedOrderState64 extends State<SiteOrderSavedOrderPage64>
       );
       await _load();
     } catch (_) {
-      if (mounted && !_retired)
+      if (mounted && !_retired) {
         setState(() => _message = '結果はまだ確定できません。再送せず、保存状態を確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -457,13 +463,15 @@ class _SavedOrderState64 extends State<SiteOrderSavedOrderPage64>
                   : FutureBuilder<Uint8List>(
                       future: future,
                       builder: (context, s) {
-                        if (s.hasError)
+                        if (s.hasError) {
                           return Center(child: Text(_t('保存した原本を確認できません。')));
+                        }
                         final bytes = s.data;
-                        if (bytes == null)
+                        if (bytes == null) {
                           return const Center(
                             child: CircularProgressIndicator(),
                           );
+                        }
                         return widget.previewBuilder?.call(bytes) ??
                             PdfPreview.builder(
                               build: (_) async => bytes,

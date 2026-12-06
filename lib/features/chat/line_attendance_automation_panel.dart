@@ -27,15 +27,17 @@ class LineAttendanceAutomationRepository
     void check() {
       if (session == null ||
           !identical(session, client.auth.currentSession) ||
-          session!.isExpired)
+          session!.isExpired) {
         throw StateError('Session changed');
+      }
     }
 
     check();
     final raw = await client.rpc(name, params: params);
     check();
-    if (raw is! Map || raw['version'] != 1 || raw['automations'] is! List)
+    if (raw is! Map || raw['version'] != 1 || raw['automations'] is! List) {
       throw const FormatException('Invalid automation status');
+    }
     return Map<String, dynamic>.from(raw);
   }
 
@@ -92,18 +94,20 @@ class _LineAttendanceAutomationPanelState
     });
     try {
       final data = await action();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _data = data;
           _busy = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _data = null;
           _busy = false;
           _error = '稼働状況を確認できません。再読み込みしてください。';
         });
+      }
     }
   }
 
@@ -193,7 +197,7 @@ class _LineAttendanceAutomationPanelState
   Widget build(BuildContext context) {
     if (_store == null) return const SizedBox.shrink();
     if (_busy && _data == null) return const LinearProgressIndicator();
-    if (_error != null)
+    if (_error != null) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -208,14 +212,16 @@ class _LineAttendanceAutomationPanelState
           ),
         ),
       );
+    }
     final automations = (_data?['automations'] as List?) ?? const [];
-    if (automations.isEmpty)
+    if (automations.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(tr('稼働中の自動集計はありません。')),
         ),
       );
+    }
     return Column(
       children: [
         for (final raw in automations)

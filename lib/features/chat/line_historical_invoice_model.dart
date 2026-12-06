@@ -33,8 +33,9 @@ List<LineHistoricalGroup> historicalGroups(List<Map<String, dynamic>> rows) {
 
     if (![0.5, 1.0].contains(quantity('man_days')) ||
         quantity('overtime_hours') > 24 ||
-        quantity('early_hours') > 24)
+        quantity('early_hours') > 24) {
       throw StateError('確認済み数量の範囲を確認してください。');
+    }
     final key = '${row['site_id']}:${row['work_category']}';
     final group = groups.putIfAbsent(
       key,
@@ -49,8 +50,9 @@ List<LineHistoricalGroup> historicalGroups(List<Map<String, dynamic>> rows) {
     group.overtime += quantity('overtime_hours');
     group.early += quantity('early_hours');
     for (final name in (row['allowance_names'] as List).toSet()) {
-      if (name is! String || name.trim().isEmpty)
+      if (name is! String || name.trim().isEmpty) {
         throw StateError('手当名が未取得です。');
+      }
       group.allowances[name] = (group.allowances[name] ?? 0) + 1;
     }
   }

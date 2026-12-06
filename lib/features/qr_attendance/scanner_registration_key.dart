@@ -97,8 +97,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
       if (!_uuid.hasMatch(actor) ||
           !_uuid.hasMatch(sid) ||
           claims['sub'] != actor ||
-          claims['is_anonymous'] == true)
+          claims['is_anonymous'] == true) {
         throw _denied();
+      }
     } catch (_) {
       throw _denied();
     }
@@ -113,8 +114,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
         cancelled.future.then<T>((_) => throw _denied()),
       ]).timeout(budget);
       if (stage.elapsed >= budget ||
-          total.elapsed >= const Duration(seconds: 100))
+          total.elapsed >= const Duration(seconds: 100)) {
         throw _denied();
+      }
       return value;
     }
 
@@ -122,12 +124,13 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
       if (invalid) return;
       invalid = true;
       if (!cancelled.isCompleted) cancelled.complete();
-      if (nativeStarted)
+      if (nativeStarted) {
         unawaited(
           channel
               .invokeMethod<void>('cancel', {'requestId': requestId})
               .catchError((Object _) {}),
         );
+      }
     }
 
     _invalidate = invalidate;
@@ -139,8 +142,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
           current?.isExpired != false ||
           total.elapsed >= const Duration(seconds: 100) ||
           current?.user.id != actor ||
-          current?.accessToken != token)
+          current?.accessToken != token) {
         throw _denied();
+      }
     }
 
     final subscription = (_authChanges ?? client.auth.onAuthStateChange).listen(
@@ -171,8 +175,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
         const Duration(seconds: 5),
       );
       live();
-      if (user.user?.id != actor || user.user?.isAnonymous != false)
+      if (user.user?.id != actor || user.user?.isAnonymous != false) {
         throw _denied();
+      }
       final args = <String, dynamic>{
         'requestId': requestId,
         'actor': actor,
@@ -219,8 +224,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
         .toString();
     if (_disposed ||
         client.auth.currentSession?.accessToken != result.token ||
-        value['handle'] != expectedHandle)
+        value['handle'] != expectedHandle) {
       throw _denied();
+    }
     if (value.length != 2 ||
         value['handle'] is! String ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(value['handle'] as String) ||
@@ -257,8 +263,9 @@ class ScannerRegistrationKeyCustody with WidgetsBindingObserver {
       return {'session': sid, 'handle': key.handle, 'challenge': snapshot};
     });
     final value = result.value;
-    if (_disposed || client.auth.currentSession?.accessToken != result.token)
+    if (_disposed || client.auth.currentSession?.accessToken != result.token) {
       throw _denied();
+    }
     final signature = value['signature'];
     if (value.length != 2 ||
         value['handle'] != key.handle ||

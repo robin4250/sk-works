@@ -112,8 +112,9 @@ class _DailyReportSavedPreviewPagerState
       final seen = <String>{};
       final entries = result.entries.toList();
       for (final entry in entries) {
-        if (!seen.add('${entry.isVisit}:${entry.id}'))
+        if (!seen.add('${entry.isVisit}:${entry.id}')) {
           throw StateError('Duplicate history');
+        }
       }
       if (!result.complete) {
         for (final entry in _entries) {
@@ -156,8 +157,9 @@ class _DailyReportSavedPreviewPagerState
       _horizontalDistance = 0;
     });
     try {
-      if (_index < 0 || _index >= _entries.length)
+      if (_index < 0 || _index >= _entries.length) {
         throw StateError('Missing report');
+      }
       final selected = _entries[_index];
       final document = await widget.repository.loadOne(
         selected,
@@ -185,8 +187,9 @@ class _DailyReportSavedPreviewPagerState
       if (!mounted || generation != _generation) return;
       setState(() => _error = '選んだ日報を取得できませんでした。一覧を再読み込みしてください。');
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _loading = false);
+      }
     }
   }
 

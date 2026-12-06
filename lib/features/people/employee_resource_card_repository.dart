@@ -436,8 +436,9 @@ class EmployeeResourceCardRepository {
   }
 
   Future<EmployeeResourceCardSnapshot> _edit(String workerId) async {
-    if (_needsReload || hasPendingQualificationPhoto142)
+    if (_needsReload || hasPendingQualificationPhoto142) {
       throw const EmployeeResourceOutcomeUnconfirmed();
+    }
     final value = await read();
     if (!value.canEdit || !value.workers.any((w) => w['id'] == workerId)) {
       throw StateError('社員資格書類の編集権限を確認してください。');
@@ -848,8 +849,9 @@ class EmployeeResourceCardRepository {
   /// A lost upload ACK is verified by reading the same immutable object first.
   Future<void> resumeQualificationPhoto142() async {
     final pending = _qualificationPending142;
-    if (pending == null || _qualificationAppendBusy142)
+    if (pending == null || _qualificationAppendBusy142) {
       throw const EmployeeResourceOutcomeUnconfirmed();
+    }
     _qualificationAppendBusy142 = true;
     try {
       await pending.scope.check();
@@ -942,8 +944,9 @@ class EmployeeResourceCardRepository {
   }
 
   static String _qualificationPhotoExtension142(Uint8List bytes, String mime) {
-    if (bytes.isEmpty || bytes.length > 10485760)
+    if (bytes.isEmpty || bytes.length > 10485760) {
       throw StateError('10MB以内の写真またはPDFを選択してください。');
+    }
     const formats = {
       'image/jpeg': 'jpg',
       'image/png': 'png',
@@ -954,8 +957,9 @@ class EmployeeResourceCardRepository {
     final extension = formats[mime];
     if (extension == null) throw StateError('写真またはPDFを選択してください。');
     if (mime == 'application/pdf') {
-      if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-')
+      if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-') {
         throw StateError('ファイル形式を確認してください。');
+      }
     } else if (AvatarUploadFormat.inspect(bytes).mime != mime) {
       throw StateError('ファイル形式を確認してください。');
     }

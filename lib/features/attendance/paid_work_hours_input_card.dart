@@ -59,8 +59,9 @@ class _PaidWorkHoursInputCardState extends State<PaidWorkHoursInputCard> {
   }
 
   Future<void> _save() async {
-    if (_saving || !widget.snapshot.editable || widget.snapshot.sourceBlocked)
+    if (_saving || !widget.snapshot.editable || widget.snapshot.sourceBlocked) {
       return;
+    }
     final before = widget.snapshot;
     final text = _hours.text.trim();
     final value = double.tryParse(text);

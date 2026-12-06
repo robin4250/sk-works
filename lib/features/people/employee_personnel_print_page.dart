@@ -56,7 +56,7 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
         await Printing.layoutPdf(onLayout: (_) => _buildPdf());
       }
     } catch (_) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: CompanyLogoText113(
@@ -64,6 +64,7 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
             ),
           ),
         );
+      }
     }
   }
 
@@ -157,10 +158,11 @@ class EmployeePersonnelPrintPage extends StatelessWidget {
           final selected = raw
               .where((row) => _ids.contains(row['id']?.toString()))
               .toList(growable: false);
-          if (selected.length != _ids.length)
+          if (selected.length != _ids.length) {
             return Center(
               child: CompanyLogoText113(SkoLanguageController.tr("対象の社員情報を再確認してください。")),
             );
+          }
           return EmployeePersonnelPrintPage(
             companyName: companyName,
             records: selected

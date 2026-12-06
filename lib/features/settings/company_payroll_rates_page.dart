@@ -869,8 +869,9 @@ class _CompanyPayrollRatesPageState extends State<CompanyPayrollRatesPage> {
   static String _officialStartMonth(Map<String, dynamic> value) {
     final source = value['source'];
     final conditions = source is Map ? source['applicability'] : null;
-    if (conditions is! Map || conditions.containsKey('initial_reference'))
+    if (conditions is! Map || conditions.containsKey('initial_reference')) {
       return '未確認';
+    }
     final month = conditions['effective_insurance_month'];
     return month is String &&
             RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(month)
@@ -1554,8 +1555,9 @@ class _PayrollRateEditorState extends State<_PayrollRateEditor> {
                     context,
                     _fields[key]!.text,
                   );
-                  if (mounted && selected != null)
+                  if (mounted && selected != null) {
                     _fields[key]!.text = selected;
+                  }
                 },
               )
             : null,
@@ -1576,12 +1578,14 @@ class _PayrollRateEditorState extends State<_PayrollRateEditor> {
         }
         if (month &&
             (!RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(input) ||
-                input.startsWith('0000-')))
+                input.startsWith('0000-'))) {
           return SkoLanguageController.tr("YYYY-MMで入力してください");
+        }
         if (key == 'url') {
           final uri = Uri.tryParse(input);
-          if (uri == null || uri.scheme != 'https' || uri.host.isEmpty)
+          if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
             return SkoLanguageController.tr("httpsの情報元URLを入力してください");
+          }
         }
         return null;
       },
@@ -1737,8 +1741,9 @@ class _PayrollRateSourceLink extends StatelessWidget {
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     final uri = Uri.tryParse(url);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty)
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       return const SizedBox.shrink();
+    }
     return TextButton.icon(
       icon: const Icon(Icons.open_in_new),
       label: Text(SkoLanguageController.tr("情報元を開く")),
@@ -1934,8 +1939,9 @@ class _OfficialRateMonthsDialogState extends State<_OfficialRateMonthsDialog> {
                         context,
                         _controllers[entry.key]!.text,
                       );
-                      if (mounted && selected != null)
+                      if (mounted && selected != null) {
                         _controllers[entry.key]!.text = selected;
+                      }
                     },
                   ),
                 ),

@@ -51,7 +51,7 @@ void main() {
     expect(repository, source_match.literal('stop_order'));
     expect(
       File(
-        'tool/staged_member_vehicle_writer60.sql.review-only',
+        'test/fixtures/vehicle_route_writer60.sql',
       ).readAsStringSync(),
       contains('source_kind'),
     );

@@ -100,8 +100,9 @@ bool signatureHasDrawableInk(List<List<Offset>> strokes, {Size? canvasSize}) {
   if (!source.width.isFinite ||
       !source.height.isFinite ||
       source.width <= 0 ||
-      source.height <= 0)
+      source.height <= 0) {
     return false;
+  }
   var hasSegment = false;
   for (final stroke in strokes) {
     Offset? previous;
@@ -926,8 +927,8 @@ class SignaturePainter extends CustomPainter {
     required this.strokes,
     this.canvasSize,
     this.fitInk = false,
-    Listenable? repaint,
-  }) : super(repaint: repaint);
+    super.repaint,
+  });
 
   final List<List<Offset>> strokes;
   final Size? canvasSize;

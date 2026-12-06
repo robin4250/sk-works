@@ -285,17 +285,19 @@ class _ManagementDatePickerState extends State<_ManagementDatePicker> {
         workerId: widget.workerId,
         month: _month,
       );
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _marks = marks;
           _loading = false;
         });
+      }
     } catch (error) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _error = error;
           _loading = false;
         });
+      }
     }
   }
 
@@ -477,8 +479,9 @@ class _IndividualManagementPanelState
     if (widget.workers.isNotEmpty) {
       _workerId = widget.initialWorkerId ?? widget.workers.first.id;
       final initial = widget.initialDate;
-      if (initial != null)
+      if (initial != null) {
         _date = DateTime(initial.year, initial.month, initial.day);
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _loadCell();
         _loadAppendAvailability();
@@ -524,8 +527,9 @@ class _IndividualManagementPanelState
       if (!mounted ||
           generation != _cellGeneration ||
           workerId != _workerId ||
-          date != _date)
+          date != _date) {
         return;
+      }
       setState(() {
         _form.load(cell);
         _form.loadRegistered(saved);
@@ -892,11 +896,12 @@ class _BulkManagementPanelState extends State<_BulkManagementPanel>
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
-      if (mounted)
+      if (mounted) {
         _update(() {
           _invalidateMarks();
           _routeEpoch++;
         });
+      }
     } else if (state == AppLifecycleState.resumed &&
         !_busy &&
         _workerIds.isNotEmpty) {
@@ -937,8 +942,9 @@ class _BulkManagementPanelState extends State<_BulkManagementPanel>
       if (!mounted ||
           generation != _marksGeneration ||
           month != _month ||
-          !_sameWorkers(ids))
+          !_sameWorkers(ids)) {
         return false;
+      }
       final merged = <int, Map<String, int>>{};
       for (final result in results) {
         for (final entry in result.entries) {
@@ -1095,8 +1101,9 @@ class _BulkManagementPanelState extends State<_BulkManagementPanel>
         ),
       );
     } finally {
-      if (identical(_deleteConfirmation, confirmation))
+      if (identical(_deleteConfirmation, confirmation)) {
         _deleteConfirmation = null;
+      }
     }
     if (ok != true || !mounted) return;
     if (generation != _marksGeneration ||

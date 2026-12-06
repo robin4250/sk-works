@@ -81,8 +81,9 @@ class Fixture
       'active': !hasLicense,
       'reason': ownDriverLicenseNotHeldReason,
     };
-    if (commitThenTimeout)
+    if (commitThenTimeout) {
       throw TimeoutException('committed but response lost');
+    }
   }
 }
 

@@ -139,8 +139,9 @@ class MainSecondaryEntryAccess165 extends SecondaryEntryAccess {
   Future<bool> unlock(String password) async {
     if (password.isEmpty) return false;
     if (await _rpc('verify_secondary_password', {'p_password': password}) !=
-        true)
+        true) {
       return false;
+    }
     _accept(await _rpc('secondary_session_context165'));
     await _openDelegate();
     return isOpen;

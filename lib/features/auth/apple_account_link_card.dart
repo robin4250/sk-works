@@ -98,8 +98,9 @@ class _AppleAccountLinkCardState extends State<AppleAccountLinkCard>
 
   Future<void> _startNativeEnrollment() async {
     final source = _source;
-    if (source == null || _busy || _pending || !_nativeEnrollmentEnabled)
+    if (source == null || _busy || _pending || !_nativeEnrollmentEnabled) {
       return;
+    }
     final original = source.client.auth.currentSession;
     if (original == null || original.isExpired) return;
     final action = ++_actionGeneration;
@@ -189,12 +190,14 @@ class _AppleAccountLinkCardState extends State<AppleAccountLinkCard>
       final response = await transport
           .send(request)
           .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200)
+      if (response.statusCode != 200) {
         throw StateError('enrollment not confirmed');
+      }
       final bytes = await response.stream
           .fold<List<int>>(<int>[], (buffer, chunk) {
-            if (buffer.length + chunk.length > 4096)
+            if (buffer.length + chunk.length > 4096) {
               throw StateError('enrollment not confirmed');
+            }
             return buffer..addAll(chunk);
           })
           .timeout(const Duration(seconds: 10));
@@ -250,8 +253,9 @@ class _AppleAccountLinkCardState extends State<AppleAccountLinkCard>
         _readiness != AppleLinkReadiness.ready ||
         _busy ||
         _pending ||
-        _confirming)
+        _confirming) {
       return;
+    }
     final original = source.client.auth.currentSession;
     if (original == null || original.isExpired) return;
     final confirmationGeneration = _actionGeneration;
@@ -459,11 +463,12 @@ class _AppleAccountLinkCardState extends State<AppleAccountLinkCard>
                 onPressed: () async {
                   _actionGeneration++;
                   await _source?.cancel();
-                  if (mounted)
+                  if (mounted) {
                     setState(() {
                       _pending = false;
                       _busy = false;
                     });
+                  }
                 },
                 child: Text(SkoLanguageController.tr("Apple追加の確認を中止")),
               ),

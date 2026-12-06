@@ -7,8 +7,9 @@ class ShiftDraftGateway {
   final Future<Object?> Function(String name, Map<String, Object?> params) call;
 
   Future<void> publish(List<ShiftDraftRequest> requests) async {
-    if (requests.isEmpty || requests.length > 100)
+    if (requests.isEmpty || requests.length > 100) {
       throw const FormatException('従業員を選択してください。');
+    }
     final company = requests.first.companyId;
     if (company.trim().isEmpty ||
         requests.any(
@@ -21,8 +22,9 @@ class ShiftDraftGateway {
       for (final r in requests)
         '${r.workerId}:${r.toJson()['work_date']}': r.revision,
     };
-    if (expected.length != requests.length)
+    if (expected.length != requests.length) {
       throw const FormatException('勤務日が重複しています。');
+    }
     final rows = [
       for (final r in requests)
         {
@@ -35,8 +37,9 @@ class ShiftDraftGateway {
       'p_company': company,
       'p_rows': rows,
     });
-    if (result is! List || result.length != expected.length)
+    if (result is! List || result.length != expected.length) {
       throw const FormatException('確定結果を確認できません。');
+    }
     final observed = <String, int>{};
     for (final row in result) {
       if (row is! Map ||
@@ -46,12 +49,14 @@ class ShiftDraftGateway {
         throw const FormatException('確定結果を確認できません。');
       }
       final key = '${row['worker_id']}:${row['work_date']}';
-      if (observed.containsKey(key))
+      if (observed.containsKey(key)) {
         throw const FormatException('確定結果を確認できません。');
+      }
       observed[key] = row['revision'] as int;
     }
-    if (expected.entries.any((e) => observed[e.key] != e.value))
+    if (expected.entries.any((e) => observed[e.key] != e.value)) {
       throw const FormatException('確定結果を確認できません。');
+    }
   }
 
   /// Read server-authorized management drafts; an invalid response is never
@@ -124,18 +129,21 @@ class ShiftDraftGateway {
   }
 
   Future<void> save(List<ShiftDraftRequest> requests) async {
-    if (requests.isEmpty || requests.length > 100)
+    if (requests.isEmpty || requests.length > 100) {
       throw const FormatException('従業員を選択してください。');
+    }
     final company = requests.first.companyId;
-    if (requests.any((r) => r.companyId != company))
+    if (requests.any((r) => r.companyId != company)) {
       throw const FormatException('会社を確認してください。');
+    }
     final payload = requests.map((r) => r.toJson()).toList(growable: false);
     final expected = {
       for (final r in requests)
         '${r.workerId}:${r.toJson()['work_date']}': r.revision + 1,
     };
-    if (expected.length != requests.length)
+    if (expected.length != requests.length) {
       throw const FormatException('勤務日が重複しています。');
+    }
     final result = await call('save_shift_drafts', {
       'p_company': company,
       'p_rows': payload,
@@ -152,8 +160,9 @@ class ShiftDraftGateway {
         throw const FormatException('保存結果を確認できません。再読み込みしてください。');
       }
       final key = '${row['worker_id']}:${row['work_date']}';
-      if (observed.containsKey(key))
+      if (observed.containsKey(key)) {
         throw const FormatException('保存結果を確認できません。再読み込みしてください。');
+      }
       observed[key] = row['revision'] as int;
     }
     if (observed.length != expected.length ||

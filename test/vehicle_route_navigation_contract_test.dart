@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,7 @@ void main() {
     expect(app, contains("case 'vehicle_routes':"));
     expect(
       app,
-      contains('page = VehicleRoutePage(companyId: _identity.companyId, legacyOwner: legacyOwnerCard);'),
+      source_match.code('page = VehicleRoutePage(companyId: _identity.companyId, legacyOwner: legacyOwnerCard);'),
     );
     expect(app, contains("key: 'vehicle_routes'"));
     expect(

@@ -134,8 +134,9 @@ class _ExpenseReceiptPreviewState extends State<ExpenseReceiptPreview>
                     ? widget.objectPath
                     : '${widget.objectPath}.thumb.jpg',
               ));
-      if (!mounted || generation != _generation || _revoked || _suspended)
+      if (!mounted || generation != _generation || _revoked || _suspended) {
         return;
+      }
       if (!_sameActor) {
         _revoke();
         return;

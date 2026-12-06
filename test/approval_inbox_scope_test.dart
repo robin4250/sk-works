@@ -124,8 +124,9 @@ void main() {
     final snapshot = await readApprovalInbox(
       allowed: {ApprovalInboxKind.onboarding, ApprovalInboxKind.attendance},
       read: (kind) async {
-        if (kind == ApprovalInboxKind.attendance)
+        if (kind == ApprovalInboxKind.attendance) {
           throw StateError('unavailable');
+        }
         return [
           {'invite_id': id},
         ];

@@ -119,8 +119,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     try {
       final enriched = await _repository!.enrichWorkSessions139(entries);
       if (!mounted ||
-          generation != (pending ? _pendingGeneration : _generation))
+          generation != (pending ? _pendingGeneration : _generation)) {
         return;
+      }
       _repository.checkActor(_actor!);
       setState(() {
         if (pending) {
@@ -132,8 +133,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
       });
     } on WorkSessionSummarySessionChanged139 {
       if (!mounted ||
-          generation != (pending ? _pendingGeneration : _generation))
+          generation != (pending ? _pendingGeneration : _generation)) {
         return;
+      }
       setState(() {
         if (pending) {
           _pending = [];
@@ -209,8 +211,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     });
     try {
       final repository = _repository, actor = _actor;
-      if (repository == null || actor == null)
+      if (repository == null || actor == null) {
         throw StateError('ログインを確認してください。');
+      }
       repository.checkActor(actor);
       final result = await repository.listPending(workerId: widget.workerId);
       repository.checkActor(actor);
@@ -221,11 +224,13 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
       });
       unawaited(_enrich139(result.entries, generation, pending: true));
     } catch (_) {
-      if (mounted && generation == _pendingGeneration)
+      if (mounted && generation == _pendingGeneration) {
         setState(() => _pendingError = 'サイン待ちの日報を取得できません。再読み込みしてください。');
+      }
     } finally {
-      if (mounted && generation == _pendingGeneration)
+      if (mounted && generation == _pendingGeneration) {
         setState(() => _pendingLoading = false);
+      }
     }
   }
 
@@ -367,8 +372,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
   );
 
   Widget _pendingBody() {
-    if (_pendingLoading)
+    if (_pendingLoading) {
       return const Center(child: CircularProgressIndicator());
+    }
     if (_pendingError != null) {
       return Center(
         child: Column(
@@ -534,8 +540,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         _openingBatch135 ||
         _openingEntryId != null ||
         _exporting ||
-        _loading)
+        _loading) {
       return;
+    }
     final month = _month, site = _siteKey, generation = _generation;
     setState(() => _openingBatch135 = true);
     try {
@@ -544,8 +551,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
       if (!mounted ||
           generation != _generation ||
           _month != month ||
-          _siteKey != site)
+          _siteKey != site) {
         return;
+      }
       repository.checkActor(actor);
       final entries = snapshot
           .where(
@@ -571,7 +579,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         if (_showPending) await _loadPending();
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -581,6 +589,7 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _openingBatch135 = false);
     }
@@ -593,8 +602,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         _openingEntryId != null ||
         _openingBatch135 ||
         _pendingLoading ||
-        _exporting)
+        _exporting) {
       return;
+    }
     setState(() => _openingEntryId = entry.id);
     try {
       repository.checkActor(actor);
@@ -622,12 +632,13 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         await _load();
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(SkoLanguageController.tr("日報を開けませんでした。再読み込みしてください。")),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _openingEntryId = null);
     }
@@ -732,8 +743,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
   Future<void> _openQuantities() async {
     final repository = _repository, actor = _actor;
     final workerId = widget.workerId, date = _selectedDate;
-    if (repository == null || actor == null || workerId == null || date == null)
+    if (repository == null || actor == null || workerId == null || date == null) {
       return;
+    }
     try {
       repository.checkActor(actor);
       await Navigator.of(context).push<bool>(
@@ -830,8 +842,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         actor == null ||
         _loading ||
         _exporting ||
-        _openingEntryId != null)
+        _openingEntryId != null) {
       return;
+    }
     final entries = List<DailyReportMonthEntry>.of(source);
     setState(() => _openingEntryId = entry.id);
     try {
@@ -867,8 +880,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
         );
       }
     } finally {
-      if (mounted && _openingEntryId == entry.id)
+      if (mounted && _openingEntryId == entry.id) {
         setState(() => _openingEntryId = null);
+      }
     }
   }
 
@@ -876,8 +890,9 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     List<DailyReportMonthEntry> entries,
   ) async {
     final repository = _repository, actor = _actor;
-    if (repository == null || actor == null)
+    if (repository == null || actor == null) {
       throw StateError('Report unavailable');
+    }
     final classified = <(DailyReportMonthEntry, bool)>[];
     for (final entry in entries) {
       final future = _photoPresence.putIfAbsent(
@@ -908,11 +923,12 @@ class _DailyReportMonthPageState extends State<DailyReportMonthPage> {
     return PopScope<void>(
       canPop: _siteKey == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !busy)
+        if (!didPop && !busy) {
           setState(() {
             _siteKey = null;
             _siteName = null;
           });
+        }
       },
       child: Scaffold(
         appBar: AppBar(

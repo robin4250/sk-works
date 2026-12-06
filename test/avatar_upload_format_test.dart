@@ -112,7 +112,7 @@ void main() {
         'created_at': '2026-01-01T00:00:00Z',
       };
       final payload = base64Url.encode(
-        utf8.encode(jsonEncode({'exp': 4102444800, 'sub': user['id']})),
+        utf8.encode(jsonEncode({'exp': 4102444800, 'sub': user['id'], 'role': 'authenticated', 'session_id': 'fixture-avatar-session'})),
       );
       await client.auth.setInitialSession(
         jsonEncode({

@@ -92,8 +92,9 @@ class CompanyWorkCategoryRepository {
     try {
       final raw = await _client.rpc(rpc, params: params);
       await Future<void>.delayed(Duration.zero);
-      if (changed || _identity(_client.auth.currentSession) != identity)
+      if (changed || _identity(_client.auth.currentSession) != identity) {
         throw StateError('ログイン状態が変わりました。設定を開き直してください。');
+      }
       return CompanyWorkCategorySnapshot.parse(
         raw,
         actorId: actor,
@@ -101,8 +102,9 @@ class CompanyWorkCategoryRepository {
         sessionIdentity: identity,
       );
     } on PostgrestException catch (error) {
-      if (error.code == 'PT409' || error.code == '40001')
+      if (error.code == 'PT409' || error.code == '40001') {
         throw StateError('会社の設定が更新されました。再読込してください。');
+      }
       if (error.code == '42501') throw StateError('会社の勤務区分設定を操作する権限がありません。');
       throw StateError('会社の勤務区分設定を取得・保存できません。設定は自動適用しません。');
     } finally {
@@ -146,8 +148,9 @@ class CompanyWorkCategoryRepository {
     final identity = _identity(_client.auth.currentSession);
     if (identity == null ||
         identity != snapshot._sessionIdentity ||
-        _client.auth.currentUser?.id != snapshot.actorId)
+        _client.auth.currentUser?.id != snapshot.actorId) {
       return null;
+    }
     var changed = false;
     final subscription = _client.auth.onAuthStateChange.listen((event) {
       if (_identity(event.session) != identity) changed = true;
@@ -166,8 +169,9 @@ class CompanyWorkCategoryRepository {
       await Future<void>.delayed(Duration.zero);
       if (changed ||
           _identity(_client.auth.currentSession) != identity ||
-          rows.length != 1)
+          rows.length != 1) {
         return null;
+      }
       return classifyDailyReportSource139(
         target: DailyReportSourceTarget139(
           companyId: snapshot.companyId,

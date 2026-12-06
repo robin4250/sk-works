@@ -56,8 +56,9 @@ class TrafficShortcut {
   };
   static TrafficShortcut? fromJson(Object? value) {
     if (value is! Map || value['version'] != 1) return null;
-    if (value['kind'] == 'googleMaps')
+    if (value['kind'] == 'googleMaps') {
       return const TrafficShortcut.googleMaps();
+    }
     if (value['kind'] == 'web' &&
         value['label'] is String &&
         value['url'] is String) {

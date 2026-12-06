@@ -55,8 +55,9 @@ class OwnBankAccountRepository extends ChangeNotifier
     required this.workerId,
     required this.companyId,
   }) {
-    if (!_uuid(workerId) || !_uuid(companyId))
+    if (!_uuid(workerId) || !_uuid(companyId)) {
       throw StateError('本人と会社の情報を確認してください。');
+    }
     _session = _client.auth.currentSession;
     _actor = _session?.user.id;
     _owner = AppAuthMutationGateway.forClient(_client);
@@ -210,8 +211,9 @@ class OwnBankAccountRepository extends ChangeNotifier
 
   @override
   Future<OwnBankAccountState> register(OwnBankAccountInput input) async {
-    if (_writing || !input.isValid)
+    if (_writing || !input.isValid) {
       throw StateError('銀行名・支店名・口座名義と7桁の口座番号を確認してください。');
+    }
     _writing = true;
     try {
       if ((await load()).registered) throw StateError('登録済みの口座情報は保持しました。');

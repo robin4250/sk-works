@@ -93,16 +93,19 @@ class CompanyRegistrationProgress76 {
               'approved',
               'rejected',
               'expired',
-            }.contains(raw['prepared_code_state132'])))
+            }.contains(raw['prepared_code_state132']))) {
       invalid();
+    }
     final expiry = raw['expires_at'];
     if (expiry != null &&
-        (expiry is! String || DateTime.tryParse(expiry) == null))
+        (expiry is! String || DateTime.tryParse(expiry) == null)) {
       invalid();
+    }
     final deadline = raw['deadline_state'] ?? 'unknown';
     if (!{'known', 'used', 'unissued', 'unknown'}.contains(deadline) ||
-        (deadline == 'known' && expiry == null))
+        (deadline == 'known' && expiry == null)) {
       invalid();
+    }
     final setup = raw['initial_setup'];
     if (setup is! Map ||
         !setup.containsKey('complete') ||

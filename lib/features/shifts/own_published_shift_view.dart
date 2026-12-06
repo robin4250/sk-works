@@ -66,11 +66,13 @@ class _OwnPublishedShiftViewState extends State<OwnPublishedShiftView> {
           ],
         );
       }
-      if (!snapshot.hasData)
+      if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       final shifts = snapshot.data!;
-      if (shifts.isEmpty)
+      if (shifts.isEmpty) {
         return Text(SkoLanguageController.tr("公開されたシフトはありません。"));
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

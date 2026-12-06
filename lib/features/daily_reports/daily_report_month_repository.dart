@@ -81,14 +81,16 @@ class DailyReportMonthEntry {
     workSessionMetadataKnown139: true,
   );
   DailyReportSaveState get saveState {
-    if (const ['signed', 'completed'].contains(status))
+    if (const ['signed', 'completed'].contains(status)) {
       return DailyReportSaveState.saved;
+    }
     if (status == 'reporter_signed' ||
         (status == 'draft' && reporterSigned && !supervisorSigned)) {
       return DailyReportSaveState.supervisorPending;
     }
-    if (status == 'draft' && reporterSigned && supervisorSigned)
+    if (status == 'draft' && reporterSigned && supervisorSigned) {
       return DailyReportSaveState.finalizationPending;
+    }
     return DailyReportSaveState.inputPending;
   }
 
@@ -183,8 +185,9 @@ class DailyReportMonthRepository {
           )
           .gte('report_date', dateKey(DateTime(month.year, month.month)))
           .lt('report_date', dateKey(DateTime(month.year, month.month + 1)));
-      if (workerId != null)
+      if (workerId != null) {
         query = query.eq('daily_report_workers.worker_id', workerId);
+      }
       final rows = await VehicleRouteOperationalLabels61(client).list(
         () =>
             query.order('report_date').order('id').range(offset, offset + 499),
@@ -299,8 +302,9 @@ class DailyReportMonthRepository {
           .eq('status', 'draft')
           .gte('report_date', dateKey(DateTime(month.year, month.month)))
           .lt('report_date', dateKey(DateTime(month.year, month.month + 1)));
-      if (workerId != null)
+      if (workerId != null) {
         query = query.eq('daily_report_workers.worker_id', workerId);
+      }
       query = reporter
           ? query.not('representative_signature_json', 'is', null)
           : query.or(
@@ -310,8 +314,9 @@ class DailyReportMonthRepository {
       checkActor(user);
       for (final row in rows) {
         final id = row['id'];
-        if (id is! String || id.isEmpty || !ids.add(id))
+        if (id is! String || id.isEmpty || !ids.add(id)) {
           throw StateError('署名状態を確認できません。');
+        }
       }
       if (rows.length < 500) return ids;
     }
@@ -324,8 +329,9 @@ class DailyReportMonthRepository {
     final uuid = RegExp(
       r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$',
     );
-    if (workerId != null && !uuid.hasMatch(workerId))
+    if (workerId != null && !uuid.hasMatch(workerId)) {
       throw StateError('対象メンバーを確認できません。');
+    }
     final result = <DailyReportMonthEntry>[];
     final seen = <String>{};
     DateTime? afterDate;
@@ -341,12 +347,14 @@ class DailyReportMonthRepository {
           .not('representative_signature_json', 'is', null)
           .isFilter('supervisor_signature_json', null)
           .isFilter('signature_json', null);
-      if (workerId != null)
+      if (workerId != null) {
         query = query.eq('daily_report_workers.worker_id', workerId);
-      if (afterDate != null)
+      }
+      if (afterDate != null) {
         query = query.or(
           'report_date.gt.${dateKey(afterDate)},and(report_date.eq.${dateKey(afterDate)},id.gt.$afterId)',
         );
+      }
       final rows = await VehicleRouteOperationalLabels61(
         client,
       ).list(() => query.order('report_date').order('id').range(0, 199));
@@ -409,8 +417,9 @@ class DailyReportMonthRepository {
         final companyId = company['company_id'];
         if (companyId is! String ||
             !uuid.hasMatch(companyId) ||
-            !companyIds.add(companyId))
+            !companyIds.add(companyId)) {
           throw StateError('会社を確認できません。');
+        }
         DateTime? cursorDate;
         String? cursorId;
         for (;;) {
@@ -443,8 +452,9 @@ class DailyReportMonthRepository {
             }
             String text(String key) {
               final value = row[key];
-              if (value is! String || value.isEmpty)
+              if (value is! String || value.isEmpty) {
                 throw StateError('訪問日報の識別情報を確認できません。');
+              }
               return value;
             }
 
@@ -539,8 +549,9 @@ class DailyReportMonthRepository {
               .eq('route_assignment_id', anchor.routeId!)
               .isFilter('site_id', null);
         }
-        if (workerId != null)
+        if (workerId != null) {
           query = query.eq('daily_report_workers.worker_id', workerId);
+        }
         String? supervisorFilter;
         switch (category) {
           case DailyReportSaveState.saved:
@@ -639,8 +650,9 @@ class DailyReportMonthRepository {
         final companiesSeen = <String>{};
         for (final company in companies) {
           final cid = company['company_id'];
-          if (cid is! String || !uuid.hasMatch(cid) || !companiesSeen.add(cid))
+          if (cid is! String || !uuid.hasMatch(cid) || !companiesSeen.add(cid)) {
             throw StateError('会社を確認できません。');
+          }
           DateTime? cursorDate;
           String? cursorId;
           for (;;) {
@@ -665,17 +677,20 @@ class DailyReportMonthRepository {
                 raw['actor_id'] != user ||
                 raw['company_id'] != cid ||
                 raw['category'] != category.name ||
-                raw['entries'] is! List)
+                raw['entries'] is! List) {
               throw StateError('訪問日報の対象を確認できません。');
+            }
             final rows = raw['entries'] as List;
             if (rows.length > 200) throw StateError('訪問日報の件数を確認できません。');
             for (final row in rows) {
-              if (row is! Map || row['company_id'] != cid)
+              if (row is! Map || row['company_id'] != cid) {
                 throw StateError('訪問日報の会社を確認できません。');
+              }
               String text(String key) {
                 final v = row[key];
-                if (v is! String || v.isEmpty)
+                if (v is! String || v.isEmpty) {
                   throw StateError('訪問日報の識別情報を確認できません。');
+                }
                 return v;
               }
 
@@ -720,8 +735,9 @@ class DailyReportMonthRepository {
               );
               if (entry.saveState != category ||
                   row['reporter_signed'] is! bool ||
-                  row['supervisor_signed'] is! bool)
+                  row['supervisor_signed'] is! bool) {
                 throw StateError('訪問日報の保存状態を確認できません。');
+              }
               result.add(entry);
               cursorDate = date;
               cursorId = id;

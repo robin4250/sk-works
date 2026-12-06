@@ -4,6 +4,9 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "管理者はサブ管理者・閲覧者に、各カードを一つずつ指定します。": "Administrators assign access to each card individually for sub-administrators and viewers.",
+    "対象は税率設定・個別給与設定・給与調整・会社データ・現場管理・書類制作・請求・支払・給料一覧・出勤表一覧・本日の出勤・シフト表・経費申請・車両ルート・従業員登録・社員資格書類・連携会社登録・社内共通手当です。": "Available cards include tax rates, individual payroll settings, payroll adjustments, company data, site management, document creation, invoices and payments, payroll review, attendance lists, today's attendance, shift schedules, expense claims, vehicle routes, employee registration, employee qualifications and documents, partner companies and company allowances.",
+    "会社機能のONだけでは権限は増えません。各カードを開けない・閲覧のみ・編集可で指定します。承認担当者・本人写真や個人情報の変更承認・会社間連携と送信は別の責任です。": "Enabling a company feature does not grant additional access. Set each card to No access, View only or Can edit. Approval assignments, approval of changes to personal photos or information, and company connections and sending remain separate responsibilities.",
     "伝言を開くと、プレビュー・印刷・PDF保存ができます。編集・削除は編集権限がある人だけが使えます。画像・PDFはプレビュー、その他の添付は保存して対応アプリで開きます。":
         "Open a message to preview, print or save a PDF. Only users with edit access can edit or remove it. Preview images and PDFs here; save other attachments to open them in a compatible app.",
     "伝言BOXに追加がありました": "A message was added to your message box",

@@ -43,16 +43,18 @@ class LineImportRepository {
 
   String get actor {
     final current = client.auth.currentUser?.id;
-    if (current == null || current != _owner)
+    if (current == null || current != _owner) {
       throw StateError('ログインが変わりました。画面を開き直してください。');
+    }
     return current;
   }
 
   Future<Object?> _rpc(String name, Map<String, dynamic> params) async {
     final captured = actor;
     final value = await client.rpc(name, params: params);
-    if (client.auth.currentUser?.id != captured)
+    if (client.auth.currentUser?.id != captured) {
       throw StateError('ログインが変わりました。画面を開き直してください。');
+    }
     return value;
   }
 
@@ -100,8 +102,9 @@ class LineImportRepository {
         value['revision'] is! int ||
         value['can_edit'] is! bool ||
         value['candidate_rows'] is! List ||
-        value['source_messages'] is! List)
+        value['source_messages'] is! List) {
       throw StateError('LINE取込データを確認できません。');
+    }
     return Map<String, dynamic>.from(value);
   }
 
@@ -155,8 +158,9 @@ class LineImportRepository {
     });
     if (value is! Map ||
         value['quotes'] is! List ||
-        value['fingerprint'] is! String)
+        value['fingerprint'] is! String) {
       throw StateError('請求金額を確認できません。');
+    }
     return Map<String, dynamic>.from(value);
   }
 
@@ -173,8 +177,9 @@ class LineImportRepository {
     if (value is! Map ||
         (target == 'attendance'
             ? value['request_id'] is! String || value['item_count'] is! int
-            : value['invoices'] is! List))
+            : value['invoices'] is! List)) {
       throw StateError('登録結果を確認できません。');
+    }
     return Map<String, dynamic>.from(value);
   }
 
@@ -190,8 +195,9 @@ class LineImportRepository {
           .order('sent_at')
           .order('id')
           .range(offset, offset + 999);
-      if (client.auth.currentUser?.id != captured)
+      if (client.auth.currentUser?.id != captured) {
         throw StateError('ログインが変わりました。');
+      }
       result.addAll(
         rows.map((row) => <String, dynamic>{...row, 'source_type': 'received'}),
       );
@@ -227,8 +233,9 @@ class LineImportRepository {
         .select('id,name,customer_id')
         .eq('company_id', cid)
         .order('name');
-    if (client.auth.currentUser?.id != captured)
+    if (client.auth.currentUser?.id != captured) {
       throw StateError('ログインが変わりました。');
+    }
     return (
       workers: List<Map<String, dynamic>>.from(workers),
       sites: List<Map<String, dynamic>>.from(sites),

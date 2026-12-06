@@ -80,7 +80,7 @@ void main() {
             .onPressed,
         isNotNull,
       );
-      for (final action in ['display', 'copy', 'sms', 'share'])
+      for (final action in ['display', 'copy', 'sms', 'share']) {
         expect(
           t
               .widget<OutlinedButton>(
@@ -89,6 +89,7 @@ void main() {
               .onPressed,
           isNull,
         );
+      }
       expect(actions, isEmpty);
     },
   );

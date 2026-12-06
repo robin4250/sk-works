@@ -30,8 +30,9 @@ void main() {
     p['company_id'] = worker_fixture.cid88;
     p['actor_id'] = aid;
     p['session_id'] = sid;
-    for (final r in (p['reviews'] as List).single['rows'] as List)
+    for (final r in (p['reviews'] as List).single['rows'] as List) {
       r['origin']['company_id'] = worker_fixture.cid88;
+    }
     return p;
   }
 
@@ -110,9 +111,10 @@ void main() {
             ..['blocking_reasons'] = ['already_applied'];
           post['reviews'][0]['can_adopt'] = false;
           post['reviews'][0]['blocking_reasons'] = ['already_applied'];
-          if (badPostFinancial)
+          if (badPostFinancial) {
             post['reviews'][0]['financial_comparisons'][0]['after']['components']['health_insurance'] =
                 99;
+          }
           raw = {
             'contract_version': 1,
             'company_id': worker_fixture.cid88,

@@ -77,8 +77,9 @@ Map<String, dynamic> managedTradeDocumentContext(
           if (key == 'issuer' && p is Map && p.containsKey('document_contacts'))
             'document_contacts',
         };
-    if (p is! Map || p.length != keys.length || !keys.every(p.containsKey))
+    if (p is! Map || p.length != keys.length || !keys.every(p.containsKey)) {
       invalid();
+    }
     text(p['name'], 240, blank: false);
     text(p['address'], 240, multiline: true);
     text(p['representative_name'], 80);
@@ -101,8 +102,9 @@ Map<String, dynamic> managedTradeDocumentContext(
     'auto_generate',
   };
   if (template is! Map ||
-      template.keys.any((k) => k is! String || !prose.contains(k)))
+      template.keys.any((k) => k is! String || !prose.contains(k))) {
     invalid();
+  }
   for (final entry in template.entries) {
     if (entry.key == 'auto_generate') {
       if (entry.value is! bool) invalid();
@@ -122,8 +124,9 @@ Map<String, dynamic> managedTradeDocumentContext(
   if (seal is! Map ||
       seal['version'] is! int ||
       seal['company_id'] != companyId ||
-      seal['name'] != raw['issuer']['name'])
+      seal['name'] != raw['issuer']['name']) {
     invalid();
+  }
   final sealKeys = seal['version'] == 1
       ? {'version', 'style', 'name', 'company_id'}
       : seal['version'] == 2
@@ -139,24 +142,29 @@ Map<String, dynamic> managedTradeDocumentContext(
       : <String>{};
   if (sealKeys.isEmpty ||
       seal.length != sealKeys.length ||
-      !sealKeys.every(seal.containsKey))
+      !sealKeys.every(seal.containsKey)) {
     invalid();
+  }
   CompanySealSnapshot.fromJson(seal);
   final partner = raw['partner_company_id'];
   if (acceptance &&
       (raw.containsKey('partner_company_id') ||
-          raw.containsKey('counterparty_bank')))
+          raw.containsKey('counterparty_bank'))) {
     invalid();
+  }
   if (raw.containsKey('partner_company_id') &&
-      (partner is! String || !uuid.hasMatch(partner)))
+      (partner is! String || !uuid.hasMatch(partner))) {
     invalid();
-  if (raw['bank_backend_available'] == true && (acceptance || partner == null))
+  }
+  if (raw['bank_backend_available'] == true && (acceptance || partner == null)) {
     invalid();
+  }
   if (raw.containsKey('counterparty_bank')) {
     if (raw['bank_backend_available'] != true ||
         partner is! String ||
-        raw['counterparty_bank'] == null)
+        raw['counterparty_bank'] == null) {
       invalid();
+    }
     PartnerCompanyBankAccount.fromJson(
       raw['counterparty_bank'],
       companyId: companyId,

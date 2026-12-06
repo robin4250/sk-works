@@ -92,8 +92,9 @@ class _TrafficPersonalShortcutState extends State<TrafficPersonalShortcut> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!dialogContext.mounted) return;
       final route = ModalRoute.of(dialogContext);
-      if (route != null && route.isActive)
+      if (route != null && route.isActive) {
         Navigator.of(dialogContext).removeRoute(route);
+      }
     });
   }
 
@@ -112,11 +113,12 @@ class _TrafficPersonalShortcutState extends State<TrafficPersonalShortcut> {
     if (scope == null || !scope.valid) return;
     try {
       final result = await _store.load(scope);
-      if (_current(scope, generation))
+      if (_current(scope, generation)) {
         setState(() {
           _shortcut = result;
           _busy = false;
         });
+      }
     } catch (_) {
       if (_current(scope, generation)) {
         setState(() => _busy = false);
@@ -246,11 +248,12 @@ class _TrafficPersonalShortcutState extends State<TrafficPersonalShortcut> {
     }
     try {
       await _store.save(scope, next);
-      if (_current(scope, generation))
+      if (_current(scope, generation)) {
         setState(() {
           _shortcut = next;
           _busy = false;
         });
+      }
     } catch (_) {
       if (_current(scope, generation)) {
         setState(() => _busy = false);
@@ -400,8 +403,9 @@ class _WebShortcutDialogState extends State<_WebShortcutDialog> {
       ),
       TextButton(
         onPressed: () {
-          if (_form.currentState!.validate())
+          if (_form.currentState!.validate()) {
             Navigator.pop(context, TrafficShortcut.web(_name.text, _url.text));
+          }
         },
         child: Text(SkoLanguageController.tr('登録')),
       ),

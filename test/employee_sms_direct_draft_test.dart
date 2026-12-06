@@ -167,14 +167,14 @@ void main() {
       final text = employeeInviteSms(result);
       expect(text, isNot(contains(result.name)));
       expect(text, isNot(contains(result.phone)));
-      expect(text, endsWith('\n\nfirst-secret'));
+      expect(text, startsWith('first-secret\n\n\n'));
       expect(
         text.split('\n').where((line) => line.trim().isNotEmpty),
         hasLength(6),
       );
       expect(
         text,
-        contains('初回ログインパスワード / First sign-in password\n\nfirst-secret'),
+        isNot(contains('初回ログインパスワード / First sign-in password\n\nfirst-secret')),
       );
       final links = RegExp(
         r'https://[^\s]+',

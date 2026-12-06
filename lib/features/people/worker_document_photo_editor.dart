@@ -93,10 +93,11 @@ class _PhotoEditorState extends State<_PhotoEditor> {
         throw const FormatException('PDFファイルを選択してください。');
       }
       if (_photos.length >= 20) throw StateError('書類は20件以内で選択してください。');
-      if (mounted)
+      if (mounted) {
         setState(
           () => _photos.add(WorkerDocumentPhoto.pending(bytes, file.name)),
         );
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'PDFを選択できませんでした。ファイルを確認してください。');
     } finally {
@@ -190,8 +191,9 @@ class _PhotoEditorState extends State<_PhotoEditor> {
           () => ThumbnailReadQueue109.run(() => download(path)),
         ),
         builder: (_, snapshot) {
-          if (snapshot.hasError)
+          if (snapshot.hasError) {
             return Text(SkoLanguageController.tr("写真を読み込めません。"));
+          }
           final bytes = snapshot.data;
           if (bytes == null) return const LinearProgressIndicator();
           return Image.memory(
@@ -207,8 +209,9 @@ class _PhotoEditorState extends State<_PhotoEditor> {
     return FutureBuilder<String>(
       future: _urls.putIfAbsent(path, () => widget.signedUrl!(path)),
       builder: (_, snapshot) {
-        if (snapshot.hasError)
+        if (snapshot.hasError) {
           return Text(SkoLanguageController.tr("写真を読み込めません。"));
+        }
         if (!snapshot.hasData) return const LinearProgressIndicator();
         return Image.network(
           snapshot.data!,

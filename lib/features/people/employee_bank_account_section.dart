@@ -83,18 +83,20 @@ class _SectionState extends State<EmployeeBankAccountSection> {
     final gateway = _gateway;
     final generation = ++_generation;
     if (gateway == null) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = '銀行口座の登録状態を確認できません。';
         });
+      }
       return;
     }
-    if (mounted)
+    if (mounted) {
       setState(() {
         _busy = true;
         _error = null;
       });
+    }
     try {
       final value = await gateway.load();
       if (!mounted || generation != _generation || !gateway.isCurrent) return;
@@ -104,12 +106,13 @@ class _SectionState extends State<EmployeeBankAccountSection> {
         _busy = false;
       });
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _state = null;
           _busy = false;
           _error = '銀行口座の登録状態を確認できません。権限と対象社員を確認してください。';
         });
+      }
     }
   }
 
@@ -120,8 +123,9 @@ class _SectionState extends State<EmployeeBankAccountSection> {
         !gateway.isCurrent ||
         state == null ||
         !state.canRegister ||
-        !_matches(state))
+        !_matches(state)) {
       return;
+    }
     final generation = ++_generation;
     setState(() => _busy = true);
     try {
@@ -129,13 +133,15 @@ class _SectionState extends State<EmployeeBankAccountSection> {
       if (!mounted ||
           generation != _generation ||
           !gateway.isCurrent ||
-          !_matches(current))
+          !_matches(current)) {
         return;
+      }
       setState(() => _state = current);
       if (!current.canRegister) return;
       final self = gateway.selfGateway;
-      if (current.self && self == null)
+      if (current.self && self == null) {
         throw StateError('Selected own scope unavailable');
+      }
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => current.self
@@ -154,8 +160,9 @@ class _SectionState extends State<EmployeeBankAccountSection> {
       );
       if (mounted && generation == _generation) await _load();
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _error = '登録画面を開けません。社員情報を再確認してください。');
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -270,8 +277,9 @@ class _InitialState extends State<_EmployeeBankInitialPage> {
         _registered ||
         _unconfirmed ||
         !widget.gateway.isCurrent ||
-        _form.currentState?.validate() != true)
+        _form.currentState?.validate() != true) {
       return;
+    }
     final input = OwnBankAccountInput(
       bankName: _bank.text,
       branchName: _branch.text,
@@ -297,13 +305,15 @@ class _InitialState extends State<_EmployeeBankInitialPage> {
           ),
         ),
       );
-      if (!mounted || generation != _generation || !widget.gateway.isCurrent)
+      if (!mounted || generation != _generation || !widget.gateway.isCurrent) {
         return;
+      }
       if (saved.companyId != widget.companyId.toLowerCase() ||
           saved.workerId != widget.workerId.toLowerCase() ||
           saved.registered != true ||
-          saved.self)
+          saved.self) {
         throw StateError('Unconfirmed selected employee');
+      }
       _clear();
       setState(() {
         _registered = true;
@@ -313,12 +323,13 @@ class _InitialState extends State<_EmployeeBankInitialPage> {
         SnackBar(content: Text(SkoLanguageController.tr('対象社員の銀行口座情報を登録しました'))),
       );
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _unconfirmed = true;
           _error = '保存結果を確認できません。社員情報に戻り登録状態を再確認してください。';
         });
+      }
     }
   }
 

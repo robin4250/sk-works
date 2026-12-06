@@ -145,6 +145,12 @@ void main() {
     await tester.pumpAndSettle();
   }
   Future<void> reveal(WidgetTester tester, Finder finder) async {
+    final details = find.byKey(const ValueKey('daily-report-open-details134'));
+    if (finder.evaluate().isEmpty && details.evaluate().isNotEmpty) {
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+    }
     final scrollable = find.byWidgetPredicate((widget) =>
       widget is Scrollable && widget.axisDirection == AxisDirection.down).first;
     if (finder.evaluate().isEmpty) {

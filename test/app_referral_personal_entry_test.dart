@@ -1,10 +1,16 @@
+import 'fixtures/referral_authenticated_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/referrals/app_referral_personal_entry.dart';
 import 'package:sk_works/features/referrals/app_referral_page.dart';
 import 'package:sk_works/features/referrals/app_referral_repository.dart';
 
+late SupabaseClient referralClient;
+
 class PersonalReferralRepository implements AppReferralRepository {
+  @override
+  SupabaseClient get client => referralClient;
   @override
   Stream<String?> watchActorChanges() => const Stream.empty();
   // No SDK client is needed for snapshot and navigation-only tests.
@@ -46,6 +52,8 @@ Future<void> show(WidgetTester tester, PersonalReferralRepository repository) as
 }
 
 void main() {
+  setUp(() async { referralClient = await referralAuthenticatedClient(); });
+  tearDown(() async { await referralClient.dispose(); });
   testWidgets('owner/admin server permission opens only personal page', (tester) async {
     await show(tester, PersonalReferralRepository());
     await tester.tap(find.text('SKOアプリ招待・自分の紹介履歴'));

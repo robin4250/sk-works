@@ -67,8 +67,9 @@ class OwnPublishedShiftRepository {
 
   Future<OwnShiftContext> loadContext() async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired || session.user.isAnonymous)
+    if (session == null || session.isExpired || session.user.isAnonymous) {
       throw StateError('ログインを確認してください。');
+    }
     final actor = session.user.id,
         token = session.accessToken,
         generation = _generation;

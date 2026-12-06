@@ -28,8 +28,9 @@ void main() {
       'Copy code',
       'Send invitation SMS',
       'Share SMS invitation',
-    ])
+    ]) {
       expect(find.text(label), findsOneWidget);
+    }
   });
 
   testWidgets(

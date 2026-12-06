@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +17,7 @@ void main() {
       contains("'株式会社'"),
     );
     expect(s, contains('_datedApprovalStamp'));
-    expect(s, contains("record.stampRole == 'approval' ? '承認' : '確認'"));
+    expect(s, source_match.code('_legacyApprovalStamp(record)'));
     expect(s, contains('record.stampSurname'));
     expect(s, contains('final date = record.stampDisplayDate;'));
     expect(s, contains('for (var i = 0; i < 3; i++)'));

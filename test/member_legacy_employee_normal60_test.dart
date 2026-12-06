@@ -23,7 +23,7 @@ class _Router extends http.BaseClient {
       host = rest;
       suffix = path.substring(8);
     } else
-      throw StateError('Unexpected loopback path');
+      { throw StateError('Unexpected loopback path'); }
     final to = Uri.parse(
       host + suffix,
     ).replace(query: r.url.hasQuery ? r.url.query : null);
@@ -53,7 +53,7 @@ Future<String> _sql(String value) async {
     '-c',
     value,
   ]);
-  if (p.exitCode != 0) throw StateError('Owned fixture SQL failed');
+  if (p.exitCode != 0) { throw StateError('Owned fixture SQL failed'); }
   return p.stdout.toString().trim();
 }
 
@@ -109,8 +109,9 @@ void main() {
         final oid = owner.auth.currentUser!.id,
             uid = employee.auth.currentUser!.id;
         final cid = await _sql('select gen_random_uuid()');
-        for (final id in [cid, oid, uid])
+        for (final id in [cid, oid, uid]) {
           expect(RegExp(r'^[0-9a-f-]{36}$').hasMatch(id), true);
+        }
         await _sql(
           "insert into public.companies(id,name)values('$cid','Synthetic legacy employee SDK');insert into public.company_members(company_id,user_id,role)values('$cid','$oid','owner'),('$cid','$uid','employee')",
         );

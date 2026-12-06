@@ -90,8 +90,9 @@ class FileCommonPayrollCanonicalPublicationPendingStore
     Future<T> Function(File) action,
   ) async {
     _actor(actor);
-    if (!canonicalPublicationUuid(company))
+    if (!canonicalPublicationUuid(company)) {
       throw const FormatException('会社を確認できません');
+    }
     final root = await directory();
     _actor(actor);
     final folder = Directory(
@@ -141,11 +142,13 @@ class FileCommonPayrollCanonicalPublicationPendingStore
     if (await file.exists() && await temporary.exists()) {
       throw StateError('給与適用の確認記録が重複しています。結果を確認してください');
     }
-    if (!await file.exists() && await temporary.exists())
+    if (!await file.exists() && await temporary.exists()) {
       await temporary.rename(file.path);
+    }
     if (!await file.exists()) return null;
-    if (await file.length() > 262144)
+    if (await file.length() > 262144) {
       throw const FormatException('給与適用の確認記録が大きすぎます');
+    }
     final pending = CommonPayrollCanonicalPublicationPending.parse(
       jsonDecode(await file.readAsString()),
     );

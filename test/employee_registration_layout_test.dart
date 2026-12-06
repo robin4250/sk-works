@@ -105,11 +105,12 @@ void main() {
               );
               if (!employee.invited) {
                 expect(sms, findsOneWidget);
-                if (separate)
+                if (separate) {
                   expect(
                     tester.getRect(sms).top,
                     greaterThanOrEqualTo(details.bottom),
                   );
+                }
                 await tester.ensureVisible(sms);
                 await tester.pumpAndSettle();
                 await tester.tap(sms);
@@ -121,11 +122,12 @@ void main() {
               final guide = find.byKey(
                 const ValueKey('employee-registration-guide-fixture'),
               );
-              if (separate)
+              if (separate) {
                 expect(
                   tester.getRect(guide).top,
                   greaterThanOrEqualTo(details.bottom),
                 );
+              }
               await tester.ensureVisible(guide);
               await tester.pumpAndSettle();
               await tester.tap(guide);

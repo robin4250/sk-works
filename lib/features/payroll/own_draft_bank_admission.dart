@@ -69,16 +69,18 @@ class OwnDraftBankAdmission {
         raw['session_id'] != sid ||
         raw['statement_id'] != statement ||
         raw['statement_revision'] is! int ||
-        raw['statement_revision'] != revision)
+        raw['statement_revision'] != revision) {
       invalid();
+    }
     final version = raw['personal_revision'], bank = raw['bank_account'];
     bool validVersion(Object? value) =>
         value is int && value >= 0 && value <= 9007199254740991;
     if (raw['state'] == 'unavailable') {
       if (version != null ||
           bank != null ||
-          raw['reason_code'] != 'basis_unavailable')
+          raw['reason_code'] != 'basis_unavailable') {
         invalid();
+      }
       return OwnDraftBankAdmission._(
         statement,
         revision,
@@ -112,8 +114,9 @@ class OwnDraftBankAdmission {
         bank is! Map ||
         bank.length != 5 ||
         bank.keys.any((k) => !bankKeys.contains(k)) ||
-        bank.values.any((v) => v is! String))
+        bank.values.any((v) => v is! String)) {
       invalid();
+    }
     final input = OwnBankAccountInput(
       bankName: bank['bank_name'],
       branchName: bank['branch_name'],
@@ -125,8 +128,9 @@ class OwnDraftBankAdmission {
         input.bankName != bank['bank_name'] ||
         input.branchName != bank['branch_name'] ||
         input.accountNumber != bank['account_number'] ||
-        input.accountHolder != bank['account_holder'])
+        input.accountHolder != bank['account_holder']) {
       invalid();
+    }
     return OwnDraftBankAdmission._(
       statement,
       revision,

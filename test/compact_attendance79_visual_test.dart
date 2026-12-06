@@ -9,7 +9,7 @@ import 'package:sk_works/features/attendance/company_attendance_overview.dart';
 import 'package:sk_works/features/attendance/worker_attendance_sheet_repository.dart';
 
 void main() {
-  testWidgets('seven short names fit one phone row with four-pixel text gaps', (t) async {
+  testWidgets('seven short names fit one phone row with two-pixel chip gaps', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
@@ -32,7 +32,7 @@ void main() {
     final rects = [for (final p in people) t.getRect(find.byKey(ValueKey('overview-person-15-${p.id}')))];
     for (var i = 1; i < rects.length; i++) {
       expect(rects[i].top, closeTo(rects.first.top, 1));
-      expect(rects[i].left - rects[i - 1].right, closeTo(0, 1));
+      expect(rects[i].left - rects[i - 1].right, closeTo(2, 1));
     }
     expect(t.takeException(), isNull);
     final capture = Platform.environment['SKO_COMPACT_CAPTURE'];

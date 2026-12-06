@@ -76,8 +76,9 @@ class _CompanyTransferSendPageState extends State<CompanyTransferSendPage> {
     final dialog = _confirmationContext;
     if (dialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true)
+        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
           Navigator.of(dialog).pop(false);
+        }
       });
     }
   }
@@ -358,8 +359,9 @@ class _CompanyTransferSendPageState extends State<CompanyTransferSendPage> {
         target == null ||
         targetId == null ||
         _sending ||
-        _confirming)
+        _confirming) {
       return;
+    }
     final targetName = target['company_name']?.toString() ?? '選択した会社';
     final mode = _sendAll ? '一覧送信（全部送る）' : '個別選択送信';
 

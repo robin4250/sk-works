@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,7 +130,7 @@ void main() {
     final documentName = entry.value;
     for (final mode in ['blank', 'partial', 'normal']) {
       testWidgets(
-        '${documentName} $mode: save, JSON reopen, review PDF, native print',
+        '$documentName $mode: save, JSON reopen, review PDF, native print',
         (t) async {
           t.view.physicalSize = const Size(1200, 1400);
           t.view.devicePixelRatio = 1;
@@ -156,7 +155,7 @@ void main() {
                 : '例';
             elements.add(e.copy(text: text));
           }
-          final sourceFile = File('${out.path}/${documentName}-original.pdf');
+          final sourceFile = File('${out.path}/$documentName-original.pdf');
           await t.runAsync(() async {
             await sourceFile.writeAsBytes(form.pdf);
             final r = await Process.run('pdftoppm', [
@@ -164,7 +163,7 @@ void main() {
               '72',
               '-png',
               sourceFile.path,
-              '${out.path}/${documentName}-background',
+              '${out.path}/$documentName-background',
             ]);
             expect(r.exitCode, 0, reason: r.stderr.toString());
           });
@@ -174,7 +173,7 @@ void main() {
                   .whereType<File>()
                   .where(
                     (f) =>
-                        f.path.contains('/${documentName}-background-') &&
+                        f.path.contains('/$documentName-background-') &&
                         f.path.endsWith('.png'),
                   )
                   .toList()
@@ -236,7 +235,7 @@ void main() {
             repo.saved,
             isNotNull,
             reason:
-                '${documentName} $mode did not save: ${t.widgetList<Text>(find.byType(Text)).map((e) => e.data).join(' | ')}',
+                '$documentName $mode did not save: ${t.widgetList<Text>(find.byType(Text)).map((e) => e.data).join(' | ')}',
           );
           expect(repo.saved!.name, '');
           expect(repo.autofills, 0);
@@ -254,8 +253,9 @@ void main() {
             );
             await t.pump(const Duration(milliseconds: 20));
             if (find.byType(PdfPreview).evaluate().isNotEmpty &&
-                find.byType(CircularProgressIndicator).evaluate().isEmpty)
+                find.byType(CircularProgressIndicator).evaluate().isEmpty) {
               break;
+            }
           }
           await t.pumpAndSettle();
           expect(find.byType(PdfPreview), findsOneWidget);
@@ -276,13 +276,13 @@ void main() {
           final saved = repo.pdf!;
           await t.runAsync(() async {
             await File(
-              '${out.path}/${documentName}-$mode-saved.pdf',
+              '${out.path}/$documentName-$mode-saved.pdf',
             ).writeAsBytes(saved);
             await File(
-              '${out.path}/${documentName}-$mode-preview.pdf',
+              '${out.path}/$documentName-$mode-preview.pdf',
             ).writeAsBytes(bytes);
             await File(
-              '${out.path}/${documentName}-$mode-print.pdf',
+              '${out.path}/$documentName-$mode-print.pdf',
             ).writeAsBytes(printing.printed!);
           });
           repo.revoke();

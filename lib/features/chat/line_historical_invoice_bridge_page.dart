@@ -125,8 +125,9 @@ class _LineHistoricalInvoiceBridgePageState
     for (final site in _sites) {
       final welfare = historicalPercentBps(_welfare[site]!.text);
       final name = _names[site]!.text.trim();
-      if (welfare == null || name.isEmpty || !_customers.containsKey(site))
+      if (welfare == null || name.isEmpty || !_customers.containsKey(site)) {
         return null;
+      }
       terms.add({
         'site_id': site,
         'customer_id': _customers[site],
@@ -160,16 +161,19 @@ class _LineHistoricalInvoiceBridgePageState
       if (preview['quote_id'] != widget.quoteId ||
           preview['fingerprint'] is! String ||
           preview['quotes'] is! List ||
-          preview['status'] != 'draft')
+          preview['status'] != 'draft') {
         throw StateError('Preview mismatch');
-      if (mounted)
+      }
+      if (mounted) {
         setState(() {
           _preview = preview;
           _previewParams = params;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '金額を確認できませんでした。元履歴・取引先・登録経費を再確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -177,8 +181,9 @@ class _LineHistoricalInvoiceBridgePageState
 
   Future<void> _create() async {
     if (_pending == null) {
-      if (_preview == null || _previewParams == null || !_previewConfirmed)
+      if (_preview == null || _previewParams == null || !_previewConfirmed) {
         return;
+      }
       _pending = _repository!.command(
         _previewParams!,
         _preview!['fingerprint'] as String,
@@ -193,20 +198,23 @@ class _LineHistoricalInvoiceBridgePageState
       if (result['invoices'] is! List ||
           result['status'] != 'draft' ||
           result['issued'] != false ||
-          result['approved'] != false)
+          result['approved'] != false) {
         throw StateError('Result mismatch');
-      if (mounted)
+      }
+      if (mounted) {
         setState(() {
           _created = result;
           _pending = null;
           _edited = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               '作成結果を確認できませんでした。同じ作成を再送するか、再読み込みしてください。設定・経費変更時はプレビューをやり直してください。',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -225,8 +233,9 @@ class _LineHistoricalInvoiceBridgePageState
       if (preview['invoice_id'] != invoiceId ||
           preview['quote_id'] != widget.quoteId ||
           preview['fingerprint'] is! String ||
-          preview['expense_extra_claims'] is! List)
+          preview['expense_extra_claims'] is! List) {
         throw StateError('Expense preview mismatch');
+      }
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
@@ -282,15 +291,17 @@ class _LineHistoricalInvoiceBridgePageState
         preview['fingerprint'] as String,
       );
       if (result['invoice_id'] != invoiceId ||
-          result['quote_id'] != widget.quoteId)
+          result['quote_id'] != widget.quoteId) {
         throw StateError('Expense update mismatch');
+      }
       await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               '経費を更新できませんでした。承認済み・確定済み・手動編集済みの請求書は変更しません。再読み込みして内容を確認してください。',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

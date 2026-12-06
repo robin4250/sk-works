@@ -57,16 +57,19 @@ class PaidWorkHoursSnapshot {
       'worker_id': workerId,
       'report_id': reportId,
     }.entries) {
-      if (!_uuid.hasMatch(entry.value) || row[entry.key] != entry.value)
+      if (!_uuid.hasMatch(entry.value) || row[entry.key] != entry.value) {
         invalid();
+      }
     }
     final dateRaw = row['work_date'];
     if (dateRaw is! String ||
-        !RegExp(r'^20\d{2}-\d{2}-\d{2}$').hasMatch(dateRaw))
+        !RegExp(r'^20\d{2}-\d{2}-\d{2}$').hasMatch(dateRaw)) {
       invalid();
+    }
     final day = DateTime.tryParse(dateRaw);
-    if (day == null || day.toIso8601String().substring(0, 10) != dateRaw)
+    if (day == null || day.toIso8601String().substring(0, 10) != dateRaw) {
       invalid();
+    }
     final revision = row['revision'];
     if (revision is! int || revision < 0) invalid();
     final hash = row['scope_fingerprint'];
@@ -85,22 +88,25 @@ class PaidWorkHoursSnapshot {
       if (rawHours is! num ||
           !rawHours.isFinite ||
           rawHours < 0 ||
-          rawHours > 24)
+          rawHours > 24) {
         invalid();
+      }
       hours = rawHours.toDouble();
       if ((hours * 10000 - (hours * 10000).round()).abs() > 0.000001) invalid();
     }
     final reasons = row['source_reasons'];
     if (reasons is! List ||
         reasons.length > 100 ||
-        reasons.any((e) => e is! String || e.length > 100))
+        reasons.any((e) => e is! String || e.length > 100)) {
       invalid();
+    }
     if (row['editable'] == true && row['source_blocked'] == true) invalid();
     if ((row['source_blocked'] == true) != reasons.isNotEmpty) invalid();
     final contractVersion = row['contract_version'] ?? 1;
     if (contractVersion is! int ||
-        (contractVersion != 1 && contractVersion != 2))
+        (contractVersion != 1 && contractVersion != 2)) {
       invalid();
+    }
     if (contractVersion == 2 &&
         (row['work_report_frozen'] is! bool ||
             row['first_reporter_covers_work_only'] != true ||

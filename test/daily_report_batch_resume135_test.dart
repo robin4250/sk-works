@@ -42,8 +42,9 @@ class ResumeFixture extends base.Fixture {
       c['worker_id'] = base.worker;
       c['source_clock_in_id'] = base.site;
     }
-    if (staleProof && id == base.report && signed.contains(id))
+    if (staleProof && id == base.report && signed.contains(id)) {
       c['report_updated_at'] = '2026-12-04T00:00:00Z';
+    }
     final b = c['work_basis']['report'] as Map;
     b['id'] = id;
     b['work_date'] = date;

@@ -13,8 +13,9 @@ class PayrollAdjustmentCardRpc60 {
   Map<String, dynamic>? _pending;
   String _session() {
     final s = client.auth.currentSession;
-    if (s == null || s.isExpired || !entry.isOpen)
+    if (s == null || s.isExpired || !entry.isOpen) {
       throw StateError('給与調整を開き直してください');
+    }
     final identity = '${s.user.id}/${s.accessToken}/${entry.companyId}';
     if (_identity != null && _identity != identity) {
       _snapshots.clear();
@@ -30,8 +31,9 @@ class PayrollAdjustmentCardRpc60 {
         raw['contract_version'] != 2 ||
         raw['actor_id'] != client.auth.currentUser?.id ||
         raw['company_id'] != entry.companyId ||
-        raw['operation'] != op)
+        raw['operation'] != op) {
       throw StateError('給与調整の応答を確認できません');
+    }
     return Map<String, dynamic>.from(raw);
   }
 
@@ -60,8 +62,9 @@ class PayrollAdjustmentCardRpc60 {
             value['id'] is! String ||
             value['_snapshot'] is! Map ||
             (value['_snapshot'] as Map)['company_id'] != entry.companyId ||
-            (value['_snapshot'] as Map)['id'] != value['id'])
+            (value['_snapshot'] as Map)['id'] != value['id']) {
           throw StateError('給与調整の編集前情報を確認できません');
+        }
         _snapshots['${op == 'types' ? 'type' : 'row'}:${value['id']}'] =
             jsonDecode(jsonEncode(value['_snapshot']));
       }
@@ -84,8 +87,9 @@ class PayrollAdjustmentCardRpc60 {
     final key = '${op == 'type' ? 'type' : 'row'}:$target';
     final needsSnapshot =
         target != null && ['type', 'update', 'cancel'].contains(op);
-    if (needsSnapshot && !_snapshots.containsKey(key))
+    if (needsSnapshot && !_snapshots.containsKey(key)) {
       throw StateError('一覧を再読み込みしてから編集してください');
+    }
     final request = <String, dynamic>{
       'p_company_id': entry.companyId,
       'p_operation': op,
@@ -95,8 +99,9 @@ class PayrollAdjustmentCardRpc60 {
     if (_pending != null) {
       final previous = Map<String, dynamic>.from(_pending!)
         ..remove('p_operation_id');
-      if (jsonEncode(previous) != jsonEncode(request))
+      if (jsonEncode(previous) != jsonEncode(request)) {
         throw StateError('前の保存結果が未確認です。同じ内容で結果を確認してください');
+      }
     } else {
       _pending = {
         ...jsonDecode(jsonEncode(request)) as Map<String, dynamic>,
@@ -118,8 +123,9 @@ class PayrollAdjustmentCardRpc60 {
         '23505',
         '23514',
         'P0001',
-      ].contains(error.code))
+      ].contains(error.code)) {
         _pending = null;
+      }
       rethrow;
     }
     final reply = _receipt(raw, token, op);
@@ -129,12 +135,14 @@ class PayrollAdjustmentCardRpc60 {
         snapshot is! Map ||
         snapshot['company_id'] != entry.companyId ||
         (op != 'label' && (id is! String || snapshot['id'] != id)) ||
-        (target != null && id != target))
+        (target != null && id != target)) {
       throw StateError('給与調整の保存結果が未確認です。同じ内容で確認してください');
-    if (id != null)
+    }
+    if (id != null) {
       _snapshots['${op == 'type' ? 'type' : 'row'}:$id'] = jsonDecode(
         jsonEncode(snapshot),
       );
+    }
     _pending = null;
     return id;
   }

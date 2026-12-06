@@ -34,8 +34,9 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
       _identity == _current &&
       _expiry?.isAfter(DateTime.now()) == true;
   String get access {
-    if (!isOpen)
+    if (!isOpen) {
       throw StateError('Secondary payroll adjustment entry required');
+    }
     return _token!;
   }
 
@@ -67,8 +68,9 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
           raw['company_id'] is! String ||
           !RegExp(
             r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-          ).hasMatch(raw['company_id']))
+          ).hasMatch(raw['company_id'])) {
         throw StateError('Company context unavailable');
+      }
       _companyId = raw['company_id'] as String;
     }
     _prepared = true;
@@ -90,12 +92,14 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
     String? biometricReason,
     bool verifiedMain165 = false,
   }) async {
-    if (password == null && biometricReason == null && !verifiedMain165)
+    if (password == null && biometricReason == null && !verifiedMain165) {
       throw StateError("Authentication required");
+    }
     if (!_prepared ||
         _identity != _current ||
-        (password != null && password.isEmpty))
+        (password != null && password.isEmpty)) {
       throw StateError('Reopen the payroll adjustment page');
+    }
     final epoch = _epoch,
         identity = _identity,
         token = client.auth.currentSession!.accessToken;
@@ -124,13 +128,15 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
               )
               .setHeader('Authorization', 'Bearer $token')
               .timeout(const Duration(seconds: 25));
-    if (epoch != _epoch || identity != _current)
+    if (epoch != _epoch || identity != _current) {
       throw StateError('Payroll adjustment session changed');
+    }
     if (raw is Map &&
         raw['protocol'] == 'sko-payroll-adjustment-entry-v1' &&
         raw['ok'] == false &&
-        raw['error'] == 'invalid_password')
+        raw['error'] == 'invalid_password') {
       return false;
+    }
     final expiry = raw is Map
         ? DateTime.tryParse(raw['expires_at']?.toString() ?? '')
         : null;
@@ -142,8 +148,9 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(raw['grant']) ||
         expiry == null ||
         !expiry.isAfter(DateTime.now()) ||
-        expiry.isAfter(DateTime.now().add(const Duration(seconds: 905))))
+        expiry.isAfter(DateTime.now().add(const Duration(seconds: 905)))) {
       throw StateError('Secondary payroll adjustment proof unavailable');
+    }
     _token = raw['grant'];
     _expiry = expiry;
     _timer = Timer(expiry.difference(DateTime.now()), invalidate);
@@ -161,7 +168,7 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
     _expiry = null;
     _timer?.cancel();
     _timer = null;
-    if (grant != null && token != null)
+    if (grant != null && token != null) {
       unawaited(
         client
             .rpc(
@@ -172,6 +179,7 @@ class PayrollAdjustmentEntryAccess extends SecondaryEntryAccess {
             .timeout(const Duration(seconds: 10))
             .then<void>((_) {}, onError: (_) {}),
       );
+    }
     notifyListeners();
   }
 

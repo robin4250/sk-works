@@ -66,8 +66,9 @@ class WorkSessionReportSummaryRepository139 {
       for (var offset = 0; offset < ids.length; offset += 100) {
         await check();
         final remaining = const Duration(seconds: 2) - elapsed.elapsed;
-        if (remaining <= Duration.zero)
+        if (remaining <= Duration.zero) {
           throw TimeoutException('report_summary_timeout');
+        }
         final chunk = ids.skip(offset).take(100).toSet();
         final value = await client
             .rpc(

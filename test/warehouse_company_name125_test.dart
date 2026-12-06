@@ -40,7 +40,9 @@ void main(){
    final dynamic save=t.widget<FilledButton>(find.widgetWithText(FilledButton,'非公開で保存')).onPressed;
    await t.runAsync(()async=>await save());await t.pumpAndSettle();
    expect(repo.saved,isNotNull);
-   for(final e in repo.saved!.elements.where((e)=>e.field=='company.name'))expect(e.text,'変更建設株式会社');
+   for(final e in repo.saved!.elements.where((e)=>e.field=='company.name')) {
+     expect(e.text,'変更建設株式会社');
+   }
    File('${out.path}/${kind.name}-renamed.pdf').writeAsBytesSync(repo.pdf!);
    await open(repo.saved!);
    expect(repo.autofills,0);

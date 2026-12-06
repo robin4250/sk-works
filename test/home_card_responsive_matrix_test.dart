@@ -162,8 +162,9 @@ void main() {
                   ),
                 );
                 expect(bounds.height, closeTo(firstBounds.height, 0.01));
-                if (columns == 4)
+                if (columns == 4) {
                   expect(bounds.height, closeTo(bounds.width, 0.01));
+                }
                 expect(
                   bounds.left,
                   closeTo(

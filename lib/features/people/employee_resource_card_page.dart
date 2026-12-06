@@ -402,8 +402,9 @@ class _ResourceState extends State<EmployeeResourceCardPage>
     if (file == null ||
         !mounted ||
         !_current(operation) ||
-        (qualification && _workerId != row['worker_id']))
+        (qualification && _workerId != row['worker_id'])) {
       return;
+    }
     final size = await file.length();
     if (!mounted || !_current(operation)) return;
     if (size == null || size < 1 || size > 10485760) {
@@ -964,8 +965,9 @@ class _FileState extends State<EmployeeResourceFilePage> {
     final replay = SdkSessionReplayBaseline(_capturedSession);
     _auth = widget.repository.authChanges.listen(
       (event) {
-        if (replay.consume(event, widget.repository.client.auth.currentSession))
+        if (replay.consume(event, widget.repository.client.auth.currentSession)) {
           return;
+        }
         _revoke();
       },
       onError: (Object _) => _revoke(),
@@ -980,8 +982,9 @@ class _FileState extends State<EmployeeResourceFilePage> {
     if (!identical(oldWidget.repository, widget.repository) ||
         oldWidget.kind != widget.kind ||
         oldWidget.path != widget.path ||
-        !identical(oldWidget.row, widget.row))
+        !identical(oldWidget.row, widget.row)) {
       _revoke();
+    }
   }
 
   @override

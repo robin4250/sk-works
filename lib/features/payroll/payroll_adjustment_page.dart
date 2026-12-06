@@ -254,8 +254,9 @@ class _PayrollAdjustmentPageState extends State<PayrollAdjustmentPage> {
         if (!current() ||
             !liveAccess.canView ||
             liveAccess.pageLabel != access.pageLabel ||
-            fingerprint(liveRows) != exportedFingerprint)
+            fingerprint(liveRows) != exportedFingerprint) {
           throw StateError('給与調整または権限が変更されました。開き直してください。');
+        }
       }
 
       final font = await PdfGoogleFonts.notoSansJPRegular();

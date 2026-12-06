@@ -53,7 +53,7 @@ void main() {
       final english = LanguagePackRegistry.resolve('en');
       expect(
         english.translate(attendance.details),
-        contains('No access or Read only'),
+        contains('No access and View only'),
       );
       for (final role in ManualRole.values) {
         final guide = ManualContent.forRole(
@@ -134,15 +134,12 @@ void main() {
           item.details,
         ],
       };
+      final missing = <String>[];
       for (final source in sources.where(japanese.hasMatch)) {
         final translated = english.translate(source);
-        expect(translated, isA<String>(), reason: source);
-        expect(
-          japanese.hasMatch(translated),
-          false,
-          reason: 'Missing English: $source',
-        );
+        if (japanese.hasMatch(translated)) missing.add(source);
       }
+      expect(missing, isEmpty, reason: 'All shipped help text must have English translations');
     },
   );
 }

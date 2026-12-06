@@ -105,11 +105,13 @@ class _ConnectedCompanyCommonPayrollPageState
   void _closeDialog() {
     final dialog = _dialogContext;
     _dialogContext = null;
-    if (dialog != null)
+    if (dialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true)
+        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
           Navigator.of(dialog).pop();
+        }
       });
+    }
   }
 
   @override
@@ -174,8 +176,9 @@ class _ConnectedCompanyCommonPayrollPageState
     super.didUpdateWidget(oldWidget);
     if (widget.companyId != oldWidget.companyId ||
         widget.repository != oldWidget.repository ||
-        widget.pendingStore != oldWidget.pendingStore)
+        widget.pendingStore != oldWidget.pendingStore) {
       _revoke();
+    }
   }
 
   @override
@@ -212,8 +215,9 @@ class _ConnectedCompanyCommonPayrollPageState
         _conflict =
             fresh.version != _state!.version ||
             !fresh.canEdit && _state!.canEdit;
-        if (_conflict)
+        if (_conflict) {
           _error = '設定が更新されたか権限が変更されました。入力内容を保持しています。保存せず再読み込みしてください。';
+        }
       });
     } on PostgrestException catch (error) {
       if (_valid(generation) && error.code == '42501') {
@@ -226,12 +230,13 @@ class _ConnectedCompanyCommonPayrollPageState
         });
       }
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() {
           _authorized = false;
           _conflict = true;
           _error = '権限を再確認できません。入力内容を保持しています。';
         });
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -343,11 +348,12 @@ class _ConnectedCompanyCommonPayrollPageState
         _authorized = true;
       });
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() {
           _loading = false;
           _error = '会社共通手当を読み込めません。入力・保存は開始していません。';
         });
+      }
     }
   }
 
@@ -362,8 +368,9 @@ class _ConnectedCompanyCommonPayrollPageState
         _confirming ||
         _pending != null ||
         _conflict ||
-        _state?.canEdit != true)
+        _state?.canEdit != true) {
       throw StateError('現在は保存できません');
+    }
     final legacy = [
       for (final slot in _state!.legacyRefs)
         {
@@ -410,8 +417,9 @@ class _ConnectedCompanyCommonPayrollPageState
       );
       _dialogContext = null;
       if (mounted) setState(() => _confirming = false);
-      if (confirmed != true || !_valid(generation))
+      if (confirmed != true || !_valid(generation)) {
         throw StateError('保存を中止しました');
+      }
     }
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
@@ -476,7 +484,7 @@ class _ConnectedCompanyCommonPayrollPageState
           ].contains(error.code) &&
           _valid(generation)) {
         await _store.clear(pending);
-        if (_valid(generation))
+        if (_valid(generation)) {
           setState(() {
             _pending = null;
             _conflict = true;
@@ -487,16 +495,18 @@ class _ConnectedCompanyCommonPayrollPageState
                 ? '過去の出勤表の単位を保護するため、この単位変更はまだ保存できません。入力内容は保持しています。'
                 : '保存は受け付けられませんでした。入力を保持しています。再読み込みして確認してください。';
           });
+        }
       }
       rethrow;
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() {
           _pending = journalWritten ? pending : null;
           _error = journalWritten
               ? '保存結果を確認できません。再送せず「保存状態を確認」を押してください。'
               : '保存準備に失敗しました。入力を保持しています。';
         });
+      }
       rethrow;
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
@@ -556,8 +566,9 @@ class _ConnectedCompanyCommonPayrollPageState
       });
       await _showComplete();
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() => _error = '保存結果を照合できません。再送せず入力・確認記録を保持しています。');
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -612,9 +623,10 @@ class _ConnectedCompanyCommonPayrollPageState
             appBar: AppBar(title: Text(SkoLanguageController.tr("社内共通手当"))),
             body: body,
           );
-    if (_revoked)
+    if (_revoked) {
       return surface(Center(child: Text(SkoLanguageController.tr(_error!))));
-    if (_state == null)
+    }
+    if (_state == null) {
       return surface(
         Center(
           child: _loading
@@ -631,6 +643,7 @@ class _ConnectedCompanyCommonPayrollPageState
                 ),
         ),
       );
+    }
     final page = CompanyCommonPayrollPage(
       embedded: widget.embedded,
       initialItems: _items,
@@ -747,8 +760,9 @@ class _ConnectedCompanyCommonPayrollPageState
                   _pending == null &&
                   !_conflict,
               onBusyChanged: (busy) {
-                if (mounted && _publishing != busy)
+                if (mounted && _publishing != busy) {
                   setState(() => _publishing = busy);
+                }
               },
             ),
           if (_error != null)
@@ -898,7 +912,7 @@ class _CompanyCommonPayrollPageState extends State<CompanyCommonPayrollPage> {
   );
 
   Widget _buildPage(BuildContext context) {
-    if (widget.companyId != null)
+    if (widget.companyId != null) {
       return _ConnectedCompanyCommonPayrollPage(
         companyId: widget.companyId!,
         repository: widget.repository,
@@ -906,6 +920,7 @@ class _CompanyCommonPayrollPageState extends State<CompanyCommonPayrollPage> {
         header: widget.header,
         embedded: widget.embedded,
       );
+    }
     final scaffold = Scaffold(
       appBar: AppBar(
         title: Text(SkoLanguageController.tr("社内共通手当")),

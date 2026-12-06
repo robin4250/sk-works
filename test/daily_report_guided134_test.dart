@@ -353,8 +353,9 @@ void main() {
           await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
           await t.pumpAndSettle();
         }
-        if (nested == 'choice')
+        if (nested == 'choice') {
           expect(find.byKey(const ValueKey('choice-wheel135')), findsOneWidget);
+        }
         if (nested == 'wheel') {
           await t.tap(find.text('時間を選ぶ').first);
           await t.pumpAndSettle();

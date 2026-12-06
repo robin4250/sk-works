@@ -61,7 +61,7 @@ class FakeViewers implements ViewerRegistrationGateway71 {
 
 void main() {
   test(
-    'viewer has no personal attendance tab unless company-list read is explicitly granted',
+    'viewer footer opens message box independently of the attendance-list card',
     () {
       const viewer = HomeIdentity(
         role: 'viewer',
@@ -74,7 +74,7 @@ void main() {
           chatEnabled: true,
           attendanceEnabled: true,
         ),
-        [0, 3, 4],
+        [0, 1, 3, 4],
       );
       const granted = HomeIdentity(
         role: 'viewer',

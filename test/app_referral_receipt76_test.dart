@@ -62,7 +62,8 @@ void main() {
       appReferralReceiptCode76('https://example.invalid/#invite=$iid'),
       iid,
     );
-    expect(appReferralReceiptCode76('$iid $iid'), isNull);
+    expect(appReferralReceiptCode76('$iid $iid'), iid);
+    expect(appReferralReceiptCode76('$iid 22345678-1234-4234-8234-123456789abc'), isNull);
     expect(appReferralReceiptCode76('09000000000'), isNull);
   });
   test(

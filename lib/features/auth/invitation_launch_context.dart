@@ -16,8 +16,9 @@ String? resolveInvitationLaunchFragment(Uri launchUri, String? storedFragment) {
   if (supported(launchUri.fragment)) return launchUri.fragment;
   // An explicit malformed link must never revive another cached recipient.
   if (hasInvitationGuideRequest(launchUri) ||
-      isSupportInvitationRoute147(launchUri))
+      isSupportInvitationRoute147(launchUri)) {
     return null;
+  }
   return storedFragment != null && supported(storedFragment)
       ? storedFragment
       : null;
@@ -55,14 +56,16 @@ Uri? employeeRegistrationLaunchUri(Uri uri) {
       uri.queryParametersAll.keys.any(
         (k) => k != 'guide_invite' && k != 'lang',
       ) ||
-      uri.queryParametersAll.values.any((v) => v.length != 1))
+      uri.queryParametersAll.values.any((v) => v.length != 1)) {
     return null;
+  }
   final code = uri.queryParameters['guide_invite'];
   if (code == null ||
       !RegExp(
         r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
-      ).hasMatch(code))
+      ).hasMatch(code)) {
     return null;
+  }
   final language = uri.queryParameters['lang'];
   if (language != null && language != 'ja' && language != 'en') return null;
   return Uri.https(

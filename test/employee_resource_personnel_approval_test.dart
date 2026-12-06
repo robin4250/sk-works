@@ -65,8 +65,9 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.byType(ExpansionTile));
         await t.pumpAndSettle();
-        for (final label in ['住所', '電話番号', '生年月日', '血液型', '緊急連絡先氏名'])
+        for (final label in ['住所', '電話番号', '生年月日', '血液型', '緊急連絡先氏名']) {
           expect(find.text(label), findsNothing);
+        }
         expect(
           find.textContaining('sko_resource_basic_operation'),
           findsNothing,

@@ -102,7 +102,7 @@ class TradeDocumentTermsPdf {
               final runs = lines[index].split('　');
               var cursor = 34.0;
               for (var run = 0; run < runs.length; run++) {
-                if (runs[run].isNotEmpty)
+                if (runs[run].isNotEmpty) {
                   canvas.drawString(
                     font,
                     size,
@@ -110,9 +110,11 @@ class TradeDocumentTermsPdf {
                     cursor,
                     height - 61 - index * leading,
                   );
+                }
                 cursor += font.stringMetrics(runs[run]).advanceWidth * size;
-                if (run < runs.length - 1)
+                if (run < runs.length - 1) {
                   cursor += font.stringMetrics('　').advanceWidth * size;
+                }
               }
             }
           },

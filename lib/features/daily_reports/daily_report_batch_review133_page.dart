@@ -38,11 +38,13 @@ String batchConfirmedHours133(
       [];
   if (matches.length != 1 ||
       matches.single['confirmed'] != true ||
-      matches.single['source_current'] != true)
+      matches.single['source_current'] != true) {
     return SkoLanguageController.isEnglish ? 'Unconfirmed' : '未確認';
+  }
   final hours = matches.single['hours'];
-  if (hours is! num || !hours.isFinite || hours < 0 || hours > 24)
+  if (hours is! num || !hours.isFinite || hours < 0 || hours > 24) {
     return SkoLanguageController.isEnglish ? 'Unconfirmed' : '未確認';
+  }
   return '${hours.toDouble()}h';
 }
 
@@ -167,8 +169,9 @@ class _DailyReportBatchReview133PageState
       if (!mounted || _sessionInvalid) return;
       if (!identical(session, widget.repository.client.auth.currentSession) ||
           state.session?.accessToken != session?.accessToken ||
-          state.session?.user.id != _actor)
+          state.session?.user.id != _actor) {
         _invalidateSession();
+      }
     });
     _load();
   }
@@ -190,8 +193,9 @@ class _DailyReportBatchReview133PageState
     });
     final capture = _captureRoute;
     _captureRoute = null;
-    if (capture != null && capture.isActive)
+    if (capture != null && capture.isActive) {
       capture.navigator?.removeRoute(capture);
+    }
   }
 
   @override
@@ -218,8 +222,9 @@ class _DailyReportBatchReview133PageState
       final groups = {
         for (final entry in _periodEntries) _key(entry): entry.name,
       };
-      if (!groups.containsKey(_destination))
+      if (!groups.containsKey(_destination)) {
         _destination = groups.keys.firstOrNull;
+      }
       var entries =
           _periodEntries
               .where((entry) => !entry.isVisit && _key(entry) == _destination)
@@ -229,8 +234,9 @@ class _DailyReportBatchReview133PageState
               .map((entry) => '${entry.isVisit}:${entry.id}')
               .toSet()
               .length !=
-          entries.length)
+          entries.length) {
         throw StateError('Duplicate report');
+      }
       if (entries.length > 100) throw const BatchPlanError135('limit');
       entries = await widget.repository.enrichWorkSessions139(entries);
       if (!_current(generation)) return;
@@ -258,8 +264,9 @@ class _DailyReportBatchReview133PageState
         final report = snapshot.report, after = snapshot.context;
         if (report.id != entry.id ||
             report.siteId != entry.siteId ||
-            report.routeAssignmentId != entry.routeId)
+            report.routeAssignmentId != entry.routeId) {
           throw StateError('Report scope changed');
+        }
         company ??= report.companyId;
         if (report.companyId != company) throw StateError('Company changed');
         rows.add(
@@ -274,11 +281,12 @@ class _DailyReportBatchReview133PageState
         );
       }
       String foreman = '';
-      if (entries.isNotEmpty)
+      if (entries.isNotEmpty) {
         foreman = await widget.repository.reports.loadResponsibleName(
           siteId: entries.first.siteId,
           routeAssignmentId: entries.first.routeId,
         );
+      }
       if (!_current(generation)) return;
       setState(() {
         _rows = rows;
@@ -290,7 +298,7 @@ class _DailyReportBatchReview133PageState
         );
       });
     } catch (error) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _rows = [];
           _error = error is BatchPlanError135 && error.code == 'limit'
@@ -303,9 +311,11 @@ class _DailyReportBatchReview133PageState
                   'Reports could not be verified. Reload to try again.',
                 );
         });
+      }
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _loading = false);
+      }
     }
   }
 
@@ -364,8 +374,9 @@ class _DailyReportBatchReview133PageState
           target: id,
           actor: _actor,
         )).context;
-        if (!_current(_generation) || !sameBatchProof135(before, fresh))
+        if (!_current(_generation) || !sameBatchProof135(before, fresh)) {
           throw StateError('Attendance proof changed');
+        }
       }
     }
 
@@ -404,6 +415,7 @@ class _DailyReportBatchReview133PageState
           submitLabel: _t('選択した日報にサイン', 'Sign selected reports'),
         ),
       );
+      if (!mounted) return;
       _captureRoute = route;
       final signature = await Navigator.of(
         context,
@@ -418,8 +430,9 @@ class _DailyReportBatchReview133PageState
         siteId: first.siteId,
         routeAssignmentId: first.routeId,
       );
-      if (!_current(generation) || foreman != _foreman)
+      if (!_current(generation) || foreman != _foreman) {
         throw StateError('Supervisor registration changed');
+      }
       // Preflight every selected report before the first write. Every write
       // separately retains the server's original scope/version/facts checks.
       for (final row in selected) {
@@ -428,8 +441,9 @@ class _DailyReportBatchReview133PageState
           target: row.entry.id,
           actor: _actor,
         )).context;
-        if (!_current(generation) || !sameBatchReview133(row.before!, fresh))
+        if (!_current(generation) || !sameBatchReview133(row.before!, fresh)) {
           throw StateError('Review changed');
+        }
       }
       for (final row in selected) {
         if (!_current(generation)) return;
@@ -441,8 +455,9 @@ class _DailyReportBatchReview133PageState
           name: signature.signerName,
           signature: {'strokes': signature.toJson()},
         )).context;
-        if (!_current(generation) || !after.supervisorSaved)
+        if (!_current(generation) || !after.supervisorSaved) {
           throw StateError('Signature result unconfirmed');
+        }
         saved.add(row.entry.id);
         _completed.add(row.entry.id);
         setState(() {
@@ -450,19 +465,21 @@ class _DailyReportBatchReview133PageState
           _savedCount = saved.length;
         });
         if (after.canFinalize &&
-            (after.sourceClockInId != null || after.canManageAttendance))
+            (after.sourceClockInId != null || after.canManageAttendance)) {
           after = await shared.finalize(before: after);
+        }
         if (!_current(generation)) return;
       }
       await _load();
-      if (mounted && !_sessionInvalid)
+      if (mounted && !_sessionInvalid) {
         setState(
           () => _result = _t(
             '${saved.length}件のサインを保存しました。残りは下の一覧から再開できます。',
             'Saved ${saved.length} signatures. Continue any remaining reports below.',
           ),
         );
-      if (mounted)
+      }
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -473,15 +490,17 @@ class _DailyReportBatchReview133PageState
             ),
           ),
         );
+      }
     } catch (_) {
       if (mounted && !_sessionInvalid) await _load();
-      if (mounted && !_sessionInvalid)
+      if (mounted && !_sessionInvalid) {
         setState(
           () => _error = _t(
             '保存確認済み ${saved.length}件。未確認の分は再読み込みして確認してください。同じサインを自動で再送しません。',
             '${saved.length} signatures confirmed. Reload to check remaining reports. No signature is retried automatically.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

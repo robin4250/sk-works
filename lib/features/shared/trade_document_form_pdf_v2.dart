@@ -18,8 +18,9 @@ class TradeDocumentFormPdfV2 {
     final raw = value?.toString() ?? '', d = DateTime.tryParse(raw);
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw) ||
         d == null ||
-        d.toIso8601String().substring(0, 10) != raw)
+        d.toIso8601String().substring(0, 10) != raw) {
       throw StateError('契約日を確認できません。');
+    }
     return d;
   }
 
@@ -54,8 +55,9 @@ class TradeDocumentFormPdfV2 {
     required pw.Font regularFont,
     required pw.Font boldFont,
   }) async {
-    if (!const ['order', 'acceptance'].contains(p['kind']))
+    if (!const ['order', 'acceptance'].contains(p['kind'])) {
       throw StateError('契約書類の種類を確認できません。');
+    }
     final order = p['kind'] == 'order',
         g =
             tradeDocumentFormGeometry[p['kind'] == 'order'
@@ -286,8 +288,9 @@ class TradeDocumentFormPdfV2 {
     );
     final seal = CompanySealSnapshot.fromJson(p['company_seal_snapshot']);
     final sealOn = p['company_seal_enabled'] == true && seal.name.isNotEmpty;
-    if (sealOn && seal.name != val(issuer['name']))
+    if (sealOn && seal.name != val(issuer['name'])) {
       throw StateError('自社名と登録角印の会社が一致しません。');
+    }
     final sealFont = sealOn
         ? await CompanySealPdf.loadStyleFont(seal.style)
         : regularFont;
@@ -448,7 +451,7 @@ class TradeDocumentFormPdfV2 {
       size: 9,
     );
     label('工 事 内 容', m, n, ys[0], ys[1]);
-    if (fields != null)
+    if (fields != null) {
       text(
         fields['work_content'] as String,
         n + 3,
@@ -457,6 +460,7 @@ class TradeDocumentFormPdfV2 {
         ys[0] - ys[1] - 6,
         size: 8,
       );
+    }
     label('工 事 場 所', left, a, ys[1], ys[2]);
     text(
       val(p['work_address']),
@@ -491,7 +495,7 @@ class TradeDocumentFormPdfV2 {
         center: true,
       );
     } else {
-      if (p['total_amount_yen'] != null)
+      if (p['total_amount_yen'] != null) {
         text(
           '金 ${money(p['total_amount_yen'])} 円',
           a + 3,
@@ -500,7 +504,8 @@ class TradeDocumentFormPdfV2 {
           ys[2] - ys[3] - 6,
           size: 9,
         );
-      if (fields?['schema'] != 2)
+      }
+      if (fields?['schema'] != 2) {
         text(
           '下記「施工単価内訳書」による',
           left + width * .45,
@@ -509,6 +514,7 @@ class TradeDocumentFormPdfV2 {
           ys[2] - ys[3] - 6,
           size: 7.5,
         );
+      }
     }
     final spine = x(order ? 210 : 285),
         choice = x(order ? 465 : 536),
@@ -560,7 +566,7 @@ class TradeDocumentFormPdfV2 {
           );
         }
         date(payment['date'], when + 3, low + 2, high - 2);
-        if (payment['amount_yen'] != null)
+        if (payment['amount_yen'] != null) {
           text(
             '${money(payment['amount_yen'])} 円',
             n + 3,
@@ -569,6 +575,7 @@ class TradeDocumentFormPdfV2 {
             high - low - 4,
             size: 8,
           );
+        }
       }
     }
     for (final xx in [a, choice, when, m, n]) {
@@ -579,8 +586,9 @@ class TradeDocumentFormPdfV2 {
     label('支　払　日', m, n, ys[6], ys[7]);
     for (final r in [(a, choice), (when, m)]) {
       text('毎月', r.$1 + 7, ys[7] + 3, 26, ys[6] - ys[7] - 6, size: 8);
-      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end')
+      if (r.$1 != a || fields?['progress_cutoff_day'] != 'month_end') {
         text('日', r.$2 - 12, ys[7] + 3, 10, ys[6] - ys[7] - 6, size: 8);
+      }
     }
     final offset = fields?['payment_month_offset'];
     final month = {0: '当月', 1: '翌月', 2: '翌々月'}[offset] ?? '';
@@ -623,7 +631,7 @@ class TradeDocumentFormPdfV2 {
           center: true,
         );
       }
-      if (fields['cash_ratio_percent'] != null)
+      if (fields['cash_ratio_percent'] != null) {
         text(
           '${fields['cash_ratio_percent']} %',
           choice + 3,
@@ -633,7 +641,8 @@ class TradeDocumentFormPdfV2 {
           size: 8,
           center: true,
         );
-      if (fields['bill_ratio_percent'] != null)
+      }
+      if (fields['bill_ratio_percent'] != null) {
         text(
           '${fields['bill_ratio_percent']} %',
           m + 3,
@@ -643,7 +652,8 @@ class TradeDocumentFormPdfV2 {
           size: 8,
           center: true,
         );
-      if (fields['bill_months'] != null)
+      }
+      if (fields['bill_months'] != null) {
         text(
           '${fields['bill_months']}',
           right - 51,
@@ -653,6 +663,7 @@ class TradeDocumentFormPdfV2 {
           size: 8,
           center: true,
         );
+      }
       text(
         fields['supplies'] as String,
         a + 3,

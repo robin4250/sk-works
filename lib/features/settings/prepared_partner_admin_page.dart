@@ -152,10 +152,11 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
         ),
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr('操作を完了できません。検証番号の登録・会社連携・最新の準備状況を確認してください。'),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

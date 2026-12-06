@@ -55,8 +55,9 @@ String _compactAmount90(CommonAllowanceSource source) {
     'day': _text('日', 'day'),
     'month': _text('月', 'month'),
   }[source.unit];
-  if (!source.available)
+  if (!source.available) {
     return _text('現在は未採用・設定を確認', 'Not currently adopted; review settings');
+  }
   return '$label · $amount${unit == null ? '' : ' / $unit'}';
 }
 
@@ -267,8 +268,9 @@ class _CommonAllowanceOverridePanelState
         _saving ||
         _pending != null ||
         _identity != widget.gateway.sessionIdentity ||
-        !_foreground)
+        !_foreground) {
       return;
+    }
     if (!current.sources.any((s) => identical(s, source))) return;
     final scopeEpoch90 = _scopeEpoch90;
     final command = CommonAllowanceOverrideCommand(
@@ -324,12 +326,10 @@ class _CommonAllowanceOverridePanelState
               ),
             ),
             content: Text(
-              _text(
-                    '指定月${current.month.substring(0, 7)}の給与全体から以降、${source.name}を${mode == 'override' ? '${rate}円に置き換え' : '会社共通額に戻し'}ます。再変更するまで継続し、共通額と二重に加算しません。確定済み給与は変更しません。',
+              '${_text(
+                    '指定月${current.month.substring(0, 7)}の給与全体から以降、${source.name}を${mode == 'override' ? '$rate円に置き換え' : '会社共通額に戻し'}ます。再変更するまで継続し、共通額と二重に加算しません。確定済み給与は変更しません。',
                     'For the whole payroll month ${current.month.substring(0, 7)} and subsequent months, ${source.name} will ${mode == 'override' ? 'use ¥$rate instead of the company rate' : 'use the company rate'}. This continues until changed again, without adding both amounts. Finalized payroll stays unchanged.',
-                  ) +
-                  '\n${_sourceOrigin91(source)}' +
-                  bindingNotice,
+                  )}\n${_sourceOrigin91(source)}$bindingNotice',
             ),
             actions: [
               TextButton(
@@ -354,8 +354,9 @@ class _CommonAllowanceOverridePanelState
         _value != current ||
         _saving ||
         _pending != null ||
-        !_foreground)
+        !_foreground) {
       return;
+    }
     final generation = _generation;
     _set(() {
       _saving = true;
@@ -399,8 +400,9 @@ class _CommonAllowanceOverridePanelState
     final command = _pending;
     if (command == null ||
         _saving ||
-        _identity != widget.gateway.sessionIdentity)
+        _identity != widget.gateway.sessionIdentity) {
       return;
+    }
     final generation = _generation;
     _set(() => _saving = true);
     try {
@@ -419,13 +421,14 @@ class _CommonAllowanceOverridePanelState
       await _load();
       await widget.onChanged?.call();
     } catch (_) {
-      if (_current(generation))
+      if (_current(generation)) {
         _set(
           () => _error = _text(
             '保存状態を確認できません。再送せずに確認を続けてください。',
             'Unable to check the saved state. Continue checking without resending.',
           ),
         );
+      }
     } finally {
       if (mounted && generation == _generation) _set(() => _saving = false);
     }
@@ -446,8 +449,9 @@ class _CommonAllowanceOverridePanelState
   }
 
   Future<void> _openSource90(String sourceKey) async {
-    if (_routeCount90 != 0 || _value == null || _revoked || !_foreground)
+    if (_routeCount90 != 0 || _value == null || _revoked || !_foreground) {
       return;
+    }
     final company = widget.companyId,
         worker = widget.workerId,
         month = widget.month;
@@ -565,8 +569,9 @@ class _CommonAllowanceOverridePanelState
                             slots: value.legacySlots,
                             canEdit: editable,
                             onSave: (mode, rate, slot) async {
-                              if (currentScope())
+                              if (currentScope()) {
                                 await _save(selected, mode, rate, slot);
+                              }
                             },
                           ),
                         ],

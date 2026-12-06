@@ -132,15 +132,17 @@ class _ShiftScheduleEditorState extends State<ShiftScheduleEditor> {
         });
       }
     } finally {
-      if (mounted && requestGeneration == generation)
+      if (mounted && requestGeneration == generation) {
         setState(() => saving = false);
+      }
     }
   }
 
   Future<void> publishSaved() async {
     final rows = savedForPublication;
-    if (saving || requiresReload || rows == null || widget.publish == null)
+    if (saving || requiresReload || rows == null || widget.publish == null) {
       return;
+    }
     final requestGeneration = generation;
     setState(() {
       saving = true;
@@ -148,11 +150,12 @@ class _ShiftScheduleEditorState extends State<ShiftScheduleEditor> {
     });
     try {
       await widget.publish!(List.unmodifiable(rows));
-      if (mounted && requestGeneration == generation)
+      if (mounted && requestGeneration == generation) {
         setState(() {
           savedForPublication = null;
           message = 'シフトを確定しました。';
         });
+      }
     } catch (_) {
       if (mounted && requestGeneration == generation) {
         setState(() {
@@ -162,8 +165,9 @@ class _ShiftScheduleEditorState extends State<ShiftScheduleEditor> {
         });
       }
     } finally {
-      if (mounted && requestGeneration == generation)
+      if (mounted && requestGeneration == generation) {
         setState(() => saving = false);
+      }
     }
   }
 

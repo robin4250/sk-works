@@ -116,8 +116,9 @@ class LineReleaseAccess extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       result = false;
     }
-    if (_disposed || generation != _generation || currentActor() != expected)
+    if (_disposed || generation != _generation || currentActor() != expected) {
       return;
+    }
     if (_allowed && !result) _revision++;
     _allowed = result;
     _checking = false;
@@ -264,8 +265,9 @@ class LineReleaseOverlay extends StatelessWidget {
         if (!access.available) {
           final route = ModalRoute.of(context);
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (route != null && route.isActive)
+            if (route != null && route.isActive) {
               route.navigator?.removeRoute(route);
+            }
           });
           return const SizedBox.shrink();
         }

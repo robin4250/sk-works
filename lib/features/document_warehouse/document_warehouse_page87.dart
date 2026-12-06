@@ -168,13 +168,14 @@ class _DocumentWarehousePage87State extends State<DocumentWarehousePage87> {
         await widget.repository.saveTemplate(name: name, pdf: scan.pdf);
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = warehouseText87(
             'スキャンできませんでした。カメラの許可と書類を確認してください。',
             'Unable to scan. Check camera permission and the document.',
           ),
         );
+      }
     }
   }
 

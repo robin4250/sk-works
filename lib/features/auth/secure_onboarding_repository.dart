@@ -357,8 +357,9 @@ class SecureOnboardingRepository {
 
   Future<bool> secondaryPasswordConfigured({String? accessToken}) async {
     if (accessToken == null && _client.auth.currentUser == null) return false;
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     final request = _client.rpc<bool>('secondary_password_configured');
     return await (accessToken == null
         ? request
@@ -369,8 +370,9 @@ class SecureOnboardingRepository {
     String password, {
     String? accessToken,
   }) async {
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     final request = _client.rpc(
       'set_secondary_password',
       params: {'p_password': password},
@@ -384,8 +386,9 @@ class SecureOnboardingRepository {
     String password, {
     String? accessToken,
   }) async {
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     final request = _client.rpc(
       'verify_secondary_password',
       params: {'p_password': password},

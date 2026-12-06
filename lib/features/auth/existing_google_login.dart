@@ -63,8 +63,9 @@ class ExistingGoogleLogin {
     }
     final owner = AppAuthMutationGateway.forClient(client);
     final epoch = await owner.externalFlowAdmission();
-    if (epoch == null || !owner.isExternalFlowCurrent(epoch))
+    if (epoch == null || !owner.isExternalFlowCurrent(epoch)) {
       throw StateError('Authentication operation already in progress.');
+    }
     final response = await client.auth.getOAuthSignInUrl(
       provider: provider,
       redirectTo: kIsWeb ? webRedirect : nativeRedirect,
@@ -74,8 +75,9 @@ class ExistingGoogleLogin {
     );
     // Pinned SDK iOS launch semantics: platformDefault and _self. Recheck after
     // PKCE storage awaits, immediately before the native handoff.
-    if (!owner.isExternalFlowCurrent(epoch))
+    if (!owner.isExternalFlowCurrent(epoch)) {
       throw StateError('Authentication changed before browser launch.');
+    }
     final launched = await launchUrl(
       Uri.parse(response.url),
       mode: kIsWeb || defaultTargetPlatform == TargetPlatform.iOS
@@ -83,8 +85,9 @@ class ExistingGoogleLogin {
           : LaunchMode.externalApplication,
       webOnlyWindowName: '_self',
     );
-    if (!owner.isExternalFlowCurrent(epoch))
+    if (!owner.isExternalFlowCurrent(epoch)) {
       throw StateError('Authentication changed during browser launch.');
+    }
     return launched;
   }
 

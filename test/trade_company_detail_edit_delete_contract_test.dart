@@ -117,8 +117,9 @@ void main() {
               '注文請書生成',
               '注文書生成',
               '共有設定',
-            ])
+            ]) {
               expect(find.text(denied), findsNothing);
+            }
             await t.ensureVisible(find.text('削除'));
             await t.pumpAndSettle();
             await t.tap(find.text('削除'));
@@ -142,8 +143,9 @@ void main() {
             'Test address 1-2',
             '03-0000-0000',
             '1234567890123',
-          ])
+          ]) {
             expect(find.text(text), findsOneWidget);
+          }
           expect(
             find.text('会社情報を編集'),
             editable ? findsOneWidget : findsNothing,

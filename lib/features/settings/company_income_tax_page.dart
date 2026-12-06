@@ -122,11 +122,12 @@ class _CompanyIncomeTaxPageState extends State<CompanyIncomeTaxPage> {
         _error = '税額表を取得できません。接続・権限・機能の導入状況を確認してください。';
       });
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _loading = false;
         });
+      }
     }
   }
 
@@ -239,11 +240,12 @@ class _CompanyIncomeTaxPageState extends State<CompanyIncomeTaxPage> {
         );
       }
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _loading = false;
         });
+      }
     }
   }
 

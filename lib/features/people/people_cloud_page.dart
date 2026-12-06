@@ -185,8 +185,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
         repository.canConfigurePersonnelApprovers(companyId: member.companyId),
         repository.canViewPeople(companyId: member.companyId),
       ]);
-      if (actor == null || repository.actorId != actor)
+      if (actor == null || repository.actorId != actor) {
         throw StateError('ログイン情報が変更されました。再読み込みしてください。');
+      }
       final rows = values[0] as List<Map<String, dynamic>>;
       final loaded = rows
           .map(
@@ -205,8 +206,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
             }),
           )
           .toList();
-      if (!mounted || _privacy != privacy || privacy.revoked || !privacy.active)
+      if (!mounted || _privacy != privacy || privacy.revoked || !privacy.active) {
         return;
+      }
       setState(() {
         _records
           ..clear()
@@ -237,8 +239,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
     if (!mounted ||
         session == null ||
         _privacy != session ||
-        repository == null)
+        repository == null) {
       return;
+    }
     final request = ++_personReturnRead;
     setState(() {
       _records.clear();
@@ -262,8 +265,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
         session.revoke();
         throw const PersonnelScopeChanged();
       }
-      if (!mounted || _privacy != session || request != _personReturnRead)
+      if (!mounted || _privacy != session || request != _personReturnRead) {
         return;
+      }
       setState(() {
         _records
           ..clear()
@@ -293,8 +297,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted || _privacy != session || request != _personReturnRead)
+      if (!mounted || _privacy != session || request != _personReturnRead) {
         return;
+      }
       setState(() {
         _records.clear();
         _canManagePeople = false;
@@ -561,8 +566,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
     final company = session.company, actor = session.actor;
     if (repository == null ||
         record.kind != PersonKind.partnerCompany ||
-        !record.active)
+        !record.active) {
       return;
+    }
     _openingPartnerBank = true;
     void check() {
       session.verify(lease);
@@ -590,8 +596,9 @@ class _PeopleCloudPageState extends State<PeopleCloudPage> {
                 row['active'] == true,
           )
           .toList(growable: false);
-      if (targets.length != 1 || !rootNavigator.mounted)
+      if (targets.length != 1 || !rootNavigator.mounted) {
         throw const PersonnelScopeChanged();
+      }
       final target = PersonRecord.fromJson(targets.single);
       await rootNavigator.push<bool>(
         MaterialPageRoute(

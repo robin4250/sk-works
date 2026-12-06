@@ -260,14 +260,17 @@ void main() {
   test('existing-group LINE help matches both UI entries and keeps English guidance', () {
     for (final key in ['chat', 'line_talk']) {
       final item = MenuHelpCatalog.items.firstWhere((item) => item.key == key);
-      expect(item.details, contains('通常グループを先に作成'));
-      expect(item.details, contains('トーク機能（︙）'));
-      expect(item.details, contains('グループ設定'));
-      expect(item.details, contains('グループ名・写真・メンバーはそのまま'));
-      expect(
-        englishLanguagePack.strings[item.details],
-        contains('existing group'),
-      );
+      if (key == 'chat') {
+        expect(item.details, contains('名前の右に人数'));
+        expect(item.details, contains('参加者一覧'));
+        expect(item.details, contains('グループ設定'));
+      } else {
+        expect(item.details, contains('自動投稿ルール'));
+        expect(item.details, contains('訂正'));
+        expect(item.details, contains('全日分が確定'));
+      }
+      expect(englishLanguagePack.strings[item.details], contains('LINE'));
+
     }
   });
 

@@ -220,12 +220,14 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
   @override
   void didUpdateWidget(covariant PayrollUnitItemEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller)
+    if (oldWidget.controller != widget.controller) {
       oldWidget.controller?._detach(this);
+    }
     widget.controller?._attach(this);
     if (oldWidget.canEdit != widget.canEdit ||
-        oldWidget.allowAdding != widget.allowAdding)
+        oldWidget.allowAdding != widget.allowAdding) {
       widget.controller?._changed();
+    }
     _section = widget.section ?? _section;
     _unit = widget.unit ?? _unit;
   }
@@ -325,8 +327,9 @@ class _PayrollUnitItemEditorState extends State<PayrollUnitItemEditor> {
     if (!mounted ||
         _saving ||
         widget.onRegister == null ||
-        (!prepared && !_editable))
+        (!prepared && !_editable)) {
       return false;
+    }
     setState(() {
       _saving = true;
       _error = null;

@@ -130,8 +130,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   }
 
   bool _sameAttempt(int generation, String actor, String token) {
-    if (!mounted || generation != _generation || !SupabaseBackend.isInitialized)
+    if (!mounted || generation != _generation || !SupabaseBackend.isInitialized) {
       return false;
+    }
     final session = SupabaseBackend.client.auth.currentSession;
     return session?.user.id == actor &&
         session?.accessToken == token &&
@@ -175,8 +176,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       await _resumeWaiter!.future;
     }
     if (!_acceptAttempt(generation, actor, token) ||
-        _lifecycle != AppLifecycleState.resumed)
+        _lifecycle != AppLifecycleState.resumed) {
       return false;
+    }
     _nativePrompt = false;
     return true;
   }
@@ -194,12 +196,13 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
   }
 
   Future<void> _loadState() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _configuredLoading = true;
         _configurationKnown = false;
         _message = null;
       });
+    }
     final repository = _repository;
     final userId = repository?.currentUser?.id;
     final session = SupabaseBackend.isInitialized
@@ -338,10 +341,11 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       _resumePending = false;
       _backgroundSuspended = false;
       _unlocked = ok && _entryAccess!.isOpen;
-      if (!_unlocked)
+      if (!_unlocked) {
         _message = SkoLanguageController.isEnglish
             ? 'Verify your identity again to reopen this page.'
             : 'もう一度本人確認して、この画面を開いてください。';
+      }
     });
     if (_unlocked) {
       _removePrivacyCurtain();
@@ -415,8 +419,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         }
       }
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       // The native prompt exception ends before server or preferences work.
       // Later inactive events must invalidate the pending save normally.
       _nativePrompt = false;
@@ -439,8 +444,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       }
       await repository.setSecondaryPassword(password, accessToken: token);
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       if (_entryAccess?.requiredByServer == true &&
           !await _entryAccess!.unlock(password)) {
         throw StateError(
@@ -450,20 +456,23 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
         );
       }
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       final prefs = await SharedPreferences.getInstance();
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       await prefs.setBool(
         'sko_secondary_biometric_enabled_$userId',
         enableBiometric,
       );
 
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _secondaryConfigured = true;
         _biometricEnabled = enableBiometric;
@@ -474,11 +483,13 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       });
     } catch (error) {
       if (_nativePrompt &&
-          !await _finishNativePrompt(generation, userId, token))
+          !await _finishNativePrompt(generation, userId, token)) {
         return;
+      }
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _busy = false;
         _message = '第2パスワードを設定できませんでした: $error';
@@ -522,8 +533,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
               accessToken: token,
             );
       if (!_acceptAttempt(generation, actor, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       if (!ok) {
         setState(() {
           _busy = false;
@@ -540,19 +552,22 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
             SupabaseBackend.client,
             _password.text,
           );
-          if (_acceptAttempt(generation, actor, token))
+          if (_acceptAttempt(generation, actor, token)) {
             _deviceBiometricRegistered113 = true;
+          }
         } catch (_) {
           // Enrollment failure must not prevent the verified password fallback.
-          if (_acceptAttempt(generation, actor, token))
+          if (_acceptAttempt(generation, actor, token)) {
             _deviceBiometricRegistered113 = false;
+          }
         }
         if (!await _finishNativePrompt(generation, actor, token)) return;
         _nativePrompt = false;
       }
       if (!_acceptAttempt(generation, actor, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _busy = false;
         _unlocked = true;
@@ -560,8 +575,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       });
     } catch (error) {
       if (!_acceptAttempt(generation, actor, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _busy = false;
         _message = error.toString().contains('temporarily locked')
@@ -620,14 +636,16 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       if (ok && !_biometricEnabled) {
         final prefs = await SharedPreferences.getInstance();
         if (!_acceptAttempt(generation, userId, token) ||
-            _lifecycle != AppLifecycleState.resumed)
+            _lifecycle != AppLifecycleState.resumed) {
           return;
+        }
         await prefs.setBool('sko_secondary_biometric_enabled_$userId', true);
       }
 
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _busy = false;
         _unlocked = ok;
@@ -639,11 +657,13 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       });
     } catch (error) {
       if (_nativePrompt &&
-          !await _finishNativePrompt(generation, userId, token))
+          !await _finishNativePrompt(generation, userId, token)) {
         return;
+      }
       if (!_acceptAttempt(generation, userId, token) ||
-          _lifecycle != AppLifecycleState.resumed)
+          _lifecycle != AppLifecycleState.resumed) {
         return;
+      }
       setState(() {
         _busy = false;
         _message = _entryAccess?.requiredByServer == true

@@ -132,8 +132,9 @@ class MasterDeviceRepository {
     String? accessToken,
     MasterDeviceSession? session,
   }) async {
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     await session?.check();
     accessToken = session?.accessToken ?? accessToken;
     final allowed = await MasterOwnerAccess.check(
@@ -234,8 +235,9 @@ class MasterDeviceRepository {
     String deviceKey, {
     String? accessToken,
   }) async {
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     final request = _client.rpc(
       'current_master_device_status',
       params: {'p_device_key': deviceKey},
@@ -253,8 +255,9 @@ class MasterDeviceRepository {
     String? platform,
     String? accessToken,
   }) async {
-    if (accessToken != null && accessToken.isEmpty)
+    if (accessToken != null && accessToken.isEmpty) {
       throw StateError('Missing captured session');
+    }
     final request = _client.rpc(
       'bootstrap_first_master_device',
       params: {

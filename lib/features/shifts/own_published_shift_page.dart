@@ -58,8 +58,9 @@ class _OwnPublishedShiftPageState extends State<OwnPublishedShiftPage> {
                 );
               }
               final data = snapshot.data;
-              if (data == null)
+              if (data == null) {
                 return const Center(child: CircularProgressIndicator());
+              }
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(12),
                 child: OwnPublishedShiftView(

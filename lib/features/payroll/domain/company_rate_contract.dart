@@ -130,8 +130,9 @@ class OfficialRateCandidate {
     required this.proposed,
     required this.sourceAndCompanyScopeVerified,
   }) {
-    if (candidateId.trim().isEmpty)
+    if (candidateId.trim().isEmpty) {
       throw ArgumentError('Candidate ID required');
+    }
   }
 }
 
@@ -174,8 +175,9 @@ class CompanyRateState {
   }) : settings = Map.unmodifiable(settings),
        history = List.unmodifiable(history) {
     for (final entry in settings.entries) {
-      if (entry.key != entry.value.itemId)
+      if (entry.key != entry.value.itemId) {
         throw ArgumentError('Item key mismatch');
+      }
     }
   }
 

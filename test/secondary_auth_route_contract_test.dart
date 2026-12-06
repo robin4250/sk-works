@@ -4,12 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 // Match the same source contract independently of dart format line breaks.
-Matcher containsCode(String expected) => predicate<String>(
-  (source) => source.replaceAll(RegExp(r'\s+'), '').contains(
-    expected.replaceAll(RegExp(r'\s+'), ''),
-  ),
-  'contains code contract: $expected',
-);
+Matcher containsCode(String expected) => source_match.code(expected);
 
 void main() {
   test('role-specific sensitive routes stay behind secondary authentication', () {

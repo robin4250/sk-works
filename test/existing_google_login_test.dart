@@ -91,6 +91,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('other-login-methods131')));
+    await t.pumpAndSettle();
   }
 
   testWidgets(
@@ -285,20 +287,22 @@ void main() {
         authOptions: const AuthClientOptions(autoRefreshToken: false),
         httpClient: MockClient((r) async {
           calls.add(r);
-          if (r.url.path == '/auth/v1/token')
+          if (r.url.path == '/auth/v1/token') {
             return http.Response(
               jsonEncode(session.toJson()),
               200,
               headers: {'content-type': 'application/json'},
               request: r,
             );
-          if (r.url.path == '/rest/v1/company_members')
+          }
+          if (r.url.path == '/rest/v1/company_members') {
             return http.Response(
               '[{"company_id":"synthetic-company"}]',
               200,
               headers: {'content-type': 'application/json'},
               request: r,
             );
+          }
           throw StateError('Unexpected fixture request');
         }),
       );

@@ -76,8 +76,9 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
       if (mounted &&
           _foreground &&
           !_busy &&
-          (ModalRoute.of(context)?.isCurrent ?? false))
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
         _load();
+      }
     });
   }
 
@@ -99,18 +100,20 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
     final repository = _repository;
     final actor = repository?.currentUserId;
     final generation = ++_generation;
-    if (actor != _actor && mounted)
+    if (actor != _actor && mounted) {
       setState(() {
         _rows = const [];
         _actor = actor;
         _master = false;
       });
+    }
     if (repository == null || actor == null) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _error = 'SKOへのログインが必要です。';
         });
+      }
       return;
     }
     try {
@@ -121,8 +124,9 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
       );
       if (!mounted ||
           generation != _generation ||
-          repository.currentUserId != actor)
+          repository.currentUserId != actor) {
         return;
+      }
       setState(() {
         _rows = rows;
         _master = master;
@@ -147,10 +151,11 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
       if (_master) await _repository?.refreshLineDirectory();
       await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: CompanyLogoText113(_tr('参加状況を更新できませんでした。保存済みの一覧を表示します。'))),
         );
+      }
       await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -180,10 +185,11 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
     try {
       await _selectSource(row);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: CompanyLogoText113(_tr('LINEトークを追加できませんでした。権限と連携先を再確認してください。'))),
         );
+      }
       await _load();
     }
   }
@@ -203,8 +209,9 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
         newGroupCompanyId: widget.newGroupCompanyId,
       );
       final matching = current.where((value) => value['id'] == row['id']);
-      if (!mounted || repository.currentUserId != actor || matching.length != 1)
+      if (!mounted || repository.currentUserId != actor || matching.length != 1) {
         return;
+      }
       final value = matching.single;
       final target = value['read_target_group_id']?.toString();
       if (target != null) {
@@ -304,8 +311,9 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
           ],
         ),
       );
-      if (!mounted || repository.currentUserId != actor || target == null)
+      if (!mounted || repository.currentUserId != actor || target == null) {
         return;
+      }
       if (target == '__create__') {
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
@@ -383,8 +391,9 @@ class _LineJoinedGroupsPageState extends State<_LineJoinedGroupsPageContent>
         ],
       ),
     );
-    if (confirm != true || !mounted || repository.currentUserId != actor)
+    if (confirm != true || !mounted || repository.currentUserId != actor) {
       return;
+    }
     setState(() => _busy = true);
     try {
       await repository.linkLineSource(group, row['id'].toString());

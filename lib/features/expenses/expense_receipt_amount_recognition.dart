@@ -49,15 +49,17 @@ class ExpenseReceiptAmountRecognition {
 
   static int? _yen(String input) {
     final text = input.trim();
-    if (!RegExp(r'^(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)$').hasMatch(text))
+    if (!RegExp(r'^(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)$').hasMatch(text)) {
       return null;
+    }
     final value = int.tryParse(text.replaceAll(',', ''));
     return value != null && value > 0 && value <= 999999999 ? value : null;
   }
 
   static ExpenseReceiptAmountResult parse(String recognizedText) {
-    if (recognizedText.length > 20000)
+    if (recognizedText.length > 20000) {
       return const ExpenseReceiptAmountResult([]);
+    }
     final lines = _normalize(recognizedText)
         .split(RegExp(r'[\r\n]+'))
         .map((line) => line.trim())

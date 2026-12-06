@@ -70,8 +70,9 @@ Future<bool> editInvoiceStampSurname(
                               controller.text,
                             );
                             checkActor?.call();
-                            if (dialogContext.mounted)
+                            if (dialogContext.mounted) {
                               Navigator.pop(dialogContext, true);
+                            }
                           } catch (_) {
                             if (dialogContext.mounted) {
                               setDialogState(() {

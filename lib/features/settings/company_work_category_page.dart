@@ -146,12 +146,13 @@ class _CompanyWorkCategoryPageState extends State<CompanyWorkCategoryPage> {
         ).toJson(),
       );
       final saved = await _repository!.save(before, value);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _snapshot = saved;
           _value = saved.policy!;
           _result = '勤務区分の設定を保存しました。新しい出勤・日報の確認候補に使います。';
         });
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {

@@ -194,7 +194,9 @@ void main() {
           const MethodChannel('plugins.flutter.io/local_auth'),
           (_) async => false,
         );
-    await SupabaseBackend.initializeIfConfigured(
+    await SupabaseBackend.initializeForTesting(
+      url: 'https://notification-security.invalid',
+      publishableKey: 'synthetic-public',
       httpClient: MockClient((r) async {
         expect(r.url.host, 'notification-security.invalid');
         if (!r.url.path.endsWith('/secondary_password_configured') &&

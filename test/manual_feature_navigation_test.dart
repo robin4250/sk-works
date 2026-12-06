@@ -10,15 +10,15 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: ManualLibraryPage(role: ManualRole.general)),
       );
-      final first = ManualContent.general.first;
-      final entry = find.widgetWithText(ListTile, first.title).first;
+      final first = ManualContent.forRole(ManualRole.general).first;
+      final entry = find.widgetWithText(ListTile, first.title);
       await tester.scrollUntilVisible(entry, 200);
       await tester.tap(entry);
       await tester.pumpAndSettle();
       expect(find.byType(ManualChapterPage), findsOneWidget);
       expect(find.text('この機能のPDFを開く'), findsOneWidget);
       expect(find.text(first.support), findsOneWidget);
-      expect(find.text(ManualContent.general[1].title), findsNothing);
+      expect(find.text(ManualContent.forRole(ManualRole.general)[1].title), findsNothing);
     },
   );
 

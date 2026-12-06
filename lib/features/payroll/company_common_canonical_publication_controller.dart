@@ -48,8 +48,9 @@ class CommonPayrollCanonicalPublicationController {
     CommonPayrollCanonicalPublicationCommand command,
   ) async {
     _current();
-    if (!ready || command.companyId != companyId)
+    if (!ready || command.companyId != companyId) {
       throw StateError('先の給与反映結果を確認してください');
+    }
     _busy = true;
     final saved = CommonPayrollCanonicalPublicationPending(
       actorId: actorId!,

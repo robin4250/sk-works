@@ -55,8 +55,9 @@ class FileTradeConfirmationPendingStore
   final Future<Directory> Function() directory;
   static final Map<String, Future<void>> _queues = {};
   void _actor(String actor) {
-    if (!tradeConfirmationUuid(actor) || currentActor() != actor)
+    if (!tradeConfirmationUuid(actor) || currentActor() != actor) {
       throw StateError('ログイン情報が変更されました');
+    }
   }
 
   Future<T> _locked<T>(
@@ -115,13 +116,16 @@ class FileTradeConfirmationPendingStore
     String parent,
   ) async {
     final temporary = File('${file.path}.tmp');
-    if (await file.exists() && await temporary.exists())
+    if (await file.exists() && await temporary.exists()) {
       throw StateError('書類確認の記録が重複しています');
-    if (!await file.exists() && await temporary.exists())
+    }
+    if (!await file.exists() && await temporary.exists()) {
       await temporary.rename(file.path);
+    }
     if (!await file.exists()) return null;
-    if (await file.length() > 65536)
+    if (await file.length() > 65536) {
       throw const FormatException('書類確認の記録が大きすぎます');
+    }
     final pending = TradeConfirmationPending.parse(
       jsonDecode(await file.readAsString()),
     );
@@ -142,8 +146,9 @@ class FileTradeConfirmationPendingStore
   Future<void> write(TradeConfirmationPending pending) {
     final e = pending.command.expected;
     return _locked(e.actorId, e.kind, e.parentId, (file) async {
-      if (await _read(file, e.actorId, e.kind, e.parentId) != null)
+      if (await _read(file, e.actorId, e.kind, e.parentId) != null) {
         throw StateError('前の書類確認の結果を確認してください');
+      }
       final temporary = File('${file.path}.tmp');
       await temporary.writeAsString(
         tradeConfirmationJson(pending.toJson()),

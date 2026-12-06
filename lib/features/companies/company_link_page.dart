@@ -40,12 +40,13 @@ class _CompanyLinkPageState extends State<CompanyLinkPage> {
       if (widget.initialTargetCompanyId != null &&
           _workspace?['enabled'] == true) {
         final rows = await widget.repository.searchLinkCompanies(_query.text);
-        if (mounted)
+        if (mounted) {
           setState(
             () => _results = rows
                 .where((x) => x['company_id'] == widget.initialTargetCompanyId)
                 .toList(),
           );
+        }
       }
     });
   }

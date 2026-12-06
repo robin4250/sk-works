@@ -84,8 +84,9 @@ class _RouteCustomerDayQuantityPageState
       );
       Navigator.of(context).pop(true);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '申請できませんでした。申請や日報が更新された場合は再読み込みしてください。');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

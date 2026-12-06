@@ -61,8 +61,9 @@ class _SecureAuthPageState extends State<SecureAuthPage>
   }
 
   Future<void> _openInitialRegistration() async {
-    if (_busy || _googlePending || _isFirstTimeForm || _passwordResetMode)
+    if (_busy || _googlePending || _isFirstTimeForm || _passwordResetMode) {
       return;
+    }
     final navigator = Navigator.of(context);
     final origin = ModalRoute.of(context);
     final invitation = SkoInvitationFlowScope.maybeOf(context);
@@ -211,14 +212,16 @@ class _SecureAuthPageState extends State<SecureAuthPage>
     });
     _googleSubscription = google.changes.listen(
       (event) {
-        if (!mounted || generation != _googleGeneration || !_googlePending)
+        if (!mounted || generation != _googleGeneration || !_googlePending) {
           return;
+        }
         if (event.event == AuthChangeEvent.signedOut) {
           setState(_cancelGoogle);
           return;
         }
-        if (event.event != AuthChangeEvent.signedIn || event.session == null)
+        if (event.event != AuthChangeEvent.signedIn || event.session == null) {
           return;
+        }
         _googleResult = event.session;
         _completeGoogle();
       },
@@ -262,8 +265,9 @@ class _SecureAuthPageState extends State<SecureAuthPage>
         !_googlePending ||
         _googleChecking ||
         google == null ||
-        session == null)
+        session == null) {
       return;
+    }
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
     if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -271,8 +275,9 @@ class _SecureAuthPageState extends State<SecureAuthPage>
     _googleChecking = true;
     try {
       final permitted = await google.hasExistingMembership(session);
-      if (!mounted || generation != _googleGeneration || !_googlePending)
+      if (!mounted || generation != _googleGeneration || !_googlePending) {
         return;
+      }
       final current = google.currentSession;
       if (current?.user.id != session.user.id ||
           current?.accessToken != session.accessToken) {

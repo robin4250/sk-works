@@ -100,11 +100,13 @@ class _CompanyCommonPayrollPublicationPanelState
   void _closeDialog() {
     final dialog = _dialog;
     _dialog = null;
-    if (dialog != null)
+    if (dialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true)
+        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
           Navigator.of(dialog).pop(false);
+        }
       });
+    }
   }
 
   void _revoke() {
@@ -149,8 +151,9 @@ class _CompanyCommonPayrollPublicationPanelState
         _error = null;
       });
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() => _error = '給与への適用設定を取得できません。サーバー準備状況を確認してください。');
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -165,8 +168,9 @@ class _CompanyCommonPayrollPublicationPanelState
         _busy ||
         _confirming ||
         _pending != null ||
-        !_valid(generation))
+        !_valid(generation)) {
       return;
+    }
     setState(() {
       _confirming = true;
       _hideApplicationSummary();
@@ -213,8 +217,9 @@ class _CompanyCommonPayrollPublicationPanelState
     if (!_valid(generation) ||
         widget.companyId != state.companyId ||
         accepted != true ||
-        !widget.enabled)
+        !widget.enabled) {
       return;
+    }
     _pending = CommonPayrollPublicationRequest(state, _type, _monthKey);
     await _applyPending();
   }
@@ -228,8 +233,9 @@ class _CompanyCommonPayrollPublicationPanelState
         _busy ||
         _revoked ||
         !_active ||
-        !widget.canReconcile)
+        !widget.canReconcile) {
       return;
+    }
     final generation = _generation;
     setState(() {
       _busy = true;
@@ -281,11 +287,12 @@ class _CompanyCommonPayrollPublicationPanelState
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     if (_repository == null) return const SizedBox.shrink();
-    if (_revoked)
+    if (_revoked) {
       return Padding(
         padding: const EdgeInsets.all(12),
         child: Text(SkoLanguageController.tr(_error!)),
       );
+    }
     final editable =
         widget.enabled &&
         !_busy &&

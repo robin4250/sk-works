@@ -31,7 +31,7 @@ void main() {
       'admin_sites', 'qualification_register',
       'employee_qualifications', 'document_register',
     ]) {
-      expect(routes, source_match.literal('$key'), reason: '$key must honor its company switch');
+      expect(routes, source_match.literal(key), reason: '$key must honor its company switch');
     }
     final normalized = app.replaceAll(RegExp(r'\s+'), ' ');
     expect(normalized, source_match.code("if (_moduleEnabled('sites') && _identity.can('can_view_card_admin_sites'))"));

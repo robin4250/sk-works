@@ -61,8 +61,9 @@ Future<ClockInIntent139?> showClockOutIntent139(
     'night',
     'holiday',
     'holiday_night',
-  }.contains(sourceCategory))
+  }.contains(sourceCategory)) {
     return Future.value(null);
+  }
   return showDialog<ClockInIntent139>(
     context: context,
     builder: (_) => _ClockInIntentDialog139(
@@ -105,18 +106,20 @@ class _ClockInIntentDialog139State extends State<_ClockInIntentDialog139> {
     super.initState();
     widget.policyFuture?.then(
       (value) {
-        if (mounted && widget.isCurrent())
+        if (mounted && widget.isCurrent()) {
           setState(() {
             _policy = value;
             _policyPending = false;
           });
+        }
       },
       onError: (Object _, StackTrace __) {
-        if (mounted && widget.isCurrent())
+        if (mounted && widget.isCurrent()) {
           setState(() {
             _policy = null;
             _policyPending = false;
           });
+        }
       },
     );
   }

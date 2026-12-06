@@ -661,8 +661,9 @@ class _PayrollFixedDeductionsState extends State<PayrollFixedDeductions> {
     if (_busy) return '計算結果を確認中';
     if (_error != null) return '計算結果未確認';
     if (_savedCalculation) return '保存済みの計算結果（現在の設定とは未照合）';
-    if (_profile?['insurance_mode'] == 'manual' && key != 'income_tax')
+    if (_profile?['insurance_mode'] == 'manual' && key != 'income_tax') {
       return '個別手入力（月額）';
+    }
     if (_profile == null) {
       return _savedSnapshot.containsKey(key) ? '保存済み明細（自動計算条件未設定）' : '計算条件未設定';
     }
@@ -749,16 +750,18 @@ class _PayrollFixedDeductionsState extends State<PayrollFixedDeductions> {
     if (mounted &&
         generation == _generation &&
         action != null &&
-        !_hasPendingInput)
+        !_hasPendingInput) {
       await _load();
+    }
   }
 
   Future<void> _openConditions() async {
     if (_busy || _hasPendingInput || _uncertain) return;
     final generation = _generation;
     await widget.openConditions?.call(_month);
-    if (mounted && generation == _generation && !_hasPendingInput)
+    if (mounted && generation == _generation && !_hasPendingInput) {
       await _load();
+    }
   }
 
   void _publishEntryAfterFrame() {

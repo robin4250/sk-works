@@ -319,7 +319,9 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('選択した社員の署名記録'), findsNothing);
       expect(repo.requests, isEmpty);
-      await t.tap(find.text('動作確認社員'));
+      await t.tap(find.byKey(const ValueKey('document-worker-picker136')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
       await t.pumpAndSettle();
       await t.tap(find.text('選択した社員の署名記録'));
       await t.pumpAndSettle();

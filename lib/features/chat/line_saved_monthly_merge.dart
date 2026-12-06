@@ -120,8 +120,9 @@ String _content(Map<String, dynamic> row) {
 }
 
 bool _inMonth(Object? raw, DateTime month) {
-  if (raw is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw))
+  if (raw is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(raw)) {
     return false;
+  }
   final date = DateTime.tryParse(raw);
   return date != null &&
       date.year == month.year &&

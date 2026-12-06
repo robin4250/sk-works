@@ -205,8 +205,9 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
           forExport: true,
           workerIds: {widget.record.id},
         );
-        if (current.single['personnelBasicOnly'] == true)
+        if (current.single['personnelBasicOnly'] == true) {
           throw StateError('個人情報を完全に再取得できないため保存を中止しました。');
+        }
         if (!mounted) return;
         session.verify(session.epoch);
       }
@@ -413,11 +414,12 @@ class _EmployeePersonnelEditPageState extends State<EmployeePersonnelEditPage> {
                       firstDate: DateTime(1900),
                       lastDate: DateTime(now.year, now.month, now.day),
                     );
-                    if (selected != null && mounted)
+                    if (selected != null && mounted) {
                       setState(() {
                         _birthDate = selected;
                         _birthDateDirty = true;
                       });
+                    }
                   },
           ),
           const SizedBox(height: 10),

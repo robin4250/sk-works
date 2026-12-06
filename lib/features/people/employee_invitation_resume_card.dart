@@ -44,19 +44,21 @@ class _EmployeeInvitationResumeCardState
     setState(() => _busy = true);
     try {
       final value = await _gateway.load(widget.workerId);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _value = value;
           _error = null;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr(
             '招待状況を取得できません。再作成せず再読み込みしてください。',
             'Invitation status is unavailable. Reload instead of creating another invitation.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -76,8 +78,9 @@ class _EmployeeInvitationResumeCardState
         value == null ||
         !value.legacyWithoutAuth ||
         _gateway == null ||
-        widget.onLegacyRetired == null)
+        widget.onLegacyRetired == null) {
       return;
+    }
     setState(() => _busy = true);
     _eventId ??= _newEventId();
     try {
@@ -86,13 +89,14 @@ class _EmployeeInvitationResumeCardState
       setState(() => _value = null);
       await widget.onLegacyRetired!();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr(
             '旧案内の解除結果を確認できません。再作成せず状態を確認してください。',
             'The old invitation retirement is unconfirmed. Review its status before creating another invitation.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -104,8 +108,9 @@ class _EmployeeInvitationResumeCardState
     try {
       // Always re-read before output. A displayed invitation is not a lasting permit.
       final current = await _gateway.load(widget.workerId);
-      if (current == null || !current.canContinue)
+      if (current == null || !current.canContinue) {
         throw StateError('unavailable');
+      }
       if (!mounted) return;
       final opened = await launchUrl(
         Uri(
@@ -117,13 +122,14 @@ class _EmployeeInvitationResumeCardState
       );
       if (!opened) throw StateError('composer');
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr(
             'SMS作成画面を開けませんでした。招待の状態と期限を再確認してください。',
             'The SMS composer could not be opened. Recheck the invitation status and expiry.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -134,18 +140,20 @@ class _EmployeeInvitationResumeCardState
     setState(() => _busy = true);
     try {
       final current = await _gateway.load(widget.workerId);
-      if (current == null || !current.canContinue)
+      if (current == null || !current.canContinue) {
         throw StateError('unavailable');
+      }
       if (!mounted) return;
       await Clipboard.setData(ClipboardData(text: current.guideSms));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr(
             '案内URLを確認できません。再読み込みしてください。',
             'Invitation links could not be verified. Reload the status.',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

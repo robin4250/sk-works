@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:sk_works/features/auth/secondary_reset_session_guard.dart';
 import 'package:sk_works/features/attendance/employee_shift_capture58.dart';
 import 'dart:typed_data';
 
@@ -14,6 +17,20 @@ import 'package:sk_works/features/attendance/scheduled_checkout_repository.dart'
 import 'package:sk_works/features/notifications/notification_bell.dart';
 
 class _Repository implements AttendanceVerificationRepository {
+  @override
+  SecondaryResetSessionGuard? captureDeferredRead139({void Function()? onInvalidated}) {
+    Session current() {
+      final actor = userId ?? '';
+      String part(Object v) => base64Url.encode(utf8.encode(jsonEncode(v))).replaceAll('=', '');
+      return Session.fromJson({
+        'access_token': '${part({'alg': 'HS256'})}.${part({'sub': actor, 'role': 'authenticated', 'session_id': 'fixture-checkout-session', 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.synthetic',
+        'refresh_token': 'fixture', 'token_type': 'bearer', 'expires_in': 3600,
+        'user': {'id': actor, 'aud': 'authenticated', 'created_at': '2026-10-01T00:00:00Z'},
+      })!;
+    }
+    return SecondaryResetSessionGuard(currentSession: current, changes: const Stream.empty(), onInvalidated: onInvalidated);
+  }
+
   List<String> sources = ['older', 'selected'];
   CaptureVerificationDraft? pending;
   String? returnedSource;

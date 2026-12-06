@@ -4,7 +4,7 @@ import 'package:sk_works/features/people/viewer_initial_resend_card132.dart';
 import 'package:sk_works/features/people/viewer_registration_repository71.dart';
 import 'package:sk_works/features/people/employee_invite_repository.dart';
 import 'package:sk_works/features/people/member_card_permission.dart';
-import 'viewer_registration_support77_test.dart' show viewer77, wid77, iid77;
+import 'viewer_registration_support77_test.dart' show viewer77, wid77;
 
 class ViewerGateway132
     implements ViewerRegistrationGateway71, ViewerInvitationResendGateway132 {

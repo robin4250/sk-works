@@ -154,7 +154,8 @@ void main() {
         expect(find.text('Other request / 1件'), findsOneWidget);
         expect(find.textContaining('old detail failure'), findsNothing);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('閉じる'));
+        expect(find.text('閉じる'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       },
     );

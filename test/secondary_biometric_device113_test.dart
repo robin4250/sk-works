@@ -62,10 +62,11 @@ void main() {
             headers: {'content-type': 'application/json'},
           );
         }
-        if (name.startsWith('close_'))
+        if (name.startsWith('close_')) {
           return http.Response('null', 200, request: r);
+        }
         if (hold != null) await hold!.future;
-        if (deny)
+        if (deny) {
           return http.Response(
             jsonEncode({
               'code': '42501',
@@ -75,6 +76,7 @@ void main() {
             headers: {'content-type': 'application/json'},
             request: r,
           );
+        }
         final body = jsonDecode(r.body) as Map;
         if (name == 'register_secondary_biometric113') {
           return http.Response(

@@ -42,7 +42,7 @@ class _Repository extends WorkerDocumentRepository {
   }
   @override
   Future<void> addRequirement({required String name, required String scope,
-    required bool isRequired, required bool expiryRequired}) async { inserts++; }
+    required bool isRequired, required bool expiryRequired, List<String> exemptRoles = const []}) async { inserts++; }
 }
 
 void main() {
@@ -64,6 +64,8 @@ void main() {
       home: WorkerDocumentPage(view: WorkerDocumentView.settings,
         repositoryOverride: repo),
     ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('重複書類'), 200, maxScrolls: 30);
     await tester.pumpAndSettle();
   }
   testWidgets('delete confirms both destinations and hides only the item; restore keeps ID hidden', (tester) async {

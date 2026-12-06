@@ -13,8 +13,9 @@ class ReaderRepo88 extends Repo {
   @override
   Future<Uint8List> asset(String id) async {
     requested.add(id);
-    if (id != 'flattened')
+    if (id != 'flattened') {
       throw StateError('Source and stamp originals denied');
+    }
     return Uint8List(1);
   }
 }

@@ -8,8 +8,9 @@ class ProfileImageUploadScope141 {
   ProfileImageUploadScope141(this.client, {this.isCurrent}) {
     final captured = client.auth.currentSession;
     final capturedIdentity = SecondaryResetSessionGuard.identityOf(captured);
-    if (captured == null || capturedIdentity == null)
+    if (captured == null || capturedIdentity == null) {
       throw StateError('ログインが必要です。');
+    }
     session = captured;
     actor = captured.user.id;
     identity = capturedIdentity;
@@ -41,8 +42,9 @@ class ProfileImageUploadScope141 {
         !identical(session, client.auth.currentSession) ||
         SecondaryResetSessionGuard.identityOf(client.auth.currentSession) !=
             identity ||
-        (_epoch != null && !_owner.isExternalFlowCurrent(_epoch!)))
+        (_epoch != null && !_owner.isExternalFlowCurrent(_epoch!))) {
       _deny();
+    }
     try {
       if (isCurrent?.call() == false) _deny();
     } catch (_) {

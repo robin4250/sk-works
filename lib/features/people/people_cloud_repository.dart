@@ -107,8 +107,9 @@ class PersonnelPrivacySession extends ChangeNotifier
         currentActor() != actor ||
         !_sessionCurrent ||
         lease != _epoch ||
-        snapshot == null)
+        snapshot == null) {
       throw const PersonnelScopeChanged();
+    }
   }
 
   Future<void> refresh() async {
@@ -189,8 +190,9 @@ class PersonnelPrivacySession extends ChangeNotifier
     }
     final previous = snapshot;
     if (previous != null &&
-        (previous.role != value.role || previous.canManage != value.canManage))
+        (previous.role != value.role || previous.canManage != value.canManage)) {
       _epoch++;
+    }
     snapshot = value;
     error = null;
     notifyListeners();
@@ -268,8 +270,9 @@ class _PersonnelPrivacyViewState extends State<PersonnelPrivacyView> {
     }
     // Keep legitimate unsaved controllers only while hidden in the background.
     // Failed foreground reauthorization or identity loss destroys this subtree.
-    if (!s.active && !s.revoked && _authorizedChild != null)
+    if (!s.active && !s.revoked && _authorizedChild != null) {
       return Offstage(child: _authorizedChild);
+    }
     _authorizedChild = null;
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -445,8 +448,9 @@ class PeopleCloudRepository {
           );
           if (!checked.canManage ||
               checked.role != member.role ||
-              (await membership()).companyId != defaultCompany)
+              (await membership()).companyId != defaultCompany) {
             throw const PersonnelScopeChanged();
+          }
           records = [
             ...checked.records,
             for (final row in basic)
@@ -475,8 +479,9 @@ class PeopleCloudRepository {
       }
     }
     if (actorId != actor ||
-        (await membership(companyId: member.companyId)) != member)
+        (await membership(companyId: member.companyId)) != member) {
       throw const PersonnelScopeChanged();
+    }
     return PersonnelPrivacySnapshot(
       actor: actor,
       company: member.companyId,
@@ -549,10 +554,12 @@ class PeopleCloudRepository {
 
   Future<List<Map<String, dynamic>>> loadAll({String? expectedCompany}) async {
     final member = await membership(companyId: expectedCompany);
-    if (member.role == 'viewer')
+    if (member.role == 'viewer') {
       return (await readPersonnel(expectedCompany: member.companyId)).records;
-    if (!['owner', 'admin', 'manager'].contains(member.role))
+    }
+    if (!['owner', 'admin', 'manager'].contains(member.role)) {
       throw StateError('社員一覧の閲覧権限がありません');
+    }
     Future<List<Map<String, dynamic>>> basicRows() async {
       // Contact columns are intentionally not directly granted. Preserve the
       // RLS-authorized basic roster without selecting phone/email/private data.
@@ -602,8 +609,9 @@ class PeopleCloudRepository {
       } on PostgrestException catch (error) {
         if (error.code != '42501' &&
             !(error.code == 'P0001' &&
-                error.message == 'people management permission required'))
+                error.message == 'people management permission required')) {
           rethrow;
+        }
         rows = await basicRows();
       }
     } else {

@@ -22,11 +22,13 @@ Future<bool> offerNewCheckoutReport(
   final actor = gate.actorId;
   await gate.readPending();
   if (!context.mounted) return true;
-  if (actor == null || gate.actorId != actor)
+  if (actor == null || gate.actorId != actor) {
     throw StateError('ログイン状態が変わりました。');
+  }
   if (gate.choiceEnforcementEnabled == false) return false;
-  if (gate.choiceEnforcementEnabled != true)
+  if (gate.choiceEnforcementEnabled != true) {
     throw StateError('日報作成の提供状態を確認できません。');
+  }
   // Another worker's administrative editor retains its existing authority path.
   if (workerId != null && !await gate.isOwnWorker(workerId)) return false;
   if (!context.mounted) return true;
@@ -80,13 +82,15 @@ Future<bool> offerNewCheckoutReport(
     for (final target in matches) {
       if (!targets.any(
         (existing) => existing.sourceClockInId == target.sourceClockInId,
-      ))
+      )) {
         targets.add(target);
+      }
     }
   }
   if (!context.mounted) return true;
-  if (targets.isEmpty)
+  if (targets.isEmpty) {
     throw StateError('対象勤務の日報を作成できません。出勤表または勤怠管理で原本を確認してください。');
+  }
   // This is an explicit create/resume command, never passive date inspection.
   // Ambiguous or complete-only results retain their selection/review step.
   final selected =

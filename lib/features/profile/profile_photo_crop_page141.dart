@@ -73,7 +73,7 @@ class _ProfilePhotoCropPage141State extends State<ProfilePhotoCropPage141> {
       );
       if (mounted) Navigator.pop<Uint8List>(context, bytes);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = tr(
@@ -81,6 +81,7 @@ class _ProfilePhotoCropPage141State extends State<ProfilePhotoCropPage141> {
             'Could not crop this photo. Choose another image.',
           );
         });
+      }
     }
   }
 

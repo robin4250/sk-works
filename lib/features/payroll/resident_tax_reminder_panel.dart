@@ -38,22 +38,24 @@ class _ResidentTaxReminderPanelState extends State<ResidentTaxReminderPanel> {
     _actor = _repository?.actorId;
     _subscription = _repository?.actorChanges.listen(
       (actor) {
-        if (actor != _actor && mounted)
+        if (actor != _actor && mounted) {
           setState(() {
             _invalid = true;
             _settings = null;
             _generation++;
             _busy = false;
           });
+        }
       },
       onError: (Object _) {
-        if (mounted)
+        if (mounted) {
           setState(() {
             _invalid = true;
             _settings = null;
             _generation++;
             _busy = false;
           });
+        }
       },
     );
     _read();
@@ -95,12 +97,13 @@ class _ResidentTaxReminderPanelState extends State<ResidentTaxReminderPanel> {
     _busy = true;
     try {
       final result = await repository.read(company);
-      if (_current(generation, company, actor))
+      if (_current(generation, company, actor)) {
         setState(() {
           _settings = result;
           _error = null;
           _unavailable = false;
         });
+      }
     } catch (error) {
       if (_current(generation, company, actor)) {
         setState(() {
@@ -110,10 +113,11 @@ class _ResidentTaxReminderPanelState extends State<ResidentTaxReminderPanel> {
         });
       }
     } finally {
-      if (_current(generation, company, actor))
+      if (_current(generation, company, actor)) {
         setState(() {
           _busy = false;
         });
+      }
     }
   }
 
@@ -132,8 +136,9 @@ class _ResidentTaxReminderPanelState extends State<ResidentTaxReminderPanel> {
         _invalid ||
         repository == null ||
         settings == null ||
-        !settings.canEdit)
+        !settings.canEdit) {
       return;
+    }
     final generation = ++_generation,
         company = widget.companyId,
         actor = _actor;
@@ -143,21 +148,24 @@ class _ResidentTaxReminderPanelState extends State<ResidentTaxReminderPanel> {
     });
     try {
       final result = await repository.save(settings, value);
-      if (_current(generation, company, actor))
+      if (_current(generation, company, actor)) {
         setState(() {
           _settings = result;
         });
+      }
     } catch (_) {
-      if (_current(generation, company, actor))
+      if (_current(generation, company, actor)) {
         setState(() {
           _settings = null;
           _error = '保存状態を確認できません。再読み込みしてから変更してください。';
         });
+      }
     } finally {
-      if (_current(generation, company, actor))
+      if (_current(generation, company, actor)) {
         setState(() {
           _busy = false;
         });
+      }
     }
   }
 

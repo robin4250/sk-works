@@ -343,8 +343,9 @@ class _CompanyCommonAllowanceEntryPageState
                                 ? SupabaseCompanyAllowanceIdentityRepository(
                                     invoke: (name, params) async {
                                       if (params['p_company_id'] !=
-                                          selected.companyId)
+                                          selected.companyId) {
                                         throw StateError('会社が変わりました');
+                                      }
                                       final access = _legacy(
                                         selected.companyId,
                                       );

@@ -19,8 +19,9 @@ class ChatCloudRepository {
   }) async {
     final actor = currentUserId;
     if (fromLine) await _requireLineRelease();
-    if (actor == null || actor != currentUserId)
+    if (actor == null || actor != currentUserId) {
       throw StateError('Session changed');
+    }
     final bytes = await downloadAuthenticatedStorageObject(
       _client,
       bucket: _attachmentBucket,

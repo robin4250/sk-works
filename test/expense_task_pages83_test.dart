@@ -101,7 +101,7 @@ void main() {
           ...Map<String, String>.from(
             jsonDecode(
                   File(
-                    '../../sko-contract-settlement83/expense-translations83.json',
+                    'test/fixtures/contract_settlement83/expense-translations83.json',
                   ).readAsStringSync(),
                 )
                 as Map,

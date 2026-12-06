@@ -114,8 +114,9 @@ class ExpenseDocumentDetails {
             )
             .toList(),
       });
-      if (costAmount != directional.amountYen)
+      if (costAmount != directional.amountYen) {
         throw StateError('方向付き経費の原額が一致しません。');
+      }
     }
     return ExpenseDocumentDetails(
       kind: kind,

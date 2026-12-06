@@ -60,12 +60,14 @@ class CompanyWorkCategoryPolicy {
         : keys;
     if ((version != 1 && version != 2) ||
         value.length != allowed.length ||
-        !value.keys.every(allowed.contains))
+        !value.keys.every(allowed.contains)) {
       invalid();
+    }
     int? dayMinute(String key) {
       final minute = value[key];
-      if (minute != null && (minute is! int || minute < 0 || minute > 1439))
+      if (minute != null && (minute is! int || minute < 0 || minute > 1439)) {
         invalid();
+      }
       return minute as int?;
     }
 
@@ -79,28 +81,32 @@ class CompanyWorkCategoryPolicy {
         start > 1439 ||
         end < 0 ||
         end > 1439 ||
-        start == end)
+        start == end) {
       invalid();
+    }
     final days = value['holiday_weekdays'];
     if (days is! List ||
         days.length > 7 ||
         days.any((v) => v is! int || v < 1 || v > 7) ||
-        days.toSet().length != days.length)
+        days.toSet().length != days.length) {
       invalid();
+    }
     Set<String> dates(String key) {
       final raw = value[key];
       if (raw is! List ||
           raw.length > 730 ||
           raw.any((v) => v is! String || !validDateKey(v)) ||
-          raw.toSet().length != raw.length)
+          raw.toSet().length != raw.length) {
         invalid();
+      }
       return Set.unmodifiable(raw.cast<String>());
     }
 
     final holidays = dates('holiday_dates'), working = dates('working_dates');
     if (holidays.intersection(working).isNotEmpty ||
-        value['include_japanese_holidays'] is! bool)
+        value['include_japanese_holidays'] is! bool) {
       invalid();
+    }
     return CompanyWorkCategoryPolicy(
       dayStartMinute: dayStart,
       dayEndMinute: dayEnd,

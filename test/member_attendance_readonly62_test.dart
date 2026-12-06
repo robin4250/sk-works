@@ -73,18 +73,18 @@ void main() {
         );
         expect(
           dropdown.items!.map((v) => v.value).toList(),
-          card.key == 'attendance_list'
+          !card.supportsEditing
               ? [MemberCardAccess.none, MemberCardAccess.read]
               : MemberCardAccess.values,
         );
         expect(
           dropdown.value,
-          card.key == 'attendance_list'
+          !card.supportsEditing
               ? MemberCardAccess.read
               : MemberCardAccess.edit,
         );
         expect(callbacks, isEmpty);
-        if (card.key == 'attendance_list') {
+        if (!card.supportsEditing) {
           await tester.tap(
             find.byType(DropdownButtonFormField<MemberCardAccess>),
           );
@@ -134,7 +134,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();
       expect(repository.saved, isEmpty);
-      expect(find.text('編集OK → 閲覧のみ'), findsOneWidget);
+      expect(find.text('編集OK → 閲覧のみ'), findsNWidgets(memberPermissionCards.where((card) => !card.supportsEditing).length));
       await tester.tap(find.widgetWithText(FilledButton, '変更を確定'));
       await tester.pumpAndSettle();
       expect(repository.saved, hasLength(1));
@@ -145,7 +145,7 @@ void main() {
         MemberCardAccess.edit,
       );
       for (final card in memberPermissionCards.where(
-        (v) => v.key != 'attendance_list',
+        (v) => v.supportsEditing,
       )) {
         expect(record.cardGrants[card.key], MemberCardAccess.edit);
       }

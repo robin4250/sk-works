@@ -54,8 +54,9 @@ class AttendanceShiftContext {
                   'night',
                   'holiday',
                   'holiday_night',
-                }.contains(declared))))
+                }.contains(declared)))) {
       return null;
+    }
     if (row['event_type'] != 'clock_in' ||
         confirmed == null ||
         id.isEmpty ||

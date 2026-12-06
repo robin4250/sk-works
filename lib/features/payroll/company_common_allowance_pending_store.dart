@@ -27,8 +27,9 @@ class FileCompanyCommonAllowancePendingStore
     String company,
     Future<T> Function(File) action,
   ) async {
-    if (actor.isEmpty || company.isEmpty || currentActor() != actor)
+    if (actor.isEmpty || company.isEmpty || currentActor() != actor) {
       throw StateError('ログイン情報が変更されました');
+    }
     final root = await directory();
     final folder = Directory(
       '${root.path}/company-common-allowance-pending-v1',
@@ -66,14 +67,16 @@ class FileCompanyCommonAllowancePendingStore
     String company,
   ) async {
     final temporary = File('${file.path}.tmp');
-    if (!await file.exists() && await temporary.exists())
+    if (!await file.exists() && await temporary.exists()) {
       await temporary.rename(file.path);
+    }
     if (!await file.exists()) return null;
     final pending = CompanyCommonAllowancePending.parse(
       jsonDecode(await file.readAsString()),
     );
-    if (pending.actorId != actor || pending.companyId != company)
+    if (pending.actorId != actor || pending.companyId != company) {
       throw const FormatException('保存確認記録の会社を確認できません');
+    }
     return pending;
   }
 
@@ -87,8 +90,9 @@ class FileCompanyCommonAllowancePendingStore
     pending.actorId,
     pending.companyId,
     (file) async {
-      if (await _read(file, pending.actorId, pending.companyId) != null)
+      if (await _read(file, pending.actorId, pending.companyId) != null) {
         throw StateError('先の保存結果を確認してください');
+      }
       final temporary = File('${file.path}.tmp');
       await temporary.writeAsString(jsonEncode(pending.toJson()), flush: true);
       await temporary.rename(file.path);
@@ -100,8 +104,9 @@ class FileCompanyCommonAllowancePendingStore
     pending.companyId,
     (file) async {
       final old = await _read(file, pending.actorId, pending.companyId);
-      if (old == null || !commonAllowanceEqual(old.toJson(), pending.toJson()))
+      if (old == null || !commonAllowanceEqual(old.toJson(), pending.toJson())) {
         throw StateError('保存確認記録が一致しません');
+      }
       await file.delete();
     },
   );

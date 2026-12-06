@@ -539,7 +539,9 @@ void main() {
     () async {
       await prepareAccept(
         Map<String, dynamic>.from(
-          jsonDecode(await File(native!).readAsString()) as Map,
+          {...jsonDecode(await File(native!).readAsString()) as Map,
+            // Independently mocked v2 server qualification for positive transport tests.
+            'qualifiedWorkflow64Fixture': true},
         ),
       );
     },
@@ -552,7 +554,9 @@ void main() {
     () async {
       await accept(
         Map<String, dynamic>.from(
-          jsonDecode(await File(native!).readAsString()) as Map,
+          {...jsonDecode(await File(native!).readAsString()) as Map,
+            // Independently mocked v2 server qualification for positive transport tests.
+            'qualifiedWorkflow64Fixture': true},
         ),
       );
     },

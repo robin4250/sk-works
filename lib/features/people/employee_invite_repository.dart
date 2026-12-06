@@ -119,8 +119,9 @@ class InitialRegistrationEmployee {
     if (facts.lastSignInAt != null) return true;
     if (workerActive == true &&
         progress != EmployeeRegistrationProgress.needsReview &&
-        progress != EmployeeRegistrationProgress.unverified)
+        progress != EmployeeRegistrationProgress.unverified) {
       return false;
+    }
     return null;
   }
 
@@ -139,7 +140,7 @@ class EmployeeInviteRepository {
   final SupabaseClient _client;
   String? get actorId => _client.auth.currentUser?.id;
   String get sessionKey =>
-      '${actorId}/${_client.auth.currentSession?.accessToken}';
+      '$actorId/${_client.auth.currentSession?.accessToken}';
   Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
   Future<List<InitialRegistrationEmployee>>? _employeeReadInFlight;
   String? _employeeReadSession;
@@ -280,8 +281,9 @@ class EmployeeInviteRepository {
 
   Future<List<InitialRegistrationEmployee>> loadRegisteredEmployees() {
     final key = sessionKey;
-    if (_employeeReadInFlight != null && _employeeReadSession == key)
+    if (_employeeReadInFlight != null && _employeeReadSession == key) {
       return _employeeReadInFlight!;
+    }
     final future = _loadRegisteredEmployees();
     _employeeReadInFlight = future;
     _employeeReadSession = key;
@@ -295,17 +297,20 @@ class EmployeeInviteRepository {
 
   Future<List<InitialRegistrationEmployee>> _loadRegisteredEmployees() async {
     final session = _client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください。');
+    }
     final key = sessionKey;
     var changed = false;
     final subscription = authChanges.listen((event) {
-      if ('${event.session?.user.id}/${event.session?.accessToken}' != key)
+      if ('${event.session?.user.id}/${event.session?.accessToken}' != key) {
         changed = true;
+      }
     });
     void current() {
-      if (changed || sessionKey != key)
+      if (changed || sessionKey != key) {
         throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+      }
     }
 
     try {
@@ -345,10 +350,11 @@ class EmployeeInviteRepository {
               raw['employees'] is! List ||
               (raw['employees'] as List).any(
                 (r) => r is! Map || r['registration_details'] is! Map,
-              ))
+              )) {
             throw const FormatException(
               'Registration details contract is invalid.',
             );
+          }
         } on PostgrestException catch (error) {
           current();
           final missingNew =
@@ -378,8 +384,9 @@ class EmployeeInviteRepository {
             .setHeader('x-sko-card-contract', '142')
             .setHeader('Authorization', 'Bearer ${session.accessToken}');
         current();
-        if (old is! List)
+        if (old is! List) {
           throw const FormatException('Registration list is invalid.');
+        }
         // Only the released owner/admin-only endpoint lacks the capability envelope.
         _registrationAccess = 'edit';
         _registrationAdmin = true;
@@ -407,8 +414,9 @@ class EmployeeInviteRepository {
           raw['company_id'] != observedCompany ||
           raw['employees'] is! List ||
           raw['observed_at'] is! String ||
-          DateTime.tryParse(raw['observed_at'] as String) == null)
+          DateTime.tryParse(raw['observed_at'] as String) == null) {
         throw const FormatException('Registration list response is invalid.');
+      }
       final result = <InitialRegistrationEmployee>[];
       final hasAccess = raw.containsKey('employee_register_access');
       final access = hasAccess ? raw['employee_register_access'] : null;
@@ -433,10 +441,11 @@ class EmployeeInviteRepository {
       final seen = <String>{};
       for (final value in raw['employees'] as List) {
         final row = EmployeeRegistrationProgressRow.fromJson(value);
-        if (!seen.add(row.id))
+        if (!seen.add(row.id)) {
           throw const FormatException(
             'Duplicate employee registration result.',
           );
+        }
         if (row.isViewer) continue;
         result.add(
           InitialRegistrationEmployee(
@@ -764,8 +773,9 @@ class EmployeeInviteRepository {
   Future<EmployeeInviteResult> _withUnifiedCode131(
     EmployeeInviteResult result,
   ) async {
-    if (RegExp(r'^[a-f0-9]{48}$').hasMatch(result.temporaryPassword))
+    if (RegExp(r'^[a-f0-9]{48}$').hasMatch(result.temporaryPassword)) {
       return result;
+    }
     final token = _client.auth.currentSession?.accessToken;
     if (token == null) throw StateError('ログイン状態を確認してください。');
     final raw = await _client

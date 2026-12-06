@@ -40,11 +40,12 @@ void main() {
     'contact response requires the exact actor session company and sub ID',
     () {
       expect(parse(payload()).personName, '仮名 担当者');
-      for (final key in ['actor_id', 'session_id', 'company_id', 'sub_id'])
+      for (final key in ['actor_id', 'session_id', 'company_id', 'sub_id']) {
         expect(
           () => parse({...payload(), key: 'other'}),
           throwsFormatException,
         );
+      }
     },
   );
   test(
@@ -70,10 +71,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final text in ['仮名事務所', '仮名 担当者', '09000000000'])
+      for (final text in ['仮名事務所', '仮名 担当者', '09000000000']) {
         expect(find.text(text), findsOneWidget);
-      for (final text in ['生年月日', '住所', '血液型', '職種', '緊急連絡先', '本人の資格'])
+      }
+      for (final text in ['生年月日', '住所', '血液型', '職種', '緊急連絡先', '本人の資格']) {
         expect(find.textContaining(text), findsNothing);
+      }
       expect(find.byType(TextField), findsNothing);
     },
   );

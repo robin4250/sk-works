@@ -294,8 +294,9 @@ void main() {
         '重要情報',
         '登録済みのGoogle・Apple、または確認済みの電話番号・メールと本パスワードを使います。',
         '第2パスワード。対応端末ではFace ID / Touch IDも利用できます。',
-      ])
+      ]) {
         expectTranslated(text);
+      }
       await language(tester, 'ja');
       expect(find.text('通常ログイン'), findsOneWidget);
       await language(tester, 'en');

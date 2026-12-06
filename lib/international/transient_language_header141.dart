@@ -58,8 +58,9 @@ class _HeaderState141 extends State<SkoTransientLanguageHeader141>
   void _restart({bool languageChanged = false}) {
     _timer?.cancel();
     _until = _now().add(const Duration(seconds: 5));
-    if (mounted && (!_visible || languageChanged))
+    if (mounted && (!_visible || languageChanged)) {
       setState(() => _visible = true);
+    }
     _timer = Timer(const Duration(seconds: 5), _hide);
   }
 
@@ -85,8 +86,9 @@ class _HeaderState141 extends State<SkoTransientLanguageHeader141>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         _until != null &&
-        !_now().isBefore(_until!))
+        !_now().isBefore(_until!)) {
       _hide();
+    }
   }
 
   @override

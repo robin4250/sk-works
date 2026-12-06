@@ -680,6 +680,7 @@ class _ProfilePageState extends State<ProfilePage> {
       final prepared = await compute(prepareProfileCrop141, source);
       await _pageSessionGuard!.checkAfterQueuedEvents();
       if (!current()) return;
+      if (!mounted) return;
       final jpeg = await Navigator.of(context).push<Uint8List>(
         MaterialPageRoute(
           builder: (_) => ProfilePhotoCropPage141(
@@ -724,8 +725,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickPhoto() async {
     final repository = _repository;
-    if (repository == null || _saving || _coverBusy137 || !_pageSessionCurrent)
+    if (repository == null || _saving || _coverBusy137 || !_pageSessionCurrent) {
       return;
+    }
     setState(() => _saving = true);
     try {
       await _pageSessionGuard!.checkAfterQueuedEvents();
@@ -748,6 +750,7 @@ class _ProfilePageState extends State<ProfilePage> {
       final prepared = await compute(prepareProfileCrop141, source);
       await _pageSessionGuard!.checkAfterQueuedEvents();
       if (!mounted || !_pageSessionCurrent) return;
+      if (!mounted) return;
       final jpeg = await Navigator.of(context).push<Uint8List>(
         MaterialPageRoute(
           builder: (_) => ProfilePhotoCropPage141(

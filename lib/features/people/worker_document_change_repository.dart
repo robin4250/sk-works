@@ -203,8 +203,9 @@ class WorkerDocumentChangeEntry {
       expiresAt: next['expires_at'] as String?,
       notes: next['notes'] as String?,
     );
-    if (command.paths.any((path) => !retained.contains(path)))
+    if (command.paths.any((path) => !retained.contains(path))) {
       throw const FormatException('New uploads unavailable');
+    }
     return WorkerDocumentChangeEntry(
       command,
       WorkerDocumentChangeReceipt.parse(raw, command),

@@ -65,7 +65,8 @@ void main() {
     );
     expect(repository, source_match.code('AttentionCenterRepository'));
     expect(repository, source_match.code('await _repository.load(companyId: companyId, currentCompany: currentCompany)'));
-    expect(repository, source_match.code('data.snapshot.unresolvedCount'));
+    expect(repository, source_match.code('unresolvedCountOverride: pending.length'));
+    expect(repository, source_match.code("includeRequiredDocuments || item.source != 'required_document'"));
     expect(center, source_match.code('current_generation_setting_attention'));
     expect(center, source_match.code('mapGenerationAttention'));
     expect(

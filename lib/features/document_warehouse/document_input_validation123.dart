@@ -13,8 +13,9 @@ String documentFieldLabel123(DocumentElement87 e) {
     'worker.hire_date': '入社日',
     'worker.birth_date': '生年月日',
   };
-  if ((e.id.endsWith('-amount') || e.id.endsWith('-daily-wage')))
+  if ((e.id.endsWith('-amount') || e.id.endsWith('-daily-wage'))) {
     return warehouseText87('金額', 'Amount');
+  }
   if (e.field != null && labels.containsKey(e.field)) return labels[e.field]!;
   return warehouseText87(
     '${e.page + 1}ページ目の入力欄（上から${(e.y * 25.4 / 72).round()}mm）',

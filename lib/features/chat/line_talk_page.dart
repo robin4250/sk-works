@@ -83,11 +83,12 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
         }
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _error = 'LINEトークを読み込めませんでした。再読み込みしてください。';
         });
+      }
     }
   }
 
@@ -231,12 +232,13 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
             TextButton(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: 'SKO連携 $code'));
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(SkoLanguageController.tr("連携文をコピーしました。")),
                     ),
                   );
+                }
               },
               child: Text(SkoLanguageController.tr("連携文をコピー")),
             ),
@@ -249,7 +251,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
       );
       await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -257,6 +259,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -289,12 +292,13 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
       await _repository!.disableLineBinding(id);
       await _back();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(SkoLanguageController.tr("LINE連携を停止できませんでした。")),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -382,7 +386,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
   }
 
   Widget _groupList() {
-    if (_groups.isEmpty)
+    if (_groups.isEmpty) {
       return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
@@ -394,6 +398,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
           ),
         ),
       );
+    }
     return ListView.separated(
       itemCount: _groups.length,
       separatorBuilder: (_, index) => const Divider(height: 1),
@@ -419,7 +424,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
   }
 
   Widget _messageList() {
-    if (_messages.isEmpty)
+    if (_messages.isEmpty) {
       return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
@@ -431,6 +436,7 @@ class _LineTalkPageState extends State<_LineTalkPageContent> {
           ),
         ),
       );
+    }
     return LineReceivedMessagesList(rows: _messages);
   }
 }

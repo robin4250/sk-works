@@ -115,8 +115,9 @@ class HomeAppearanceRepository {
   static Future<String?> storeWallpaper(XFile image) async {
     final dir = await getApplicationSupportDirectory();
     final wallpaperDir = Directory('${dir.path}/sko_wallpapers');
-    if (!await wallpaperDir.exists())
+    if (!await wallpaperDir.exists()) {
       await wallpaperDir.create(recursive: true);
+    }
     final extension = image.name.toLowerCase().endsWith('.png')
         ? '.png'
         : '.jpg';

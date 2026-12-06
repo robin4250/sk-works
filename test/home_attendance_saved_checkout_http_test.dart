@@ -126,6 +126,9 @@ void main() {
             };
           case '/rest/v1/rpc/ensure_current_user_worker':
             response = 'worker';
+          case '/rest/v1/rpc/read_home_work_sources139':
+            request.response.statusCode = 404;
+            response = {'code': 'PGRST202', 'message': 'legacy fixture has no v139 source reader'};
           case '/rest/v1/attendance_verifications':
             expect(request.uri.queryParameters['worker_id'], 'eq.worker');
             response = rows;
@@ -168,11 +171,12 @@ void main() {
           '/rest/v1/rpc/ensure_current_user_worker',
           '/rest/v1/company_members',
           '/rest/v1/rpc/my_vehicle_route_selection61',
+          '/rest/v1/rpc/read_home_work_sources139',
           '/rest/v1/attendance_verifications',
           '/rest/v1/company_members',
           '/rest/v1/rpc/vehicle_route_operational_workspace61',
         ]);
-        expect(requests, ['POST', 'POST', 'GET', 'POST', 'GET', 'GET', 'POST']);
+        expect(requests, ['POST', 'POST', 'GET', 'POST', 'POST', 'GET', 'GET', 'POST']);
       } finally {
         await client.dispose();
         await server.close(force: true);

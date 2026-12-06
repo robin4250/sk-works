@@ -155,8 +155,9 @@ class DailyReportGuided134 {
       );
       if (discard != true) return;
     }
-    if (dialogContext.mounted && !_cancelled && isCurrent())
+    if (dialogContext.mounted && !_cancelled && isCurrent()) {
       Navigator.pop(dialogContext);
+    }
   }
 
   /// Only dismiss the dialog owned by this guide, never a different route.
@@ -345,12 +346,13 @@ class DailyReportGuided134 {
               ],
             );
             if (roster == null) return null;
-            if (roster == 'details')
+            if (roster == 'details') {
               return GuidedDailyResult134(
                 workers: draft,
                 description: work,
                 action: GuidedDailyAction134.details,
               );
+            }
 
             if (simplified139) {
               // Never infer a new time boundary or replace a source category.
@@ -377,12 +379,13 @@ class DailyReportGuided134 {
                     ],
                   );
                   if (selected == null) return null;
-                  if (selected == 'details')
+                  if (selected == 'details') {
                     return GuidedDailyResult134(
                       workers: draft,
                       description: work,
                       action: GuidedDailyAction134.details,
                     );
+                  }
                   worker.category = selected;
                   _dirty135 = true;
                   continue;
@@ -401,12 +404,13 @@ class DailyReportGuided134 {
                     ],
                   );
                   if (proposed == null) return null;
-                  if (proposed == 'details')
+                  if (proposed == 'details') {
                     return GuidedDailyResult134(
                       workers: draft,
                       description: work,
                       action: GuidedDailyAction134.details,
                     );
+                  }
                   if (proposed == 'accept') {
                     worker.category = worker.proposedCategory;
                     _dirty135 = true;
@@ -425,12 +429,13 @@ class DailyReportGuided134 {
                   ],
                 );
                 if (category == null) return null;
-                if (category == 'details')
+                if (category == 'details') {
                   return GuidedDailyResult134(
                     workers: draft,
                     description: work,
                     action: GuidedDailyAction134.details,
                   );
+                }
                 worker.category = category;
                 _dirty135 = true;
               }
@@ -481,8 +486,9 @@ class DailyReportGuided134 {
                   if (choices == null ||
                       _cancelled ||
                       !context.mounted ||
-                      !isCurrent())
+                      !isCurrent()) {
                     return null;
+                  }
                   _checkpoint135 = true;
                   for (final worker in draft) {
                     if (!choices.containsKey(worker.id)) return null;
@@ -566,12 +572,13 @@ class DailyReportGuided134 {
                 ],
               );
               if (category == null) return null;
-              if (category == 'details')
+              if (category == 'details') {
                 return GuidedDailyResult134(
                   workers: draft,
                   description: work,
                   action: GuidedDailyAction134.details,
                 );
+              }
               for (final worker in draft.where(
                 (w) => workers.any(
                   (original) =>
@@ -630,8 +637,9 @@ class DailyReportGuided134 {
                 if (choices == null ||
                     _cancelled ||
                     !context.mounted ||
-                    !isCurrent())
+                    !isCurrent()) {
                   return null;
+                }
                 _checkpoint135 = true;
                 for (final worker in draft) {
                   if (!choices.containsKey(worker.id)) return null;
@@ -687,12 +695,13 @@ class DailyReportGuided134 {
                 ],
               );
               if (edit == null) return null;
-              if (!edit)
+              if (!edit) {
                 return GuidedDailyResult134(
                   workers: draft,
                   description: work,
                   action: GuidedDailyAction134.details,
                 );
+              }
               final changed = await _open<bool>(
                 (_) => _DifferencesDialog134(
                   workers: draft,
@@ -847,8 +856,9 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
         !mounted ||
         !widget.isCurrent() ||
         widget.workers.length != roster.length ||
-        !widget.workers.every((worker) => roster.contains(worker.id)))
+        !widget.workers.every((worker) => roster.contains(worker.id))) {
       return;
+    }
     final worker = widget.workers
         .where((worker) => worker.id == selected)
         .firstOrNull;
@@ -857,8 +867,9 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
     if (edited == null ||
         !mounted ||
         !widget.isCurrent() ||
-        edited.id != worker.id)
+        edited.id != worker.id) {
       return;
+    }
     setState(() {
       _lastWorkerId135 = worker.id;
       worker.early = edited.early;
@@ -1026,12 +1037,13 @@ class _WorkerQuestionDialog134State extends State<_WorkerQuestionDialog134> {
                         items.removeWhere(
                           (e) => e.key == '${item.origin}/${item.id}',
                         );
-                        if (value == true)
+                        if (value == true) {
                           items.add(
                             DailyReportCompanyAllowanceSelection.registered(
                               item,
                             ),
                           );
+                        }
                         draft.allowances =
                             DailyReportCompanyAllowanceSelections(items);
                       }),
@@ -1231,8 +1243,9 @@ class _HourDirectDialog134State extends State<_HourDirectDialog134> {
       ),
       FilledButton(
         onPressed: () {
-          if (form.currentState!.validate())
+          if (form.currentState!.validate()) {
             Navigator.pop(context, controller.text);
+          }
         },
         child: Text(_t('この時間にする', 'Use this time')),
       ),
@@ -1294,8 +1307,9 @@ class _WorkDescriptionDialog134State extends State<_WorkDescriptionDialog134> {
       ),
       FilledButton(
         onPressed: () {
-          if (_form.currentState!.validate())
+          if (_form.currentState!.validate()) {
             Navigator.pop(context, _controller.text);
+          }
         },
         child: Text(_t('この作業内容で進む', 'Continue with this work')),
       ),

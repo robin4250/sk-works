@@ -78,8 +78,9 @@ class CompanyUploadedSealPng {
     }
     const signature = [137, 80, 78, 71, 13, 10, 26, 10];
     for (var n = 0; n < signature.length; n++) {
-      if (bytes[n] != signature[n])
+      if (bytes[n] != signature[n]) {
         throw const FormatException('PNG画像を選択してください。');
+      }
     }
     final data = ByteData.sublistView(bytes);
     var offset = 8, width = 0, height = 0;
@@ -98,8 +99,9 @@ class CompanyUploadedSealPng {
         throw const FormatException('PNG画像が破損しています。');
       }
       if (offset == 8) {
-        if (type != 'IHDR' || length != 13)
+        if (type != 'IHDR' || length != 13) {
           throw const FormatException('PNG画像の形式が不正です。');
+        }
         width = data.getUint32(offset + 8);
         height = data.getUint32(offset + 12);
         if (width < minDimension ||
@@ -116,8 +118,9 @@ class CompanyUploadedSealPng {
       } else if (type == 'IHDR') {
         throw const FormatException('PNG画像の形式が不正です。');
       }
-      if (['acTL', 'fcTL', 'fdAT'].contains(type))
+      if (['acTL', 'fcTL', 'fdAT'].contains(type)) {
         throw const FormatException('静止画PNGを選択してください。');
+      }
       if (typeBytes.first >= 65 &&
           typeBytes.first <= 90 &&
           !['IHDR', 'PLTE', 'IDAT', 'IEND'].contains(type)) {
@@ -125,8 +128,9 @@ class CompanyUploadedSealPng {
       }
       if (type == 'IDAT') hasData = true;
       if (type == 'IEND') {
-        if (length != 0 || !hasData || end != bytes.length)
+        if (length != 0 || !hasData || end != bytes.length) {
           throw const FormatException('PNG画像の形式が不正です。');
+        }
         ended = true;
         break;
       }
@@ -134,8 +138,9 @@ class CompanyUploadedSealPng {
     }
     if (!ended) throw const FormatException('PNG画像が途中で切れています。');
     final hash = crypto.sha256.convert(bytes).toString();
-    if (expectedSha256 != null && expectedSha256 != hash)
+    if (expectedSha256 != null && expectedSha256 != hash) {
       throw const FormatException('保存した角印PNGと画像が一致しません。');
+    }
     return CompanyUploadedSealPng._(bytes, width, height, hash);
   }
 

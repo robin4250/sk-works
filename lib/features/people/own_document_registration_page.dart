@@ -169,8 +169,9 @@ class _OwnDocumentRepositoryGateway
 
   @override
   Future<String> signedUrl(String path) async {
-    if (actorId == null || actorId != repository.actorId)
+    if (actorId == null || actorId != repository.actorId) {
       throw StateError('Session changed');
+    }
     final url = await repository.createSignedAttachmentUrl(path);
     if (actorId != repository.actorId) throw StateError('Session changed');
     return url;
@@ -201,8 +202,9 @@ class _OwnDocumentRepositoryGateway
 
   @override
   Future<Map<String, List<Map<String, dynamic>>>> loadAll() async {
-    if (actorId == null || actorId != repository.actorId)
+    if (actorId == null || actorId != repository.actorId) {
       throw StateError('Session changed');
+    }
     final data = await repository.loadOwnDocuments();
     if (actorId != repository.actorId) throw StateError('Session changed');
     return data;
@@ -313,8 +315,9 @@ class _OwnDocumentRegistrationPageState
         widget.gateway ??
         (repository == null ? null : _OwnDocumentRepositoryGateway(repository));
     _load();
-    if (widget.companyId != null)
+    if (widget.companyId != null) {
       unawaited(_checkWarehouseManagement87(_galleryGeneration));
+    }
   }
 
   @override
@@ -329,8 +332,9 @@ class _OwnDocumentRegistrationPageState
       _statuses = const [];
       _exemptions = const [];
       _load();
-      if (widget.companyId != null)
+      if (widget.companyId != null) {
         unawaited(_checkWarehouseManagement87(_galleryGeneration));
+      }
     }
   }
 
@@ -363,8 +367,9 @@ class _OwnDocumentRegistrationPageState
       if (!mounted || generation != _galleryGeneration) return;
       final workers = data['workers'] ?? const <Map<String, dynamic>>[];
       if (widget.companyId != null &&
-          workers.any((w) => w['company_id'] != widget.companyId))
+          workers.any((w) => w['company_id'] != widget.companyId)) {
         throw StateError('会社の状態が変わりました。開き直してください。');
+      }
       List<Map<String, dynamic>> formTasks = const [];
       Set<String> formBoundIds = const {};
       String? formsError;
@@ -424,8 +429,9 @@ class _OwnDocumentRegistrationPageState
                 .formRequest105('tablet_own_workspace');
             if (tablet['company_id'] != workspace['company_id'] ||
                 tablet['worker_id'] != workspace['worker_id'] ||
-                tablet['tasks'] is! List)
+                tablet['tasks'] is! List) {
               throw const FormatException('本サインの状況を確認できません。');
+            }
             formTasks = mergeTabletWorkspace107(
               formTasks,
               tablet['tasks'] as List,
@@ -462,8 +468,9 @@ class _OwnDocumentRegistrationPageState
             _bankCompanyId = companyId;
             _bankGateway?.addListener(_bankChanged);
           }
-          if (_bankWorkerId == workerId && _bankCompanyId == companyId)
+          if (_bankWorkerId == workerId && _bankCompanyId == companyId) {
             bankState = await _bankGateway?.load();
+          }
         } catch (_) {
           /* Unavailable evidence remains unknown, never registered. */
         }
@@ -485,16 +492,18 @@ class _OwnDocumentRegistrationPageState
         _exemptions = data['exemptions'] ?? const <Map<String, dynamic>>[];
         _loading = false;
       });
-      if (widget.companyId != null)
+      if (widget.companyId != null) {
         unawaited(_checkWarehouseManagement87(generation));
+      }
     } catch (error) {
       if (!mounted || generation != _galleryGeneration) return;
       setState(() {
         _loading = false;
         _error = error.toString();
       });
-      if (widget.companyId != null)
+      if (widget.companyId != null) {
         unawaited(_checkWarehouseManagement87(generation));
+      }
     }
   }
 
@@ -564,8 +573,9 @@ class _OwnDocumentRegistrationPageState
   }
 
   void _bankChanged() {
-    if (mounted && _bankGateway?.isCurrent != true)
+    if (mounted && _bankGateway?.isCurrent != true) {
       setState(() => _bankState = null);
+    }
   }
 
   @override
@@ -574,8 +584,9 @@ class _OwnDocumentRegistrationPageState
     _galleryChanges.value++;
     _galleryChanges.dispose();
     _bankGateway?.removeListener(_bankChanged);
-    if (widget.bankGateway == null && _bankGateway != null)
+    if (widget.bankGateway == null && _bankGateway != null) {
       unawaited(_bankGateway!.close());
+    }
     super.dispose();
   }
 
@@ -657,10 +668,11 @@ class _OwnDocumentRegistrationPageState
     try {
       final gateway = _repository;
       if (gateway is! OwnDocumentChangeGateway) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(SkoLanguageController.tr("書類変更申請は準備中です。"))),
           );
+        }
         return true;
       }
       final actor = gateway.actorId;
@@ -668,8 +680,9 @@ class _OwnDocumentRegistrationPageState
       final changes = gateway.createChangeRepository();
       try {
         final companyId = await gateway.changeCompanyId();
-        if (!mounted || !changes.isCurrentActor || !gateway.isCurrentActor)
+        if (!mounted || !changes.isCurrentActor || !gateway.isCurrentActor) {
           return true;
+        }
         if (gateway is OwnDocumentAdminCorrectionGateway) {
           final adminGateway = gateway as OwnDocumentAdminCorrectionGateway;
           final snapshot = Map<String, dynamic>.from(row ?? const {});
@@ -740,7 +753,7 @@ class _OwnDocumentRegistrationPageState
       if (mounted) await _load();
       return true;
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -748,6 +761,7 @@ class _OwnDocumentRegistrationPageState
             ),
           ),
         );
+      }
       return true;
     }
   }
@@ -757,8 +771,9 @@ class _OwnDocumentRegistrationPageState
     if (repository == null ||
         _requirements.isEmpty ||
         _saving ||
-        _formsError105 != null)
+        _formsError105 != null) {
       return;
+    }
     if (initialRequirementId != null &&
         _formIds105.contains(initialRequirementId)) {
       await _openForm105(initialRequirementId);
@@ -775,22 +790,25 @@ class _OwnDocumentRegistrationPageState
       return;
     }
     if (initialRequirementId != null &&
-        await _changeRegistered(_statusFor(initialRequirementId)))
+        await _changeRegistered(_statusFor(initialRequirementId))) {
       return;
+    }
     if (!mounted) return;
 
     final needle = _query.trim().toLowerCase();
     final candidates = _requirements
         .where((row) {
-          if (_formIds105.contains(row['id']) || row['name'] == '銀行口座情報')
+          if (_formIds105.contains(row['id']) || row['name'] == '銀行口座情報') {
             return false;
+          }
           if (documentExemptionFor(
                 _exemptions,
                 _worker?['id']?.toString(),
                 row['id']?.toString(),
               )?['active'] ==
-              true)
+              true) {
             return false;
+          }
           if (needle.isEmpty) return true;
           return [
             row['name'],
@@ -1213,11 +1231,13 @@ class _OwnDocumentRegistrationPageState
     bool Function()? current,
   }) {
     Future<T> checked<T>(Future<T> Function() operation) async {
-      if (current?.call() == false)
+      if (current?.call() == false) {
         throw StateError('Attachment scope changed');
+      }
       final result = await operation();
-      if (current?.call() == false)
+      if (current?.call() == false) {
         throw StateError('Attachment scope changed');
+      }
       return result;
     }
 
@@ -1239,8 +1259,9 @@ class _OwnDocumentRegistrationPageState
       previewKey: key,
       recordTitle: title,
       signedUrl: (value) => checked(() async {
-        if (gateway is! OwnDocumentPhotoGateway)
+        if (gateway is! OwnDocumentPhotoGateway) {
           throw StateError('Attachment unavailable');
+        }
         return gateway.signedUrl(value);
       }),
     );
@@ -1368,7 +1389,7 @@ class _OwnDocumentRegistrationPageState
         );
         caps = await repository.loadCapabilities();
       }
-      if (_sameWarehouseHint87(company, generation))
+      if (_sameWarehouseHint87(company, generation)) {
         setState(
           () => _warehouseManage87 = caps.any(
             {
@@ -1383,9 +1404,11 @@ class _OwnDocumentRegistrationPageState
             }.contains,
           ),
         );
+      }
     } catch (_) {
-      if (_sameWarehouseHint87(company, generation))
+      if (_sameWarehouseHint87(company, generation)) {
         setState(() => _warehouseManage87 = false);
+      }
     } finally {
       repository?.dispose();
     }
@@ -1479,8 +1502,9 @@ class _OwnDocumentRegistrationPageState
         company == null ||
         worker == null ||
         _loading ||
-        _saving)
+        _saving) {
       return;
+    }
     final task = _formTasks105
         .where((t) => t['requirement_id'] == requirement)
         .firstOrNull;
@@ -1554,8 +1578,9 @@ class _OwnDocumentRegistrationPageState
         tasks.isEmpty ||
         !_companySelection105 ||
         _loading ||
-        _saving)
+        _saving) {
       return;
+    }
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -2024,11 +2049,12 @@ class _OwnDocumentRegistrationPageState
                               ),
                             )
                           : const SizedBox.shrink();
-                      if (!canDeclare)
+                      if (!canDeclare) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [card, addPhotos],
                         );
+                      }
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

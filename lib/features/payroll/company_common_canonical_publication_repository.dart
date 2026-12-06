@@ -18,8 +18,9 @@ const _scopeStatuses = {
   'unresolved',
 };
 List<Map<String, dynamic>> _scopes(Object? raw) {
-  if (raw is! List || raw.length > 100)
+  if (raw is! List || raw.length > 100) {
     throw const FormatException('給与の対象を確認できません');
+  }
   final ids = <String>{};
   return List.unmodifiable(
     raw.map((entry) {
@@ -357,8 +358,9 @@ class SupabaseCommonPayrollCanonicalPublicationRepository
     }
     var revoked = false;
     final subscription = _client.auth.onAuthStateChange.listen((e) {
-      if (e.session?.accessToken != token || e.session?.user.id != actor)
+      if (e.session?.accessToken != token || e.session?.user.id != actor) {
         revoked = true;
+      }
     }, onError: (Object _) => revoked = true);
     try {
       final value = scopedTransport61 != null
@@ -366,8 +368,9 @@ class SupabaseCommonPayrollCanonicalPublicationRepository
           : await _client
                 .rpc(name, params: args)
                 .setHeader('Authorization', 'Bearer $token');
-      if (revoked || sessionKey != token || actorId != actor)
+      if (revoked || sessionKey != token || actorId != actor) {
         throw StateError('ログイン情報が変更されました');
+      }
       return value;
     } finally {
       await subscription.cancel();
@@ -384,8 +387,9 @@ class SupabaseCommonPayrollCanonicalPublicationRepository
         {},
         probe: true,
       );
-      if (value is! int || value != 3 || token == null || sessionKey != token)
+      if (value is! int || value != 3 || token == null || sessionKey != token) {
         return false;
+      }
       _verifiedSession = token;
       return true;
     } catch (_) {

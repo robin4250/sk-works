@@ -23,8 +23,9 @@ class PersonalReportSignatureStore133 {
           row['version'] != 1 ||
           row['actor'] != actor ||
           row['company'] != company ||
-          row['name'] != name)
+          row['name'] != name) {
         return null;
+      }
       final result = SignatureResult(
         signerName: name,
         strokes: SignatureResult.fromJson(row['signature']),

@@ -34,8 +34,9 @@ Future<void> verifySiteOrderNotificationTarget(
   requireCurrent();
   await api.verify();
   requireCurrent();
-  if (detail['package_id'] != packageId)
+  if (detail['package_id'] != packageId) {
     throw const SiteOrderNotificationDenied();
+  }
   if (detail['is_sender'] is! bool || detail['is_recipient'] is! bool) {
     throw StateError('通知の保存対象を確認できません。');
   }
@@ -209,12 +210,13 @@ class _SiteOrderSiteActionsPageState extends State<SiteOrderSiteActionsPage>
       await api.verify();
       _require();
       if (!await api.canUseWorkflow()) {
-        if (mounted)
+        if (mounted) {
           _update(() {
             _available = false;
             _canCreate = false;
             _error = '現場の注文・請書機能は準備中です。';
           });
+        }
         return;
       }
       _require();

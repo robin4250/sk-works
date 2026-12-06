@@ -25,11 +25,12 @@ class _LineImportFeatureSettingsPanelState
     if (_repository == null) return;
     try {
       final features = await _repository.features();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _features = features;
           _error = null;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'LINE追加機能の設定を読み込めませんでした。');
     }
@@ -39,11 +40,12 @@ class _LineImportFeatureSettingsPanelState
     setState(() => _busy = true);
     try {
       final features = await _repository!.setEnabled(target, enabled);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _features = features;
           _error = null;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = '設定を変更できませんでした。マスター権限と接続を確認してください。');
     } finally {

@@ -173,8 +173,9 @@ class _TradeDocumentConfirmationPageState
     _actor = widget.repository.actorId;
     _token = widget.repository.sessionKey;
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.addListener(_admissionChanged);
+    }
     _controller = TradeConfirmationController(
       repository: widget.repository,
       kind: widget.kind,
@@ -206,8 +207,9 @@ class _TradeDocumentConfirmationPageState
         old.sourceRevision != widget.sourceRevision ||
         !identical(old.repository, widget.repository)) {
       final repository = old.repository;
-      if (repository is SupabaseTradeConfirmationRepository)
+      if (repository is SupabaseTradeConfirmationRepository) {
         repository.outputAdmissionChanges.removeListener(_admissionChanged);
+      }
       _revoke();
     }
   }
@@ -228,15 +230,17 @@ class _TradeDocumentConfirmationPageState
     Map<String, dynamic> descriptor, {
     bool archive = false,
   }) async {
-    if (!mounted || _revoked || _visibility != AppLifecycleState.resumed)
+    if (!mounted || _revoked || _visibility != AppLifecycleState.resumed) {
       throw StateError('書類を開き直してください。');
+    }
     final repository = widget.repository;
     _outputScope?.dispose();
     _outputScope = null;
     final captured = Map<String, dynamic>.unmodifiable(descriptor);
     _outputDescriptor = captured;
-    if (repository is! SupabaseTradeConfirmationRepository)
+    if (repository is! SupabaseTradeConfirmationRepository) {
       return; // Existing injected repository tests do not establish an Auth lease.
+    }
     final session = await repository.createConfirmedOutputScope(
       captured,
       evidence: evidence,
@@ -422,8 +426,9 @@ class _TradeDocumentConfirmationPageState
         _bytes = bytes;
       });
     } catch (_) {
-      if (_current(generation))
+      if (_current(generation)) {
         setState(() => _error = '書類の確認状態を取得できません。再読み込みしてください。');
+      }
     } finally {
       _finish();
     }
@@ -443,8 +448,9 @@ class _TradeDocumentConfirmationPageState
         !_content ||
         !_seal ||
         preview == null ||
-        _bytes == null)
+        _bytes == null) {
       return;
+    }
     setState(() => _busy = true);
     try {
       await _controller.confirm(preview.expected);
@@ -478,8 +484,9 @@ class _TradeDocumentConfirmationPageState
         setState(() => _error = 'まだ結果を確認できません。同じ申請を保持しています。');
       }
     } catch (_) {
-      if (_current(generation))
+      if (_current(generation)) {
         setState(() => _error = '結果を確認できません。同じ申請を保持しています。');
+      }
     } finally {
       _finish();
     }
@@ -526,12 +533,14 @@ class _TradeDocumentConfirmationPageState
       return;
     }
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.requireOutputAdmission();
+    }
     if (!_current(_generation) ||
         !identical(bytes, _bytes) ||
-        _visibility != AppLifecycleState.resumed)
+        _visibility != AppLifecycleState.resumed) {
       throw StateError('書類を開き直してください。');
+    }
   }
 
   void _verifyPrint(Uint8List bytes) {
@@ -573,8 +582,9 @@ class _TradeDocumentConfirmationPageState
       }
       _verifyPrint(bytes);
     } catch (_) {
-      if (mounted && !_revoked)
+      if (mounted && !_revoked) {
         setState(() => _error = '印刷・共有を完了できません。書類を再読み込みしてください。');
+      }
     } finally {
       _printing = false;
       if (_visibility != AppLifecycleState.resumed) _revoke();
@@ -585,8 +595,9 @@ class _TradeDocumentConfirmationPageState
   @override
   void dispose() {
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.removeListener(_admissionChanged);
+    }
     _outputDescriptor = null;
     _outputScope?.dispose();
     _revoked = true;
@@ -605,8 +616,9 @@ class _TradeDocumentConfirmationPageState
         !_approved ||
         bytes == null ||
         payload == null ||
-        _revoked)
+        _revoked) {
       return;
+    }
     final changes = Listenable.merge([
       _outputChanges,
       if (_outputScope != null) _outputScope!,
@@ -621,8 +633,9 @@ class _TradeDocumentConfirmationPageState
             canonicalBytes: bytes,
             onNativeOutputChanged: (active) {
               _printing = active;
-              if (!active && _visibility != AppLifecycleState.resumed)
+              if (!active && _visibility != AppLifecycleState.resumed) {
                 _revoke();
+              }
             },
             scopeChanges: changes,
             requireScope: () => _verifyPrint(bytes),
@@ -828,25 +841,28 @@ class _ReceivedTradeDocumentsPageState
     _actor = widget.repository.actorId;
     _token = widget.repository.sessionKey;
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.addListener(_admissionChanged);
+    }
     _subscription = widget.repository.sessionChanges.listen(
       (token) {
         if (token != _token || widget.repository.actorId != _actor) {
-          if (mounted)
+          if (mounted) {
             setState(() {
               _revoked = true;
               _items = const [];
               _error = 'ログイン情報が変わりました。書類を開き直してください。';
             });
+          }
         }
       },
       onError: (Object _) {
-        if (mounted)
+        if (mounted) {
           setState(() {
             _revoked = true;
             _items = const [];
           });
+        }
       },
     );
     unawaited(_load());
@@ -878,8 +894,9 @@ class _ReceivedTradeDocumentsPageState
     if (old.tradeCompanyId != widget.tradeCompanyId ||
         !identical(old.repository, widget.repository)) {
       final repository = old.repository;
-      if (repository is SupabaseTradeConfirmationRepository)
+      if (repository is SupabaseTradeConfirmationRepository) {
         repository.outputAdmissionChanges.removeListener(_admissionChanged);
+      }
       _retireList();
     }
   }
@@ -898,8 +915,9 @@ class _ReceivedTradeDocumentsPageState
       }
       final raw = await widget.repository.received(widget.tradeCompanyId);
       if (!_same) return;
-      if ((raw['items'] as List).length > 200)
+      if ((raw['items'] as List).length > 200) {
         throw const FormatException('受領した書類が多すぎます');
+      }
       final items = <Map<String, dynamic>>[], identities = <String>{};
       for (final entry in raw['items'] as List) {
         if (entry is! Map ||
@@ -982,8 +1000,9 @@ class _ReceivedTradeDocumentsPageState
   @override
   void dispose() {
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.removeListener(_admissionChanged);
+    }
     _revoked = true;
     _subscription?.cancel();
     super.dispose();
@@ -1085,8 +1104,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
     _actor = widget.repository.actorId;
     _token = widget.repository.sessionKey;
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.addListener(_admissionChanged);
+    }
     _subscription = widget.repository.sessionChanges.listen((token) {
       if (token != _token || widget.repository.actorId != _actor) _revoke();
     }, onError: (Object _) => _revoke());
@@ -1106,8 +1126,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
         !identical(old.repository, widget.repository) ||
         old.scope.toString() != widget.scope.toString()) {
       final repository = old.repository;
-      if (repository is SupabaseTradeConfirmationRepository)
+      if (repository is SupabaseTradeConfirmationRepository) {
         repository.outputAdmissionChanges.removeListener(_admissionChanged);
+      }
       _revoke();
     }
   }
@@ -1128,15 +1149,17 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
     Map<String, dynamic> descriptor, {
     bool archive = false,
   }) async {
-    if (!mounted || _revoked || _visibility != AppLifecycleState.resumed)
+    if (!mounted || _revoked || _visibility != AppLifecycleState.resumed) {
       throw StateError('書類を開き直してください。');
+    }
     final repository = widget.repository;
     _outputScope?.dispose();
     _outputScope = null;
     final captured = Map<String, dynamic>.unmodifiable(descriptor);
     _outputDescriptor = captured;
-    if (repository is! SupabaseTradeConfirmationRepository)
+    if (repository is! SupabaseTradeConfirmationRepository) {
       return; // Existing injected repository tests do not establish an Auth lease.
+    }
     final session = await repository.createConfirmedOutputScope(
       captured,
       evidence: evidence,
@@ -1180,8 +1203,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visibility = state;
     if (state != AppLifecycleState.resumed &&
-        !(state == AppLifecycleState.inactive && _printing))
+        !(state == AppLifecycleState.inactive && _printing)) {
       _revoke();
+    }
   }
 
   Future<void> _load() async {
@@ -1217,8 +1241,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
         ).payload;
       });
     } catch (_) {
-      if (mounted && !_revoked)
+      if (mounted && !_revoked) {
         setState(() => _error = '承認済み書類を取得できません。現在の承認状態を確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1229,8 +1254,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
     if (_busy ||
         bytes == null ||
         _revoked ||
-        _visibility != AppLifecycleState.resumed)
+        _visibility != AppLifecycleState.resumed) {
       return;
+    }
     setState(() {
       _busy = true;
       _printing = true;
@@ -1255,8 +1281,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
       _verify();
       _requireOutput();
     } catch (_) {
-      if (mounted && !_revoked)
+      if (mounted && !_revoked) {
         setState(() => _error = '印刷・共有を完了できません。書類を再読み込みしてください。');
+      }
     } finally {
       _printing = false;
       if (_visibility != AppLifecycleState.resumed) _revoke();
@@ -1270,8 +1297,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
         _revoked ||
         bytes == null ||
         payload == null ||
-        _visibility != AppLifecycleState.resumed)
+        _visibility != AppLifecycleState.resumed) {
       return;
+    }
     final changes = Listenable.merge([
       _outputChanges,
       if (_outputScope != null) _outputScope!,
@@ -1287,8 +1315,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
             canonicalBytes: bytes,
             onNativeOutputChanged: (active) {
               _printing = active;
-              if (!active && _visibility != AppLifecycleState.resumed)
+              if (!active && _visibility != AppLifecycleState.resumed) {
                 _revoke();
+              }
             },
             scopeChanges: changes,
             requireScope: () {
@@ -1310,8 +1339,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
   @override
   void dispose() {
     final repository = widget.repository;
-    if (repository is SupabaseTradeConfirmationRepository)
+    if (repository is SupabaseTradeConfirmationRepository) {
       repository.outputAdmissionChanges.removeListener(_admissionChanged);
+    }
     _outputDescriptor = null;
     _outputScope?.dispose();
     _revoked = true;
@@ -1352,8 +1382,9 @@ class _TradeApprovedDocumentPageState extends State<TradeApprovedDocumentPage>
                   if (!identical(previewBytes, _bytes) ||
                       (_visibility != AppLifecycleState.resumed &&
                           !(_printing &&
-                              _visibility == AppLifecycleState.inactive)))
+                              _visibility == AppLifecycleState.inactive))) {
                     throw StateError('書類を開き直してください。');
+                  }
                   return previewBytes;
                 },
                 canChangePageFormat: false,

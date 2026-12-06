@@ -57,8 +57,9 @@ class PaymentCertificateDisplayLabels99 {
     if (!const {'live', 'frozen', 'original'}.contains(value['label_mode']) ||
         (value['draft'] == true && value['label_mode'] != 'live') ||
         (value['draft'] == false && value['label_mode'] == 'live') ||
-        (value['label_mode'] == 'original' && entries.isNotEmpty))
+        (value['label_mode'] == 'original' && entries.isNotEmpty)) {
       invalid();
+    }
     for (final item in entries) {
       if (item is! Map ||
           item.length != 4 ||
@@ -72,16 +73,18 @@ class PaymentCertificateDisplayLabels99 {
           (item['label'] as String).trim().isEmpty ||
           (item['label'] as String).runes.length > 80 ||
           RegExp(r'[\x00-\x1f\x7f]').hasMatch(item['label'] as String) ||
-          item['effective_from'] is! String)
+          item['effective_from'] is! String) {
         invalid();
+      }
       final start = item['effective_from'] as String;
       final date = DateTime.tryParse(start);
       if (!RegExp(r'^\d{4}-\d{2}-01$').hasMatch(start) ||
           date == null ||
           date.toIso8601String().substring(0, 10) != start ||
           start.compareTo('$month-01') > 0 ||
-          labels.containsKey(item['source_key']))
+          labels.containsKey(item['source_key'])) {
         invalid();
+      }
       labels[item['source_key'] as String] = item['label'] as String;
     }
     // Receipt includes the effective date and revision as well as visible labels.

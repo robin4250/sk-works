@@ -246,8 +246,9 @@ void main() {
     var calls = 0;
     final c = await client((r) async {
       calls++;
-      if (r.url.path.endsWith('/employee_registration_context61'))
+      if (r.url.path.endsWith('/employee_registration_context61')) {
         return response(r, {'code': 'PGRST202', 'message': 'missing'}, 404);
+      }
       return response(r, [
         {
           'id': wid(101),

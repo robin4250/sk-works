@@ -69,8 +69,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     required String workerId,
   }) : companyId = companyId.toLowerCase(),
        workerId = workerId.toLowerCase() {
-    if (!_uuid(this.companyId) || !_uuid(this.workerId))
+    if (!_uuid(this.companyId) || !_uuid(this.workerId)) {
       throw StateError('対象の社員と会社を確認してください。');
+    }
     final session = _client.auth.currentSession;
     if (session == null) throw StateError('ログイン状態を確認してください。');
     _session = session;
@@ -91,8 +92,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     final baseline = SdkSessionReplayBaseline(_session);
     _events = _client.auth.onAuthStateChange.listen(
       (event) {
-        if (!baseline.consume(event, _client.auth.currentSession))
+        if (!baseline.consume(event, _client.auth.currentSession)) {
           _invalidate();
+        }
       },
       onError: (Object _) => _invalidate(),
       onDone: _invalidate,
@@ -209,8 +211,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     await _check();
     if (member == null ||
         member['company_id'] != companyId ||
-        member['user_id'] != _session.user.id)
+        member['user_id'] != _session.user.id) {
       throw StateError('対象の会社を確認できません。');
+    }
     final worker = await _client
         .from('workers')
         .select('id,company_id,user_id,status')
@@ -224,8 +227,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     if (worker == null ||
         worker['id'] != workerId ||
         worker['company_id'] != companyId ||
-        worker['status'] != 'active')
+        worker['status'] != 'active') {
       throw StateError('対象の社員を確認できません。');
+    }
     if (worker['user_id'] == _session.user.id) {
       _self ??= OwnBankAccountRepository.forClient(
         _client,
@@ -257,8 +261,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     } on PostgrestException catch (error) {
       await _check();
       if (error.code != 'PGRST202' ||
-          !error.message.contains('employee_bank_initial_capability'))
+          !error.message.contains('employee_bank_initial_capability')) {
         rethrow;
+      }
       return _state = EmployeeBankAccountState(
         companyId: companyId,
         workerId: workerId,
@@ -282,8 +287,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
     _writing = true;
     try {
       final current = await load();
-      if (current.self || !current.canRegister)
+      if (current.self || !current.canRegister) {
         throw StateError('対象社員の初回登録を利用できません。');
+      }
       final target = {
         'company_id': companyId,
         'worker_id': workerId,
@@ -291,8 +297,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
       };
       final password = await requestPassword();
       await _check();
-      if (password == null || password.isEmpty)
+      if (password == null || password.isEmpty) {
         throw StateError('本人確認をキャンセルしました。');
+      }
       final proof = await OperationReauthenticationRepository(_client)
           .requestProof(
             password: password,
@@ -301,8 +308,9 @@ class EmployeeBankAccountRepository extends ChangeNotifier
           );
       await _check();
       final rechecked = await load();
-      if (rechecked.self || !rechecked.canRegister)
+      if (rechecked.self || !rechecked.canRegister) {
         throw StateError('対象社員の登録状態が変わりました。');
+      }
       final raw = await _client
           .rpc(
             'register_employee_bank_initial',
@@ -365,8 +373,9 @@ class _SelectedOwnBankGateway extends ChangeNotifier
   @override
   Future<OwnBankAccountState> load() async {
     final value = await owner.load();
-    if (!isCurrent || !value.self || value.registered == null)
+    if (!isCurrent || !value.self || value.registered == null) {
       throw StateError('対象の本人を確認できません。');
+    }
     return OwnBankAccountState(
       registered: value.registered!,
       updatedAt: value.updatedAt,

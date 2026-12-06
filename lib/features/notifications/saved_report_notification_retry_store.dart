@@ -42,8 +42,9 @@ class SavedReportNotificationRetryStore {
     final raw = await _readString(_key(userId));
     if (raw == null) return [];
     final decoded = jsonDecode(raw);
-    if (decoded is! List)
+    if (decoded is! List) {
       throw const FormatException('Invalid saved notification retry list');
+    }
     return decoded.map((value) {
       if (value is! Map ||
           value['company_id'] is! String ||

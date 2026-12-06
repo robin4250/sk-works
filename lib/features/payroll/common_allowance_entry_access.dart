@@ -85,8 +85,9 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
           raw['company_id'] is! String ||
           !RegExp(
             r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-          ).hasMatch(raw['company_id']))
+          ).hasMatch(raw['company_id'])) {
         throw StateError('Company context unavailable');
+      }
       _companyId = raw['company_id'] as String;
     }
     if (preparation != _preparation ||
@@ -130,8 +131,9 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
     String? biometricReason,
     bool verifiedMain165 = false,
   }) async {
-    if (password == null && biometricReason == null && !verifiedMain165)
+    if (password == null && biometricReason == null && !verifiedMain165) {
       throw StateError("Authentication required");
+    }
     if ((password != null && password.isEmpty)) {
       throw StateError('Reopen the payroll page');
     }
@@ -169,13 +171,15 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
               )
               .setHeader('Authorization', 'Bearer $token')
               .timeout(const Duration(seconds: 25));
-    if (epoch != _epoch || identity != _current)
+    if (epoch != _epoch || identity != _current) {
       throw StateError('Payroll session changed');
+    }
     if (raw is Map &&
         raw['protocol'] == 'sko-individual-common-entry-v1' &&
         raw['ok'] == false &&
-        raw['error'] == 'invalid_password')
+        raw['error'] == 'invalid_password') {
       return false;
+    }
     final expiry = raw is Map
         ? DateTime.tryParse(raw['expires_at']?.toString() ?? '')
         : null;
@@ -187,8 +191,9 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(raw['grant']) ||
         expiry == null ||
         !expiry.isAfter(DateTime.now()) ||
-        expiry.isAfter(DateTime.now().add(const Duration(seconds: 905))))
+        expiry.isAfter(DateTime.now().add(const Duration(seconds: 905)))) {
       throw StateError('Secondary payroll proof unavailable');
+    }
     _token = raw['grant'];
     _expiry = expiry;
     _timer = Timer(expiry.difference(DateTime.now()), invalidate);
@@ -288,7 +293,7 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
     _expiry = null;
     _timer?.cancel();
     _timer = null;
-    if (grant != null && token != null)
+    if (grant != null && token != null) {
       unawaited(
         client
             .rpc(
@@ -299,6 +304,7 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
             .timeout(const Duration(seconds: 10))
             .then<void>((_) {}, onError: (_) {}),
       );
+    }
     notifyListeners();
   }
 

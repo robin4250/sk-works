@@ -48,17 +48,19 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
         calls.add(r);
-        if (hold != null) await hold!.future;
+        if (hold != null) { await hold!.future; }
         final name = r.url.path.split('/').last;
-        if (name == 'individual_common_allowance_workspace' && denyWorkspace)
+        if (name == 'individual_common_allowance_workspace' && denyWorkspace) {
           return http.Response(
             jsonEncode({'code': '42501', 'message': 'revoked'}),
             403,
             headers: {'content-type': 'application/json'},
             request: r,
           );
-        if (name == 'save_individual_common_allowance' && timeoutSave)
+        }
+        if (name == 'save_individual_common_allowance' && timeoutSave) {
           throw TimeoutException('Synthetic lost response');
+        }
         Object? raw;
         if (name == 'individual_common_allowance_entry_company') {
           raw = {
@@ -66,7 +68,7 @@ void main() {
             'company_id': cid,
           };
         } else if (name == 'open_individual_common_allowance_access')
-          raw =
+          { raw =
               response ??
               {
                 'protocol': 'sko-individual-common-entry-v1',
@@ -77,17 +79,17 @@ void main() {
                     .add(const Duration(minutes: 15))
                     .toUtc()
                     .toIso8601String(),
-              };
+              }; }
         else if (name == 'close_individual_common_allowance_access')
-          raw = null;
+          { raw = null; }
         else if (name == 'individual_common_allowance_workspace')
-          raw = jsonDecode(
+          { raw = jsonDecode(
             File(
               'test/fixtures/common_allowance_override/workspace.json',
             ).readAsStringSync(),
-          );
+          ); }
         else
-          throw StateError('Unexpected request');
+          { throw StateError('Unexpected request'); }
         return http.Response(
           jsonEncode(raw),
           200,

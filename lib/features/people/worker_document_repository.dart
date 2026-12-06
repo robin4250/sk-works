@@ -32,8 +32,9 @@ class WorkerDocumentRepository {
   ]) async {
     final session = _client.auth.currentSession;
     final identity = SecondaryResetSessionGuard.identityOf(session);
-    if (session == null || identity == null)
+    if (session == null || identity == null) {
       throw StateError('ログイン情報を確認してください。');
+    }
     void check() {
       if (SecondaryResetSessionGuard.identityOf(_client.auth.currentSession) !=
           identity) {
@@ -100,15 +101,18 @@ class WorkerDocumentRepository {
   ) async {
     final session = _client.auth.currentSession;
     final identity = SecondaryResetSessionGuard.identityOf(session);
-    if (session == null || identity == null)
+    if (session == null || identity == null) {
       throw StateError('ログイン情報を確認してください。');
+    }
     final company = await _companyId();
-    if (value['company_id'] != null && value['company_id'] != company)
+    if (value['company_id'] != null && value['company_id'] != company) {
       throw StateError('会社が変更されました。');
+    }
     void check() {
       if (SecondaryResetSessionGuard.identityOf(_client.auth.currentSession) !=
-          identity)
+          identity) {
         throw StateError('ログイン情報が変更されました。');
+      }
     }
 
     check();
@@ -124,8 +128,9 @@ class WorkerDocumentRepository {
         raw is! Map ||
         raw['contract_version'] != 1 ||
         raw['company_id'] != company ||
-        '${raw['actor_id']}/${raw['session_id']}' != identity)
+        '${raw['actor_id']}/${raw['session_id']}' != identity) {
       throw const FormatException('本登録の保存結果を確認できません。');
+    }
     return Map<String, dynamic>.from(raw);
   }
 
@@ -841,8 +846,9 @@ class WorkerDocumentRepository {
           .from('worker_document_statuses')
           .select(_statusColumns(photos))
           .eq('company_id', companyId);
-      if (!canManage)
+      if (!canManage) {
         statusesQuery = statusesQuery.eq('worker_id', ownWorkerId!);
+      }
       final result = await statusesQuery.setHeader(
         'Authorization',
         'Bearer $token',
@@ -934,12 +940,14 @@ class WorkerDocumentRepository {
     final preset = standardEmployeeDocuments111.where(
       (item) => item.name == name,
     );
-    if (preset.length != 1)
+    if (preset.length != 1) {
       throw const FormatException('Unknown standard document');
+    }
     final session = _client.auth.currentSession;
     final identity = SecondaryResetSessionGuard.identityOf(session);
-    if (session == null || identity == null)
+    if (session == null || identity == null) {
       throw StateError('ログイン情報を確認してください。');
+    }
     void requireCurrent() {
       if (session.isExpired ||
           SecondaryResetSessionGuard.identityOf(_client.auth.currentSession) !=
@@ -1005,8 +1013,9 @@ class WorkerDocumentRepository {
     }
     Future<void> updateVisibility(Map<String, dynamic> row, bool next) async {
       requireCurrent();
-      if (row['archived_at'] != null)
+      if (row['archived_at'] != null) {
         throw StateError('削除済み項目から元の書類を復元してから選択してください。');
+      }
       if ((row['is_active'] != false) == next) return;
       final result = await _client
           .from('document_requirements')
@@ -1017,8 +1026,9 @@ class WorkerDocumentRepository {
           .select('id')
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
       requireCurrent();
-      if (result.length != 1 || result.single['id'] != row['id'])
+      if (result.length != 1 || result.single['id'] != row['id']) {
         throw StateError('書類項目が変更されました。再読み込みしてください。');
+      }
     }
 
     if (saved != null) await updateVisibility(saved, visible);
@@ -1172,8 +1182,9 @@ class WorkerDocumentRepository {
       if (!boundary.isCurrentActor ||
           actor == null ||
           actor != actorId ||
-          row['updated_at'] == null)
+          row['updated_at'] == null) {
         throw StateError('書類を再読み込みしてください。');
+      }
       final rows = await _client
           .from('worker_document_statuses')
           .update({
@@ -1190,8 +1201,9 @@ class WorkerDocumentRepository {
           .select('id');
       if (actor != actorId ||
           rows.length != 1 ||
-          rows.single['id'] != row['id'])
+          rows.single['id'] != row['id']) {
         throw StateError('書類を更新できません。再読み込みしてください。');
+      }
     } finally {
       await boundary.dispose();
     }

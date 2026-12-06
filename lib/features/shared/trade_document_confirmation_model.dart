@@ -202,8 +202,9 @@ class TradeConfirmationDescriptor {
 
 class TradeConfirmationCommand {
   TradeConfirmationCommand({required this.expected, required this.requestId}) {
-    if (!tradeConfirmationUuid(requestId))
+    if (!tradeConfirmationUuid(requestId)) {
       throw const FormatException('確認申請を識別できません');
+    }
   }
   final TradeConfirmationDescriptor expected;
   final String requestId;

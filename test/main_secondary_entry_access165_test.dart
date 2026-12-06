@@ -144,8 +144,9 @@ void main() {
       expect(scope.preparations, 0);
       expect(access.isOpen, false);
       w.respond = (r) async {
-        if (r.url.path.endsWith('/verify_secondary_password'))
+        if (r.url.path.endsWith('/verify_secondary_password')) {
           return f.Wire.json(true);
+        }
         return f.Wire.json({
           ...context,
           'verified': true,

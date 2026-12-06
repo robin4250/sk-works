@@ -148,8 +148,9 @@ class SiteCloudRepository {
       final customerId = row['customer_id']?.toString() ?? '';
       final tradeCompanyId = row['id']?.toString() ?? '';
       final name = row['name']?.toString() ?? '';
-      if (customerId.isEmpty || tradeCompanyId.isEmpty || name.isEmpty)
+      if (customerId.isEmpty || tradeCompanyId.isEmpty || name.isEmpty) {
         continue;
+      }
       result.add(
         SiteTradeCompanyOption(
           tradeCompanyId: tradeCompanyId,

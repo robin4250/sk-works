@@ -42,8 +42,9 @@ class _BoundaryState extends State<TradeDocumentActorBoundary> {
         );
     _subscription = changes.listen(
       (actor) {
-        if (mounted && !_revoked && actor != _actor)
+        if (mounted && !_revoked && actor != _actor) {
           setState(() => _revoked = true);
+        }
       },
       onError: (_) {
         if (mounted) setState(() => _revoked = true);

@@ -164,8 +164,9 @@ class AdminSiteFinancialRepository {
         raw['user_id'] != _client.auth.currentUser?.id ||
         raw['can_edit'] is! bool ||
         raw['sites'] is! List ||
-        raw['settings'] is! List)
+        raw['settings'] is! List) {
       throw StateError('現場管理の権限を確認できません');
+    }
     return Map<String, dynamic>.from(raw);
   }
 
@@ -257,8 +258,9 @@ class AdminSiteFinancialRepository {
         (row) =>
             row['company_id'] != companyId ||
             !sites.any((site) => site['id'] == row['site_id']),
-      ))
+      )) {
         throw StateError('現場の会社が一致しません');
+      }
       _baselines.clear();
       for (final site in sites) {
         final matches = settings
@@ -425,8 +427,9 @@ class AdminSiteFinancialRepository {
         raw['company_id'] != companyId ||
         raw['site_id'] != record.siteId ||
         raw['actor_id'] != _client.auth.currentUser?.id ||
-        raw['setting'] is! Map)
+        raw['setting'] is! Map) {
       throw StateError('保存結果を確認できません。再読み込みしてください');
+    }
     final saved = raw['setting'] as Map;
     if (saved['company_id'] != companyId ||
         saved['site_id'] != record.siteId ||
@@ -434,8 +437,9 @@ class AdminSiteFinancialRepository {
         DateTime.tryParse(saved['updated_at']?.toString() ?? '') == null ||
         proposed.entries.any(
           (entry) => !_sameJson(saved[entry.key], entry.value),
-        ))
+        )) {
       throw StateError('保存結果を確認できません。再読み込みしてください');
+    }
     _baselines[record.siteId] = (true, saved['updated_at'] as String);
   }
 

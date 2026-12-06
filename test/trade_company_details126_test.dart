@@ -145,8 +145,9 @@ void main() {
           await t.tap(find.byKey(const Key('trade-touch-save')));
           await t.pumpAndSettle();
           final blank = reopened.saves.single;
-          for (final key in tradePartyDisplayLimits126.keys)
+          for (final key in tradePartyDisplayLimits126.keys) {
             expect(tradePartyDisplay126(blank, 'issuer')[key], '');
+          }
           File(
             '${out.path}/blank-${monthly ? 'monthly' : 'standalone'}-$kind.pdf',
           ).writeAsBytesSync(
@@ -199,7 +200,9 @@ void main() {
       final changed=draft.withChanges({'form_fields':{...original['form_fields'] as Map,
         for(final field in tradePartyDisplayLimits126.keys) '${party}_display_$field':''}});
       expect(changed.payload[party],original[party]);
-      for(final key in tradePartyDisplayLimits126.keys)expect(tradePartyDisplay126(changed.payload,party)[key],'');
+      for(final key in tradePartyDisplayLimits126.keys) {
+        expect(tradePartyDisplay126(changed.payload,party)[key],'');
+      }
       for(final entry in tradePartyDisplayLimits126.entries){
         expect(()=>draft.withChanges({'form_fields':{...original['form_fields'] as Map,'${party}_display_${entry.key}':'a'*(entry.value+1)}}),throwsFormatException);
       }

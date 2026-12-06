@@ -41,10 +41,11 @@ Future<Set<String>?> chooseWorkSessionSources139(
         .where((s) => candidates.currentSourceIds.contains(s.sourceId))
         .toList();
     if (preserveExisting && candidates.currentReportId != null) {
-      if (saved.length == 1)
+      if (saved.length == 1) {
         selected[entry.key] = saved.single.sourceId;
-      else
+      } else {
         excluded.add(entry.key);
+      }
     } else if (entry.value.length == 1) {
       selected[entry.key] = entry.value.single.sourceId;
     } else if (saved.length == 1) {
@@ -54,8 +55,9 @@ Future<Set<String>?> chooseWorkSessionSources139(
   final ambiguous = groups.entries
       .where((g) => g.key != anchor.workerId && (showAllMembers || g.value.length > 1))
       .toList();
-  if (ambiguous.isEmpty)
+  if (ambiguous.isEmpty) {
     return isCurrent() ? Set.unmodifiable(selected.values) : null;
+  }
   return showDialog<Set<String>>(
     context: context,
     builder: (_) => _SourceChoices139(

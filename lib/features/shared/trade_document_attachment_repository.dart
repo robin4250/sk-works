@@ -10,8 +10,9 @@ class TradeDocumentAttachmentRepository {
     TradeDocumentFormSession? session,
     this.companyId,
   }) : _session = session {
-    if (session != null && !session.belongsTo(_client))
+    if (session != null && !session.belongsTo(_client)) {
       throw ArgumentError('Session/client mismatch');
+    }
   }
   final SupabaseClient _client;
   final TradeDocumentFormSession? _session;
@@ -91,8 +92,9 @@ class TradeDocumentAttachmentRepository {
             parent['id'] != subjectId ||
             parent['company_id'] != company ||
             parent['revision']?.toString() !=
-                raw['source_revision']?.toString())
+                raw['source_revision']?.toString()) {
           throw StateError('元の会社・受注者・書類版を確認できません。');
+        }
         result['canonical_parent_binding'] = {
           'parent_id': parent['id'],
           'company_id': parent['company_id'],
@@ -113,8 +115,9 @@ class TradeDocumentAttachmentRepository {
       subjectId: subjectId,
       sourceRevision: sourceRevision,
     );
-    if (raw['source_changed'] == true)
+    if (raw['source_changed'] == true) {
       throw StateError('元帳票が更新されています。注文書・注文請書を開き、内容を確認して保存し直してください。');
+    }
     final value = raw['attachment'];
     return value == null
         ? null

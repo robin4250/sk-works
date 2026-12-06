@@ -111,23 +111,26 @@ class _WorkSessionReportEntry139State extends State<WorkSessionReportEntry139> {
     });
     try {
       final repo = _repository;
-      if (repo == null)
+      if (repo == null) {
         throw const WorkSessionReportFailure139(
           WorkSessionReportFailureKind139.unavailable,
         );
+      }
       if (repo.confirmationPending) {
         if (_candidates == null ||
-            _candidates!.anchorSourceId != widget.anchorSourceId)
+            _candidates!.anchorSourceId != widget.anchorSourceId) {
           throw const WorkSessionReportFailure139(
             WorkSessionReportFailureKind139.conflict,
           );
+        }
         final prepared = await repo.retryPendingPrepare();
         if (widget.expectedReportId != null &&
-            prepared.reportId != widget.expectedReportId)
+            prepared.reportId != widget.expectedReportId) {
           throw const WorkSessionReportFailure139(
             WorkSessionReportFailureKind139.conflict,
           );
-        if (mounted && generation == _generation && _candidates != null)
+        }
+        if (mounted && generation == _generation && _candidates != null) {
           setState(
             () => _resolved = WorkSessionReportResolution139(
               repository: repo,
@@ -135,16 +138,18 @@ class _WorkSessionReportEntry139State extends State<WorkSessionReportEntry139> {
               prepared: prepared,
             ),
           );
+        }
         return;
       }
       final candidates = await repo.loadCandidates(widget.anchorSourceId);
       if (!mounted || generation != _generation) return;
       _candidates = candidates;
       if (widget.expectedReportId != null &&
-          candidates.currentReportId != widget.expectedReportId)
+          candidates.currentReportId != widget.expectedReportId) {
         throw const WorkSessionReportFailure139(
           WorkSessionReportFailureKind139.conflict,
         );
+      }
       if (candidates.isLegacy) {
         await widget.beforeLegacy?.call(context);
         await repo.ensureCurrent139();
@@ -207,12 +212,13 @@ class _WorkSessionReportEntry139State extends State<WorkSessionReportEntry139> {
         ),
       );
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(
           () => _error = SkoLanguageController.isEnglish
               ? 'The work session could not be confirmed. Retry with the same selection.'
               : '対象の勤務を確認できません。同じ内容で再確認してください。',
         );
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }

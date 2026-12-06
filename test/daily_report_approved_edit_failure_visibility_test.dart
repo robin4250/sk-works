@@ -120,6 +120,10 @@ void main() {
       initialSiteId: 'site-a', initialReportId: 'report-a', repositoryForTesting: repo)));
     await tester.pumpAndSettle();
     Future<void> reveal(Finder finder) async {
+      final details = find.byKey(const ValueKey('daily-report-open-details134'));
+      if (finder.evaluate().isEmpty && details.evaluate().isNotEmpty) {
+        await tester.ensureVisible(details); await tester.tap(details); await tester.pumpAndSettle();
+      }
       final scrollable = find.byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down).first;
       tester.state<ScrollableState>(scrollable).position.jumpTo(0);
       await tester.pumpAndSettle();

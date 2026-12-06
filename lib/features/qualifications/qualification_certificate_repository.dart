@@ -145,8 +145,9 @@ class QualificationCertificateRepository {
       if (!QualificationDocumentReadScope.missingPhotoColumn(
         error,
         'attachment_extra_paths',
-      ))
+      )) {
         rethrow;
+      }
       supportsExtraPhotos = false;
       qualifications = await readQualifications(extras: false);
     }

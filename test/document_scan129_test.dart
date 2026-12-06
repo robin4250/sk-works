@@ -1,13 +1,11 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import '../lib/features/document_scan/document_scan129.dart';
-import '../lib/features/document_scan/document_rectify129.dart';
-import '../lib/features/document_scan/receipt_thumbnail129.dart';
-import '../lib/features/expenses/expense_receipt_amount_recognition.dart';
+import 'package:sk_works/features/document_scan/document_scan129.dart';
+import 'package:sk_works/features/document_scan/document_rectify129.dart';
+import 'package:sk_works/features/document_scan/receipt_thumbnail129.dart';
+import 'package:sk_works/features/expenses/expense_receipt_amount_recognition.dart';
 
 void main() {
   Uint8List paper() {

@@ -76,14 +76,17 @@ class LineImportDraft {
         final report = candidate['body'];
         if (report is! String) continue;
         if (_hasWorkDate(report) ||
-            lineBodyForReading(report).trim().startsWith('訂正'))
+            lineBodyForReading(report).trim().startsWith('訂正')) {
           break;
-        if (const LineAttendanceStatusParser().parse(report).isNotEmpty)
+        }
+        if (const LineAttendanceStatusParser().parse(report).isNotEmpty) {
           matches.add(candidate);
+        }
       }
       // Multiple reports cannot be safely chosen without manual review.
-      if (matches.length == 1)
+      if (matches.length == 1) {
         completionBySource[source['id'].toString()] = matches.single;
+      }
     }
     for (final source in sources) {
       final id = source['id']?.toString() ?? '';
@@ -141,8 +144,9 @@ class LineImportDraft {
       for (var index = 0; index < candidates.length; index++) {
         final candidate = candidates[index];
         if (candidate.workDate.year != month.year ||
-            candidate.workDate.month != month.month)
+            candidate.workDate.month != month.month) {
           continue;
+        }
         final rowId = '$id:$index';
         final old = previousById[rowId];
         if (old != null &&
@@ -207,8 +211,9 @@ class LineImportDraft {
       (row) => row['row_id']?.toString().startsWith('manual:') == true,
     )) {
       final date = DateTime.tryParse(old['work_date']?.toString() ?? '');
-      if (date == null || date.year != month.year || date.month != month.month)
+      if (date == null || date.year != month.year || date.month != month.month) {
         continue;
+      }
       final matches = sources
           .where((s) => s['id'] == old['source_message_id'])
           .toList();

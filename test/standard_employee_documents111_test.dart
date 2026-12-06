@@ -25,7 +25,7 @@ Map<String, dynamic> row(String id, String name, {bool active = true}) => {
 };
 
 class SettingsFixture111 extends WorkerDocumentRepository {
-  SettingsFixture111(SupabaseClient client) : super.forTesting(client);
+  SettingsFixture111(super.client) : super.forTesting();
   @override
   Future<bool> canManageRequirements() async => true;
   @override

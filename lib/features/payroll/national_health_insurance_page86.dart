@@ -7,8 +7,9 @@ import 'domain/construction_nhi_calculator.dart';
 class NationalHealthDraft86 {
   NationalHealthDraft86(Map<String, dynamic> value)
     : value = Map<String, dynamic>.unmodifiable(value) {
-    if (!validNationalHealthValue86(value))
+    if (!validNationalHealthValue86(value)) {
       throw const FormatException('Invalid national health draft');
+    }
   }
   final Map<String, dynamic> value;
   String get month => value['payroll_month'] as String;
@@ -35,8 +36,9 @@ bool validNationalHealthValue86(Object? raw) {
       raw['payroll_month'] is! String ||
       !RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(raw['payroll_month']) ||
       raw['insurance_month'] is! String ||
-      !RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(raw['insurance_month']))
+      !RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(raw['insurance_month'])) {
     return false;
+  }
   final premiums = raw['employee_premiums'], source = raw['source'];
   if (premiums is! Map ||
       premiums.length != 3 ||
@@ -45,10 +47,12 @@ bool validNationalHealthValue86(Object? raw) {
             premiums[k] is! int ||
             (premiums[k] as int) < 0 ||
             (premiums[k] as int) > 2147483647,
-      ))
+      )) {
     return false;
-  if (premiums.values.fold<int>(0, (a, b) => a + (b as int)) > 2147483647)
+  }
+  if (premiums.values.fold<int>(0, (a, b) => a + (b as int)) > 2147483647) {
     return false;
+  }
   return source is Map &&
       source.length == 3 &&
       source.keys.every(
@@ -146,17 +150,20 @@ class _NationalHealthInsurancePage86State
   }
 
   DateTime _date(String value) {
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value))
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
       throw const FormatException();
+    }
     final d = DateTime.tryParse(value);
-    if (d == null || d.toIso8601String().substring(0, 10) != value)
+    if (d == null || d.toIso8601String().substring(0, 10) != value) {
       throw const FormatException();
+    }
     return d;
   }
 
   DateTime _insuranceMonth() {
-    if (!RegExp(r'^20\d{2}-(0[1-9]|1[0-2])$').hasMatch(_month.text))
+    if (!RegExp(r'^20\d{2}-(0[1-9]|1[0-2])$').hasMatch(_month.text)) {
       throw const FormatException();
+    }
     return _date(_monthKey);
   }
 
@@ -190,8 +197,9 @@ class _NationalHealthInsurancePage86State
     setState(_clear);
     try {
       final month = _insuranceMonth();
-      if (!RegExp(r'^20\d{2}-(0[1-9]|1[0-2])$').hasMatch(_payrollMonth.text))
+      if (!RegExp(r'^20\d{2}-(0[1-9]|1[0-2])$').hasMatch(_payrollMonth.text)) {
         throw const FormatException();
+      }
       _date('${_payrollMonth.text}-01');
       if (_provider == null) {
         setState(() => _error = tr('保険者を選択してください。'));
@@ -199,17 +207,20 @@ class _NationalHealthInsurancePage86State
       }
       if (_noticeProvider || _usingNotice) {
         if (_reference.text.trim().isEmpty ||
-            (_noticeProvider && _providerName.text.trim().isEmpty))
+            (_noticeProvider && _providerName.text.trim().isEmpty)) {
           throw const FormatException();
+        }
         final values = <String, int>{};
         for (final e in _notice.entries) {
           final v = int.tryParse(e.value.text);
-          if (v == null || v < 0 || v > 2147483647)
+          if (v == null || v < 0 || v > 2147483647) {
             throw const FormatException();
+          }
           values[e.key] = v;
         }
-        if (values.values.fold<int>(0, (a, b) => a + b) > 2147483647)
+        if (values.values.fold<int>(0, (a, b) => a + b) > 2147483647) {
           throw const FormatException();
+        }
         setState(() {
           _premiums = values;
           _source = _reference.text.trim();
@@ -278,8 +289,9 @@ class _NationalHealthInsurancePage86State
     if (!widget.canApply ||
         _premiums == null ||
         _payment == null ||
-        _provider == null)
+        _provider == null) {
       return;
+    }
     final reference = _noticeProvider
         ? '${_providerName.text.trim()} / ${_source!}'
         : _source!;

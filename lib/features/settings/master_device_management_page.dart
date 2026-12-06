@@ -181,8 +181,9 @@ class _MasterDeviceManagementPageState
         session == null ||
         !_current ||
         device.isRevoked ||
-        _busyDeviceId != null)
+        _busyDeviceId != null) {
       return;
+    }
     setState(() => _busyDeviceId = device.id);
     try {
       await session.check();
@@ -267,8 +268,9 @@ class _MasterDeviceManagementPageState
         session == null ||
         !_current ||
         device.isRevoked ||
-        _busyDeviceId != null)
+        _busyDeviceId != null) {
       return;
+    }
     setState(() => _busyDeviceId = device.id);
     try {
       await session.check();

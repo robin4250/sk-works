@@ -34,8 +34,9 @@ class _ScannerRegistrationPageState extends State<ScannerRegistrationPage> {
   void _changed() {
     if (!mounted) return;
     if (widget.controller.view != ScannerRegistrationView.password &&
-        widget.controller.view != ScannerRegistrationView.wrongPassword)
+        widget.controller.view != ScannerRegistrationView.wrongPassword) {
       _password.clear();
+    }
     setState(() {});
   }
 

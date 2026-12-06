@@ -334,9 +334,15 @@ void main() {
         await expectLater(editor.refresh(), throwsA(anything));
         expect(editor.saved, isEmpty);
       } finally {
-        for (final r in repos) r.dispose();
-        for (final s in sessions) s.dispose();
-        for (final c in clients) await c.dispose();
+        for (final r in repos) {
+          r.dispose();
+        }
+        for (final s in sessions) {
+          s.dispose();
+        }
+        for (final c in clients) {
+          await c.dispose();
+        }
       }
     });
   }
