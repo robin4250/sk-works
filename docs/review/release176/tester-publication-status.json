@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-12-06T05:50:56.717906+00:00",
+  "web": {
+    "build": 176,
+    "published": true
+  },
+  "ios": {
+    "build": 176,
+    "uploaded": true,
+    "status": "テスト中",
+    "distributed": true,
+    "installedOnDevices": [
+      "iPhone 13 Pro Max",
+      "2025 iPad"
+    ],
+    "groups": [
+      "管理者テスト",
+      "SKO従業員テスト"
+    ],
+    "automaticTesterNotificationEnabledAtPublication": true,
+    "testerCount": 6,
+    "allExistingTesterGroupsIncluded": true
+  },
+  "android": {
+    "build": 176,
+    "uploaded": true,
+    "internalPublished": true,
+    "allTesterTrack": "Alpha",
+    "rolloutPercent": 100,
+    "status": "Review requested; Google automatic checks in progress",
+    "allTesterPublicationComplete": false,
+    "updateNotificationComplete": false,
+    "deviceInstall": "Android USB not connected; verified APK retained",
+    "reviewRequested": true,
+    "managedPublishing": false,
+    "followUpAutomationId": "f6922a3b-2f11-4482-96b3-62a3a0e8b9c6",
+    "followUpEveryHours": 6
+  },
+  "additionalEmailOrGroupAnnouncementsSent": false,
+  "github": {
+    "build": 176,
+    "sourcePushed": true,
+    "branch": "release/build176-testers-20261206",
+    "commit": "2d9b265f",
+    "pullRequest": "https://github.com/robin4250/sk-works/pull/1791",
+    "merged": false,
+    "ci": "Checks include failures; no bypass"
+  },
+  "allRequestedDistributionComplete": false,
+  "remaining": [
+    "Android176 Alpha approval and public availability for all existing testers",
+    "Android all-tester update notification",
+    "GitHub main integration blocked by failing CI"
+  ]
+}

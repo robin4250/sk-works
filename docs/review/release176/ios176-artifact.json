@@ -1,0 +1,19 @@
+{
+  "build": 176,
+  "archive": "/Users/ryuichi/Documents/Codex/2026-11-11/sko-sk-works-main-issue-273/work/sko-message-box176/SKO-TestFlight-176.xcarchive",
+  "signatureVerified": true,
+  "sourceManifestSha256": "1b4d92fb872355d7f91cad802ea8fa3f31af2cffcdf3562f0685a82bf20d95e5",
+  "uploaded": true,
+  "distributed": true,
+  "installedOnDevices": [
+    "iPhone 13 Pro Max",
+    "2025 iPad"
+  ],
+  "installConfirmed": true,
+  "status": "テスト中",
+  "groups": [
+    "管理者テスト",
+    "SKO従業員テスト"
+  ],
+  "automaticTesterNotificationEnabledAtPublication": true
+}

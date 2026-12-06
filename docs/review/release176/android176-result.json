@@ -1,0 +1,13 @@
+{
+  "artifact": "/Users/ryuichi/Documents/Codex/2026-11-11/sko-sk-works-main-issue-273/work/sko-message-box176/SKO-Android-176-Production.aab",
+  "version_code": 176,
+  "package": "com.skworks.sko",
+  "bytes": 151906545,
+  "sha256": "ca308ea8121b8ad61ba2dbce2e0da9ba6d7c2fcc5ddb8787823d66aa6b60d59e",
+  "certificate_matches_original": true,
+  "bundle_valid": true,
+  "compiled_config_valid": true,
+  "uploaded": true,
+  "installed": false,
+  "strip_check_failed": true
+}
