@@ -41,12 +41,19 @@ jobs:
           expected = {'invoice-base': 1, 'invoice-locked-off': 1,
                       'invoice-unlocked-auto': 3, 'invoice-locked-auto': 2,
                       'invoice-locked-saved': 2}
-          assert {p.stem for p in folder.glob('*.pdf')} == set(expected)
+          assert {p.stem for p in folder.glob('*.pdf') if '.appendix.' not in p.name} == set(expected)
           with fitz.open(folder/'invoice-base.pdf') as base:
               original = base[0].get_pixmap().samples
               original_text = base[0].get_text()
           for name, pages in expected.items():
               with fitz.open(folder/(name+'.pdf')) as pdf:
+                  assert len(pdf)==1,(name,'financial body must stay standalone')
+                  appendix=folder/(name+'.appendix.pdf')
+                  if pages>=2:
+                      assert appendix.exists(),name
+                      pdf.insert_pdf(fitz.open(appendix))
+                  else:
+                      assert not appendix.exists(),name
                   assert len(pdf) == pages, (name, len(pdf))
                   assert pdf[0].get_pixmap().samples == original, name
                   assert pdf[0].get_text() == original_text, name
@@ -63,7 +70,7 @@ jobs:
                           assert '2026年9月30日' in text and '2026-09-15' in text, text
                   for index, page in enumerate(pdf):
                       page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5)).save(folder/(name+f'-{index+1}.png'))
-          print('PASS: legacy locked 2 pages/new normal 3 pages, saved original, auto OFF, and identical parent page pixels/text')
+          print('PASS: standalone financial body and explicit legacy/current/saved appendices, auto OFF, and identical parent page pixels/text')
           PY
       - uses: actions/upload-artifact@v4
         with: {name: invoice-automatic-acceptance-proof, path: build/invoice-automatic-proof/}

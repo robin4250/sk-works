@@ -75,6 +75,9 @@ try {
  assert.equal(changed.resolved.items[0].quantity,3);
  const earned=await statement();assert.equal(earned.detail.unit_resolution.items[0].amount_yen,300);
  // Existing automatic tax conditions use the unit-augmented gross and deductions.
+ // Drop only runner-created months in this disposable historical fixture.
+ await db.exec('reset role');
+ await db.query("delete from public.payroll_statements where company_id=$1 and worker_id=$2 and period_start<>'2026-09-01'",[cid,wid]);
  await actor(editor);
  const profile={insurance_mode:'fixed',health:false,pension:false,employment:false,child_support:false,nursing:false,birth_date:null,health_base_yen:0,pension_base_yen:0,income_mode:'koh',dependents:0,non_taxable_yen:0,employment_excluded_yen:0,additional_social_deduction_yen:0};
  await db.query('select public.save_worker_payroll_tax_conditions($1,$2,$3,0,$4::jsonb,true)',[cid,wid,month,JSON.stringify(profile)]);

@@ -20,7 +20,11 @@
     "restoredSessionWorkflow": "74 passed; historical failing replay also verified",
     "historicalRenderer": "8 pages match historical text and pixels; see historical-renderer-proof.json",
     "isolatedSdk": "6 real Auth/REST/Storage integration tests passed without private runtime files",
-    "nativeSqlPdf": "Actual SQL response fixtures and PDF regression passed"
+    "nativeSqlPdf": "Actual SQL response fixtures and PDF regression passed",
+    "fullLocalSuite": "Interrupted by host disk exhaustion after 1635 passes; two missing local PGlite path cases and contact envelope rendering rerun and passed separately. Exact-commit GitHub full suite required.",
+    "explicitAppendixWorkflows": "All three invoice page/text/pixel comparisons and payment page/seal comparisons passed with separate standalone financial and appendix fixtures.",
+    "sessionRecovery": "Dedicated synthetic SDK restoration/Face unlock workflow passed with current registration gate response.",
+    "payrollHistoricalFixtures": "Manual insurance and six-base payroll-unit SQL passed independent of runner-created execution months."
   },
   "published176": "Existing published native artifacts unchanged; this is a follow-up GitHub CI correction."
 }

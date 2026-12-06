@@ -12,7 +12,11 @@ if '--all' in sys.argv:
               ('standalone-order.pdf',0,'株式会社自社'),
               ('standalone-acceptance.pdf',0,'株式会社自社')]
 for name,page_index,company_name in cases:
-    with fitz.open(proof / name) as document:
+    source = proof / name
+    appendix = source.with_name(source.stem + '.appendix.pdf')
+    if page_index == 1 and appendix.exists():
+        source, page_index = appendix, 0
+    with fitz.open(source) as document:
         page = document[page_index]
         spans = [s for b in page.get_text('dict')['blocks'] for l in b.get('lines', []) for s in l['spans']]
         names = [s for s in spans if company_name in s['text'] and s.get('color', 0) == 0]

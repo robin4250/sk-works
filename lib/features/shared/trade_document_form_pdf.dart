@@ -1,6 +1,7 @@
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/trade_document_form_draft.dart';
+import '../../domain/company_document_contact.dart';
 import 'trade_document_form_pdf_v1.dart';
 import 'trade_document_form_pdf_v2.dart';
 import 'trade_document_form_pdf_v3.dart';
@@ -10,6 +11,17 @@ import 'trade_document_form_pdf_v4.dart';
 /// company profile, date, or app release. Missing fields remain the original v1.
 class TradeDocumentFormPdf {
   const TradeDocumentFormPdf._();
+  // Contact-note envelopes were introduced after v1 was frozen. Decode only
+  // that transport metadata at the boundary; ordinary historical payloads
+  // reach the immutable renderer unchanged and the saved map is never edited.
+  static Map<String, dynamic> _legacyDisplayPayload(
+    Map<String, dynamic> payload,
+  ) {
+    final notes = payload['notes']?.toString() ?? '';
+    final displayed = CompanyDocumentContact.displayedNotes(notes);
+    return displayed == notes ? payload : {...payload, 'notes': displayed};
+  }
+
   static bool _v4(Map<String, dynamic> payload) =>
       payload.containsKey('form_fields') &&
       TradeDocumentFormFields.fromJson(
@@ -56,7 +68,7 @@ class TradeDocumentFormPdf {
         )
       : TradeDocumentFormPdfV1.append(
           document,
-          payload,
+          _legacyDisplayPayload(payload),
           regularFont: regularFont,
           boldFont: boldFont,
         );
@@ -83,7 +95,7 @@ class TradeDocumentFormPdf {
           boldFont: boldFont,
         )
       : TradeDocumentFormPdfV1.buildCanvas(
-          payload,
+          _legacyDisplayPayload(payload),
           regularFont: regularFont,
           boldFont: boldFont,
         );
