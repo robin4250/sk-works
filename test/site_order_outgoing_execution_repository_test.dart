@@ -70,7 +70,7 @@ class _ExecutionWire extends http.BaseClient {
         'can_generate': true,
       };
     } else {
-      expect(request.url.path, '/functions/v1/site-order-workflow/outgoing');
+      expect(request.url.path, '/functions/v1/site-order-workflow-write64/outgoing');
       final command = jsonDecode((request as http.Request).body) as Map;
       for (final e in (data['identity'] as Map).entries) {
         if (![
