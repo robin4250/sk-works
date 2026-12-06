@@ -1,0 +1,38 @@
+{
+  "source": "Owned local SDK61 test databases; schema, migration versions and the 14-row card capability catalog only. No Auth users, business rows, tokens, passwords or environment exports.",
+  "files": {
+    "permissions61_invoice_scoped_root_1.sql.gz": {
+      "sha256": "1396912430e58e46410dec99378ddaced8020c160618de00e9bca926bd42ee11",
+      "uncompressedBytes": 2512154,
+      "migrationVersionTables": [
+        "auth.schema_migrations",
+        "storage.migrations"
+      ],
+      "referenceTables": [
+        "private.member_card_capabilities"
+      ]
+    },
+    "permissions61_employee_resources.sql.gz": {
+      "sha256": "1c02377328aaf85a00c8bd93c87171abb16f0955c03c604639d5504ffa92ee27",
+      "uncompressedBytes": 2570588,
+      "migrationVersionTables": [
+        "auth.schema_migrations",
+        "storage.migrations"
+      ],
+      "referenceTables": [
+        "private.member_card_capabilities"
+      ]
+    },
+    "permissions61_trade_documents_1.sql.gz": {
+      "sha256": "622439080f79f96126f0ce8ea73a390392cfe3dcd0de0e83e43b5a8e387c298c",
+      "uncompressedBytes": 2546686,
+      "migrationVersionTables": [
+        "auth.schema_migrations",
+        "storage.migrations"
+      ],
+      "referenceTables": [
+        "private.member_card_capabilities"
+      ]
+    }
+  }
+}

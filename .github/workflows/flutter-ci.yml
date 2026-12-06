@@ -109,6 +109,7 @@ jobs:
       - name: Generate actual payroll finalization response fixture
         env:
           SKO_PAYROLL_FINALIZATION_FIXTURE_PATH: build/payroll-finalization-response.json
+          SKO_FORMULA85_SQL_FIXTURES_PATH: build/formula85-sql-manifest.json
         run: node tool/verify_finalized_payroll_document_snapshot.mjs "$RUNNER_TEMP/sko-sql-runtime/node_modules/@electric-sql/pglite/dist/index.js"
 
       - name: Prepare adopted PDF verification
@@ -119,12 +120,23 @@ jobs:
           "$RUNNER_TEMP/sko-pdf-verification-python/bin/python" tool/prepare_pdf_fixture_font.py
           echo "$RUNNER_TEMP/sko-pdf-verification-python/bin" >> "$GITHUB_PATH"
 
+      - name: Start isolated Auth REST Storage for SDK integration tests
+        run: python3 tool/start_sdk61_ci_fixture.py
+
       - name: Pre-device release gate and Flutter tests
         env:
           SKO_PAYROLL_FINALIZATION_FIXTURE_PATH: build/payroll-finalization-response.json
+          SKO_FORMULA85_SQL_FIXTURES_PATH: build/formula85-sql-manifest.json
           SKO_PDF_FONT_PATH: build/pdf-fixtures/NotoSansJP-Regular.ttf
           SKO_PDF_OUTPUT_DIR: build/pdf-fixtures
+          SKO_PDF_PYTHON: python
+          SKO_CONTRACT99_CONTEXT: test/fixtures/contract99_context_synthetic.json
+          SKO_CONTRACT99_OUTPUT: build/contract99-synthetic
         run: bash tool/pre_device_release_gate.sh
+
+      - name: Stop owned SDK integration fixture
+        if: always()
+        run: python3 tool/start_sdk61_ci_fixture.py --cleanup
 
       - name: Save generated adopted PDF comparison files
         if: always()

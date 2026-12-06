@@ -55,7 +55,7 @@ Future<String> _sql(String query) async {
   final result = await Process.run('docker', [
     'exec',
     '-i',
-    'sko-permissions60-db',
+    Platform.environment['SKO_SDK61_DB_CONTAINER'] ?? 'sko-permissions60-db',
     'psql',
     '-XqAt',
     '-U',

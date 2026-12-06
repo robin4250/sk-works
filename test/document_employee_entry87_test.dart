@@ -59,6 +59,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('own-document-guide113')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('own-company-shared-documents87')));
       await t.pumpAndSettle();
       expect(received, 'own-company/own-worker');

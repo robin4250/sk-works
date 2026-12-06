@@ -4,6 +4,9 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    # Archived review snapshots are partial evidence, not application sources.
+    # Active lib/, test/, and tool/ sources remain under strict analysis.
+    - docs/review/**/runtime/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

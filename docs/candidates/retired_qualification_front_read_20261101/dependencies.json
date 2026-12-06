@@ -1,15 +1,15 @@
 {
-  "product_source": "candidate PR1740; exact per-file SHA256 below",
+  "product_source": "release/build176-testers-20261206; current qualification reader and strict-analysis formatting, exact per-file SHA256 below",
   "retirement_source": "a63656f7f7b71abdaf8412dbf5d296a6ce22a1c5",
   "files": {
-    "lib/features/qualifications/qualification_cloud_repository.dart": "8fdff31dc1f08f5b2d97ede3b7a6ddeed33ddc7c229296a70655607474ceca11",
-    "lib/features/qualifications/qualification_certificate_repository.dart": "6e9e7ffd25d03908108022705a239ac20228850fd9034c086b4350451adc09ad",
+    "lib/features/qualifications/qualification_cloud_repository.dart": "562b0edebb37d5c7b2995a4f2cc780ddfbbdb97f653ff3ffe3cb2a7ec882090b",
+    "lib/features/qualifications/qualification_certificate_repository.dart": "06a3048e9628b315f0c6581db421a17f06c41a82b5ce2e0a4ab6179ab94947e0",
     "supabase/migrations/20260930062500_fix_manager_vehicle_route_effective_permissions.sql": "2c7908a4c91ae24b9ee3c07c2c9eb359584aefa8e72979ea1fbabf3f2c8ff853",
     "supabase/migrations/20260920022000_harden_attendance_and_approval_privacy.sql": "036af44cd559c3019865f92479a2cc9d7370be492961c684a93dd8c9505e5ad4",
     "supabase/migrations/20260922031000_cache_auth_uid_in_core_rls.sql": "d7a46fb872bcf86816ff984796203d4d246eab6c2ca63ec7067c757d7c7a43da",
     "supabase/migrations/20260919024500_harden_qualification_rls.sql": "b959c38ea1fc1f0710ef430efac352ff2bf6991af7c528a1364bada408e4c071",
     "supabase/migrations/20260920205500_restrict_worker_private_documents.sql": "576526d36b29d7aa8d30ad565b4b901ee0e290f6068ae88d4071e8f387087a8e",
-    "lib/features/qualifications/qualification_document_read_scope.dart": "81e7b9babfbc4bd178275c4a54c981e03fb57bf7381e1201f77cbcf83591d7e8"
+    "lib/features/qualifications/qualification_document_read_scope.dart": "8dabee336ba526c082d2eb4f3cc9a01ae1500cc978a36a6bdb1d7a64533caf14"
   },
   "retirement_files": {
     "tool/review/employee_retirement_worker_binding_20261101/production-observed-baseline.sql": "e70287a0ff7cfe89e91af2e243dd4c4a38bedabe6b08c37d23a9c4731c94b824",

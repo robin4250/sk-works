@@ -17,7 +17,12 @@ void main() {
     expect(repository, source_match.code("'scope': 'upstream'"));
     expect(repository, source_match.code("update({'is_active': false})"));
 
-    expect(page, source_match.code("title: Text(SkoLanguageController.tr('会社データ'))"));
+    expect(
+      page,
+      source_match.code(
+        "title: CompanyLogoText113(SkoLanguageController.tr('会社データ'))",
+      ),
+    );
     expect(page, source_match.code("'法人番号（任意・13桁、個人事業主は空欄）'"));
     expect(page, source_match.code("'銀行名'"));
     expect(page, source_match.code("'口座名義'"));

@@ -109,6 +109,8 @@ jobs:
           assert hashlib.sha256(raw).hexdigest()=='3acf9090f2c027840bba43351f4d9e173759baa8b7c0340c05db9e28731f0d1f'
           articles=json.loads(raw); assert len(articles)==22
           geometry=json.loads(Path('docs/fixtures/trade-document-design/original-design-20261029.json').read_text())
+          # Approved build 115 delta: unit cells widened by 10pt, original fixture immutable.
+          for kind in ['order','acceptance']: geometry[kind]['grid_columns'][2]-=10
           folder=Path('build/trade-terms-proof')
           assert len(list(folder.glob('*.pdf')))==12
           clean=lambda value: ''.join(value.split())

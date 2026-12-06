@@ -1,6 +1,15 @@
 {
-  "revision_date": "2026-12-04",
+  "revision_date": "2026-12-06",
   "items": [
+    {
+      "key": "message_box",
+      "chapters": [
+        "サブIDごとの伝言BOX"
+      ],
+      "sources": [
+        "lib/features/message_box/message_box_page172.dart"
+      ]
+    },
     {
       "key": "traffic_guidance",
       "chapters": [

@@ -363,18 +363,24 @@ class _EditorState extends State<TradeDocumentAttachmentEditorPage> {
             _workspace?['source_locked'] == false &&
             _workspace?['form_fields_schema_version'] == 2,
       );
-      final printable = draft.withChanges({
-        'form_fields': {
-          ...draft.payload['form_fields'] as Map,
-          'schema': 4,
-          'issuer_representative_title':
-              (draft.payload['form_fields']
-                  as Map)['issuer_representative_title'] ??
-              '',
-          'amount_description':
-              (draft.payload['form_fields'] as Map)['amount_description'] ?? '',
-        },
-      });
+      // Saved/locked documents keep the renderer schema captured in their payload.
+      // Only a new unlocked document adopts the current printable schema.
+      final printable = _version == 0 && _workspace?['source_locked'] == false
+          ? draft.withChanges({
+              'form_fields': {
+                ...draft.payload['form_fields'] as Map,
+                'schema': 4,
+                'issuer_representative_title':
+                    (draft.payload['form_fields']
+                        as Map)['issuer_representative_title'] ??
+                    '',
+                'amount_description':
+                    (draft.payload['form_fields']
+                        as Map)['amount_description'] ??
+                    '',
+              },
+            })
+          : draft;
       _typedLaunched = true;
       final saved = await Navigator.of(context).push<bool>(
         MaterialPageRoute(

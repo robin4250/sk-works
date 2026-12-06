@@ -185,13 +185,22 @@ void main() {
         const Duration(seconds: 3),
       );
       expect(reads, 1);
-      final source = find.byKey(ValueKey('common-override-item-${fixture.parse(fixture.raw()).sources.first.key}'));
+      final source = find.byKey(
+        ValueKey(
+          'common-override-item-${fixture.parse(fixture.raw()).sources.firstWhere((s) => s.available).key}',
+        ),
+      );
       await tester.ensureVisible(source);
       await tester.tap(source);
       await tester.pumpAndSettle();
-      final field = find.byType(TextField).last;
+      final field = find.byKey(
+        ValueKey(
+          'common-override-amount-${fixture.parse(fixture.raw()).sources.firstWhere((s) => s.available).key}',
+        ),
+      );
       await tester.ensureVisible(field);
       await tester.enterText(field, '4321');
+      await tester.pump();
       for (var i = 0; i < 5; i++) {
         rebuild(() {});
         await tester.pumpAndSettle(

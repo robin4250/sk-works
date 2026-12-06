@@ -3,8 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/referrals/app_referral_page.dart';
 import 'package:sk_works/features/settings/registration_approval_actions123.dart';
 import 'app_referral_distribution_test.dart' show ChannelRepository;
+import 'app_referral_distribution_test.dart' as distribution;
+import 'fixtures/referral_authenticated_client.dart';
 
 void main() {
+  setUp(() async {
+    distribution.referralClient = await referralAuthenticatedClient();
+  });
+  tearDown(() async {
+    await distribution.referralClient.dispose();
+  });
   testWidgets('SKO invitation exposes four protected registration actions', (
     t,
   ) async {

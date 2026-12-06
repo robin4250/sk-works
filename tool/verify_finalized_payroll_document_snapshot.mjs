@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
 const {PGlite}=await import(process.argv[2]);
 const db=new PGlite();
 const read=p=>fs.readFileSync(p,'utf8');
@@ -126,6 +128,22 @@ try {
  await actor(owner);await assert.rejects(db.query('select public.cancel_payroll_adjustment($1,null)',[aid]),/explicit correction/);
  await assert.rejects(db.query('select public.create_payroll_adjustment($1,$2,1000,$3,null)',[wid,'90000000-0000-0000-0000-000000000001',ps.period_start]),/explicit correction/);
  const self=(await db.query('select * from public.my_payroll_statement_rows_with_adjustments()')).rows.find(r=>r.id===ps.id);assert.equal(self.net_pay,293000);assert.equal(self.detail.bank_account.account_number,'0012345');
+ const formulaManifest=process.env.SKO_FORMULA85_SQL_FIXTURES_PATH;
+ if(formulaManifest){
+   // Serialize an actual isolated-SQL reader response after its expected totals
+   // have passed assertions; no HR data or invented statement totals are used.
+   const row=self;
+   assert.equal(row.gross_pay,305000);assert.equal(row.deductions,12000);assert.equal(row.net_pay,293000);
+   fs.mkdirSync(path.dirname(formulaManifest),{recursive:true});
+   const rowPath=path.join(path.dirname(formulaManifest),'formula85-native-sql-row.json');
+   const bytes=JSON.stringify(row);fs.writeFileSync(rowPath,bytes);
+   fs.writeFileSync(formulaManifest,JSON.stringify({fixture:'isolated-native-SQL, no production HR',cases:[{
+     id:'native-sql-finalized',path:rowPath,sha256:createHash('sha256').update(bytes).digest('hex'),
+     gross:305000,deductions:12000,net:293000,approvedLeaveDays:row.detail['有給日数'],
+     requiredPdfNormalizedTokens:['305,000','12,000','293,000']
+   }]}));
+ }
+
  await db.exec('reset role');await db.exec(`update public.companies set name='Changed Company',payroll_payment_day=20; update public.workers set name='Changed Worker'; update public.worker_private_bank_accounts set account_number='CHANGED'; update public.worker_payroll_settings set monthly_salary_yen=400000;`);
  await actor(owner);const reread=(await db.query('select * from public.my_payroll_statement_rows_with_adjustments()')).rows.find(r=>r.id===ps.id);assert.deepEqual(reread,self,'finalized self document must retain all saved amounts, names, bank and metadata');
 

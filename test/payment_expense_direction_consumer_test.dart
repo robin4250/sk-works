@@ -157,6 +157,11 @@ class _Fixture {
           body = [
             {'company_id': _company},
           ];
+        } else if (path == '/rest/v1/rpc/invoice_payment_document_settings61') {
+          body = {
+            'company_id': _company,
+            'company_document_contacts': <Object>[],
+          };
         } else if (path == '/rest/v1/payment_certificates') {
           body = [row()];
         } else if (path == '/rest/v1/companies') {
@@ -177,10 +182,19 @@ class _Fixture {
                 ];
         } else if (path ==
             '/rest/v1/rpc/expense_payment_direction_capability') {
-          if (capabilityNetworkFailure) throw http.ClientException('synthetic offline');
+          if (capabilityNetworkFailure) {
+            throw http.ClientException('synthetic offline');
+          }
           if (capabilityMissing) {
-            return http.Response(jsonEncode({'code': 'PGRST202', 'message': 'function unavailable'}), 404,
-              headers: {'content-type': 'application/json'}, request: request);
+            return http.Response(
+              jsonEncode({
+                'code': 'PGRST202',
+                'message': 'function unavailable',
+              }),
+              404,
+              headers: {'content-type': 'application/json'},
+              request: request,
+            );
           }
           body = capability();
         } else if (path == '/rest/v1/rpc/read_expense_document') {
@@ -233,61 +247,109 @@ class _Fixture {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('v2 source headers stay on payment requests and do not leak to a legacy reader', () async {
-    final fixture = _Fixture(v2: false);
-    await fixture.start();
-    try {
-      await PaymentCertificateRepository.forTesting(fixture.client, enableExpenseDirectionV2: true).loadCertificates();
-      final paymentCalls = fixture.calls.where((r) =>
-          r.url.path == '/rest/v1/payment_certificates' ||
-          r.url.path == '/rest/v1/rpc/payment_certificate_detail_rows');
-      expect(paymentCalls, hasLength(2));
-      for (final call in paymentCalls) {
-        expect(call.headers['x-sko-payment-source-version'], '2');
-      }
-      for (final call in fixture.calls.where((r) => !paymentCalls.contains(r))) {
-        expect(call.headers.containsKey('x-sko-payment-source-version'), isFalse);
-      }
-      fixture.calls.clear();
-      await PaymentCertificateRepository.forTesting(fixture.client).loadCertificates();
-      expect(fixture.calls.every((r) => !r.headers.containsKey('x-sko-payment-source-version')), isTrue);
-    } finally { await fixture.client.dispose(); }
-  });
-
-  test('shared PDF expense reader negotiates payment v2 without changing invoice requests', () async {
-    for (final kind in [ExpenseDocument.paymentCertificate, ExpenseDocument.invoice]) {
-      final fixture = _Fixture(v2: kind == ExpenseDocument.paymentCertificate);
-      if (kind == ExpenseDocument.invoice) {
-        fixture.changeDetails = (value) {
-          value['kind'] = kind.name;
-          for (final claim in value['claims'] as List) {
-            (claim as Map)['allocation'] = 'customer';
-          }
-        };
-      }
+  test(
+    'v2 source headers stay on payment requests and do not leak to a legacy reader',
+    () async {
+      final fixture = _Fixture(v2: false);
       await fixture.start();
       try {
-        final details = await ExpenseDocumentRepository.loadForTesting(
-          fixture.client, kind, _doc, DateTime(2026, 10), revision: 3,
+        await PaymentCertificateRepository.forTesting(
+          fixture.client,
+          enableExpenseDirectionV2: true,
+        ).loadCertificates();
+        final paymentCalls = fixture.calls.where(
+          (r) =>
+              r.url.path == '/rest/v1/payment_certificates' ||
+              r.url.path == '/rest/v1/rpc/payment_certificate_detail_rows',
         );
-        expect(details.documentId, _doc);
-        final call = fixture.calls.single;
-        expect(call.url.path, '/rest/v1/rpc/read_expense_document');
-        expect(call.headers['x-sko-payment-source-version'],
-            kind == ExpenseDocument.paymentCertificate ? '2' : isNull);
-      } finally { await fixture.client.dispose(); }
-    }
-  });
+        expect(paymentCalls, hasLength(2));
+        for (final call in paymentCalls) {
+          expect(call.headers['x-sko-payment-source-version'], '2');
+        }
+        for (final call in fixture.calls.where(
+          (r) => !paymentCalls.contains(r),
+        )) {
+          expect(
+            call.headers.containsKey('x-sko-payment-source-version'),
+            isFalse,
+          );
+        }
+        fixture.calls.clear();
+        await PaymentCertificateRepository.forTesting(
+          fixture.client,
+        ).loadCertificates();
+        expect(
+          fixture.calls.every(
+            (r) => !r.headers.containsKey('x-sko-payment-source-version'),
+          ),
+          isTrue,
+        );
+      } finally {
+        await fixture.client.dispose();
+      }
+    },
+  );
 
-  test('v2 source header also protects the scoped expense detail RPC', () async {
-    final fixture = _Fixture();
-    await fixture.start();
-    try {
-      await PaymentCertificateRepository.forTesting(fixture.client, enableExpenseDirectionV2: true).loadCertificates();
-      final call = fixture.calls.singleWhere((r) => r.url.path == '/rest/v1/rpc/read_expense_document');
-      expect(call.headers['x-sko-payment-source-version'], '2');
-    } finally { await fixture.client.dispose(); }
-  });
+  test(
+    'shared PDF expense reader negotiates payment v2 without changing invoice requests',
+    () async {
+      for (final kind in [
+        ExpenseDocument.paymentCertificate,
+        ExpenseDocument.invoice,
+      ]) {
+        final fixture = _Fixture(
+          v2: kind == ExpenseDocument.paymentCertificate,
+        );
+        if (kind == ExpenseDocument.invoice) {
+          fixture.changeDetails = (value) {
+            value['kind'] = kind.name;
+            for (final claim in value['claims'] as List) {
+              (claim as Map)['allocation'] = 'customer';
+            }
+          };
+        }
+        await fixture.start();
+        try {
+          final details = await ExpenseDocumentRepository.loadForTesting(
+            fixture.client,
+            kind,
+            _doc,
+            DateTime(2026, 10),
+            revision: 3,
+          );
+          expect(details.documentId, _doc);
+          final call = fixture.calls.single;
+          expect(call.url.path, '/rest/v1/rpc/read_expense_document');
+          expect(
+            call.headers['x-sko-payment-source-version'],
+            kind == ExpenseDocument.paymentCertificate ? '2' : isNull,
+          );
+        } finally {
+          await fixture.client.dispose();
+        }
+      }
+    },
+  );
+
+  test(
+    'v2 source header also protects the scoped expense detail RPC',
+    () async {
+      final fixture = _Fixture();
+      await fixture.start();
+      try {
+        await PaymentCertificateRepository.forTesting(
+          fixture.client,
+          enableExpenseDirectionV2: true,
+        ).loadCertificates();
+        final call = fixture.calls.singleWhere(
+          (r) => r.url.path == '/rest/v1/rpc/read_expense_document',
+        );
+        expect(call.headers['x-sko-payment-source-version'], '2');
+      } finally {
+        await fixture.client.dispose();
+      }
+    },
+  );
 
   test(
     'actual repository and common PDF pipeline render v2 expense-only -1000 and preserve v1 +1000',
@@ -346,29 +408,60 @@ void main() {
       }
     },
   );
-  test('opted-in screen reader preserves legacy amounts when capability is absent or disabled', () async {
-    for (final missing in [true, false]) {
-      final fixture = _Fixture(v2: false);
-      fixture.capabilityMissing = missing;
-      if (!missing) fixture.capOverride = fixture.capability()..['read_enabled'] = false;
+  test(
+    'opted-in screen reader preserves legacy amounts when capability is absent or disabled',
+    () async {
+      for (final missing in [true, false]) {
+        final fixture = _Fixture(v2: false);
+        fixture.capabilityMissing = missing;
+        if (!missing) {
+          fixture.capOverride = fixture.capability()..['read_enabled'] = false;
+        }
+        await fixture.start();
+        try {
+          final record = await fixture.load();
+          expect(record.expenseLineDeltaYen, 1000);
+          expect(record.netAmount, 1000);
+          expect(
+            fixture.calls.where(
+              (r) =>
+                  r.url.path.endsWith('/expense_payment_direction_capability'),
+            ),
+            hasLength(1),
+          );
+          expect(
+            fixture.calls.where(
+              (r) => r.url.path.endsWith('/read_expense_document'),
+            ),
+            isEmpty,
+          );
+          expect(
+            fixture.calls
+                .where((r) => !r.url.path.contains('/rpc/'))
+                .every((r) => r.method == 'GET'),
+            isTrue,
+          );
+        } finally {
+          await fixture.client.dispose();
+        }
+      }
+    },
+  );
+  test(
+    'capability network failure stops the opted-in reader before returning legacy data',
+    () async {
+      final fixture = _Fixture(v2: false)..capabilityNetworkFailure = true;
       await fixture.start();
-      try {
-        final record = await fixture.load();
-        expect(record.expenseLineDeltaYen, 1000);
-        expect(record.netAmount, 1000);
-        expect(fixture.calls.where((r) => r.url.path.endsWith('/expense_payment_direction_capability')), hasLength(1));
-        expect(fixture.calls.where((r) => r.url.path.endsWith('/read_expense_document')), isEmpty);
-        expect(fixture.calls.where((r) => !r.url.path.contains('/rpc/')).every((r) => r.method == 'GET'), isTrue);
-      } finally { await fixture.client.dispose(); }
-    }
-  });
-  test('capability network failure stops the opted-in reader before returning legacy data', () async {
-    final fixture = _Fixture(v2: false)..capabilityNetworkFailure = true;
-    await fixture.start();
-    addTearDown(fixture.client.dispose);
-    await expectLater(fixture.load(), throwsA(isA<http.ClientException>()));
-    expect(fixture.calls.where((r) => r.url.path.endsWith('/payment_certificates')), isEmpty);
-  });
+      addTearDown(fixture.client.dispose);
+      await expectLater(fixture.load(), throwsA(isA<http.ClientException>()));
+      expect(
+        fixture.calls.where(
+          (r) => r.url.path.endsWith('/payment_certificates'),
+        ),
+        isEmpty,
+      );
+    },
+  );
   test('default OFF refuses v2 rather than treating it as legacy', () async {
     final fixture = _Fixture();
     await fixture.start();

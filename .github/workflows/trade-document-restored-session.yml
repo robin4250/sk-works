@@ -43,6 +43,7 @@ jobs:
           replay_product_paths=(
             lib/features/auth/app_auth_mutation_gateway.dart
             lib/features/shared/trade_document_form_session.dart
+            lib/data/supabase_backend.dart
             lib/features/auth/sdk_session_replay_baseline.dart
           )
           sha256sum "${replay_product_paths[@]}" > build/restored-session-proof/candidate-products.sha256
@@ -58,9 +59,17 @@ jobs:
             git diff --exit-code -- "${replay_product_paths[@]}"
           }
           trap restore_replay_products EXIT
-          for replay_path in "${replay_product_paths[@]:0:2}"; do
+          for replay_path in "${replay_product_paths[@]:0:3}"; do
             git show "934e4db87d000d3c1f5399631f221dbc07e76625:$replay_path" > "$replay_path"
           done
+          # The current payment reader negotiates v2. Keep this historical RED
+          # replay source-compatible while retaining its original ready/scope
+          # checks; no request can bypass the historical rpc implementation.
+          cat >> lib/features/shared/trade_document_form_session.dart <<'DART'
+          extension HistoricalPaymentReplayAdapter176 on TradeDocumentFormSession {
+            Future<Object?> rpcPaymentV2(String action, Map<String, dynamic> params) => rpc(action, params);
+          }
+          DART
           set +e
           flutter test --reporter expanded \
             --dart-define=SKO_RESTORED_FINANCIAL_FIXTURE=true \
@@ -79,8 +88,8 @@ jobs:
           reason='StateError:Bad state: ログイン・会社・書類の状態が変わりました。開き直してください。'
           for kind in ['invoice','payment_certificate']:
               expected='RESTORED_FINANCIAL_BUILDER_FAILURE:'+kind+':'+reason
-              assert ''.join(expected.split()) in flat,(kind,'Baseline did not fail inside the actual financial builder for the exact installed-source scope reason')
-          print('Strict installed-source RED: both actual financial builders reached the exact scope failure.')
+              assert ''.join(expected.split()) in flat,(kind,'Baseline did not reject the explicit workspace for the exact installed-source scope reason')
+          print('Strict installed-source RED: both explicit attachment workspace reads reached the exact scope failure.')
           PYCODE
           restore_replay_products
           trap - EXIT

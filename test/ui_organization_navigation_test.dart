@@ -24,15 +24,27 @@ class DocumentFixture extends WorkerDocumentRepository {
   @override
   Future<bool> canManageStatuses() async => true;
   @override
-  Future<Map<String, List<Map<String, dynamic>>>> loadAll({bool includeHiddenRequirements = false}) async => {
+  Future<Map<String, List<Map<String, dynamic>>>> loadAll({
+    bool includeHiddenRequirements = false,
+  }) async => {
     'workers': [
       {'id': 'worker', 'name': '社員A'},
     ],
     'requirements': [
       if (includeHiddenRequirements || !removed.contains('internal'))
-        {'id': 'internal', 'name': '社内書類', 'scope': 'internal', 'is_active': !removed.contains('internal')},
+        {
+          'id': 'internal',
+          'name': '社内書類',
+          'scope': 'internal',
+          'is_active': !removed.contains('internal'),
+        },
       if (includeHiddenRequirements || !removed.contains('upstream'))
-        {'id': 'upstream', 'name': '取引先書類', 'scope': 'upstream', 'is_active': !removed.contains('upstream')},
+        {
+          'id': 'upstream',
+          'name': '取引先書類',
+          'scope': 'upstream',
+          'is_active': !removed.contains('upstream'),
+        },
     ],
     'statuses': [
       {
@@ -61,7 +73,9 @@ void main() {
       MaterialApp(home: PayrollReviewPage(onOpenSettings: () => opened = true)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('payroll-individual-settings-entry')));
+    await tester.tap(
+      find.byKey(const ValueKey('payroll-individual-settings-entry')),
+    );
     expect(opened, isTrue);
   });
   testWidgets(
@@ -96,10 +110,13 @@ void main() {
       expect(find.text('必要書類設定'), findsOneWidget);
       await tester.tap(find.text('従業員データ編集'));
       await tester.pumpAndSettle();
-      expect(find.text('従業員を検索して選択してください'), findsOneWidget);
+      expect(find.text('上の欄から従業員を選択してください'), findsOneWidget);
       expect(find.text('必要書類の項目を追加'), findsNothing);
-      await tester.tap(find.text('社員A'));
+      await tester.tap(find.byKey(const ValueKey('document-worker-picker136')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('社内書類'), 200, maxScrolls: 30);
       expect(find.text('社内書類'), findsOneWidget);
       expect(find.text('登録する'), findsNothing);
     },
@@ -117,24 +134,44 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('社内書類'), 200, maxScrolls: 30);
       expect(find.text('社内書類'), findsOneWidget);
       expect(find.text('取引先書類'), findsNothing);
+      await tester.scrollUntilVisible(find.text('取引先'), -200, maxScrolls: 30);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('取引先')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('取引先'));
       await tester.pumpAndSettle();
       expect(find.text('社内書類'), findsNothing);
+      await tester.scrollUntilVisible(find.text('取引先書類'), 200, maxScrolls: 30);
       expect(find.text('取引先書類'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('requirement-visible-upstream')));
+      await tester.tap(
+        find.byKey(const ValueKey('requirement-visible-upstream')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('キャンセル'));
       await tester.pumpAndSettle();
       expect(repo.removed, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('requirement-visible-upstream')));
+      await tester.tap(
+        find.byKey(const ValueKey('requirement-visible-upstream')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('非表示'));
       await tester.pumpAndSettle();
       expect(repo.removed, ['upstream']);
+      await tester.scrollUntilVisible(find.text('取引先書類'), 200, maxScrolls: 30);
       expect(find.text('取引先書類'), findsOneWidget);
-      expect(tester.widget<Checkbox>(find.byKey(const ValueKey('requirement-visible-upstream'))).value, isFalse);
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.byKey(const ValueKey('requirement-visible-upstream')),
+            )
+            .value,
+        isFalse,
+      );
     },
   );
 }

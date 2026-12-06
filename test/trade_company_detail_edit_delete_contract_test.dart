@@ -102,7 +102,10 @@ void main() {
           );
           expect(find.byType(Dialog), findsNothing);
           expect(find.text('会社情報'), findsOneWidget);
-          expect(find.text('契約設定'), editable ? findsOneWidget : findsNothing);
+          expect(
+            find.widgetWithText(ListTile, '契約設定'),
+            editable ? findsOneWidget : findsNothing,
+          );
           if (editable) {
             final other = find.text('その他の操作');
             await t.ensureVisible(other);
@@ -150,12 +153,15 @@ void main() {
             find.text('会社情報を編集'),
             editable ? findsOneWidget : findsNothing,
           );
-          expect(find.text('契約設定'), editable ? findsOneWidget : findsNothing);
+          expect(
+            find.widgetWithText(FilledButton, '契約設定'),
+            editable ? findsOneWidget : findsNothing,
+          );
           if (editable) {
-            await t.tap(find.text('契約設定'));
+            await t.tap(find.widgetWithText(FilledButton, '契約設定'));
             await t.pumpAndSettle();
             expect(find.byType(Dialog), findsNothing);
-            await t.tap(find.text('キャンセル').last);
+            Navigator.of(t.element(find.byType(Scaffold).last)).pop();
             await t.pumpAndSettle();
           }
           expect(repo.writes, 0);

@@ -1,0 +1,26 @@
+{
+  "branch": "release/build176-testers-20261206",
+  "status": "Local regression checks passed; exact-commit GitHub CI and merge pending",
+  "changes": [
+    "Strict analyzer fixes without disabling rules",
+    "Current collapsed sign-in and unified invite flow exercised by tests",
+    "Current per-card read-only grants and message-box footer expectations",
+    "SDK test sessions carry actor, role and session ID",
+    "Synthetic Supabase initialization uses the same logout persistence and auth boundary",
+    "Missing golden/reference fixtures restored without deployment changes",
+    "English Help translations completed",
+    "Isolated reproducible SDK61 CI services with schema-only fixtures and generated local credentials",
+    "Preserve frozen historical renderer and saved document schema",
+    "Handle intentionally empty payroll confirmation surname without PDF layout failure",
+    "Replay historical restored-session failure with coherent backend and explicit workspace boundary"
+  ],
+  "verification": {
+    "analysis": "No issues found (full strict analyzer)",
+    "previouslyFailingSuites": "768 passed; final two PDF output-directory failures corrected and rerun separately",
+    "restoredSessionWorkflow": "74 passed; historical failing replay also verified",
+    "historicalRenderer": "8 pages match historical text and pixels; see historical-renderer-proof.json",
+    "isolatedSdk": "6 real Auth/REST/Storage integration tests passed without private runtime files",
+    "nativeSqlPdf": "Actual SQL response fixtures and PDF regression passed"
+  },
+  "published176": "Existing published native artifacts unchanged; this is a follow-up GitHub CI correction."
+}

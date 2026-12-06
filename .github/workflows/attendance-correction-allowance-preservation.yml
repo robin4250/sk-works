@@ -32,11 +32,13 @@ jobs:
           trap 'cp /tmp/attendance-correction-page-fixed.dart "$page"' EXIT
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p=Path('lib/features/attendance/bulk_attendance_correction_page.dart')
           s=p.read_text()
           old="'allowanceYen': widget.proposed['allowanceYen'] ?? widget.entry.allowanceYen,"
-          assert s.count(old)==1
-          p.write_text(s.replace(old,"'allowanceYen': 0,"))
+          pattern=r"'allowanceYen':\s*widget\.proposed\['allowanceYen'\]\s*\?\?\s*widget\.entry\.allowanceYen\s*,"
+          assert len(re.findall(pattern,s))==1
+          p.write_text(re.sub(pattern,"'allowanceYen': 0,",s))
           PY
           if flutter test --reporter expanded test/attendance_correction_allowance_preservation_test.dart --plain-name 'hours-only correction preserves unedited amount names and notes' > /tmp/attendance-old-assignment.log 2>&1; then
             cat /tmp/attendance-old-assignment.log

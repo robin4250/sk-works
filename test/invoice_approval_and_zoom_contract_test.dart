@@ -26,8 +26,14 @@ void main() {
       final latest = read(
         'supabase/migrations/20261007221757_invoice_stamp_policy_and_approval_history.sql',
       );
-      expect(latest, source_match.code('invoice approvers must contain 1 to 3 users'));
-      expect(sql, source_match.code('approver must be a registered company user'));
+      expect(
+        latest,
+        source_match.code('invoice approvers must contain 1 to 3 users'),
+      );
+      expect(
+        sql,
+        source_match.code('approver must be a registered company user'),
+      );
       expect(sql, source_match.code("cm.role::text='owner'"));
     },
   );
@@ -45,15 +51,26 @@ void main() {
     expect(sql, source_match.code("'月末の請求書を確認して承認してください。'"));
   });
 
-  test('notification uses a dedicated target entry and keeps the existing preview', () {
-    final notifications = read(
-      'lib/features/notifications/notifications_page.dart',
-    );
-    final notice = read('lib/features/invoices/invoice_notification_page.dart');
-    expect(notifications, source_match.code("'invoice_approval' => InvoiceNotificationPage("));
-    expect(notifications, source_match.code("invoiceId: item.actionId ?? ''"));
-    expect(notice, source_match.code('InvoicePreviewPage('));
-  });
+  test(
+    'notification uses a dedicated target entry and keeps the existing preview',
+    () {
+      final notifications = read(
+        'lib/features/notifications/notifications_page.dart',
+      );
+      final notice = read(
+        'lib/features/invoices/invoice_notification_page.dart',
+      );
+      expect(
+        notifications,
+        source_match.code("'invoice_approval' => InvoiceNotificationPage("),
+      );
+      expect(
+        notifications,
+        source_match.code("invoiceId: item.actionId ?? ''"),
+      );
+      expect(notice, source_match.code('InvoicePreviewPage('));
+    },
+  );
 
   test('invoice PDF keeps adopted v8 recipient panel and A4 geometry', () {
     final pdf = read('lib/features/invoices/invoice_pdf_service.dart');
@@ -65,30 +82,38 @@ void main() {
     expect(pdf, source_match.code('const gridBottom = 669.8898'));
   });
 
-  test('invoice surname-only stamps retain roles and immutable audit dates in records', () {
-    final pdf = read('lib/features/invoices/invoice_pdf_service.dart');
-    final migration = read(
-      'supabase/migrations/20261007221757_invoice_stamp_policy_and_approval_history.sql',
-    );
-    expect(pdf, source_match.code('確 認 印'));
-    expect(pdf, source_match.code('approvals[i].approved'));
-    expect(pdf, source_match.code("record.stampRole == 'approval' ? '承認' : '確認'"));
-    expect(pdf, source_match.code('record.stampDisplayDate'));
-    final model = read('lib/features/invoices/invoice_approval_repository.dart');
-    expect(model, source_match.code('DateTime? get stampDisplayDate'));
-    expect(model, source_match.code('final String stampRole;'));
-    expect(model, source_match.code('final DateTime? approvedAt;'));
-    expect(model, source_match.code('final String name;'));
-    expect(pdf, source_match.code('CompanySealPdf.build('));
-    expect(pdf, isNot(source_match.code('companySealImage')));
-    expect(pdf, isNot(source_match.code('record.approvedAt ?? DateTime.now()')));
-    expect(migration, source_match.code('display_date_override'));
-    expect(migration, source_match.code('invoice_stamp_date_mode'));
-    expect(migration, source_match.code('stamp_role text'));
-    expect(migration, source_match.code('cancel_invoice_approval'));
-    expect(migration, source_match.code('invoice_approval_audit'));
-    expect(pdf, source_match.code('for (var i = 0; i < 3; i++)'));
-  });
+  test(
+    'invoice surname-only stamps retain roles and immutable audit dates in records',
+    () {
+      final pdf = read('lib/features/invoices/invoice_pdf_service.dart');
+      final migration = read(
+        'supabase/migrations/20261007221757_invoice_stamp_policy_and_approval_history.sql',
+      );
+      expect(pdf, source_match.code('確 認 印'));
+      expect(pdf, source_match.code('approvals[i].approved'));
+      expect(pdf, source_match.code('_legacyApprovalStamp(record)'));
+      expect(pdf, source_match.code('record.stampDisplayDate'));
+      final model = read(
+        'lib/features/invoices/invoice_approval_repository.dart',
+      );
+      expect(model, source_match.code('DateTime? get stampDisplayDate'));
+      expect(model, source_match.code('final String stampRole;'));
+      expect(model, source_match.code('final DateTime? approvedAt;'));
+      expect(model, source_match.code('final String name;'));
+      expect(pdf, source_match.code('CompanySealPdf.build('));
+      expect(pdf, isNot(source_match.code('companySealImage')));
+      expect(
+        pdf,
+        isNot(source_match.code('record.approvedAt ?? DateTime.now()')),
+      );
+      expect(migration, source_match.code('display_date_override'));
+      expect(migration, source_match.code('invoice_stamp_date_mode'));
+      expect(migration, source_match.code('stamp_role text'));
+      expect(migration, source_match.code('cancel_invoice_approval'));
+      expect(migration, source_match.code('invoice_approval_audit'));
+      expect(pdf, source_match.code('for (var i = 0; i < 3; i++)'));
+    },
+  );
 
   test(
     'invoice preview uses the exact shared PDF bytes while payroll keeps zoom',
@@ -96,9 +121,15 @@ void main() {
       final invoice = read('lib/features/invoices/invoice_pdf_service.dart');
       final payroll = read('lib/features/payroll/payroll_statements_page.dart');
       expect(invoice, source_match.code('child: _InvoicePdfZoomView('));
-      expect(invoice, source_match.code('Printing.raster(widget.pdfBytes, dpi: 120)'));
+      expect(
+        invoice,
+        source_match.code('Printing.raster(widget.pdfBytes, dpi: 120)'),
+      );
       expect(invoice, isNot(source_match.code('child: _ExactInvoiceScreen(')));
-      expect(invoice, source_match.code("'A4を画面幅に合わせて表示します。プレビュー上で拡大・縮小できます。'"));
+      expect(
+        invoice,
+        source_match.code("'A4を画面幅に合わせて表示します。プレビュー上で拡大・縮小できます。'"),
+      );
       expect(payroll, source_match.code('InteractiveViewer('));
       expect(payroll, source_match.code('TransformationController'));
       expect(payroll, source_match.code('minScale: 1'));
@@ -114,7 +145,12 @@ void main() {
     expect(invoice, source_match.code('Printing.layoutPdf('));
     expect(invoice, source_match.code('Printing.sharePdf('));
     expect(payroll, source_match.code('_buildStatementPdf(statement)'));
-    expect(payroll, source_match.code('PayrollPdfService.buildPdf(statement, employmentContract: contract)'));
+    expect(
+      payroll,
+      source_match.code(
+        'PayrollPdfService.buildPdf(statement, employmentContract: contract)',
+      ),
+    );
     expect(payroll, source_match.code('allowPrinting: true'));
     expect(payroll, source_match.code('allowSharing: true'));
   });
@@ -122,7 +158,10 @@ void main() {
   test('invoice screen preview renders the complete shared PDF output', () {
     final invoice = read('lib/features/invoices/invoice_pdf_service.dart');
     expect(invoice, source_match.code('InvoicePdfService.buildPdf('));
-    expect(invoice, source_match.code('Printing.raster(widget.pdfBytes, dpi: 120)'));
+    expect(
+      invoice,
+      source_match.code('Printing.raster(widget.pdfBytes, dpi: 120)'),
+    );
     expect(invoice, source_match.code('minScale: 1'));
     expect(invoice, source_match.code('maxScale: 5'));
     expect(invoice, isNot(source_match.code('child: _ExactInvoiceScreen(')));

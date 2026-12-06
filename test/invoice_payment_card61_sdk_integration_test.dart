@@ -43,13 +43,15 @@ class _LocalRouter extends http.BaseClient {
 }
 
 final _canonical = Platform.environment['SKO_INVOICE61_CANONICAL'] == '1';
-final _database = _canonical ? 'permissions61_invoice_unused_root61' : 'permissions61_invoice_scoped_root_1';
+final _database = _canonical
+    ? 'permissions61_invoice_unused_root61'
+    : 'permissions61_invoice_scoped_root_1';
 
 Future<String> _sql(String value) async {
   final result = await Process.run('docker', [
     'exec',
     '-i',
-    'sko-permissions60-db',
+    Platform.environment['SKO_SDK61_DB_CONTAINER'] ?? 'sko-permissions60-db',
     'psql',
     '-XqAt',
     '-U',
@@ -76,13 +78,22 @@ void main() {
       final config =
           jsonDecode(
                 File(
-                  _canonical ? '../safe-server-design61/invoice-payments/runtime-canonical.private.json' : '../safe-server-design61/invoice-payments/runtime.private.json',
+                  Platform.environment['SKO_INVOICE61_RUNTIME_PATH'] ??
+                      (_canonical
+                          ? '../safe-server-design61/invoice-payments/runtime-canonical.private.json'
+                          : '../safe-server-design61/invoice-payments/runtime.private.json'),
                 ).readAsStringSync(),
               )
               as Map;
       expect(config['database'], _database);
-      expect(config['authUrl'], _canonical ? 'http://127.0.0.1:59012' : 'http://127.0.0.1:59010');
-      expect(config['restUrl'], _canonical ? 'http://127.0.0.1:59013' : 'http://127.0.0.1:59011');
+      expect(
+        config['authUrl'],
+        _canonical ? 'http://127.0.0.1:59012' : 'http://127.0.0.1:59010',
+      );
+      expect(
+        config['restUrl'],
+        _canonical ? 'http://127.0.0.1:59013' : 'http://127.0.0.1:59011',
+      );
       final clients = <SupabaseClient>[];
       final payments = <PaymentCertificateRepository>[];
       final invoices = <InvoiceCloudRepository>[];

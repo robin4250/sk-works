@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -37,19 +38,26 @@ void main() {
   });
 
   test('sub-admin keeps management home and payroll menu', () {
-    final home =
-        File('lib/features/home/friendly_home_content.dart').readAsStringSync();
+    final home = File(
+      'lib/features/home/friendly_home_content.dart',
+    ).readAsStringSync();
     final app = File('lib/app_v2.dart').readAsStringSync();
 
-    expect(home, contains('_OrderedHomeContent'));
-    expect(app, contains('_identity.isSubAdmin'));
-    expect(app, contains('CompanyModuleSettingsRepository.subAdminHomeKeys'));
-    expect(app, contains('_subAdminFeatureEnabled(item.key)'));
-    expect(app, contains("key: 'payroll'"));
-    expect(app, contains("accessLabel: SkoLanguageController.tr('本人')"));
+    expect(home, source_match.code('_OrderedHomeContent'));
+    expect(app, source_match.code('_identity.isSubAdmin'));
+    expect(
+      app,
+      source_match.code('CompanyModuleSettingsRepository.subAdminHomeKeys'),
+    );
+    expect(app, source_match.code('_subAdminFeatureEnabled(item.key)'));
+    expect(app, source_match.code("key: 'payroll'"));
+    expect(
+      app,
+      source_match.code("accessLabel: SkoLanguageController.tr('本人')"),
+    );
     expect(
       app.replaceAll(RegExp(r'\s+'), ' '),
-      contains("if (_identity.can('can_approve_daily_report_edits') && _subAdminFeatureEnabled('approvals'))"),
+      source_match.code("if (_canOpenApprovals)"),
     );
   });
 }

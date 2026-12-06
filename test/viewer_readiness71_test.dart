@@ -96,7 +96,7 @@ void main() {
           chatEnabled: false,
           attendanceEnabled: false,
         ),
-        [0, 4],
+        [0, 1, 4],
       );
     },
   );

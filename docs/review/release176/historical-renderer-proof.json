@@ -1,0 +1,42 @@
+[
+  {
+    "file": "acceptance-absent.pdf",
+    "page": 1,
+    "pixel_sha256": "69462874c6e91ef2f0267ca7fc0ff5588257df768cafef06eb1c7fbd8421e992"
+  },
+  {
+    "file": "acceptance-absent.pdf",
+    "page": 2,
+    "pixel_sha256": "0ea0004923aa154319a0b4081bdfd867fc38a495b0414d0afade1fa348ae29f0"
+  },
+  {
+    "file": "acceptance-schema1.pdf",
+    "page": 1,
+    "pixel_sha256": "8b98643d810ca3ec7ab5db80a6a3245b29f7e9834dd2ce4fb8d615f3055c2120"
+  },
+  {
+    "file": "acceptance-schema1.pdf",
+    "page": 2,
+    "pixel_sha256": "0ea0004923aa154319a0b4081bdfd867fc38a495b0414d0afade1fa348ae29f0"
+  },
+  {
+    "file": "order-absent.pdf",
+    "page": 1,
+    "pixel_sha256": "ca45827519e5131008962b22f82cad0f96d484112381c1ae531f14a846e5a403"
+  },
+  {
+    "file": "order-absent.pdf",
+    "page": 2,
+    "pixel_sha256": "0ea0004923aa154319a0b4081bdfd867fc38a495b0414d0afade1fa348ae29f0"
+  },
+  {
+    "file": "order-schema1.pdf",
+    "page": 1,
+    "pixel_sha256": "2414d512f042806b778a21cef34dbb07d8a0f4de1b89c48ca76752abcd1fdf5b"
+  },
+  {
+    "file": "order-schema1.pdf",
+    "page": 2,
+    "pixel_sha256": "0ea0004923aa154319a0b4081bdfd867fc38a495b0414d0afade1fa348ae29f0"
+  }
+]

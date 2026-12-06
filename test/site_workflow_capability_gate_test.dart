@@ -19,11 +19,17 @@ class Wire extends http.BaseClient {
   int capabilityStatus = 200, writes = 0, probes = 0;
   Completer<void>? hold, started;
   Map<String, dynamic> receipt() => {
-    'contract_version': 2, 'workflow_contract_version': 2,
-    'actor_id': actor, 'session_id': sid, 'company_id': company,
-    'role': 'manager', 'complete_qualified': true,
-    'can_create': true, 'can_mutate': true,
-    'can_edit_saved': true, 'can_delete_saved': true,
+    'contract_version': 2,
+    'workflow_contract_version': 2,
+    'actor_id': actor,
+    'session_id': sid,
+    'company_id': company,
+    'role': 'manager',
+    'complete_qualified': true,
+    'can_create': true,
+    'can_mutate': true,
+    'can_edit_saved': true,
+    'can_delete_saved': true,
   };
   Map<String, dynamic> session() {
     final expiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
@@ -64,6 +70,22 @@ class Wire extends http.BaseClient {
         'can_generate': true,
         'context_contract_version': 1,
       };
+    } else if (r.url.path == '/rest/v1/rpc/site_order_workflow_capabilities') {
+      status = capabilityStatus;
+      body = status == 200
+          ? {
+              'contract_version': 1,
+              'workflow_contract_version': 1,
+              'actor_id': actor,
+              'session_id': sid,
+              'company_id': company,
+              'role': 'manager',
+              'master_enabled': true,
+              'can_read': true,
+              'can_create': false,
+              'can_mutate': false,
+            }
+          : {'code': 'PGRST202', 'message': 'missing capability'};
     } else if (r.url.path == '/rest/v1/rpc/site_order_workflow_access64') {
       probes++;
       if (started?.isCompleted == false) started!.complete();
@@ -74,7 +96,7 @@ class Wire extends http.BaseClient {
         body = {'code': 'PGRST202', 'message': 'missing capability'};
       }
     } else {
-      expect(r.url.path, '/functions/v1/site-order-workflow');
+      expect(r.url.path, '/functions/v1/site-order-workflow-write64');
       writes++;
       body = {
         'result': {

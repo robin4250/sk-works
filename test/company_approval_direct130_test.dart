@@ -132,8 +132,8 @@ void main() {
             final uri = Uri.parse((calls['launch'] as Map)['url']);
             expect(uri.scheme, 'sms');
             expect(uri.path, '+819000000001');
-            expect(uri.queryParameters['body'], contains('\n\n$code\n\n'));
-            expect(uri.queryParameters['body'], contains('承認コード'));
+            expect(uri.queryParameters['body'], startsWith('$code\n\n\n'));
+            expect(uri.queryParameters['body'], contains('最初に上のコードをコピーしてください'));
             expect(uri.queryParameters['body'], isNot(contains('招待コード')));
           }
           if (action == 'share') {

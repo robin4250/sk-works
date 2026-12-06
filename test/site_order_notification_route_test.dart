@@ -194,6 +194,13 @@ void main() {
           const MethodChannel('plugins.flutter.io/local_auth'),
           (_) async => false,
         );
+    for (final name in [
+      'com.llfbandit.app_links/events',
+      'com.llfbandit.app_links/methods',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
+    }
     await SupabaseBackend.initializeForTesting(
       url: 'https://notification-security.invalid',
       publishableKey: 'synthetic-public',
