@@ -137,8 +137,9 @@ String? paidWorkHoursSignatureProblem(
       };
       if (state.contractVersion == 1 &&
           state.sourceReasons.isNotEmpty &&
-          state.sourceReasons.every(intermediateReasons.contains))
+          state.sourceReasons.every(intermediateReasons.contains)) {
         continue;
+      }
       return '時間手当の勤務記録を確認できません。実勤務時間を再読込してください。';
     }
     if (!state.inputScopeCurrent || state.hours == null) {

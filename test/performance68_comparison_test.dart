@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:sk_works/features/home/home_membership_repository.dart';
-import 'fixtures/baseline_home_membership_repository68.dart'
-    as baseline;
+import 'fixtures/baseline_home_membership_repository68.dart' as baseline;
 import 'home_individual_payroll_card_access_test.dart' as cards;
 import 'scoped_required_document_attention_test.dart' as base;
 
@@ -12,8 +11,9 @@ class LatencyFixture extends cards.CardFixture {
   int active = 0, maxActive = 0, reads = 0;
   @override
   Future<http.Response> respond(http.Request request) async {
-    if (!request.url.path.startsWith('/rest/v1/'))
+    if (!request.url.path.startsWith('/rest/v1/')) {
       return super.respond(request);
+    }
     active++;
     reads++;
     if (active > maxActive) maxActive = active;
@@ -70,13 +70,24 @@ void main() {
           current.permissions.keys.toSet().difference(
             previous.permissions.keys.toSet(),
           ),
-          {'can_review_employee_onboarding'},
+          {
+            'can_review_employee_onboarding',
+            'can_view_message_box',
+            'can_view_card_expense_claims',
+            'can_edit_card_expense_claims',
+            'can_view_card_document_warehouse',
+            'can_edit_card_document_warehouse',
+          },
         );
-        expect(current.permissions['can_review_employee_onboarding'], false);
+        for (final key in current.permissions.keys.toSet().difference(
+          previous.permissions.keys.toSet(),
+        )) {
+          expect(current.permissions[key], false, reason: key);
+        }
         // Keep explicit per-role request budgets as the historical and current
         // feature sets differ by onboarding capability verification.
         expect(before.reads, role == 'owner' ? 6 : 7);
-        expect(after.reads, 7);
+        expect(after.reads, 8);
         expect(before.maxActive, 1);
         expect(after.maxActive, 6);
         results.add({

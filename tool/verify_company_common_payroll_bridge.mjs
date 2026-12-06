@@ -57,6 +57,10 @@ try {
  const revision=row.revision;await refresh();assert.equal((await statement()).revision,revision);
  await db.query("update company_common_allowance_private.items set retired_at=now(),retired_by=$1 where id=$2",[owner,iid(1)]);await refresh();assert.equal((await statement()).gross_pay,baseline.gross_pay+550);
 
+ // The employee-settings trigger also creates the execution month. Keep this
+ // September fixture independent of the runner date: December pays in 2027,
+ // whose tax table is intentionally unsupported by this historical contract.
+ await db.query("delete from public.payroll_statements where company_id=$1 and worker_id=$2 and period_start<>'2026-09-01'",[cid,wid]);
  // The existing tax calculator consumes the augmented gross; no premiums are invented.
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  const profile={insurance_mode:'fixed',health:false,pension:false,employment:false,child_support:false,nursing:false,birth_date:null,health_base_yen:0,pension_base_yen:0,income_mode:'koh',dependents:0,non_taxable_yen:0,employment_excluded_yen:0,additional_social_deduction_yen:0};

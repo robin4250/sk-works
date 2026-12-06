@@ -38,11 +38,11 @@ class VehicleRouteRepository implements VehicleRouteSelectionAccess {
   final String? companyId;
   final bool legacyOwner;
   late final _legacy = legacyOwner
-      ? LegacyVehicleRouteOwner61(_client, companyId: this.companyId ?? '')
+      ? LegacyVehicleRouteOwner61(_client, companyId: companyId ?? '')
       : null;
   late final _writer = VehicleRouteCardWrite60(
     _client,
-    companyId: this.companyId,
+    companyId: companyId,
   );
 
   @override
@@ -529,8 +529,9 @@ class VehicleRouteRepository implements VehicleRouteSelectionAccess {
 
   Future<String> _membership() async {
     final session = _client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください');
+    }
     var query = _client
         .from('company_members')
         .select('company_id')
@@ -540,13 +541,16 @@ class VehicleRouteRepository implements VehicleRouteSelectionAccess {
     final rows = await query
         .limit(2)
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
-    if (_client.auth.currentSession?.accessToken != session.accessToken)
+    if (_client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン状態が変わりました');
-    if (rows.length != 1 || rows.single['company_id'] is! String)
+    }
+    if (rows.length != 1 || rows.single['company_id'] is! String) {
       throw StateError('会社を1つ選択してください。');
+    }
     final current = rows.single['company_id'] as String;
-    if (companyId != null && companyId != current)
+    if (companyId != null && companyId != current) {
       throw StateError('選択中の会社が変わりました');
+    }
     return current;
   }
 

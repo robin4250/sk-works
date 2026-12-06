@@ -103,8 +103,9 @@ class AttendanceManagementRepository {
     current();
     if (rows.length != 1) throw StateError('会社を1つ選択して開き直してください。');
     final companyId = rows.first['company_id']?.toString() ?? '';
-    if (_expectedCompanyId != null && companyId != _expectedCompanyId)
+    if (_expectedCompanyId != null && companyId != _expectedCompanyId) {
       throw StateError('選択中の会社が変わりました。勤怠管理を開き直してください。');
+    }
     final role = rows.first['role']?.toString() ?? '';
     final permissions = await _client.rpc('current_feature_permissions');
     current();
@@ -132,8 +133,9 @@ class AttendanceManagementRepository {
     var changed = false;
     final subscription = _client.auth.onAuthStateChange.listen((event) {
       if (event.session?.user.id != actor ||
-          event.session?.accessToken != token)
+          event.session?.accessToken != token) {
         changed = true;
+      }
     });
     try {
       final access = await _access();
@@ -156,8 +158,9 @@ class AttendanceManagementRepository {
     Iterable<String> workerIds,
   ) {
     final ids = workerIds.toSet().toList()..sort();
-    if (ids.isEmpty || ids.any((id) => id.isEmpty))
+    if (ids.isEmpty || ids.any((id) => id.isEmpty)) {
       throw StateError('従業員を選択してください。');
+    }
     return _registeredAllowanceRead((companyId) async {
       final raw = await _client
           .rpc(
@@ -191,13 +194,15 @@ class AttendanceManagementRepository {
     if (siteId != null) query = query.eq('daily_reports.site_id', siteId);
     final rows = await query.limit(2);
     if (rows.isEmpty) return const AttendanceManagementSavedAllowances();
-    if (rows.length != 1)
+    if (rows.length != 1) {
       throw StateError('同日に複数の日報があります。対象の日報で共通手当を確認してください。');
+    }
     final row = rows.single;
     final raw = row['company_allowance_selections'];
     final legacy = row['company_allowance_legacy_labels'];
-    if (legacy != null && legacy is! String)
+    if (legacy != null && legacy is! String) {
       throw const FormatException('保存済みの手当名を確認できません。');
+    }
     return AttendanceManagementSavedAllowances(
       reportId: row['report_id'] as String?,
       selections: raw == null
@@ -387,8 +392,9 @@ class AttendanceManagementRepository {
     };
     final days = <DateTime>{};
     for (final punch in punches) {
-      if (!const {'clock_in', 'clock_out'}.contains(punch['event_type']))
+      if (!const {'clock_in', 'clock_out'}.contains(punch['event_type'])) {
         continue;
+      }
       final time = DateTime.tryParse(
         punch['confirmed_at']?.toString() ?? '',
       )?.toLocal();
@@ -401,8 +407,9 @@ class AttendanceManagementRepository {
       final day = DateTime(date.year, date.month, date.day);
       if (!day.isBefore(start) &&
           day.isBefore(end) &&
-          !recorded.contains(_dbDate(day)))
+          !recorded.contains(_dbDate(day))) {
         days.add(day);
+      }
     }
     return PayrollPendingAttendance(
       workerId: workerId,
@@ -528,8 +535,9 @@ class AttendanceManagementRepository {
             .select('work_description')
             .eq('id', reportId)
             .limit(1);
-        if (reports.isNotEmpty)
+        if (reports.isNotEmpty) {
           workDescription = reports.first['work_description']?.toString() ?? '';
+        }
       }
       final start = DateTime(date.year, date.month, date.day);
       final end = start.add(const Duration(days: 1));
@@ -557,11 +565,13 @@ class AttendanceManagementRepository {
         )?.toLocal();
         if (time == null) continue;
         if (raw['event_type'] == 'clock_in' &&
-            (clockIn == null || time.isBefore(clockIn)))
+            (clockIn == null || time.isBefore(clockIn))) {
           clockIn = time;
+        }
         if (raw['event_type'] == 'clock_out' &&
-            (clockOut == null || time.isAfter(clockOut)))
+            (clockOut == null || time.isAfter(clockOut))) {
           clockOut = time;
+        }
       }
       return AttendanceManagementCell(
         mode: 'work',
@@ -620,16 +630,19 @@ class AttendanceManagementRepository {
         punch['confirmed_at']?.toString() ?? '',
       )?.toLocal();
       if (time == null ||
-          !const {'clock_in', 'clock_out'}.contains(punch['event_type']))
+          !const {'clock_in', 'clock_out'}.contains(punch['event_type'])) {
         continue;
+      }
       final site = punch['site_id']?.toString();
       if (site != null && site.isNotEmpty) sites.add(site);
       if (punch['event_type'] == 'clock_in' &&
-          (clockIn == null || time.isBefore(clockIn)))
+          (clockIn == null || time.isBefore(clockIn))) {
         clockIn = time;
+      }
       if (punch['event_type'] == 'clock_out' &&
-          (clockOut == null || time.isAfter(clockOut)))
+          (clockOut == null || time.isAfter(clockOut))) {
         clockOut = time;
+      }
     }
     return AttendanceManagementCell(
       mode: clockIn != null || clockOut != null ? 'pending_work' : 'off',
@@ -708,8 +721,9 @@ class AttendanceManagementRepository {
     for (final row in values[0] as List) {
       if (row is! Map ||
           row['worker_id'] is! String ||
-          row['site_id'] != null && row['site_id'] is! String)
+          row['site_id'] != null && row['site_id'] is! String) {
         throw const FormatException('登録済み出勤を確認できません。');
+      }
       final worker = row['worker_id'] as String;
       final duplicate = existing.containsKey(worker);
       final site = row['site_id'] as String?;
@@ -730,8 +744,9 @@ class AttendanceManagementRepository {
       );
     }
     for (final row in values[1] as List) {
-      if (row is! Map || row['worker_id'] is! String)
+      if (row is! Map || row['worker_id'] is! String) {
         throw const FormatException('有休申請を確認できません。');
+      }
       final worker = row['worker_id'] as String;
       existing.putIfAbsent(
         worker,
@@ -740,8 +755,9 @@ class AttendanceManagementRepository {
       );
     }
     for (final row in values[2] as List) {
-      if (row is! Map || row['daily_report_workers'] is! List)
+      if (row is! Map || row['daily_report_workers'] is! List) {
         throw const FormatException('登録済み日報を確認できません。');
+      }
       final signed =
           row['status'] != 'draft' ||
           row['signed_at'] != null ||
@@ -759,8 +775,9 @@ class AttendanceManagementRepository {
         if (signed) protected.add(site);
       }
       for (final member in row['daily_report_workers'] as List) {
-        if (member is! Map || member['worker_id'] is! String)
+        if (member is! Map || member['worker_id'] is! String) {
           throw const FormatException('日報の出勤者を確認できません。');
+        }
         final worker = member['worker_id'] as String;
         final old = existing[worker];
         existing[worker] = SimpleAttendanceExisting134(
@@ -776,8 +793,9 @@ class AttendanceManagementRepository {
       }
     }
     for (final row in values[3] as List) {
-      if (row is! Map || row['worker_id'] is! String)
+      if (row is! Map || row['worker_id'] is! String) {
         throw const FormatException('打刻を確認できません。');
+      }
       final worker = row['worker_id'] as String, site = row['site_id'];
       if (site is String) candidates.add(site);
       existing.putIfAbsent(
@@ -818,8 +836,9 @@ class AttendanceManagementRepository {
     if (session == null ||
         !identical(session, before.authorizationIdentity) ||
         session.user.id != before.actorId ||
-        session.isExpired)
+        session.isExpired) {
       throw StateError('ログイン状態が変わりました。勤怠管理を開き直してください。');
+    }
     if (members.isEmpty ||
         members.length > 500 ||
         members.map((m) => m.workerId).toSet().length != members.length ||
@@ -836,8 +855,9 @@ class AttendanceManagementRepository {
       if (companyId != before.companyId ||
           !access.allowed ||
           !const {'owner', 'admin', 'manager'}.contains(access.role) ||
-          !identical(session, _client.auth.currentSession))
+          !identical(session, _client.auth.currentSession)) {
         throw StateError('勤怠管理の権限が変わりました。開き直してください。');
+      }
       final raw = entryAccess.prepared && entryAccess.requiredByServer
           ? await entryAccess.manage(action: 'upsert', items: items)
           : await _client
@@ -846,8 +866,9 @@ class AttendanceManagementRepository {
                   params: {'p_action': 'upsert', 'p_items': items},
                 )
                 .setHeader('Authorization', 'Bearer ${session.accessToken}');
-      if (raw is! int || raw != items.length)
+      if (raw is! int || raw != items.length) {
         throw StateError('登録結果を確認できません。再読み込みしてください。');
+      }
       final gate = CheckoutReportGateController.instance;
       if (gate.actorId == before.actorId) gate.requestCheck();
       return raw;
@@ -880,8 +901,9 @@ class AttendanceManagementRepository {
             .toSet()
             .toList()
           ..sort();
-    if (workers.isEmpty || selectedDates.isEmpty)
+    if (workers.isEmpty || selectedDates.isEmpty) {
       throw StateError('従業員と日付を選択してください。');
+    }
     final items = <Map<String, dynamic>>[
       for (final workerId in workers)
         for (final date in selectedDates)

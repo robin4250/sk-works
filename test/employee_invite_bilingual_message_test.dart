@@ -21,7 +21,7 @@ void main() {
         final body = employeeInviteSms(invite, isViewerInvitation: viewer);
         expect(
           body,
-          startsWith('${invite.temporaryPassword}\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'),
+          startsWith('${invite.temporaryPassword}\n\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n'),
         );
         expect(body.split(invite.temporaryPassword), hasLength(2));
         expect(urls(body).map((url) => Uri.parse(url).queryParameters['lang']), ['ja', 'en']);
@@ -39,7 +39,7 @@ void main() {
   test('English SMS keeps the same isolated code and one English guide', () {
     final code = 'a' * 48;
     final body = skoInitialCodeMessage131(code, '$skoInvitationGuideUrl#invite=$id', english: true);
-    expect(body, startsWith('$code\n\nCopy the code above first.\n\n'));
+    expect(body, startsWith('$code\n\n\nCopy the code above first.\n\n'));
     expect(urls(body), hasLength(1));
     expect(Uri.parse(urls(body).single).queryParameters['lang'], 'en');
     expect(Uri.parse(urls(body).single).fragment, 'invite=$id');

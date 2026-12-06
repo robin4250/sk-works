@@ -26,18 +26,14 @@ void main() {
   test('all roles retain personal attendance and sites footer while module and management guards remain', () {
     final app = File('lib/app_v2.dart').readAsStringSync();
     final compact = app.replaceAll(RegExp(r'\s+'), '');
-    final footerStart = app.indexOf('final pageIndexes = <int>[');
-    final footerEnd = app.indexOf('final selectedPosition', footerStart);
-    expect(footerStart, greaterThanOrEqualTo(0));
-    expect(footerEnd, greaterThan(footerStart));
-    final footer = app.substring(footerStart, footerEnd).replaceAll(RegExp(r'\s+'), '').replaceAll(',]', ']');
-    expect(footer, source_match.code('finalpageIndexes=<int>[0,1,2,3,4];'));
-    expect(footer, isNot(source_match.code('_isViewer')));
-    for (final label in ['出勤表', '現場', 'チャット']) {
-      expect(footer, source_match.code("label:SkoLanguageController.tr('$label')"));
+    expect(app, source_match.code('final pageIndexes = homeFooterPageIndexes('));
+    expect(app, source_match.code("(_isViewer || _identity.isSupportAccount) ? '伝言BOX' : '出勤表'"));
+    expect(app, source_match.code('MessageBoxPage172(companyId: _identity.companyId!)'));
+    for (final label in ['現場', 'チャット']) {
+      expect(app, source_match.code("label:SkoLanguageController.tr('$label')"));
     }
     expect(compact, source_match.code("_moduleEnabled('attendance')?WorkerAttendanceSheetPage(isActive:_selectedIndex==1):_ModuleDisabledPage(label:SkoLanguageController.tr('出勤表'))"));
-    expect(compact, source_match.code("_moduleEnabled('sites')?constSiteCloudPage():_ModuleDisabledPage(label:SkoLanguageController.tr('現場'))"));
+    expect(compact, source_match.code("!_isViewer && _moduleEnabled('sites')?constSiteCloudPage():_ModuleDisabledPage(label:SkoLanguageController.tr('現場'))"));
     expect(compact, source_match.code("_identity.can('can_manage_attendance')?constAttendanceCloudPage():constWorkerAttendanceSheetPage()"));
     expect(compact, source_match.code("if(_moduleEnabled('sites')&&_identity.can('can_view_card_admin_sites'))"));
     expect(compact, source_match.code('ChatCloudPage(viewerOnlyFriends:_isViewer'));

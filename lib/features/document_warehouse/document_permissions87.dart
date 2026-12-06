@@ -39,12 +39,13 @@ class _DocumentPermissions87State extends State<DocumentPermissions87> {
     super.initState();
     widget.repository.addListener(_scope);
     final draft = widget.draft;
-    if (draft != null)
+    if (draft != null) {
       _releaseWatch = widget.repository.retainDocument(
         kind: 'draft',
         id: draft.id,
         version: draft.version,
       );
+    }
     _load();
   }
 

@@ -39,6 +39,7 @@ jobs:
             esac
             tests+=("$file")
           done
-          test "${#tests[@]}" -eq 21
+          # Current inventory: 32 owned files minus the separately executed native receipt suite.
+          test "${#tests[@]}" -eq 31
           printf '%s\n' 'UNEXECUTED: Native execution 3. Native consent2/registered-target1 explicitly skip without artifacts.'
           flutter test "${tests[@]}" --reporter expanded

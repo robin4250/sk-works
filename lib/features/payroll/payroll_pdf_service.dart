@@ -857,7 +857,10 @@ class PayrollPdfService {
           ),
         ),
         pw.SizedBox(width: 12),
-        CompanyLogoPdf113.text(label, style: pw.TextStyle(fontSize: 10.5, color: accent)),
+        CompanyLogoPdf113.text(
+          label,
+          style: pw.TextStyle(fontSize: 10.5, color: accent),
+        ),
       ],
     ),
   );
@@ -929,7 +932,10 @@ class PayrollPdfService {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.end,
       children: [
-        CompanyLogoPdf113.text('確認印', style: pw.TextStyle(fontSize: 7, color: blue)),
+        CompanyLogoPdf113.text(
+          '確認印',
+          style: pw.TextStyle(fontSize: 7, color: blue),
+        ),
         pw.SizedBox(width: 8),
         for (var index = 0; index < 3; index++) ...[
           pw.Container(
@@ -1009,12 +1015,14 @@ class PayrollPdfService {
           ),
           pw.Expanded(
             child: pw.Center(
-              child: pw.FittedBox(
-                child: CompanyLogoPdf113.text(
-                  surname,
-                  style: pw.TextStyle(fontSize: 5, color: ink),
-                ),
-              ),
+              child: surname.isEmpty
+                  ? pw.SizedBox()
+                  : pw.FittedBox(
+                      child: CompanyLogoPdf113.text(
+                        surname,
+                        style: pw.TextStyle(fontSize: 5, color: ink),
+                      ),
+                    ),
             ),
           ),
         ],
@@ -1362,7 +1370,10 @@ class PayrollPdfService {
             ),
           ),
         for (final line in incomeCalculationLines)
-          CompanyLogoPdf113.text(line, style: const pw.TextStyle(fontSize: 5.2)),
+          CompanyLogoPdf113.text(
+            line,
+            style: const pw.TextStyle(fontSize: 5.2),
+          ),
       ],
     ),
   );
@@ -2000,7 +2011,10 @@ class PayrollEmploymentContractPage {
         child: pw.FittedBox(
           alignment: alignment,
           fit: pw.BoxFit.scaleDown,
-          child: CompanyLogoPdf113.text(value, style: pw.TextStyle(fontSize: size * sx)),
+          child: CompanyLogoPdf113.text(
+            value,
+            style: pw.TextStyle(fontSize: size * sx),
+          ),
         ),
       ),
     );
@@ -2189,7 +2203,10 @@ class PayrollEmploymentContractPage {
             alignment: pw.Alignment.centerLeft,
             child: pw.FittedBox(
               fit: pw.BoxFit.scaleDown,
-              child: CompanyLogoPdf113.text(value, style: const pw.TextStyle(fontSize: 9)),
+              child: CompanyLogoPdf113.text(
+                value,
+                style: const pw.TextStyle(fontSize: 9),
+              ),
             ),
           ),
         );

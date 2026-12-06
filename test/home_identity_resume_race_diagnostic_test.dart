@@ -7,7 +7,6 @@ import 'scoped_required_document_attention_test.dart' as fixture;
 
 class DelayedMembership extends fixture.Fixture {
   bool hold = false;
-  bool unavailable = false;
   int membershipReads = 0;
   final membershipEntered = Completer<void>();
   final membershipRelease = Completer<void>();

@@ -307,8 +307,9 @@ class _WeatherReferenceInformation extends StatelessWidget {
         '霧': Icons.blur_on,
       };
       for (final entry in currentIcons.entries) {
-        if (SkoLanguageController.tr(entry.key) == value.currentSummary)
+        if (SkoLanguageController.tr(entry.key) == value.currentSummary) {
           return entry.value;
+        }
       }
       return Icons.help_outline;
     }

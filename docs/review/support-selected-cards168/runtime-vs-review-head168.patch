@@ -1,0 +1,3164 @@
+--- a/lib/features/support/issued_support_page147.dart
++++ b/lib/features/support/issued_support_page147.dart
+@@ -0,0 +1,630 @@
++import 'support_invitation_sms159.dart';
++import '../referrals/app_referral_repository.dart';
++import '../../international/language_controller.dart';
++import 'support_text147.dart';
++
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++
++import '../../data/supabase_backend.dart';
++import '../people/member_card_permission.dart';
++import 'issued_support_repository147.dart';
++import 'support_sub_id_page142.dart';
++
++class SupportSubManagement147 extends StatelessWidget {
++  const SupportSubManagement147({
++    super.key,
++    required this.companyId,
++    required this.canIssue,
++  });
++  final String? companyId;
++  final bool canIssue;
++  @override
++  Widget build(BuildContext context) {
++    if (!canIssue || companyId == null) return const SupportSubIdPage142();
++    return DefaultTabController(
++      length: 2,
++      child: Scaffold(
++        appBar: AppBar(
++          title: Text(supportText147('サブID管理')),
++          bottom: TabBar(
++            tabs: [
++              Tab(text: supportText147('サポートしている会社')),
++              Tab(text: supportText147('自社のサブID')),
++            ],
++          ),
++        ),
++        body: TabBarView(
++          children: [
++            const SupportSubIdPage142(showAppBar: false),
++            IssuedSupportPage147(
++              repository: SupportIssuerRepository147(
++                SupabaseBackend.client,
++                companyId!,
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++class IssuedSupportPage147 extends StatefulWidget {
++  const IssuedSupportPage147({super.key, required this.repository});
++  final SupportIssuerGateway147 repository;
++  @override
++  State<IssuedSupportPage147> createState() => _IssuedSupportPage147State();
++}
++
++class _IssuedSupportPage147State extends State<IssuedSupportPage147> {
++  IssuedSupportWorkspace147? _data;
++  StreamSubscription<void>? _identity;
++  bool _busy = false, _failed = false;
++  int _generation = 0;
++  @override
++  void initState() {
++    super.initState();
++    _identity = widget.repository.identityChanges.listen((_) {
++      _generation++;
++      if (mounted) {
++        setState(() {
++          _data = null;
++          _busy = false;
++        });
++      }
++      unawaited(_load());
++    });
++    unawaited(_load());
++  }
++
++  @override
++  void dispose() {
++    _generation++;
++    _identity?.cancel();
++    super.dispose();
++  }
++
++  Future<void> _load() async {
++    final gen = ++_generation;
++    setState(() => _busy = true);
++    try {
++      final data = await widget.repository.load();
++      if (mounted && gen == _generation) {
++        setState(() {
++          _data = data;
++          _failed = false;
++        });
++      }
++    } catch (_) {
++      if (mounted && gen == _generation) setState(() => _failed = true);
++    } finally {
++      if (mounted && gen == _generation) setState(() => _busy = false);
++    }
++  }
++
++  Future<bool> _confirm(String title, String body) async =>
++      await showDialog<bool>(
++        context: context,
++        builder: (c) => AlertDialog(
++          title: Text(supportText147(title)),
++          content: Text(supportText147(body)),
++          actions: [
++            TextButton(
++              onPressed: () => Navigator.pop(c, false),
++              child: Text(supportText147('キャンセル')),
++            ),
++            FilledButton(
++              onPressed: () => Navigator.pop(c, true),
++              child: Text(supportText147('確認して実行')),
++            ),
++          ],
++        ),
++      ) ??
++      false;
++  Future<void> _run(Future<void> Function() action) async {
++    if (_busy) return;
++    final gen = _generation;
++    setState(() => _busy = true);
++    try {
++      await action();
++      if (mounted && gen == _generation) await _load();
++    } catch (_) {
++      if (mounted && gen == _generation) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text(supportText147('操作できませんでした。再読み込みして確認してください。')),
++          ),
++        );
++      }
++    } finally {
++      if (mounted && gen == _generation) setState(() => _busy = false);
++    }
++  }
++
++  Future<void> _invite(SupportIssuedInvite147 invite, int gen) async {
++    if (!mounted || gen != _generation) return;
++    final draft = supportChoice147(
++      '${_data!.companyName}からSKOのサポート招待です。\nサブID：${invite.name}\n${invite.url}\n'
++          'SKOが初めての方は新規登録、登録済みの方はログインして連携してください。\n'
++          'サブID用パスワードの設定後、会社が承認すると利用できます。\n案内PDF：https://app.skojapan.com/sko-support-guide147.pdf',
++      'SKO support invitation from ${_data!.companyName}\nSub ID: ${invite.name}\n${invite.url}\n'
++          'Register for SKO or sign in with your existing main ID to accept. Set the separate sub-ID password and wait for company approval.\n'
++          'PDF guide: https://app.skojapan.com/sko-support-guide147.pdf',
++    );
++    final draftWithInstall =
++        '$draft\n\n${supportChoice147("Androidの参加・ダウンロード案内", "Android enrollment and installation guide")}: https://skojapan.com/install/invite/';
++    final actor = SupabaseBackend.client.auth.currentUser?.id;
++    bool current() =>
++        mounted &&
++        gen == _generation &&
++        actor != null &&
++        SupabaseBackend.client.auth.currentUser?.id == actor;
++    await showDialog<void>(
++      context: context,
++      builder: (_) => SupportInvitationSmsDialog159(
++        draft: draftWithInstall,
++        isCurrent: current,
++        prepare: (name, phone) async {
++          if (!current()) throw StateError('Issuer changed');
++          final value = await AppReferralRepository(
++            SupabaseBackend.client,
++          ).prepare(name, phone);
++          if (!current()) throw StateError('Issuer changed');
++          return value;
++        },
++      ),
++    );
++  }
++
++  Future<void> _create() async {
++    final data = _data;
++    if (data == null) return;
++    final gen = _generation;
++    final result =
++        await showDialog<
++          ({String name, bool full, Map<String, MemberCardAccess> cards})
++        >(
++          context: context,
++          builder: (_) => CreateSupportDialog168(cards: data.cards),
++        );
++    if (result == null || !mounted || gen != _generation) return;
++    final value = result.name;
++    final full = result.full;
++    final cards = result.cards;
++    await _run(() async {
++      final invite = full
++          ? await widget.repository.create(value, true, {})
++          : await widget.repository.createSelected(value, cards);
++      await _invite(invite, gen);
++    });
++  }
++
++  Future<void> _rename(IssuedSupport147 row) async {
++    final gen = _generation;
++    final value = await showDialog<String>(
++      context: context,
++      builder: (_) => _SupportNameDialog147(initial: row.name),
++    );
++    final accepted = value != null;
++    if (accepted == true &&
++        value!.isNotEmpty &&
++        mounted &&
++        gen == _generation) {
++      await _run(() => widget.repository.rename(row, value));
++    }
++  }
++
++  String _state(String state) =>
++      const {
++        'active': '利用可能',
++        'awaiting_recipient': '受け取り待ち',
++        'awaiting_credentials': '認証設定待ち',
++        'awaiting_approval': '会社の承認待ち',
++        'paused': '停止中',
++        'ended': '終了',
++      }[state] ??
++      state;
++  @override
++  Widget build(BuildContext context) {
++    final data = _data;
++    return RefreshIndicator(
++      onRefresh: _load,
++      child: ListView(
++        padding: const EdgeInsets.all(16),
++        children: [
++          Text(
++            supportText147(
++              'この会社の業務をサポートしてもらうためのIDです。相手の本IDに紐付け、会社ごとに権限とパスワードを分けます。',
++            ),
++          ),
++          if (_busy) const LinearProgressIndicator(),
++          if (_failed) Text(supportText147('読み込めませんでした。再読み込みしてください。')),
++          if (data != null) ...[
++            SwitchListTile(
++              title: Text(supportText147('サポート連携')),
++              value: data.enabled,
++              onChanged: _busy
++                  ? null
++                  : (enabled) async {
++                      final gen = _generation;
++                      if (await _confirm(
++                            enabled ? 'サポート連携を再開' : 'サポート連携を停止',
++                            enabled
++                                ? '承認済みのIDが再び利用可能になります。'
++                                : 'この会社のサポートIDから業務を開けなくなります。',
++                          ) &&
++                          mounted &&
++                          gen == _generation) {
++                        await _run(() => widget.repository.enable(enabled));
++                      }
++                    },
++            ),
++            if (data.seats != null)
++              Text(
++                '${supportChoice147('設定されたサブID数', 'Configured sub-ID limit')}: ${data.seats}',
++              ),
++            FilledButton.icon(
++              onPressed: _busy || !data.enabled ? null : _create,
++              icon: const Icon(Icons.add),
++              label: Text(supportText147('自社のサブIDを作成')),
++            ),
++            for (final row in data.items)
++              Card(
++                child: Padding(
++                  padding: const EdgeInsets.all(16),
++                  child: Column(
++                    crossAxisAlignment: CrossAxisAlignment.start,
++                    children: [
++                      Text(
++                        row.name,
++                        style: Theme.of(context).textTheme.titleMedium,
++                      ),
++                      Text(supportText147(_state(row.state))),
++                      Text(
++                        row.profile == 'company_full_support'
++                            ? supportText147('フルアクセス')
++                            : row.profile == 'company_selected'
++                            ? supportText147('カードごとの閲覧・編集設定')
++                            : supportText147('選択したカードの閲覧のみ'),
++                      ),
++                      if (row.profile == 'company_selected')
++                        ExpansionTile(
++                          title: Text(
++                            supportChoice147('許可したカード', 'Allowed cards'),
++                          ),
++                          children: [
++                            for (final entry in row.cardAccess.entries)
++                              if (entry.value != MemberCardAccess.none)
++                                ListTile(
++                                  dense: true,
++                                  title: Text(
++                                    SkoLanguageController.tr(
++                                      memberPermissionCards
++                                          .firstWhere((c) => c.key == entry.key)
++                                          .label,
++                                    ),
++                                  ),
++                                  trailing: Text(
++                                    entry.value == MemberCardAccess.edit
++                                        ? supportChoice147(
++                                            '閲覧・編集',
++                                            'Read and edit',
++                                          )
++                                        : supportChoice147('閲覧のみ', 'Read only'),
++                                  ),
++                                ),
++                          ],
++                        ),
++                      if (row.recipientName != null)
++                        Text(
++                          '${supportChoice147('登録者', 'Registered name')}: ${row.recipientName}',
++                        ),
++                      if (row.recipientContact != null)
++                        Text(
++                          '${supportChoice147('連絡先', 'Contact')}: ${row.recipientContact}',
++                        ),
++                      if (row.state != 'ended')
++                        Wrap(
++                          spacing: 8,
++                          children: [
++                            TextButton(
++                              onPressed: _busy ? null : () => _rename(row),
++                              child: Text(supportText147('表示名')),
++                            ),
++                            if (row.state == 'active' &&
++                                row.profile == 'company_read_only')
++                              TextButton(
++                                onPressed: _busy
++                                    ? null
++                                    : () async {
++                                        final gen = _generation;
++                                        if (await _confirm(
++                                              supportChoice147(
++                                                'フルアクセスへ変更',
++                                                'Change to full access',
++                                              ),
++                                              supportChoice147(
++                                                '${row.name}を、会社業務の編集を含むフルアクセスへ変更します。再承認まで利用は一時停止します。IDとパスワードは変わりません。',
++                                                'Request full business access, including editing, for ${row.name}. Access pauses until company reapproval. The ID and password stay the same.',
++                                              ),
++                                            ) &&
++                                            mounted &&
++                                            gen == _generation) {
++                                          await _run(
++                                            () => widget.repository.requestFull(
++                                              row,
++                                            ),
++                                          );
++                                        }
++                                      },
++                                child: Text(
++                                  supportChoice147(
++                                    'フルアクセスへ変更',
++                                    'Change to full access',
++                                  ),
++                                ),
++                              ),
++                            if (row.canRotate)
++                              TextButton(
++                                onPressed: _busy
++                                    ? null
++                                    : () {
++                                        final gen = _generation;
++                                        _run(() async {
++                                          final invite = await widget.repository
++                                              .rotate(row);
++                                          await _invite(invite, gen);
++                                        });
++                                      },
++                                child: Text(supportText147('招待を作り直す')),
++                              ),
++                            if (row.canApprove)
++                              FilledButton(
++                                onPressed: _busy
++                                    ? null
++                                    : () async {
++                                        final gen = _generation;
++                                        if (await _confirm(
++                                              'サポート利用を承認',
++                                              '${row.recipientName ?? row.name}\n${row.recipientContact ?? ''}\n${supportChoice147('この登録者に上記の権限で会社データへのアクセスを許可します。', 'Allow this registered person to access company data with the permissions above.')}',
++                                            ) &&
++                                            mounted &&
++                                            gen == _generation) {
++                                          await _run(
++                                            () =>
++                                                widget.repository.approve(row),
++                                          );
++                                        }
++                                      },
++                                child: Text(supportText147('会社として承認')),
++                              ),
++                            for (final action in [
++                              (row.companyState == 'paused'
++                                  ? 'resume'
++                                  : 'pause'),
++                              'end',
++                            ])
++                              TextButton(
++                                onPressed: _busy
++                                    ? null
++                                    : () async {
++                                        final gen = _generation;
++                                        if (await _confirm(
++                                              action == 'end'
++                                                  ? '連携を終了'
++                                                  : action == 'pause'
++                                                  ? '連携を停止'
++                                                  : '連携を再開',
++                                              action == 'end'
++                                                  ? 'このIDでのサポート利用を終了します。会社の書類や履歴は残ります。'
++                                                  : supportChoice147(
++                                                      '${row.name}の利用状態を変更します。',
++                                                      'Change access availability for ${row.name}.',
++                                                    ),
++                                            ) &&
++                                            mounted &&
++                                            gen == _generation) {
++                                          await _run(
++                                            () => widget.repository.manage(
++                                              row,
++                                              action,
++                                            ),
++                                          );
++                                        }
++                                      },
++                                child: Text(
++                                  action == 'end'
++                                      ? supportText147('終了')
++                                      : action == 'pause'
++                                      ? supportText147('停止')
++                                      : supportText147('再開'),
++                                ),
++                              ),
++                          ],
++                        ),
++                    ],
++                  ),
++                ),
++              ),
++          ],
++          TextButton(
++            onPressed: _busy ? null : _load,
++            child: Text(supportText147('再読み込み')),
++          ),
++        ],
++      ),
++    );
++  }
++}
++
++class CreateSupportDialog168 extends StatefulWidget {
++  const CreateSupportDialog168({super.key, required this.cards});
++  final List<String> cards;
++  @override
++  State<CreateSupportDialog168> createState() => _CreateSupportDialog168State();
++}
++
++class _CreateSupportDialog168State extends State<CreateSupportDialog168> {
++  final _name = TextEditingController();
++  bool _full = false;
++  final _cards = <String, MemberCardAccess>{};
++  @override
++  void dispose() {
++    _name.dispose();
++    super.dispose();
++  }
++
++  String _label(MemberCardAccess value) => supportChoice147(
++    switch (value) {
++      MemberCardAccess.none => '表示しない',
++      MemberCardAccess.read => '閲覧のみ',
++      MemberCardAccess.edit => '閲覧・編集',
++    },
++    switch (value) {
++      MemberCardAccess.none => 'Hidden',
++      MemberCardAccess.read => 'Read only',
++      MemberCardAccess.edit => 'Read and edit',
++    },
++  );
++  bool get _valid =>
++      _name.text.trim().isNotEmpty &&
++      (_full || _cards.values.any((v) => v != MemberCardAccess.none));
++  @override
++  Widget build(BuildContext context) => AlertDialog(
++    title: Text(supportText147('自社のサブIDを作成')),
++    content: SizedBox(
++      width: 520,
++      child: SingleChildScrollView(
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            TextField(
++              controller: _name,
++              maxLength: 80,
++              onChanged: (_) => setState(() {}),
++              decoration: InputDecoration(
++                labelText: supportText147('会社側の表示名'),
++                hintText: supportText147('例：サポートID（山田先生）'),
++              ),
++            ),
++            SwitchListTile(
++              title: Text(supportText147('フルアクセス')),
++              subtitle: Text(supportText147('会社業務の編集を含みます')),
++              value: _full,
++              onChanged: (v) => setState(() => _full = v),
++            ),
++            if (!_full) ...[
++              Text(
++                supportChoice147(
++                  'カードごとに表示と操作範囲を選んでください。',
++                  'Choose visibility and access for each card.',
++                ),
++              ),
++              const SizedBox(height: 12),
++              for (final key in widget.cards)
++                Padding(
++                  padding: const EdgeInsets.only(bottom: 14),
++                  child: DropdownButtonFormField<MemberCardAccess>(
++                    key: ValueKey('support-card-$key'),
++                    initialValue: _cards[key] ?? MemberCardAccess.none,
++                    decoration: InputDecoration(
++                      labelText: SkoLanguageController.tr(
++                        memberPermissionCards
++                            .firstWhere((c) => c.key == key)
++                            .label,
++                      ),
++                      helperText:
++                          memberPermissionCards
++                              .firstWhere((c) => c.key == key)
++                              .supportsEditing
++                          ? null
++                          : supportChoice147(
++                              '閲覧専用のカードです。',
++                              'This card is read only.',
++                            ),
++                    ),
++                    items: [
++                      for (final mode in MemberCardAccess.values)
++                        if (mode != MemberCardAccess.edit ||
++                            memberPermissionCards
++                                .firstWhere((c) => c.key == key)
++                                .supportsEditing)
++                          DropdownMenuItem(
++                            value: mode,
++                            child: Text(_label(mode)),
++                          ),
++                    ],
++                    onChanged: (value) {
++                      if (value != null) setState(() => _cards[key] = value);
++                    },
++                  ),
++                ),
++              Text(
++                supportChoice147(
++                  '閲覧のみ：${_cards.values.where((v) => v == MemberCardAccess.read).length}枚　閲覧・編集：${_cards.values.where((v) => v == MemberCardAccess.edit).length}枚',
++                  'Read only: ${_cards.values.where((v) => v == MemberCardAccess.read).length} · Read and edit: ${_cards.values.where((v) => v == MemberCardAccess.edit).length}',
++                ),
++              ),
++            ],
++            const SizedBox(height: 12),
++            Text(supportText147('招待の受け取りと認証設定の後に、会社側の承認が必要です。')),
++          ],
++        ),
++      ),
++    ),
++    actions: [
++      TextButton(
++        onPressed: () => Navigator.pop(context),
++        child: Text(supportText147('キャンセル')),
++      ),
++      FilledButton(
++        onPressed: !_valid
++            ? null
++            : () => Navigator.pop(context, (
++                name: _name.text.trim(),
++                full: _full,
++                cards: Map<String, MemberCardAccess>.unmodifiable(_cards),
++              )),
++        child: Text(supportText147('招待を作成')),
++      ),
++    ],
++  );
++}
++
++class _SupportNameDialog147 extends StatefulWidget {
++  const _SupportNameDialog147({required this.initial});
++  final String initial;
++  @override
++  State<_SupportNameDialog147> createState() => _SupportNameDialog147State();
++}
++
++class _SupportNameDialog147State extends State<_SupportNameDialog147> {
++  late final _name = TextEditingController(text: widget.initial);
++  @override
++  void dispose() {
++    _name.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) => AlertDialog(
++    title: Text(supportText147('会社側の表示名')),
++    content: TextField(controller: _name, maxLength: 80),
++    actions: [
++      TextButton(
++        onPressed: () => Navigator.pop(context),
++        child: Text(supportText147('キャンセル')),
++      ),
++      FilledButton(
++        onPressed: () {
++          final value = _name.text.trim();
++          if (value.isNotEmpty) Navigator.pop(context, value);
++        },
++        child: Text(supportText147('保存')),
++      ),
++    ],
++  );
++}
+--- a/lib/features/support/issued_support_repository147.dart
++++ b/lib/features/support/issued_support_repository147.dart
+@@ -0,0 +1,387 @@
++import 'package:supabase_flutter/supabase_flutter.dart';
++import '../shared/trade_document_form_session.dart';
++import '../people/member_card_permission.dart';
++import 'support_card_selection_policy163.dart';
++
++bool _id(Object? value) =>
++    value is String &&
++    RegExp(
++      r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
++    ).hasMatch(value);
++
++class IssuedSupport147 {
++  IssuedSupport147._(
++    this.id,
++    this.name,
++    this.revision,
++    this.state,
++    this.companyState,
++    this.recipientName,
++    this.recipientContact,
++    this.canApprove,
++    this.canRotate,
++    this.profile,
++    this.cardAccess,
++  );
++  final String id, name, state, companyState, profile;
++  final int revision;
++  final String? recipientName, recipientContact;
++  final bool canApprove, canRotate;
++  final Map<String, MemberCardAccess> cardAccess;
++  factory IssuedSupport147.parse(Object? value) {
++    if (value is! Map ||
++        !_id(value['sub_id']) ||
++        value['issued_name'] is! String ||
++        (value['issued_name'] as String).trim().isEmpty ||
++        value['revision'] is! int ||
++        (value['revision'] as int) < 0 ||
++        (value['revision'] as int) > 9007199254740990 ||
++        !const [
++          'active',
++          'awaiting_recipient',
++          'awaiting_credentials',
++          'awaiting_approval',
++          'paused',
++          'ended',
++        ].contains(value['state']) ||
++        !const [
++          'enabled',
++          'paused',
++          'ended',
++        ].contains(value['company_state']) ||
++        !const [
++          'company_read_only',
++          'company_full_support',
++          'company_selected',
++        ].contains(value['requested_access_profile']) ||
++        value['can_approve'] is! bool ||
++        value['can_rotate'] is! bool ||
++        (value['recipient_name'] != null &&
++            value['recipient_name'] is! String) ||
++        (value['recipient_contact'] != null &&
++            value['recipient_contact'] is! String)) {
++      throw const FormatException('Invalid company-owned support ID');
++    }
++    final rawCards = value['requested_cards'];
++    if (rawCards != null &&
++        (rawCards is! Map ||
++            rawCards.entries.any(
++              (e) =>
++                  e.key is! String ||
++                  !knownMemberCardKeys.contains(e.key) ||
++                  !const ['none', 'read', 'edit'].contains(e.value),
++            ))) {
++      throw const FormatException('Invalid issued card permissions');
++    }
++    final cards = <String, MemberCardAccess>{
++      if (rawCards is Map)
++        for (final e in rawCards.entries)
++          e.key as String: MemberCardAccess.values.byName(e.value as String),
++    };
++    if (value['requested_access_profile'] == 'company_selected' &&
++        (rawCards == null ||
++            !cards.values.any((v) => v != MemberCardAccess.none) ||
++            cards.entries.any(
++              (e) =>
++                  (supportExcludedCardKeys163.contains(e.key) &&
++                      e.value != MemberCardAccess.none) ||
++                  (!memberPermissionCards
++                          .firstWhere((c) => c.key == e.key)
++                          .supportsEditing &&
++                      e.value == MemberCardAccess.edit),
++            ) ||
++            value['role'] !=
++                (cards.values.contains(MemberCardAccess.edit)
++                    ? 'manager'
++                    : 'viewer'))) {
++      throw const FormatException('Invalid selected card profile');
++    }
++    return IssuedSupport147._(
++      value['sub_id'],
++      value['issued_name'],
++      value['revision'],
++      value['state'],
++      value['company_state'],
++      value['recipient_name'],
++      value['recipient_contact'],
++      value['can_approve'],
++      value['can_rotate'],
++      value['requested_access_profile'],
++      Map.unmodifiable(cards),
++    );
++  }
++}
++
++class IssuedSupportWorkspace147 {
++  IssuedSupportWorkspace147._(
++    this.companyName,
++    this.enabled,
++    this.seats,
++    this.cards,
++    this.items,
++  );
++  final String companyName;
++  final bool enabled;
++  final int? seats;
++  final List<String> cards;
++  final List<IssuedSupport147> items;
++  factory IssuedSupportWorkspace147.parse(
++    Object? value,
++    String actor,
++    String company,
++  ) {
++    if (value is! Map ||
++        value['protocol'] != 'sko-support-issuer-v1' ||
++        value['actor_id'] != actor ||
++        value['company_id'] != company ||
++        value['company_name'] is! String ||
++        value['enabled'] is! bool ||
++        (value['contracted_seats'] != null &&
++            (value['contracted_seats'] is! int ||
++                (value['contracted_seats'] as int) < 0)) ||
++        value['card_keys'] is! List ||
++        value['items'] is! List) {
++      throw const FormatException('Invalid issuer workspace scope');
++    }
++    final keys = (value['card_keys'] as List);
++    if (keys.any(
++          (key) => key is! String || !knownMemberCardKeys.contains(key),
++        ) ||
++        keys.toSet().length != keys.length) {
++      throw const FormatException('Unknown support card catalog');
++    }
++    final rows = (value['items'] as List)
++        .map(IssuedSupport147.parse)
++        .toList(growable: false);
++    if (rows.map((row) => row.id).toSet().length != rows.length) {
++      throw const FormatException('Duplicate issued ID');
++    }
++    return IssuedSupportWorkspace147._(
++      value['company_name'],
++      value['enabled'],
++      value['contracted_seats'],
++      List.unmodifiable(
++        keys.cast<String>().where(
++          (key) => !supportExcludedCardKeys163.contains(key),
++        ),
++      ),
++      List.unmodifiable(rows),
++    );
++  }
++}
++
++class SupportIssuedInvite147 {
++  SupportIssuedInvite147._(this.id, this.name, this.url, this.expiresAt);
++  final String id, name;
++  final Uri url;
++  final DateTime expiresAt;
++  factory SupportIssuedInvite147.parse(
++    Object? value,
++    String actor,
++    String company,
++  ) {
++    if (value is! Map ||
++        value['protocol'] != 'sko-support-issued-v1' ||
++        value['actor_id'] != actor ||
++        value['company_id'] != company ||
++        !_id(value['sub_id']) ||
++        value['issued_name'] is! String ||
++        value['invite_url'] is! String ||
++        value['expires_at'] is! String ||
++        value['access_effective'] != false) {
++      throw const FormatException('Invalid support invitation');
++    }
++    final url = Uri.tryParse(value['invite_url']);
++    final expiry = DateTime.tryParse(value['expires_at']);
++    if (url == null ||
++        url.scheme != 'https' ||
++        url.host != 'app.skojapan.com' ||
++        url.path != '/' ||
++        url.hasQuery ||
++        url.userInfo.isNotEmpty ||
++        url.hasPort ||
++        !RegExp(
++          r'^/support-invite\?token=[a-f0-9]{64}$',
++        ).hasMatch(url.fragment) ||
++        expiry == null) {
++      throw const FormatException('Invalid support invitation destination');
++    }
++    return SupportIssuedInvite147._(
++      value['sub_id'],
++      value['issued_name'],
++      url,
++      expiry,
++    );
++  }
++}
++
++abstract class SupportIssuerGateway147 {
++  Stream<void> get identityChanges;
++  Future<IssuedSupportWorkspace147> load();
++  Future<void> enable(bool enabled);
++  Future<SupportIssuedInvite147> create(
++    String name,
++    bool full,
++    Set<String> reads,
++  );
++  Future<SupportIssuedInvite147> createSelected(
++    String name,
++    Map<String, MemberCardAccess> cards,
++  ) => throw UnsupportedError('Selected card permissions unavailable');
++  Future<SupportIssuedInvite147> rotate(IssuedSupport147 row);
++  Future<void> approve(IssuedSupport147 row);
++  Future<void> rename(IssuedSupport147 row, String name);
++  Future<void> manage(IssuedSupport147 row, String action);
++  Future<void> requestFull(IssuedSupport147 row) =>
++      throw UnsupportedError('Full-access upgrade unavailable');
++}
++
++class SupportIssuerRepository147 implements SupportIssuerGateway147 {
++  SupportIssuerRepository147(this.client, this.companyId);
++  final SupabaseClient client;
++  final String companyId;
++  @override
++  Stream<void> get identityChanges => client.auth.onAuthStateChange.map((_) {});
++  Future<T> _rpc<T>(
++    String method,
++    Map<String, dynamic> params,
++    T Function(Object?, String) parse,
++  ) async {
++    final actor = client.auth.currentUser?.id;
++    if (actor == null || !_id(companyId)) {
++      throw StateError('Issuer sign-in required');
++    }
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final value = await lease.rpc(method, params);
++      await lease.ready();
++      if (client.auth.currentUser?.id != actor) {
++        throw StateError('Issuer changed');
++      }
++      return parse(value, actor);
++    } finally {
++      lease.dispose();
++    }
++  }
++
++  Future<void> _change(
++    String method,
++    Map<String, dynamic> params,
++    String protocol, {
++    String? sub,
++  }) => _rpc<void>(method, params, (value, actor) {
++    if (value is! Map ||
++        value['protocol'] != protocol ||
++        value['actor_id'] != actor ||
++        (sub != null && value['sub_id'] != sub) ||
++        (sub == null && value['company_id'] != companyId)) {
++      throw StateError('Support change not verified');
++    }
++  });
++  @override
++  Future<IssuedSupportWorkspace147> load() => _rpc(
++    'issued_support_workspace168',
++    {'p_company_id': companyId},
++    (value, actor) => IssuedSupportWorkspace147.parse(value, actor, companyId),
++  );
++  @override
++  Future<void> enable(bool enabled) => _change('set_support_feature147', {
++    'p_company_id': companyId,
++    'p_enabled': enabled,
++  }, 'sko-support-feature-v1');
++  @override
++  Future<SupportIssuedInvite147> create(
++    String name,
++    bool full,
++    Set<String> reads,
++  ) => _rpc('issue_support_sub147', {
++    'p_company_id': companyId,
++    'p_name': name.trim(),
++    'p_profile': full ? 'company_full_support' : 'company_read_only',
++    'p_cards': full
++        ? <String, String>{}
++        : {for (final key in reads) key: 'read'},
++  }, (value, actor) => SupportIssuedInvite147.parse(value, actor, companyId));
++  @override
++  Future<SupportIssuedInvite147> createSelected(
++    String name,
++    Map<String, MemberCardAccess> cards,
++  ) {
++    if (cards.isEmpty ||
++        !cards.values.any((v) => v != MemberCardAccess.none) ||
++        cards.keys.any(
++          (k) =>
++              !knownMemberCardKeys.contains(k) ||
++              supportExcludedCardKeys163.contains(k),
++        ) ||
++        cards.entries.any(
++          (e) =>
++              e.value == MemberCardAccess.edit &&
++              !memberPermissionCards
++                  .firstWhere((c) => c.key == e.key)
++                  .supportsEditing,
++        )) {
++      throw const FormatException('Invalid selected support card permissions');
++    }
++    return _rpc('issue_support_sub147', {
++      'p_company_id': companyId,
++      'p_name': name.trim(),
++      'p_profile': 'company_selected',
++      'p_cards': {for (final e in cards.entries) e.key: e.value.name},
++    }, (value, actor) => SupportIssuedInvite147.parse(value, actor, companyId));
++  }
++
++  @override
++  Future<SupportIssuedInvite147> rotate(IssuedSupport147 row) => _rpc(
++    'rotate_support_invite147',
++    {'p_sub_id': row.id},
++    (value, actor) => SupportIssuedInvite147.parse(value, actor, companyId),
++  );
++  @override
++  Future<void> approve(IssuedSupport147 row) => _change(
++    'approve_issued_support147',
++    {'p_sub_id': row.id},
++    'sko-support-approval-v1',
++    sub: row.id,
++  );
++  @override
++  Future<void> rename(IssuedSupport147 row, String name) => _change(
++    'rename_issued_support147',
++    {
++      'p_sub_id': row.id,
++      'p_name': name.trim(),
++      'p_expected_revision': row.revision,
++    },
++    'sko-support-name-v1',
++    sub: row.id,
++  );
++  @override
++  Future<void> requestFull(IssuedSupport147 row) => _rpc<void>(
++    'request_issued_support_full160',
++    {'p_sub_id': row.id, 'p_expected_revision': row.revision},
++    (value, actor) {
++      if (value is! Map ||
++          value['protocol'] != 'sko-support-full-request-v1' ||
++          value['actor_id'] != actor ||
++          value['company_id'] != companyId ||
++          value['sub_id'] != row.id ||
++          value['requested_profile'] != 'company_full_support' ||
++          value['approval_pending'] != true ||
++          value['access_effective'] != false) {
++        throw StateError('Full-access request not verified');
++      }
++    },
++  );
++  @override
++  Future<void> manage(IssuedSupport147 row, String action) => _change(
++    'manage_issued_support147',
++    {
++      'p_sub_id': row.id,
++      'p_action': action,
++      'p_expected_revision': row.revision,
++    },
++    'sko-support-link-v1',
++    sub: row.id,
++  );
++}
+--- a/lib/features/support/support_sub_id_repository142.dart
++++ b/lib/features/support/support_sub_id_repository142.dart
+@@ -0,0 +1,321 @@
++import 'package:supabase_flutter/supabase_flutter.dart';
++import 'support_company_login146.dart';
++
++import '../../data/supabase_backend.dart';
++import '../shared/trade_document_form_session.dart';
++
++bool _uuid(Object? value) =>
++    value is String &&
++    RegExp(
++      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
++    ).hasMatch(value);
++
++class SupportSubId142 {
++  SupportSubId142._(
++    this.id,
++    this.companyId,
++    this.companyName,
++    this.role,
++    this.requestedAccess,
++    this.state,
++    this.displayName,
++    this.preparerApproved,
++    this.credentialsReady,
++    this.issuedName,
++    this.recipientAlias,
++    this.nameRevision,
++    this.canLogin,
++    this.companyState,
++    this.linkState,
++    this.companyApproved,
++    this.canSetCredentials,
++    this.approvalKind,
++  );
++  final String id, companyId, companyName, role, requestedAccess, state;
++  final String displayName, issuedName;
++  final String? recipientAlias;
++  final int nameRevision;
++  final bool preparerApproved, credentialsReady;
++  final bool canLogin;
++  final String companyState, linkState;
++  final bool companyApproved, canSetCredentials;
++  final String approvalKind;
++  bool get fullAccessRequested => requestedAccess == 'company_full_support';
++
++  factory SupportSubId142.parse(Object? raw) {
++    if (raw is! Map ||
++        !_uuid(raw['sub_id']) ||
++        !_uuid(raw['company_id']) ||
++        raw['company_name'] is! String ||
++        (raw['company_name'] as String).trim().isEmpty ||
++        !const ['manager', 'viewer'].contains(raw['role']) ||
++        !const [
++          'company_full_support',
++          'company_read_only',
++          'company_selected',
++        ].contains(raw['requested_access_profile']) ||
++        !const [
++          'awaiting_approval',
++          'active',
++          'preparation_pending',
++          'credentials_ready',
++          'paused',
++          'ended',
++        ].contains(raw['state']) ||
++        !const [
++          'pending',
++          'approved',
++          'detached',
++        ].contains(raw['link_state']) ||
++        !const ['enabled', 'paused', 'ended'].contains(raw['company_state']) ||
++        !const [
++          'unset',
++          'ready',
++          'recovery_pending',
++        ].contains(raw['credential_state']) ||
++        raw['company_approval_pending'] is! bool ||
++        raw['display_name'] is! String ||
++        raw['issued_name'] is! String ||
++        (raw['recipient_display_name'] != null &&
++            raw['recipient_display_name'] is! String) ||
++        raw['display_name'] !=
++            (raw['recipient_display_name'] ?? raw['issued_name']) ||
++        raw['name_revision'] is! int ||
++        (raw['name_revision'] as int) < 0 ||
++        (raw['name_revision'] as int) > 9007199254740990 ||
++        (raw.containsKey('company_approved') &&
++            raw['company_approved'] is! bool) ||
++        (raw.containsKey('can_set_credentials') &&
++            raw['can_set_credentials'] is! bool) ||
++        (raw.containsKey('approval_kind') &&
++            !const [
++              'pending',
++              'preparer',
++              'company',
++            ].contains(raw['approval_kind'])) ||
++        (raw['can_set_credentials'] == true &&
++            (raw['link_state'] != 'pending' ||
++                raw['company_state'] != 'enabled' ||
++                raw['credential_state'] != 'unset' ||
++                raw['credential_ready'] != false ||
++                raw['can_login'] != false ||
++                raw['state'] != 'preparation_pending')) ||
++        raw['preparer_approved'] is! bool ||
++        raw['credential_ready'] is! bool ||
++        raw['can_login'] is! bool ||
++        raw['access_effective'] != raw['can_login'] ||
++        (raw['can_login'] == true &&
++            (raw['state'] != 'active' ||
++                raw['link_state'] != 'approved' ||
++                raw['company_state'] != 'enabled' ||
++                raw['credential_state'] != 'ready' ||
++                raw['credential_ready'] != true ||
++                (raw['preparer_approved'] != true &&
++                    raw['company_approved'] != true) ||
++                raw['company_approval_pending'] != false)) ||
++        (raw['state'] == 'active' && raw['can_login'] != true) ||
++        (raw['requested_access_profile'] != 'company_selected' &&
++            ((raw['requested_access_profile'] == 'company_full_support') !=
++                (raw['role'] == 'manager')))) {
++      throw const FormatException('Invalid support preparation');
++    }
++    return SupportSubId142._(
++      raw['sub_id'],
++      raw['company_id'],
++      raw['company_name'],
++      raw['role'],
++      raw['requested_access_profile'],
++      raw['state'],
++      raw['display_name'],
++      raw['preparer_approved'],
++      raw['credential_ready'],
++      raw['issued_name'],
++      raw['recipient_display_name'],
++      raw['name_revision'],
++      raw['can_login'],
++      raw['company_state'],
++      raw['link_state'],
++      raw['company_approved'] ?? false,
++      raw['can_set_credentials'] ??
++          (raw['preparer_approved'] == true &&
++              raw['credential_ready'] == false &&
++              raw['state'] == 'preparation_pending'),
++      raw['approval_kind'] ??
++          (raw['preparer_approved'] == true ? 'preparer' : 'pending'),
++    );
++  }
++}
++
++class SupportSubPage142 {
++  SupportSubPage142._(this.items, this.nextAfter);
++  final List<SupportSubId142> items;
++  final String? nextAfter;
++  factory SupportSubPage142.parse(
++    Object? raw,
++    String actor, {
++    int limit = 50,
++    int contractVersion = 144,
++  }) {
++    if (raw is! Map ||
++        raw['contract_version'] != contractVersion ||
++        raw['actor_id'] != actor ||
++        (raw['main_id'] != null && !_uuid(raw['main_id'])) ||
++        raw['items'] is! List ||
++        (raw['items'] as List).length > limit) {
++      throw const FormatException('Invalid main identity scope');
++    }
++    if (contractVersion >= 147 &&
++        (raw['items'] as List).any(
++          (item) =>
++              item is! Map ||
++              item['company_approved'] is! bool ||
++              item['can_set_credentials'] is! bool ||
++              !const [
++                'pending',
++                'preparer',
++                'company',
++              ].contains(item['approval_kind']),
++        )) {
++      throw const FormatException('Missing company approval contract');
++    }
++    final items = (raw['items'] as List)
++        .map(SupportSubId142.parse)
++        .toList(growable: false);
++    if ((items.isNotEmpty && raw['main_id'] == null) ||
++        items.map((x) => x.id).toSet().length != items.length ||
++        items
++                .where((x) => x.state != 'ended')
++                .map((x) => x.companyId)
++                .toSet()
++                .length !=
++            items.where((x) => x.state != 'ended').length) {
++      throw const FormatException('Duplicate or unbound support IDs');
++    }
++    return SupportSubPage142._(
++      List.unmodifiable(items),
++      items.length == limit ? items.last.id : null,
++    );
++  }
++}
++
++abstract class SupportSubGateway142 {
++  Stream<void> get identityChanges;
++  Future<SupportSubPage142> load({String? after});
++  Future<void> leave(SupportSubId142 sub) =>
++      Future.error(UnsupportedError('Link management unavailable'));
++  Future<void> login(
++    SupportSubId142 sub,
++    String password,
++    bool Function() isCurrent,
++  ) => Future.error(UnsupportedError('Support login unavailable'));
++  Future<void> saveAlias(SupportSubId142 sub, String name) =>
++      Future.error(UnsupportedError('Alias editing unavailable'));
++}
++
++class SupportSubRepository142 implements SupportSubGateway142 {
++  SupportSubRepository142(this.client);
++  final SupabaseClient client;
++  static SupportSubRepository142? maybeCreate() =>
++      SupabaseBackend.isInitialized &&
++          SupabaseBackend.client.auth.currentUser != null
++      ? SupportSubRepository142(SupabaseBackend.client)
++      : null;
++  @override
++  Stream<void> get identityChanges => client.auth.onAuthStateChange.map((_) {});
++  @override
++  Future<void> login(
++    SupportSubId142 sub,
++    String password,
++    bool Function() isCurrent,
++  ) {
++    if (!sub.canLogin) throw StateError('Support company is not active');
++    return SupportCompanyLogin146(client).login(
++      subId: sub.id,
++      companyId: sub.companyId,
++      actualRole: sub.role,
++      fullBusiness: sub.fullAccessRequested,
++      password: password,
++      isCurrent: isCurrent,
++    );
++  }
++
++  @override
++  Future<void> leave(SupportSubId142 sub) async {
++    final actor = client.auth.currentUser?.id;
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final result = await lease.rpc('manage_support_link146', {
++        'p_sub_id': sub.id,
++        'p_action': 'leave',
++        'p_expected_company_state': sub.companyState,
++        'p_expected_link_state': sub.linkState,
++      });
++      await lease.ready();
++      if (actor == null ||
++          client.auth.currentUser?.id != actor ||
++          result is! Map ||
++          result['protocol'] != 'sko-support-link-v1' ||
++          result['actor_id'] != actor ||
++          result['sub_id'] != sub.id ||
++          result['changed'] is! bool) {
++        throw StateError('Link update not verified');
++      }
++    } finally {
++      lease.dispose();
++    }
++  }
++
++  @override
++  Future<void> saveAlias(SupportSubId142 sub, String name) async {
++    final actor = client.auth.currentUser?.id;
++    if (actor == null) throw StateError('Main sign-in required');
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final normalized = name.trim().isEmpty ? null : name.trim();
++      final raw = await lease.rpc('save_support_sub_alias144', {
++        'p_sub_id': sub.id,
++        'p_display_name': normalized,
++        'p_expected_revision': sub.nameRevision,
++      });
++      await lease.ready();
++      if (client.auth.currentUser?.id != actor ||
++          raw is! Map ||
++          raw['protocol'] != 'sko-support-alias-v1' ||
++          raw['actor_id'] != actor ||
++          raw['sub_id'] != sub.id ||
++          raw['recipient_display_name'] != normalized ||
++          raw['name_revision'] is! int ||
++          ![
++            sub.nameRevision,
++            sub.nameRevision + 1,
++          ].contains(raw['name_revision'])) {
++        throw StateError('Alias update not verified');
++      }
++    } finally {
++      lease.dispose();
++    }
++  }
++
++  @override
++  Future<SupportSubPage142> load({String? after}) async {
++    final actor = client.auth.currentUser?.id;
++    if (actor == null) throw StateError('Main sign-in required');
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final raw = await lease.rpc('my_support_sub_ids168', {
++        'p_limit': 50,
++        'p_after': after,
++      });
++      await lease.ready();
++      if (client.auth.currentUser?.id != actor) {
++        throw StateError('Main identity changed');
++      }
++      return SupportSubPage142.parse(raw, actor, contractVersion: 147);
++    } finally {
++      lease.dispose();
++    }
++  }
++}
+--- a/lib/features/support/support_company_login146.dart
++++ b/lib/features/support/support_company_login146.dart
+@@ -0,0 +1,231 @@
++import 'dart:convert';
++import 'package:http/http.dart' as http;
++import 'package:supabase_flutter/supabase_flutter.dart';
++import '../../data/supabase_backend.dart';
++import '../auth/app_auth_mutation_gateway.dart';
++import '../auth/apple_session_navigation_binding.dart';
++import '../shared/trade_document_form_session.dart';
++
++class SupportCompanyLogin146 {
++  SupportCompanyLogin146(
++    this.main, {
++    http.Client Function()? httpClientFactory,
++    String? endpoint148,
++    String? publicKey148,
++  }) : _httpClientFactory = httpClientFactory ?? http.Client.new,
++       _endpoint148 = endpoint148 ?? SupabaseBackendConfig.url,
++       _publicKey148 = publicKey148 ?? SupabaseBackendConfig.publishableKey;
++  final SupabaseClient main;
++  final http.Client Function() _httpClientFactory;
++  final String _endpoint148, _publicKey148;
++
++  Future<void> login({
++    required String subId,
++    required String companyId,
++    required String actualRole,
++    bool? fullBusiness,
++    required String password,
++    required bool Function() isCurrent,
++  }) async {
++    final captured = AppleSessionNavigationBinding.fromSession(
++      main.auth.currentSession,
++    );
++    if (captured == null || password.isEmpty || !isCurrent()) {
++      throw StateError('Current main sign-in required');
++    }
++    final lease = TradeDocumentFormSession(main);
++    late final Map context;
++    try {
++      await lease.ready();
++      final raw = await lease.rpc('prepare_support_login165', {
++        'p_sub_id': subId,
++      });
++      await lease.ready();
++      if (raw is! Map ||
++          raw['protocol'] != 'sko-support-login-v2' ||
++          raw['secondary_handoff'] is! String ||
++          !RegExp(r'^[0-9a-f]{64}$').hasMatch(raw['secondary_handoff']) ||
++          raw['main_actor_id'] != captured.actorId ||
++          raw['main_session_id'] != captured.sessionId ||
++          raw['sub_id'] != subId ||
++          raw['company_id'] != companyId ||
++          raw['support_actor_id'] is! String ||
++          !RegExp(
++            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
++          ).hasMatch(raw['support_actor_id']) ||
++          raw['support_actor_id'] == captured.actorId ||
++          raw['login_email'] !=
++              'support-${raw['support_actor_id']}@subid.skojapan.invalid') {
++        throw StateError('Unverified support login context');
++      }
++      context = raw;
++    } finally {
++      lease.dispose();
++    }
++    bool current() =>
++        isCurrent() &&
++        AppleSessionNavigationBinding.fromSession(main.auth.currentSession) ==
++            captured;
++    _SupportAuthHttp148? candidate;
++    var completed = false;
++    try {
++      await AppAuthMutationGateway.forClient(
++        main,
++      ).switchVerifiedSupportSession146(
++        () async {
++          final isolated = candidate = _SupportAuthHttp148(
++            _httpClientFactory(),
++            _endpoint148,
++            _publicKey148,
++          );
++          final session = await isolated.signIn(
++            email: context['login_email'],
++            password: password,
++          );
++          final binding = AppleSessionNavigationBinding.fromSession(session);
++          final user = await isolated.user();
++          if (session == null ||
++              session.isExpired ||
++              binding == null ||
++              binding.actorId != context['support_actor_id'] ||
++              user?.id != binding.actorId ||
++              user?.appMetadata['sko_support_sub_id'] != subId) {
++            throw StateError('Unverified support account');
++          }
++          final bound = await isolated.completeSecondary165(
++            context['secondary_handoff'],
++          );
++          if (bound is! Map ||
++              bound['protocol'] != 'sko-support-secondary-bound-v1' ||
++              bound['actor_id'] != binding.actorId ||
++              bound['session_id'] != binding.sessionId ||
++              bound['main_actor_id'] != captured.actorId ||
++              bound['main_session_id'] != captured.sessionId ||
++              bound['sub_id'] != subId ||
++              bound['company_id'] != companyId ||
++              bound['verified'] != true ||
++              !current()) {
++            throw StateError('Unverified main secondary handoff');
++          }
++          final scope = await isolated.scope();
++          if (scope is! Map ||
++              scope['protocol'] != 'sko-support-business-v1' ||
++              scope['actor_id'] != binding.actorId ||
++              scope['session_id'] != binding.sessionId ||
++              scope['main_actor_id'] != captured.actorId ||
++              scope['sub_id'] != subId ||
++              scope['company_id'] != companyId ||
++              scope['actual_role'] != actualRole ||
++              scope['full_business'] !=
++                  (fullBusiness ?? (actualRole == 'manager')) ||
++              !current()) {
++            throw StateError('Unverified support company');
++          }
++          return session;
++        },
++        mainActorId: captured.actorId,
++        supportActorId: context['support_actor_id'],
++        isCurrent: current,
++      );
++      completed = true;
++    } finally {
++      final isolated = candidate;
++      if (isolated != null) {
++        if (!completed &&
++            isolated.session != null &&
++            isolated.session!.user.id != captured.actorId) {
++          try {
++            await isolated.retire();
++          } catch (_) {}
++        }
++        isolated.close();
++      }
++    }
++  }
++}
++
++/// Password verification must not create a GoTrueClient: its Web constructor
++/// joins the project BroadcastChannel even when automatic refresh is disabled.
++/// These explicit requests have no persistent session or cross-tab broadcasts.
++class _SupportAuthHttp148 {
++  _SupportAuthHttp148(this._client, String endpoint, this._key)
++    : _base = Uri.parse(endpoint);
++  final http.Client _client;
++  final Uri _base;
++  final String _key;
++  Session? session;
++  Map<String, String> get _headers => {
++    'apikey': _key,
++    'content-type': 'application/json',
++    if (session != null) 'authorization': 'Bearer ${session!.accessToken}',
++  };
++  Uri _uri(String path, [Map<String, String>? query]) =>
++      _base.replace(path: path, queryParameters: query);
++  Future<http.Response> _send(
++    String method,
++    String path, {
++    Object? body,
++    Map<String, String>? query,
++  }) async {
++    final request = http.Request(method, _uri(path, query))
++      ..headers.addAll(_headers);
++    if (body != null) request.body = jsonEncode(body);
++    final streamed = await _client
++        .send(request)
++        .timeout(const Duration(seconds: 20));
++    final response = await http.Response.fromStream(
++      streamed,
++    ).timeout(const Duration(seconds: 20));
++    if (response.statusCode < 200 || response.statusCode >= 300) {
++      throw StateError('Support authentication could not be verified.');
++    }
++    return response;
++  }
++
++  Future<Session?> signIn({
++    required String email,
++    required String password,
++  }) async {
++    final response = await _send(
++      'POST',
++      '/auth/v1/token',
++      query: {'grant_type': 'password'},
++      body: {'email': email, 'password': password},
++    );
++    final raw = jsonDecode(response.body);
++    if (raw is! Map<String, dynamic>) {
++      throw StateError('Invalid support authentication response.');
++    }
++    return session = Session.fromJson(raw);
++  }
++
++  Future<User?> user() async {
++    final raw = jsonDecode((await _send('GET', '/auth/v1/user')).body);
++    return raw is Map<String, dynamic> ? User.fromJson(raw) : null;
++  }
++
++  Future<Object?> completeSecondary165(String handoff) async => jsonDecode(
++    (await _send(
++      'POST',
++      '/rest/v1/rpc/complete_support_login165',
++      body: {'p_handoff': handoff},
++    )).body,
++  );
++
++  Future<Object?> scope() async => jsonDecode(
++    (await _send(
++      'POST',
++      '/rest/v1/rpc/support_business_identity146',
++      body: <String, Object?>{},
++    )).body,
++  );
++  Future<void> retire() async {
++    await _send('POST', '/auth/v1/logout', query: {'scope': 'local'});
++    session = null;
++  }
++
++  void close() {
++    session = null;
++    _client.close();
++  }
++}
+--- a/lib/features/support/support_sub_id_page142.dart
++++ b/lib/features/support/support_sub_id_page142.dart
+@@ -0,0 +1,337 @@
++import 'support_login_dialog146.dart';
++import 'support_alias_dialog144.dart';
++import 'support_credential_setup143.dart';
++
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++
++import '../../international/language_controller.dart';
++import 'support_sub_id_repository142.dart';
++
++class SupportSubIdPage142 extends StatefulWidget {
++  const SupportSubIdPage142({
++    super.key,
++    this.repository,
++    this.showAppBar = true,
++    this.onOpenMain,
++  });
++  final SupportSubGateway142? repository;
++  final bool showAppBar;
++  final VoidCallback? onOpenMain;
++  @override
++  State<SupportSubIdPage142> createState() => _SupportSubIdPage142State();
++}
++
++class _SupportSubIdPage142State extends State<SupportSubIdPage142> {
++  late final SupportSubGateway142? _repository =
++      widget.repository ?? SupportSubRepository142.maybeCreate();
++  StreamSubscription<void>? _identity;
++  List<SupportSubId142> _items = [];
++  String? _next;
++  bool _loading = true, _failed = false;
++  int _generation = 0;
++  String t(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
++  @override
++  void initState() {
++    super.initState();
++    _identity = _repository?.identityChanges.listen((_) {
++      _generation++;
++      if (mounted) {
++        setState(() {
++          _items = [];
++          _next = null;
++        });
++        unawaited(_load());
++      }
++    });
++    unawaited(_load());
++  }
++
++  @override
++  void dispose() {
++    _generation++;
++    _identity?.cancel();
++    super.dispose();
++  }
++
++  Future<void> _load({bool more = false}) async {
++    final generation = ++_generation;
++    setState(() {
++      _loading = true;
++      _failed = false;
++      if (!more) {
++        _items = [];
++        _next = null;
++      }
++    });
++    try {
++      final r = _repository;
++      if (r == null) throw StateError('Main sign-in required');
++      final page = await r.load(after: more ? _next : null);
++      if (!mounted || generation != _generation) return;
++      final rows = more ? [..._items, ...page.items] : page.items;
++      if (rows.map((x) => x.id).toSet().length != rows.length ||
++          rows
++                  .where((x) => x.state != 'ended')
++                  .map((x) => x.companyId)
++                  .toSet()
++                  .length !=
++              rows.where((x) => x.state != 'ended').length) {
++        throw StateError('Support list changed');
++      }
++      setState(() {
++        _items = rows;
++        _next = page.nextAfter;
++        _loading = false;
++      });
++    } catch (_) {
++      if (mounted && generation == _generation) {
++        setState(() {
++          _failed = true;
++          _loading = false;
++        });
++      }
++    }
++  }
++
++  Future<void> _editAlias(SupportSubId142 row) async {
++    final result = await showDialog<bool>(
++      context: context,
++      builder: (_) => SupportAliasDialog144(
++        issuedName: row.issuedName,
++        alias: row.recipientAlias,
++        onSave: (name) async {
++          final r = _repository;
++          if (r == null) throw StateError('Main sign-in required');
++          await r.saveAlias(row, name);
++        },
++      ),
++    );
++    if (result == true && mounted) await _load();
++  }
++
++  Future<void> _leave(SupportSubId142 row) async {
++    final accepted = await showDialog<bool>(
++      context: context,
++      builder: (context) => AlertDialog(
++        title: Text(t('サポート連携を解除', 'Leave support connection')),
++        content: Text(
++          t(
++            '${row.companyName}のサブIDとの紐付けを解除します。会社の書類や出勤データは残ります。再度サポートする場合は、新しい招待が必要です。',
++            'Disconnect the sub ID for ${row.companyName}. Company documents and attendance remain. A new invitation is required to connect again.',
++          ),
++        ),
++        actions: [
++          TextButton(
++            onPressed: () => Navigator.of(context).pop(false),
++            child: Text(t('キャンセル', 'Cancel')),
++          ),
++          FilledButton(
++            onPressed: () => Navigator.of(context).pop(true),
++            child: Text(t('連携を解除', 'Disconnect')),
++          ),
++        ],
++      ),
++    );
++    if (accepted != true || !mounted) return;
++    try {
++      await _repository!.leave(row);
++      if (mounted) await _load();
++    } catch (_) {
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(
++          SnackBar(
++            content: Text(
++              t(
++                '連携を解除できませんでした。再読み込みして確認してください。',
++                'Could not disconnect. Reload and check the connection.',
++              ),
++            ),
++          ),
++        );
++      }
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    SkoLanguageController.watch(context);
++    return Scaffold(
++      appBar: widget.showAppBar
++          ? AppBar(
++              title: Text(t('サブID管理', 'Support sub IDs')),
++              actions: [
++                if (widget.onOpenMain != null)
++                  TextButton(
++                    onPressed: widget.onOpenMain,
++                    child: Text(t('本IDのホーム', 'Main ID home')),
++                  ),
++                IconButton(
++                  tooltip: t('再読み込み', 'Reload'),
++                  onPressed: _loading ? null : () => _load(),
++                  icon: const Icon(Icons.refresh),
++                ),
++              ],
++            )
++          : null,
++      body: ListView(
++        padding: const EdgeInsets.all(16),
++        children: [
++          Text(
++            t('サポートしている会社', 'Companies you support'),
++            style: Theme.of(context).textTheme.titleLarge,
++          ),
++          const SizedBox(height: 12),
++          Text(
++            t(
++              '会社から預かったサブIDを、本IDに紐付けて管理します。会社ごとの権限とパスワードは別々です。',
++              'Manage company-owned sub IDs linked to your main ID. Each company has separate permissions and credentials.',
++            ),
++          ),
++          const SizedBox(height: 16),
++          if (_loading) const LinearProgressIndicator(),
++          if (_failed)
++            Card(
++              child: Padding(
++                padding: const EdgeInsets.all(16),
++                child: Column(
++                  children: [
++                    Text(
++                      t(
++                        '本IDのサポート一覧を確認できませんでした。ログイン状態を確認して再読み込みしてください。',
++                        'Could not verify your support list. Check your main sign-in and reload.',
++                      ),
++                    ),
++                    TextButton(
++                      onPressed: () => _load(),
++                      child: Text(t('再読み込み', 'Reload')),
++                    ),
++                  ],
++                ),
++              ),
++            ),
++          if (!_loading && !_failed && _items.isEmpty)
++            Padding(
++              padding: const EdgeInsets.symmetric(vertical: 24),
++              child: Text(t('登録されたサブIDはありません。', 'No sub IDs are registered.')),
++            ),
++          for (final row in _items)
++            Card(
++              key: ValueKey(row.id),
++              child: Padding(
++                padding: const EdgeInsets.all(16),
++                child: Column(
++                  crossAxisAlignment: CrossAxisAlignment.start,
++                  children: [
++                    Text(
++                      row.companyName,
++                      style: Theme.of(context).textTheme.titleMedium,
++                    ),
++                    const SizedBox(height: 8),
++                    Wrap(
++                      crossAxisAlignment: WrapCrossAlignment.center,
++                      children: [
++                        Text(row.displayName),
++                        IconButton(
++                          tooltip: t('表示名を変更', 'Change display name'),
++                          icon: const Icon(Icons.edit_outlined),
++                          onPressed: () => _editAlias(row),
++                        ),
++                      ],
++                    ),
++                    if (row.recipientAlias != null)
++                      Text('${t('発行元の名前', 'Issuer name')}: ${row.issuedName}'),
++                    Text(
++                      row.state == 'awaiting_approval'
++                          ? t('会社の承認待ち', 'Waiting for company approval')
++                          : row.state == 'active'
++                          ? t('利用可能', 'Available')
++                          : row.state == 'ended'
++                          ? t('連携終了', 'Ended')
++                          : row.state == 'paused'
++                          ? t('一時停止', 'Paused')
++                          : row.credentialsReady
++                          ? t(
++                              '認証設定済み・権限確認中',
++                              'Credentials ready; verifying permissions',
++                            )
++                          : t('連携準備中', 'Preparing connection'),
++                    ),
++                    Text(
++                      row.requestedAccess == 'company_selected'
++                          ? t('カードごとの閲覧・編集設定', 'Card-specific read/edit access')
++                          : row.fullAccessRequested
++                          ? t(
++                              '希望権限：フルアクセス',
++                              'Requested access: full company support',
++                            )
++                          : t('希望権限：閲覧のみ', 'Requested access: read only'),
++                    ),
++                    if (row.companyApproved)
++                      Text(t('発行会社の承認済み', 'Approved by issuing company')),
++                    if (row.preparerApproved)
++                      Text(
++                        t(
++                          '準備元管理者の承認済み',
++                          'Approved by the preparing-company administrator',
++                        ),
++                      ),
++                    if (row.canLogin)
++                      FilledButton.icon(
++                        icon: const Icon(Icons.login),
++                        label: Text(t('会社を開く', 'Open company')),
++                        onPressed: () => showDialog<bool>(
++                          context: context,
++                          barrierDismissible: false,
++                          builder: (_) => SupportLoginDialog146(
++                            companyName: row.companyName,
++                            onLogin: (password, current) =>
++                                _repository!.login(row, password, current),
++                          ),
++                        ),
++                      ),
++                    if (row.linkState == 'approved' && row.state != 'ended')
++                      TextButton(
++                        onPressed: () => _leave(row),
++                        child: Text(t('連携を解除', 'Disconnect')),
++                      ),
++                    if (row.canSetCredentials)
++                      FilledButton(
++                        onPressed: () async {
++                          final result = await Navigator.of(context).push<bool>(
++                            MaterialPageRoute(
++                              builder: (_) =>
++                                  SupportCredentialSetup143(sub: row),
++                            ),
++                          );
++                          if (result == true && mounted) await _load();
++                        },
++                        child: Text(t('認証を設定', 'Set up credentials')),
++                      ),
++                    if (row.credentialsReady)
++                      Text(
++                        row.canLogin
++                            ? t(
++                                'この会社のサブID用パスワードでログインできます。',
++                                'Sign in with this company sub ID password.',
++                              )
++                            : t(
++                                '会社の承認と業務権限の確認を待っています。',
++                                'Waiting for company approval and business access verification.',
++                              ),
++                      ),
++                  ],
++                ),
++              ),
++            ),
++          if (_next != null && !_loading)
++            TextButton(
++              onPressed: () => _load(more: true),
++              child: Text(t('さらに表示', 'Load more')),
++            ),
++        ],
++      ),
++    );
++  }
++}
+--- a/lib/features/support/support_invitation_page147.dart
++++ b/lib/features/support/support_invitation_page147.dart
+@@ -0,0 +1,264 @@
++import '../../international/language_switcher.dart';
++import 'support_text147.dart';
++
++import 'dart:async';
++
++import 'package:flutter/material.dart';
++import 'package:url_launcher/url_launcher.dart';
++
++import '../../data/supabase_backend.dart';
++import '../auth/secure_onboarding_pages.dart';
++import '../auth/secondary_protected_page.dart';
++import '../companies/company_invitation_tab.dart';
++import '../auth/invitation_installation_destination.dart';
++import '../shared/trade_document_form_session.dart';
++import 'support_sub_id_page142.dart';
++
++class SupportInvitationGuide147 extends StatefulWidget {
++  const SupportInvitationGuide147({
++    super.key,
++    required this.token,
++    required this.onContinue,
++  });
++  final String token;
++  final void Function(SecureAuthEntry entry) onContinue;
++  @override
++  State<SupportInvitationGuide147> createState() =>
++      _SupportInvitationGuide147State();
++}
++
++class _SupportInvitationGuide147State extends State<SupportInvitationGuide147> {
++  Map? _data;
++  bool _loading = true;
++  @override
++  void initState() {
++    super.initState();
++    unawaited(_load());
++  }
++
++  Future<void> _load() async {
++    try {
++      final value = await SupabaseBackend.client
++          .rpc('support_invite_context147', params: {'p_token': widget.token})
++          .timeout(const Duration(seconds: 8));
++      if (value is Map &&
++          value['protocol'] == 'sko-support-guide-v1' &&
++          value['company_name'] is String &&
++          value['issued_name'] is String &&
++          const [
++            'company_read_only',
++            'company_full_support',
++            'company_selected',
++          ].contains(value['requested_access_profile']) &&
++          const [
++            'available',
++            'claimed',
++            'expired',
++            'paused',
++          ].contains(value['status']) &&
++          DateTime.tryParse(value['expires_at']?.toString() ?? '') != null) {
++        if (mounted) setState(() => _data = value);
++      }
++    } catch (_) {
++    } finally {
++      if (mounted) setState(() => _loading = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final data = _data;
++    final usable =
++        data != null && const ['available', 'claimed'].contains(data['status']);
++    return Scaffold(
++      appBar: AppBar(
++        title: Text(supportText147('サポート招待')),
++        actions: const [SkoLanguageSwitcher()],
++      ),
++      body: ListView(
++        padding: const EdgeInsets.all(24),
++        children: [
++          if (_loading)
++            const LinearProgressIndicator()
++          else if (data == null)
++            Text(supportText147('招待を確認できません。会社から届いたリンクを開き直してください。'))
++          else ...[
++            Text(
++              supportChoice147(
++                '${data['company_name']}からの招待',
++                'Invitation from ${data['company_name']}',
++              ),
++              style: Theme.of(context).textTheme.headlineSmall,
++            ),
++            Text(
++              '${supportChoice147('サブID', 'Sub ID')}: ${data['issued_name']}',
++            ),
++            Text(
++              data['requested_access_profile'] == 'company_full_support'
++                  ? supportText147('会社業務のフルアクセス')
++                  : data['requested_access_profile'] == 'company_selected'
++                  ? supportText147('会社が選択したカードごとの閲覧・編集')
++                  : supportText147('会社が選択したカードの閲覧'),
++            ),
++            const SizedBox(height: 20),
++            Text(
++              supportChoice147(
++                '最初に、ご自身のSKO本IDを登録またはログインします。新規登録ではご自身の会社情報を登録してください。\n次に、この会社のサブIDを本IDへ紐付け、サブID専用のパスワードを設定します。会社の最終承認後に利用できます。',
++                'Register or sign in with your own SKO main ID. New users should enter their own company information. Then link this company’s sub ID and set its separate password. Company approval is required before access.',
++              ),
++            ),
++            if (!usable)
++              Text(supportText147('招待の期限切れ、または会社側で停止されています。会社へお問い合わせください。')),
++            FilledButton(
++              onPressed: usable
++                  ? () => widget.onContinue(
++                      SecureAuthEntry.administratorRegistration,
++                    )
++                  : null,
++              child: Text(supportText147('SKOを初めて登録する')),
++            ),
++            OutlinedButton(
++              onPressed: usable
++                  ? () => widget.onContinue(SecureAuthEntry.signIn)
++                  : null,
++              child: Text(supportText147('登録済みのSKOでログイン')),
++            ),
++            const SizedBox(height: 12),
++            Text(
++              supportText147(
++                'アプリを入れる場合は、テスト配布の利用資格を確認してください。インストール後は元のSMSリンクを開き直します。',
++              ),
++            ),
++            for (final destination in [
++              InvitationInstallationDestination.apple,
++              InvitationInstallationDestination.android,
++            ])
++              OutlinedButton(
++                onPressed: () => launchUrl(
++                  destination == InvitationInstallationDestination.android
++                      ? Uri.parse('https://skojapan.com/install/invite/')
++                      : destination.url,
++                  mode: LaunchMode.externalApplication,
++                ),
++                child: Text(
++                  supportChoice147(
++                    destination == InvitationInstallationDestination.android
++                        ? 'Androidの参加・ダウンロード案内'
++                        : destination.label,
++                    destination == InvitationInstallationDestination.apple
++                        ? 'Install with TestFlight'
++                        : 'Android enrollment and installation guide',
++                  ),
++                ),
++              ),
++            if (usable)
++              OutlinedButton(
++                onPressed: () => launchUrl(
++                  Uri(
++                    scheme: 'com.skworks.sko',
++                    host: 'login-callback',
++                    path: '/support-invite',
++                    queryParameters: {'token': widget.token},
++                  ),
++                  mode: LaunchMode.externalApplication,
++                ),
++                child: Text(supportText147('インストール済みのSKOで開く')),
++              ),
++            TextButton(
++              onPressed: () => launchUrl(
++                Uri.parse('https://app.skojapan.com/sko-support-guide147.pdf'),
++                mode: LaunchMode.externalApplication,
++              ),
++              child: Text(supportText147('案内PDFを開く')),
++            ),
++          ],
++        ],
++      ),
++    );
++  }
++}
++
++class SupportInvitationClaim147 extends StatefulWidget {
++  const SupportInvitationClaim147({
++    super.key,
++    required this.token,
++    required this.onSignOut,
++    required this.onOpenMain,
++  });
++  final String token;
++  final VoidCallback onSignOut, onOpenMain;
++  @override
++  State<SupportInvitationClaim147> createState() =>
++      _SupportInvitationClaim147State();
++}
++
++class _SupportInvitationClaim147State extends State<SupportInvitationClaim147> {
++  bool _busy = false, _linked = false, _failed = false;
++  Future<void> _claim() async {
++    if (_busy) return;
++    setState(() => _busy = true);
++    final client = SupabaseBackend.client;
++    final actor = client.auth.currentUser?.id;
++    final lease = TradeDocumentFormSession(client);
++    try {
++      await lease.ready();
++      final value = await lease.rpc('claim_support_invite147', {
++        'p_token': widget.token,
++      });
++      await lease.ready();
++      if (value is! Map ||
++          value['protocol'] != 'sko-support-claim-v1' ||
++          value['actor_id'] != actor ||
++          value['access_effective'] != false) {
++        throw StateError('Unverified claim');
++      }
++      writeCompanyInvitationTab('');
++      if (mounted) setState(() => _linked = true);
++    } catch (_) {
++      if (mounted) setState(() => _failed = true);
++    } finally {
++      lease.dispose();
++      if (mounted) setState(() => _busy = false);
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    if (_linked) {
++      return SecondaryProtectedPage(
++        title: supportText147('サブID管理'),
++        child: SupportSubIdPage142(onOpenMain: widget.onOpenMain),
++      );
++    }
++    final user = SupabaseBackend.client.auth.currentUser;
++    return Scaffold(
++      appBar: AppBar(title: Text(supportText147('サポートIDの受け取り'))),
++      body: ListView(
++        padding: const EdgeInsets.all(24),
++        children: [
++          Text(
++            '${supportChoice147('ログイン中の本ID', 'Signed-in main ID')}: ${user?.phone?.isNotEmpty == true ? user!.phone : user?.email ?? ''}',
++          ),
++          Text(
++            supportChoice147(
++              'この本IDに招待されたサブIDを紐付けます。会社の承認担当者には、登録名と連絡先が表示されます。\n受け取った後も、専用パスワードの設定と会社の承認が済むまで業務データは開けません。',
++              'Link the invited sub ID to this main ID. Your registered name and contact details will be shown to the company for approval. Business data remains unavailable until password setup and company approval.',
++            ),
++          ),
++          if (_failed)
++            Text(
++              supportText147('受け取れませんでした。招待の期限、会社の利用状態、ログイン中の本IDを確認してください。'),
++            ),
++          FilledButton(
++            onPressed: _busy ? null : _claim,
++            child: Text(supportText147('この本IDでサブIDを受け取る')),
++          ),
++          TextButton(
++            onPressed: _busy ? null : widget.onSignOut,
++            child: Text(supportText147('別の本IDでログインする')),
++          ),
++        ],
++      ),
++    );
++  }
++}
+--- a/lib/features/support/support_text147.dart
++++ b/lib/features/support/support_text147.dart
+@@ -0,0 +1,80 @@
++import '../../international/language_controller.dart';
++
++String supportText147(String text) =>
++    SkoLanguageController.isEnglish ? (_english147[text] ?? text) : text;
++const _english147 = <String, String>{
++  'カードごとの閲覧・編集設定': 'Card-specific read/edit access',
++  '会社が選択したカードごとの閲覧・編集':
++      'Card-specific read/edit access selected by the company',
++  'サブID管理': 'Sub ID management',
++  'サポートしている会社': 'Companies you support',
++  '自社のサブID': 'Your company’s sub IDs',
++  'キャンセル': 'Cancel',
++  '確認して実行': 'Confirm',
++  '閉じる': 'Close',
++  '案内文をコピー': 'Copy invitation',
++  'SMSの案内文': 'SMS invitation draft',
++  '自社のサブIDを作成': 'Create a company sub ID',
++  '会社側の表示名': 'Company display name',
++  '例：サポートID（山田先生）': 'Example: Support ID (Yamada)',
++  'フルアクセス': 'Full access',
++  '会社業務の編集を含みます': 'Includes editing company business data',
++  '閲覧を許可するカードを選択してください。': 'Select the cards this person can read.',
++  '招待の受け取りと認証設定の後に、会社側の承認が必要です。':
++      'Company approval is required after acceptance and credential setup.',
++  '招待を作成': 'Create invitation',
++  '保存': 'Save',
++  '利用可能': 'Available',
++  '受け取り待ち': 'Awaiting acceptance',
++  '認証設定待ち': 'Awaiting credentials',
++  '会社の承認待ち': 'Awaiting company approval',
++  '停止中': 'Paused',
++  '終了': 'End',
++  'サポート連携': 'Support connection',
++  'サポート連携を再開': 'Resume support connections',
++  'サポート連携を停止': 'Pause support connections',
++  '承認済みのIDが再び利用可能になります。': 'Approved sub IDs will become available again.',
++  'この会社のサポートIDから業務を開けなくなります。':
++      'Support sub IDs will no longer be able to open this company’s business data.',
++  '読み込めませんでした。再読み込みしてください。': 'Could not load. Please refresh.',
++  '操作できませんでした。再読み込みして確認してください。':
++      'The action could not be completed. Refresh and check the current state.',
++  '選択したカードの閲覧のみ': 'Read selected cards only',
++  '表示名': 'Display name',
++  '招待を作り直す': 'Replace invitation',
++  'サポート利用を承認': 'Approve support access',
++  '会社として承認': 'Approve as company',
++  '連携を終了': 'End connection',
++  '連携を停止': 'Pause connection',
++  '連携を再開': 'Resume connection',
++  '停止': 'Pause',
++  '再開': 'Resume',
++  '再読み込み': 'Refresh',
++  'このIDでのサポート利用を終了します。会社の書類や履歴は残ります。':
++      'End support access for this ID. Company documents and history are retained.',
++  'リンクを受け取る相手を確認して送ってください。ここでは送信されません。':
++      'Check the recipient before sending. This screen does not send the message.',
++  'この会社の業務をサポートしてもらうためのIDです。相手の本IDに紐付け、会社ごとに権限とパスワードを分けます。':
++      'These IDs let people support your company. Each links to the recipient’s main ID with separate company permissions and passwords.',
++  'サポート招待': 'Support invitation',
++  '招待を確認できません。会社から届いたリンクを開き直してください。':
++      'Could not verify the invitation. Reopen the link sent by the company.',
++  '会社業務のフルアクセス': 'Full business access',
++  '会社が選択したカードの閲覧': 'Read cards selected by the company',
++  '招待の期限切れ、または会社側で停止されています。会社へお問い合わせください。':
++      'The invitation has expired or has been paused. Contact the company.',
++  'SKOを初めて登録する': 'Register for SKO',
++  '登録済みのSKOでログイン': 'Sign in to existing SKO',
++  '案内PDFを開く': 'Open PDF guide',
++  'インストール済みのSKOで開く': 'Open installed SKO',
++  'サポートIDの受け取り': 'Accept support sub ID',
++  'この本IDでサブIDを受け取る': 'Accept with this main ID',
++  '別の本IDでログインする': 'Sign in with a different main ID',
++  '受け取れませんでした。招待の期限、会社の利用状態、ログイン中の本IDを確認してください。':
++      'Could not accept. Check the invitation, company availability and signed-in main ID.',
++  'アプリを入れる場合は、テスト配布の利用資格を確認してください。インストール後は元のSMSリンクを開き直します。':
++      'Check eligibility for test distribution before installing. After installation, reopen the original SMS link.',
++};
++
++String supportChoice147(String japanese, String english) =>
++    SkoLanguageController.isEnglish ? english : japanese;
+--- a/test/issued_support147_test.dart
++++ b/test/issued_support147_test.dart
+@@ -0,0 +1,336 @@
++import 'dart:async';
++import 'package:sk_works/features/people/member_card_permission.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:sk_works/features/support/issued_support_repository147.dart';
++import 'package:sk_works/features/support/issued_support_page147.dart';
++
++const actor = '11111111-1111-4111-8111-111111111111',
++    company = '22222222-2222-4222-8222-222222222222';
++Map<String, dynamic> workspace() => {
++  'protocol': 'sko-support-issuer-v1',
++  'actor_id': actor,
++  'company_id': company,
++  'company_name': '仮名建設',
++  'enabled': true,
++  'contracted_seats': null,
++  'card_keys': ['employee_resources'],
++  'items': [],
++};
++
++class Gateway extends SupportIssuerGateway147 {
++  final changes = StreamController<void>.broadcast(sync: true);
++  bool? full;
++  int fullRequests = 0;
++  List<Map<String, dynamic>> rows = [];
++  @override
++  Future<void> requestFull(IssuedSupport147 row) async {
++    fullRequests++;
++  }
++
++  Set<String>? reads;
++  Map<String, MemberCardAccess>? selected;
++  List<String> cardKeys = ['employee_resources'];
++  @override
++  Future<SupportIssuedInvite147> createSelected(
++    String name,
++    Map<String, MemberCardAccess> cards,
++  ) async {
++    selected = Map.of(cards);
++    throw StateError('fixture stops before issuing');
++  }
++
++  @override
++  Stream<void> get identityChanges => changes.stream;
++  @override
++  Future<IssuedSupportWorkspace147> load() async =>
++      IssuedSupportWorkspace147.parse(
++        {...workspace(), 'items': rows, 'card_keys': cardKeys},
++        actor,
++        company,
++      );
++  @override
++  Future<SupportIssuedInvite147> create(
++    String name,
++    bool full,
++    Set<String> reads,
++  ) async {
++    this.full = full;
++    this.reads = Set.of(reads);
++    throw StateError('fixture stops before issuing');
++  }
++
++  @override
++  Future<void> enable(bool enabled) async {}
++  @override
++  Future<void> approve(IssuedSupport147 row) async {}
++  @override
++  Future<void> rename(IssuedSupport147 row, String name) async {}
++  @override
++  Future<void> manage(IssuedSupport147 row, String action) async {}
++  @override
++  Future<SupportIssuedInvite147> rotate(IssuedSupport147 row) async =>
++      throw UnimplementedError();
++}
++
++void main() {
++  test(
++    'support card choices exclude agreed common cards and preserve business choices',
++    () {
++      final parsed = IssuedSupportWorkspace147.parse(
++        {
++          ...workspace(),
++          'card_keys': [
++            'company_documents',
++            'admin_sites',
++            'vehicle_routes',
++            'employee_resources',
++            'attendance_list',
++            'payroll_review',
++          ],
++        },
++        actor,
++        company,
++      );
++      expect(parsed.cards, [
++        'employee_resources',
++        'attendance_list',
++        'payroll_review',
++      ]);
++    },
++  );
++
++  testWidgets(
++    'full upgrade requires explicit confirmation for the active read-only ID',
++    (tester) async {
++      final g = Gateway();
++      addTearDown(g.changes.close);
++      g.rows = [
++        {
++          'sub_id': '33333333-3333-4333-8333-333333333333',
++          'issued_name': '仮名テストID',
++          'revision': 4,
++          'state': 'active',
++          'company_state': 'enabled',
++          'recipient_name': '仮名担当者',
++          'recipient_contact': null,
++          'can_approve': false,
++          'can_rotate': false,
++          'requested_access_profile': 'company_read_only',
++        },
++      ];
++      await tester.pumpWidget(
++        MaterialApp(
++          home: Scaffold(body: IssuedSupportPage147(repository: g)),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('フルアクセスへ変更'));
++      await tester.pumpAndSettle();
++      expect(g.fullRequests, 0);
++      expect(find.textContaining('再承認まで利用は一時停止'), findsOneWidget);
++      await tester.tap(find.text('キャンセル'));
++      await tester.pumpAndSettle();
++      expect(g.fullRequests, 0);
++      await tester.tap(find.text('フルアクセスへ変更'));
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('確認して実行'));
++      await tester.pumpAndSettle();
++      expect(g.fullRequests, 1);
++    },
++  );
++
++  test(
++    'issuer workspace rejects another actor or company and unknown cards',
++    () {
++      for (final changes in [
++        {'actor_id': company},
++        {'company_id': actor},
++        {
++          'card_keys': ['global_master'],
++        },
++      ]) {
++        expect(
++          () => IssuedSupportWorkspace147.parse(
++            {...workspace(), ...changes},
++            actor,
++            company,
++          ),
++          throwsFormatException,
++        );
++      }
++    },
++  );
++  test('SMS invitation accepts only token in exact first-party fragment', () {
++    final token = List.filled(64, 'a').join();
++    final base = {
++      'protocol': 'sko-support-issued-v1',
++      'actor_id': actor,
++      'company_id': company,
++      'sub_id': '33333333-3333-4333-8333-333333333333',
++      'issued_name': '仮名先生',
++      'invite_url': 'https://app.skojapan.com/#/support-invite?token=$token',
++      'expires_at': '2026-12-12T00:00:00Z',
++      'access_effective': false,
++    };
++    expect(SupportIssuedInvite147.parse(base, actor, company).name, '仮名先生');
++    for (final url in [
++      'https://example.com/#/support-invite?token=$token',
++      'https://app.skojapan.com/?token=$token',
++      'https://app.skojapan.com/#/support-invite?token=$token&other=1',
++    ]) {
++      expect(
++        () => SupportIssuedInvite147.parse(
++          {...base, 'invite_url': url},
++          actor,
++          company,
++        ),
++        throwsFormatException,
++      );
++    }
++  });
++  testWidgets(
++    'selected support starts hidden and requires at least one chosen card',
++    (tester) async {
++      final gateway = Gateway();
++      addTearDown(gateway.changes.close);
++      await tester.pumpWidget(
++        MaterialApp(
++          home: Scaffold(body: IssuedSupportPage147(repository: gateway)),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('自社のサブIDを作成'));
++      await tester.pumpAndSettle();
++      expect(
++        tester.widget<SwitchListTile>(find.byType(SwitchListTile).last).value,
++        false,
++      );
++      expect(
++        tester
++            .widget<DropdownButtonFormField<MemberCardAccess>>(
++              find.byType(DropdownButtonFormField<MemberCardAccess>),
++            )
++            .initialValue,
++        MemberCardAccess.none,
++      );
++      await tester.enterText(find.byType(TextField), 'サポートID（仮名先生）');
++      await tester.pumpAndSettle();
++      expect(
++        tester
++            .widget<FilledButton>(find.widgetWithText(FilledButton, '招待を作成'))
++            .onPressed,
++        isNull,
++      );
++      await tester.tap(
++        find.byKey(const ValueKey('support-card-employee_resources')),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('閲覧のみ').last);
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('招待を作成'));
++      await tester.pumpAndSettle();
++      expect(gateway.selected, {'employee_resources': MemberCardAccess.read});
++      expect(gateway.full, isNull);
++    },
++  );
++  testWidgets('read-only cards never offer editing while editable cards do', (
++    tester,
++  ) async {
++    await tester.pumpWidget(
++      const MaterialApp(
++        home: Scaffold(
++          body: CreateSupportDialog168(
++            cards: ['attendance_list', 'employee_resources'],
++          ),
++        ),
++      ),
++    );
++    await tester.pumpAndSettle();
++    await tester.tap(
++      find.byKey(const ValueKey('support-card-attendance_list')),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('閲覧・編集'), findsNothing);
++    await tester.tap(find.text('閲覧のみ').last);
++    await tester.pumpAndSettle();
++    await tester.tap(
++      find.byKey(const ValueKey('support-card-employee_resources')),
++    );
++    await tester.pumpAndSettle();
++    expect(find.text('閲覧・編集'), findsOneWidget);
++  });
++  testWidgets(
++    'editable choice survives toggling full access without leaking a full grant',
++    (tester) async {
++      final gateway = Gateway();
++      addTearDown(gateway.changes.close);
++      await tester.pumpWidget(
++        MaterialApp(
++          home: Scaffold(body: IssuedSupportPage147(repository: gateway)),
++        ),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('自社のサブIDを作成'));
++      await tester.pumpAndSettle();
++      await tester.enterText(find.byType(TextField), '仮名サポート');
++      await tester.tap(
++        find.byKey(const ValueKey('support-card-employee_resources')),
++      );
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('閲覧・編集').last);
++      await tester.pumpAndSettle();
++      await tester.tap(find.byType(SwitchListTile).last);
++      await tester.pumpAndSettle();
++      await tester.tap(find.byType(SwitchListTile).last);
++      await tester.pumpAndSettle();
++      await tester.tap(find.text('招待を作成'));
++      await tester.pumpAndSettle();
++      expect(gateway.selected, {'employee_resources': MemberCardAccess.edit});
++      expect(gateway.full, isNull);
++    },
++  );
++  test(
++    'issued selected profile preserves modes and rejects mismatched role or unsupported edits',
++    () {
++      final row = <String, dynamic>{
++        'sub_id': '33333333-3333-4333-8333-333333333333',
++        'issued_name': '仮名先生',
++        'revision': 0,
++        'state': 'awaiting_recipient',
++        'company_state': 'enabled',
++        'can_approve': false,
++        'can_rotate': true,
++        'requested_access_profile': 'company_selected',
++        'role': 'manager',
++        'requested_cards': {
++          'employee_resources': 'edit',
++          'payroll_review': 'read',
++        },
++      };
++      final parsed = IssuedSupport147.parse(row);
++      expect(parsed.cardAccess, {
++        'employee_resources': MemberCardAccess.edit,
++        'payroll_review': MemberCardAccess.read,
++      });
++      expect(
++        () => IssuedSupport147.parse({...row, 'role': 'viewer'}),
++        throwsFormatException,
++      );
++      expect(
++        () => IssuedSupport147.parse({
++          ...row,
++          'requested_cards': {'shift_schedule': 'edit'},
++        }),
++        throwsFormatException,
++      );
++      expect(
++        () => IssuedSupport147.parse({
++          ...row,
++          'requested_cards': {'company_documents': 'edit'},
++        }),
++        throwsFormatException,
++      );
++    },
++  );
++}
+--- a/test/support_sub_id142_test.dart
++++ b/test/support_sub_id142_test.dart
+@@ -0,0 +1,185 @@
++import 'dart:async';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:sk_works/features/support/support_sub_id_repository142.dart';
++import 'package:sk_works/features/support/support_sub_id_page142.dart';
++
++const actor = '11111111-1111-4111-8111-111111111111';
++Map<String, dynamic> item(int index) => {
++  'sub_id': '22222222-2222-4222-8222-${index.toString().padLeft(12, '0')}',
++  'company_id': '33333333-3333-4333-8333-${index.toString().padLeft(12, '0')}',
++  'company_name': '仮名会社$index',
++  'display_name': 'サポートID（仮名）',
++  'issued_name': 'サポートID（仮名）',
++  'recipient_display_name': null,
++  'name_revision': 0,
++  'preparer_approved': false,
++  'credential_ready': false,
++  'role': 'manager',
++  'requested_access_profile': 'company_full_support',
++  'state': 'preparation_pending',
++  'link_state': 'pending',
++  'company_state': 'enabled',
++  'credential_state': 'unset',
++  'company_approval_pending': true,
++  'can_login': false,
++  'access_effective': false,
++};
++Map<String, dynamic> response(List<Object?> items) => {
++  'contract_version': 144,
++  'actor_id': actor,
++  'main_id': actor,
++  'items': items,
++};
++
++class FakeSupport extends SupportSubGateway142 {
++  final changes = StreamController<void>.broadcast(sync: true);
++  Future<SupportSubPage142>? next;
++  @override
++  Stream<void> get identityChanges => changes.stream;
++  @override
++  Future<SupportSubPage142> load({String? after}) =>
++      next ??
++      Future.value(
++        SupportSubPage142.parse(response([item(1), item(2), item(3)]), actor),
++      );
++}
++
++void main() {
++  test('requires exact authenticated main identity', () {
++    expect(
++      () => SupportSubPage142.parse({
++        ...response([]),
++        'actor_id': 'other',
++      }, actor),
++      throwsFormatException,
++    );
++  });
++  test('preparation cannot advertise a login or effective access', () {
++    for (final field in ['can_login', 'access_effective']) {
++      expect(
++        () => SupportSubId142.parse({...item(1), field: true}),
++        throwsFormatException,
++      );
++    }
++  });
++  test('full support is a request, not owner role', () {
++    expect(SupportSubId142.parse(item(1)).fullAccessRequested, true);
++    expect(
++      () => SupportSubId142.parse({...item(1), 'role': 'owner'}),
++      throwsFormatException,
++    );
++    expect(
++      () => SupportSubId142.parse({...item(1), 'role': 'viewer'}),
++      throwsFormatException,
++    );
++  });
++  test('rejects duplicate company preparations', () {
++    expect(
++      () => SupportSubPage142.parse(
++        response([
++          item(1),
++          {...item(2), 'company_id': item(1)['company_id']},
++        ]),
++        actor,
++      ),
++      throwsFormatException,
++    );
++  });
++  test('nonempty list requires registered main identity', () {
++    expect(
++      () => SupportSubPage142.parse({
++        ...response([item(1)]),
++        'main_id': null,
++      }, actor),
++      throwsFormatException,
++    );
++  });
++  testWidgets(
++    'three companies are preparing full support with no login action',
++    (tester) async {
++      final fake = FakeSupport();
++      addTearDown(fake.changes.close);
++      await tester.pumpWidget(
++        MaterialApp(home: SupportSubIdPage142(repository: fake)),
++      );
++      await tester.pumpAndSettle();
++      for (var i = 1; i <= 3; i++) {
++        expect(find.text('仮名会社$i'), findsOneWidget);
++      }
++      expect(find.text('連携準備中'), findsNWidgets(3));
++      expect(find.text('希望権限：フルアクセス'), findsNWidgets(3));
++      expect(find.text('ログイン'), findsNothing);
++    },
++  );
++  testWidgets(
++    'approved preparation offers credential setup without business login',
++    (tester) async {
++      final fake = FakeSupport();
++      addTearDown(fake.changes.close);
++      fake.next = Future.value(
++        SupportSubPage142.parse(
++          response([
++            {...item(1), 'preparer_approved': true},
++          ]),
++          actor,
++        ),
++      );
++      await tester.pumpWidget(
++        MaterialApp(home: SupportSubIdPage142(repository: fake)),
++      );
++      await tester.pumpAndSettle();
++      expect(find.text('認証を設定'), findsOneWidget);
++      await tester.tap(find.text('認証を設定'));
++      await tester.pumpAndSettle();
++      expect(find.text('サブIDの認証設定'), findsOneWidget);
++      expect(find.byType(TextField), findsNWidgets(4));
++      for (final field in tester.widgetList<TextField>(
++        find.byType(TextField),
++      )) {
++        expect(field.obscureText, isTrue);
++        expect(field.enableSuggestions, isFalse);
++      }
++      expect(find.text('紐付けを承認して認証を設定'), findsOneWidget);
++    },
++  );
++  testWidgets('account changes clear cached company names before reload', (
++    tester,
++  ) async {
++    final fake = FakeSupport();
++    addTearDown(fake.changes.close);
++    await tester.pumpWidget(
++      MaterialApp(home: SupportSubIdPage142(repository: fake)),
++    );
++    await tester.pumpAndSettle();
++    final waiting = Completer<SupportSubPage142>();
++    fake.next = waiting.future;
++    fake.changes.add(null);
++    await tester.pump();
++    expect(find.text('仮名会社1'), findsNothing);
++    waiting.complete(SupportSubPage142.parse(response([]), actor));
++    await tester.pumpAndSettle();
++    expect(find.text('登録されたサブIDはありません。'), findsOneWidget);
++  });
++  test(
++    'selected manager and viewer are not advertised as full company support',
++    () {
++      for (final role in ['manager', 'viewer']) {
++        final parsed = SupportSubId142.parse({
++          ...item(1),
++          'requested_access_profile': 'company_selected',
++          'role': role,
++        });
++        expect(parsed.fullAccessRequested, false);
++      }
++      expect(
++        () => SupportSubId142.parse({
++          ...item(1),
++          'requested_access_profile': 'company_selected',
++          'role': 'owner',
++        }),
++        throwsFormatException,
++      );
++    },
++  );
++}
+--- a/test/support_company_login146_test.dart
++++ b/test/support_company_login146_test.dart
+@@ -0,0 +1,281 @@
++import 'dart:convert';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:http/http.dart' as http;
++import 'package:http/testing.dart';
++import 'package:supabase_flutter/supabase_flutter.dart';
++import 'package:sk_works/features/support/support_company_login146.dart';
++import 'app_auth_mutation_gateway_test.dart' as fixture;
++
++const sub = '60000000-0000-0000-0000-000000000005';
++const company = '60000000-0000-0000-0000-000000000006';
++Map<String, dynamic> authenticatedSession({
++  String uid = fixture.actor,
++  String sid = fixture.sid,
++}) {
++  final value = fixture.session(uid: uid, sessionId: sid);
++  final parts = (value['access_token'] as String).split('.');
++  final claims =
++      jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
++          as Map;
++  claims['role'] = 'authenticated';
++  parts[1] = base64Url
++      .encode(utf8.encode(jsonEncode(claims)))
++      .replaceAll('=', '');
++  value['access_token'] = parts.join('.');
++  return value;
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  late fixture.Wire main;
++  late List<http.Request> isolatedCalls;
++  late Map<String, dynamic> context, scope, bound;
++  late Map<String, dynamic> supportUser;
++  late bool current;
++  late bool rejectPassword;
++  late SupportCompanyLogin146 service;
++  setUp(() async {
++    main = fixture.Wire();
++    await main.client.auth.setInitialSession(
++      jsonEncode(authenticatedSession()),
++    );
++    await Future<void>.delayed(Duration.zero);
++    isolatedCalls = [];
++    current = true;
++    rejectPassword = false;
++    supportUser = {
++      ...fixture.user(fixture.other),
++      'app_metadata': {'sko_support_sub_id': sub},
++    };
++    context = {
++      'protocol': 'sko-support-login-v2',
++      'secondary_handoff': List.filled(64, 'a').join(),
++      'main_actor_id': fixture.actor,
++      'main_session_id': fixture.sid,
++      'sub_id': sub,
++      'company_id': company,
++      'support_actor_id': fixture.other,
++      'login_email': 'support-${fixture.other}@subid.skojapan.invalid',
++    };
++    bound = {
++      'protocol': 'sko-support-secondary-bound-v1',
++      'actor_id': fixture.other,
++      'session_id': fixture.nextSid,
++      'main_actor_id': fixture.actor,
++      'main_session_id': fixture.sid,
++      'sub_id': sub,
++      'company_id': company,
++      'verified': true,
++    };
++    scope = {
++      'protocol': 'sko-support-business-v1',
++      'actor_id': fixture.other,
++      'session_id': fixture.nextSid,
++      'main_actor_id': fixture.actor,
++      'sub_id': sub,
++      'company_id': company,
++      'actual_role': 'manager',
++      'full_business': true,
++    };
++    main.respond = (request) async => fixture.Wire.json(
++      request.url.path.endsWith('/prepare_support_login165')
++          ? context
++          : supportUser,
++    );
++    service = SupportCompanyLogin146(
++      main.client,
++      endpoint148: 'https://support-fixture.invalid',
++      publicKey148: 'public-fixture',
++      httpClientFactory: () => MockClient((request) async {
++        http.Response json(Object value) => http.Response(
++          jsonEncode(value),
++          200,
++          headers: {'content-type': 'application/json'},
++          request: request,
++        );
++        isolatedCalls.add(request);
++        expect(
++          main.client.auth.currentUser?.id,
++          fixture.actor,
++          reason:
++              'Candidate HTTP checks must not publish a sign-in or sign-out to the main SDK.',
++        );
++        if (request.url.path.endsWith('/token') && rejectPassword)
++          return http.Response('{}', 401, request: request);
++        if (request.url.path.endsWith('/token'))
++          return json({
++            ...authenticatedSession(uid: fixture.other, sid: fixture.nextSid),
++            'user': supportUser,
++          });
++        if (request.url.path.endsWith('/user')) return json(supportUser);
++        if (request.url.path.endsWith('/complete_support_login165'))
++          return json(bound);
++        if (request.url.path.endsWith('/support_business_identity146'))
++          return json(scope);
++        if (request.url.path.endsWith('/logout'))
++          return http.Response('', 204, request: request);
++        throw StateError('Unexpected fixture request');
++      }),
++    );
++  });
++  tearDown(() async {
++    await main.client.dispose();
++  });
++  Future<void> login() => service.login(
++    subId: sub,
++    companyId: company,
++    actualRole: 'manager',
++    password: 'fixture-password',
++    isCurrent: () => current,
++  );
++  test(
++    'isolated Auth and exact server scope precede main session adoption',
++    () async {
++      await login();
++      expect(main.client.auth.currentUser?.id, fixture.other);
++      expect(
++        isolatedCalls
++            .map((r) => r.url.path)
++            .any((p) => p.endsWith('/support_business_identity146')),
++        true,
++      );
++      expect(
++        isolatedCalls.where((r) => r.url.path.endsWith('/logout')),
++        isEmpty,
++      );
++      expect(main.calls.any((r) => r.body.contains('fixture-password')), false);
++      final token = isolatedCalls.singleWhere(
++        (r) => r.url.path.endsWith('/token'),
++      );
++      expect(jsonDecode(token.body)['password'], 'fixture-password');
++    },
++  );
++  test(
++    'a different company scope rejects and retires only the candidate session',
++    () async {
++      scope['company_id'] = fixture.actor;
++      await expectLater(login(), throwsStateError);
++      expect(main.client.auth.currentUser?.id, fixture.actor);
++      expect(
++        isolatedCalls.where((r) => r.url.path.endsWith('/logout')),
++        hasLength(1),
++      );
++    },
++  );
++  test('main SID mismatch never attempts password authentication', () async {
++    context['main_session_id'] = fixture.nextSid;
++    await expectLater(login(), throwsStateError);
++    expect(isolatedCalls, isEmpty);
++    expect(main.client.auth.currentUser?.id, fixture.actor);
++  });
++  test(
++    'user-editable metadata cannot impersonate the trusted sub binding',
++    () async {
++      supportUser['app_metadata'] = <String, dynamic>{};
++      supportUser['user_metadata'] = {'sko_support_sub_id': sub};
++      await expectLater(login(), throwsStateError);
++      expect(main.client.auth.currentUser?.id, fixture.actor);
++      expect(
++        isolatedCalls.where((r) => r.url.path.endsWith('/logout')),
++        hasLength(1),
++      );
++    },
++  );
++  test('a revoked business grant is rejected before adoption', () async {
++    scope['full_business'] = false;
++    await expectLater(login(), throwsStateError);
++    expect(main.client.auth.currentUser?.id, fixture.actor);
++    expect(
++      isolatedCalls.where((r) => r.url.path.endsWith('/logout')),
++      hasLength(1),
++    );
++  });
++  test(
++    'refused password preserves the main session without logout events',
++    () async {
++      rejectPassword = true;
++      final events = <AuthState>[];
++      final subscription = main.client.auth.onAuthStateChange.listen(
++        events.add,
++      );
++      await expectLater(login(), throwsStateError);
++      await Future<void>.delayed(Duration.zero);
++      expect(main.client.auth.currentUser?.id, fixture.actor);
++      expect(
++        events.where((e) => e.event == AuthChangeEvent.signedOut),
++        isEmpty,
++      );
++      expect(
++        isolatedCalls.where((r) => r.url.path.endsWith('/logout')),
++        isEmpty,
++      );
++      await subscription.cancel();
++    },
++  );
++  test(
++    'read-only company scope is verified before adopting its viewer session',
++    () async {
++      scope['actual_role'] = 'viewer';
++      scope['full_business'] = false;
++      await service.login(
++        subId: sub,
++        companyId: company,
++        actualRole: 'viewer',
++        password: 'fixture-password',
++        isCurrent: () => current,
++      );
++      expect(main.client.auth.currentUser?.id, fixture.other);
++      final requests = isolatedCalls.where(
++        (r) => !r.url.path.endsWith('/token'),
++      );
++      expect(
++        requests.every(
++          (r) => r.headers['authorization']?.startsWith('Bearer ') == true,
++        ),
++        true,
++      );
++    },
++  );
++  test(
++    'an unverified secondary handoff cannot adopt a company session',
++    () async {
++      bound['verified'] = false;
++      await expectLater(login(), throwsStateError);
++      expect(main.client.auth.currentUser?.id, fixture.actor);
++      expect(
++        isolatedCalls.any(
++          (r) => r.url.path.endsWith('/support_business_identity146'),
++        ),
++        false,
++      );
++    },
++  );
++  test('another main session handoff is rejected before adoption', () async {
++    bound['main_session_id'] = fixture.nextSid;
++    await expectLater(login(), throwsStateError);
++    expect(main.client.auth.currentUser?.id, fixture.actor);
++  });
++  test(
++    'legacy prepare response cannot bypass main secondary binding',
++    () async {
++      context['protocol'] = 'sko-support-login-v1';
++      await expectLater(login(), throwsStateError);
++      expect(isolatedCalls, isEmpty);
++    },
++  );
++  test(
++    'selected manager uses scoped business access without an admin projection',
++    () async {
++      scope['full_business'] = false;
++      await service.login(
++        subId: sub,
++        companyId: company,
++        actualRole: 'manager',
++        fullBusiness: false,
++        password: 'fixture-password',
++        isCurrent: () => current,
++      );
++      expect(main.client.auth.currentUser?.id, fixture.other);
++    },
++  );
++}
+--- a/test/support_selected_payload168_test.dart
++++ b/test/support_selected_payload168_test.dart
+@@ -0,0 +1,79 @@
++import 'dart:convert';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:sk_works/features/people/member_card_permission.dart';
++import 'package:sk_works/features/support/issued_support_repository147.dart';
++import 'app_auth_mutation_gateway_test.dart' as fixture;
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  late fixture.Wire wire;
++  late SupportIssuerRepository147 repository;
++  const company = '60000000-0000-0000-0000-000000000006';
++  setUp(() async {
++    wire = fixture.Wire();
++    final seeded=fixture.session();
++    final parts=(seeded['access_token']as String).split('.');
++    final claims=jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))as Map;
++    claims['role']='authenticated';
++    parts[1]=base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=','');
++    seeded['access_token']=parts.join('.');
++    await wire.client.auth.setInitialSession(jsonEncode(seeded));
++    await Future<void>.delayed(Duration.zero);
++    repository = SupportIssuerRepository147(wire.client, company);
++    wire.respond = (_) async => fixture.Wire.json({
++      'protocol': 'sko-support-issued-v1',
++      'actor_id': fixture.actor,
++      'company_id': company,
++      'sub_id': fixture.other,
++      'issued_name': '仮名先生',
++      'invite_url':
++          'https://app.skojapan.com/#/support-invite?token=${List.filled(64, 'a').join()}',
++      'expires_at': DateTime.now()
++          .add(const Duration(days: 1))
++          .toUtc()
++          .toIso8601String(),
++      'access_effective': false,
++    });
++  });
++  tearDown(() async => wire.client.dispose());
++  test(
++    'mixed card choices reach the server exactly without requesting full access',
++    () async {
++      await repository.createSelected('仮名先生', {
++        'employee_resources': MemberCardAccess.edit,
++        'payroll_review': MemberCardAccess.read,
++        'invoice_payments': MemberCardAccess.none,
++      });
++      final request = wire.calls.singleWhere(
++        (r) => r.url.path.endsWith('/issue_support_sub147'),
++      );
++      final body = jsonDecode(request.body) as Map;
++      expect(body['p_profile'], 'company_selected');
++      expect(body['p_cards'], {
++        'employee_resources': 'edit',
++        'payroll_review': 'read',
++        'invoice_payments': 'none',
++      });
++      expect(body['p_company_id'], company);
++    },
++  );
++  test(
++    'unsupported edit, excluded cards and empty selection never issue an invitation',
++    () async {
++      for (final cards in <Map<String, MemberCardAccess>>[
++        {},
++        {'employee_resources': MemberCardAccess.none},
++        {'attendance_list': MemberCardAccess.edit},
++        {'shift_schedule': MemberCardAccess.edit},
++        {'company_documents': MemberCardAccess.read},
++        {'global_master': MemberCardAccess.edit},
++      ]) {
++        expect(
++          () => repository.createSelected('仮名先生', cards),
++          throwsFormatException,
++        );
++      }
++      expect(wire.calls, isEmpty);
++    },
++  );
++}

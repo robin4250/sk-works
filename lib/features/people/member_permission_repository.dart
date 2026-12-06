@@ -172,6 +172,7 @@ class MemberPermissionRepository {
     if (session == null) throw StateError('ログインが必要です');
     final value = await _client
         .rpc('read_member_card_grants', params: {'p_user_id': userId})
+        .setHeader('x-sko-card-contract', '142')
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (_client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン状態が変わりました。画面を開き直してください');
@@ -216,6 +217,7 @@ class MemberPermissionRepository {
               },
             },
           )
+          .setHeader('x-sko-card-contract', '142')
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
       if (_client.auth.currentSession?.accessToken != session.accessToken) {
         throw StateError('ログイン状態が変わりました。画面を開き直してください');

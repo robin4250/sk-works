@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:sk_works/features/auth/secondary_reset_session_guard.dart';
 import 'package:sk_works/features/attendance/employee_shift_capture58.dart';
 import 'dart:typed_data';
 
@@ -30,6 +33,20 @@ class _Repository implements AttendanceVerificationRepository {
     verificationMode: 'manual',
     routeId: 'route',
   );
+  @override
+  SecondaryResetSessionGuard? captureDeferredRead139({void Function()? onInvalidated}) {
+    Session current() {
+      String part(Object v) => base64Url.encode(utf8.encode(jsonEncode(v))).replaceAll('=', '');
+      return Session.fromJson({
+        'access_token': '${part({'alg': 'HS256'})}.${part({'sub': actor, 'role': 'authenticated', 'session_id': 'fixture-checkout-session', 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.synthetic',
+        'refresh_token': 'fixture', 'token_type': 'bearer', 'expires_in': 3600,
+        'user': {'id': actor, 'aud': 'authenticated', 'created_at': '2026-10-01T00:00:00Z'},
+      })!;
+    }
+    return SecondaryResetSessionGuard(currentSession: current, changes: const Stream.empty(), onInvalidated: onInvalidated);
+  }
+  @override
+  Future<String> captureCompanyId() async => 'company';
   @override
   String? get userId => actor;
   @override
@@ -139,7 +156,10 @@ void main() {
       await tester.pumpAndSettle();
       await revealControl(tester, find.text('退勤を確定'));
       await tester.tap(find.text('退勤を確定'));
-      await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('clock-in-confirm139')));
+    await tester.pumpAndSettle();
       expect(repository.inserts, 1);
       expect(reports, 1);
       expect(find.textContaining('退勤は記録済みです'), findsOneWidget);
@@ -161,6 +181,9 @@ void main() {
           openSavedReport: (_, saved) async {}))), child: const Text('Open'))))));
     await tester.tap(find.text('Open')); await tester.pumpAndSettle();
     await revealControl(tester, find.text('退勤を確定')); await tester.tap(find.text('退勤を確定'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('clock-in-confirm139')));
     await tester.pumpAndSettle();
     expect(repository.inserts, 1); expect(reportReader.reads, 1);
     expect(find.text('日報を再開'), findsOneWidget);
@@ -181,6 +204,9 @@ void main() {
       openSavedReport: (_, saved) async {})));
     await tester.pumpAndSettle();
     await revealControl(tester, find.text('退勤を確定')); await tester.tap(find.text('退勤を確定'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('clock-in-confirm139')));
     await tester.pumpAndSettle();
     expect(repository.inserts, 1); expect(find.text('日報を再開'), findsOneWidget);
     expect(find.textContaining('退勤は記録済みです。日報を開けませんでした'), findsOneWidget);

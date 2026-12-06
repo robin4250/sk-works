@@ -64,8 +64,9 @@ class _PayrollPendingAttendancePanelState
       if (!mounted || generation != _generation) return;
       setState(() => _error = '未確定の勤務を確認できませんでした。');
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _loading = false);
+      }
     }
   }
 

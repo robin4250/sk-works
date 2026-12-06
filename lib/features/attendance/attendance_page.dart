@@ -479,8 +479,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
       decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
       validator: (value) {
         final number = double.tryParse(value ?? '');
-        if (number == null || number < 0)
+        if (number == null || number < 0) {
           return SkoLanguageController.tr("0以上の数値を入力してください");
+        }
         return null;
       },
     );

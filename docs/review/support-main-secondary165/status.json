@@ -1,0 +1,12 @@
+{
+  "serverMigrationDeployed": true,
+  "clientTestsPassed": 20,
+  "webBuilt": true,
+  "webRootPublished": false,
+  "android165Installed": true,
+  "realMainToSubVerified": false,
+  "existingThreeIdsAdopted": false,
+  "yoshidaPhoneRestored": false,
+  "webAssetsVerified": 96,
+  "stagingWebPublished": true
+}

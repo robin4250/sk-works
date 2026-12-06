@@ -335,8 +335,9 @@ class _AttendanceCorrectionApprovalsPageState
       if (!mounted || generation != _loadGeneration) return;
       if (error is AttendanceApprovalConflict) {
         _show(error.message(english: SkoLanguageController.isEnglish));
-        if (error.kind == AttendanceApprovalConflictKind.alreadyDecided)
+        if (error.kind == AttendanceApprovalConflictKind.alreadyDecided) {
           await _load();
+        }
         return;
       }
       final protectedMessage = protectedAttendanceAllowanceMessage(error);

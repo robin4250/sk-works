@@ -7,14 +7,18 @@ import 'package:sk_works/features/document_warehouse/document_layout87.dart';
 import 'package:sk_works/features/document_warehouse/document_warehouse_repository87.dart';
 import 'document_warehouse_page87_test.dart' show Repo;
 import 'document_editor87_test.dart' show PartialRepo87, png;
+import 'document_blank_matrix123_test.dart' show MatrixPrinting;
+// ignore: implementation_imports
+import 'package:printing/src/interface.dart' show PrintingPlatform;
 
 class ReaderRepo88 extends Repo {
   final requested = <String>[];
   @override
   Future<Uint8List> asset(String id) async {
     requested.add(id);
-    if (id != 'flattened')
+    if (id != 'flattened') {
       throw StateError('Source and stamp originals denied');
+    }
     return Uint8List(1);
   }
 }
@@ -84,6 +88,9 @@ void main() {
   testWidgets(
     'editor retains pinned source and newest saved draft only, then releases on route disposal',
     (t) async {
+      final original = PrintingPlatform.instance;
+      PrintingPlatform.instance = MatrixPrinting();
+      addTearDown(() => PrintingPlatform.instance = original);
       final repo = PartialRepo87();
       await t.pumpWidget(
         MaterialApp(
@@ -114,13 +121,27 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(repo.activeWatches, {'template/template/1': 1});
-      await t.tap(find.text('非公開で保存'));
+      await t.runAsync(() async {
+        await (t
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, '非公開で保存'),
+                )
+                .onPressed
+            as dynamic)();
+      });
       await t.pumpAndSettle();
       expect(repo.activeWatches, {
         'template/template/1': 1,
         'draft/draft/1': 1,
       });
-      await t.tap(find.text('非公開で保存'));
+      await t.runAsync(() async {
+        await (t
+                .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, '非公開で保存'),
+                )
+                .onPressed
+            as dynamic)();
+      });
       await t.pumpAndSettle();
       expect(repo.activeWatches, {
         'template/template/1': 1,

@@ -36,8 +36,9 @@ class _SecurityCollectorPageState extends State<SecurityCollectorPage>
     WidgetsBinding.instance.addObserver(this);
     _subscription = _repository?.sessionChanges.listen((eventKey) {
       if (eventKey != _initialSession ||
-          _repository.sessionKey() != _initialSession)
+          _repository.sessionKey() != _initialSession) {
         _revoke();
+      }
     }, onError: (Object _) => _revoke());
     if (_lifecycle == AppLifecycleState.resumed) {
       _check();
@@ -94,13 +95,15 @@ class _SecurityCollectorPageState extends State<SecurityCollectorPage>
     });
     try {
       final available = await _repository?.available() ?? false;
-      if (_current(generation))
+      if (_current(generation)) {
         setState(() {
           _available = available;
         });
+      }
     } catch (_) {
-      if (_current(generation))
+      if (_current(generation)) {
         setState(() => _error = '接続・権限を確認できません。表示できない状態です。');
+      }
     } finally {
       if (_current(generation)) setState(() => _checking = false);
     }
@@ -126,16 +129,18 @@ class _SecurityCollectorPageState extends State<SecurityCollectorPage>
       );
       if (_current(generation)) setState(() => _snapshot = snapshot);
     } on SecurityCollectorUnavailable {
-      if (_current(generation))
+      if (_current(generation)) {
         setState(() {
           _available = false;
           _error = '収集記録の接続・再認証・提供状態が未準備か失効しています。安全確認済みや記録なしという意味ではありません。';
         });
+      }
     } catch (_) {
-      if (_current(generation))
+      if (_current(generation)) {
         setState(
           () => _error = '記録を取得できません。権限・認証・接続を確認してください。再表示には新しい再認証が必要です。',
         );
+      }
     } finally {
       if (_current(generation)) setState(() => _busy = false);
     }

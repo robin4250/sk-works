@@ -1,0 +1,58 @@
+-- Synthetic test identities and company data only. No production mutations.
+create function public.assert168(ok bool,label text)returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'FAIL: %',label;end if;raise notice 'PASS: %',label;end$$;
+create function public.actor168(actor uuid,sid uuid)returns void language sql as $$select set_config('fixture.actor',actor::text,false)::void;select set_config('fixture.sid',sid::text,false)::void$$;
+insert into private.member_card_capabilities(card,position) select key,ord from unnest(array['company_tax_rates','payroll_adjustments','payroll_settings','admin_sites','vehicle_routes','attendance_list','company_common_allowances','trade_documents','invoice_payments','payroll_review','company_documents','employee_register','employee_resources','trade_companies','shift_schedule','attendance_today'])with ordinality x(key,ord);
+insert into auth.users(id)values('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000003'),('10000000-0000-0000-0000-000000000004');
+insert into auth.sessions values('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',null),('20000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',null),('20000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000003',null),('20000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000004',null);
+insert into public.companies values('30000000-0000-0000-0000-000000000001','SyntheticCompanyOne'),('30000000-0000-0000-0000-000000000002','SyntheticCompanyTwo');
+insert into public.company_members values('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','owner',null),('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','manager',null),('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000004','owner',null);
+insert into private.support_main_identities142 values('40000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002','registered');
+insert into private.support_company_settings142(company_id,enabled)values('30000000-0000-0000-0000-000000000001',true),('30000000-0000-0000-0000-000000000002',true);
+create temp table issued168(kind text,sub_id uuid);
+create function public.claim168(sub uuid)returns void language plpgsql as $$declare uid uuid:=gen_random_uuid();sid uuid:=gen_random_uuid();cid uuid;requested text;begin
+ select company_id,requested_role into cid,requested from private.support_sub_ids142 where id=sub;
+ insert into auth.users(id,raw_app_meta_data)values(uid,jsonb_build_object('sko_support_sub_id',sub));insert into auth.sessions values(sid,uid,null);
+ insert into public.company_members values(cid,uid,requested::public.app_role,null);
+ update private.support_sub_ids142 set auth_user_id=uid,registration_state='registered',credential_state='ready'where id=sub;
+ insert into private.support_main_sub_links142(sub_id,main_id,link_state)values(sub,'40000000-0000-0000-0000-000000000001','approved');
+ update private.support_company_approvals147 set main_id='40000000-0000-0000-0000-000000000001'where sub_id=sub;
+end$$;
+select public.actor168('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001');
+select set_config('fixture.verified','false',false);
+do $$begin begin perform private.issue_support_sub147('30000000-0000-0000-0000-000000000001','Unverified','company_selected','{"employee_resources":"read"}');raise exception 'unverified issue accepted';exception when insufficient_privilege then raise notice 'PASS: selected issuance requires main secondary verification';end;end$$;
+select set_config('fixture.verified','true',false);
+insert into issued168 select 'mixed',(private.issue_support_sub147('30000000-0000-0000-0000-000000000001','SyntheticMixed','company_selected','{"employee_resources":"edit","payroll_review":"read","attendance_list":"read"}') ->>'sub_id')::uuid;
+select public.assert168((select requested_role='manager'from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='mixed')),'mixed selection creates scoped manager');
+select public.claim168((select sub_id from issued168 where kind='mixed'));
+select public.assert168(not private.support_business_ready146((select sub_id from issued168 where kind='mixed')),'selection remains inaccessible before issuer approval');
+select public.assert168((private.approve_issued_support147((select sub_id from issued168 where kind='mixed'))->>'approved')::bool,'real grant API approves mixed selection');
+select public.assert168((select count(*)=16 from private.member_card_access where user_id=(select auth_user_id from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='mixed'))),'all unselected cards are explicitly recorded as none');
+select public.assert168(not exists(select 1 from public.company_approval_assignees where user_id=(select auth_user_id from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='mixed'))),'custom selection does not inherit approval assignment');
+select public.assert168((select not can_approve_daily_report_edits and not can_manage_attendance from public.member_feature_permissions where user_id=(select auth_user_id from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='mixed'))),'custom selection does not inherit manager feature defaults');
+select public.actor168(s.auth_user_id,a.id)from private.support_sub_ids142 s join auth.sessions a on a.user_id=s.auth_user_id where s.id=(select sub_id from issued168 where kind='mixed');
+select public.assert168(private.delegated_member_card_access('30000000-0000-0000-0000-000000000001','employee_resources')='edit','selected editable card is editable');
+select public.assert168(private.delegated_member_card_access('30000000-0000-0000-0000-000000000001','payroll_review')='read','selected read-only card stays read only');
+select public.assert168(private.delegated_member_card_access('30000000-0000-0000-0000-000000000001','invoice_payments')='none','unselected card remains inaccessible');
+select public.assert168(private.delegated_member_card_access('30000000-0000-0000-0000-000000000002','employee_resources')='none','selection cannot access another company');
+select public.assert168(not private.support_full_business146('30000000-0000-0000-0000-000000000001'),'custom manager has no full-business/admin projection');
+do $$begin begin perform private.issue_support_sub147('30000000-0000-0000-0000-000000000001','ForbiddenNested','company_full_support','{}');raise exception 'nested issue accepted';exception when insufficient_privilege then raise notice 'PASS: custom support cannot issue more support IDs';end;end$$;
+select public.actor168('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001');
+insert into issued168 select 'read',(private.issue_support_sub147('30000000-0000-0000-0000-000000000001','SyntheticReader','company_selected','{"employee_resources":"read"}') ->>'sub_id')::uuid;
+select public.claim168((select sub_id from issued168 where kind='read'));
+select public.assert168((private.approve_issued_support147((select sub_id from issued168 where kind='read'))->>'approved')::bool,'all-read selection approves with viewer membership');
+select public.assert168((select requested_role='viewer'from private.support_sub_ids142 where id=(select sub_id from issued168 where kind='read')),'all-read selection receives viewer role');
+insert into issued168 select 'full',(private.issue_support_sub147('30000000-0000-0000-0000-000000000001','SyntheticFull','company_full_support','{}') ->>'sub_id')::uuid;
+select public.claim168((select sub_id from issued168 where kind='full'));
+select public.assert168((private.approve_issued_support147((select sub_id from issued168 where kind='full'))->>'approved')::bool,'existing full-access issuance still approves');
+select public.assert168((select jsonb_array_length(public.issued_support_workspace168('30000000-0000-0000-0000-000000000001')->'items'))=3,'new issuer workspace returns all profiles');
+select public.assert168((select jsonb_array_length(public.issued_support_workspace147('30000000-0000-0000-0000-000000000001')->'items'))=1,'old issuer workspace preserves compatible IDs');
+do $$declare cards jsonb;begin
+ for cards in select x from jsonb_array_elements('[{"shift_schedule":"edit"},{"attendance_today":"edit"},{"attendance_list":"edit"},{"company_documents":"read"},{"admin_sites":"edit"},{"vehicle_routes":"read"},{"global_master":"edit"},{"employee_resources":"owner"},{}]'::jsonb)x loop
+  begin perform private.support_checked_cards147('company_selected',cards);raise exception 'invalid cards accepted: %',cards;
+  exception when invalid_parameter_value then raise notice 'PASS: invalid/unsupported selection rejected';end;
+ end loop;
+end$$;
+select public.actor168('10000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000003');
+do $$begin begin perform private.issue_support_sub147('30000000-0000-0000-0000-000000000001','ForbiddenManager','company_selected','{"employee_resources":"read"}');raise exception 'manager issue accepted';exception when insufficient_privilege then raise notice 'PASS: ordinary manager cannot issue support';end;end$$;
+select public.actor168('10000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000004');
+do $$begin begin perform private.issue_support_sub147('30000000-0000-0000-0000-000000000001','ForbiddenOtherCompany','company_selected','{"employee_resources":"read"}');raise exception 'other company issue accepted';exception when insufficient_privilege then raise notice 'PASS: other company issuer denied';end;end$$;

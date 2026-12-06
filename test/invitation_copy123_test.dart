@@ -12,7 +12,7 @@ void main() {
         code,
         'https://skojapan.com/install/invite/',
       ),
-      contains('Code\n\n$code\n\n'),
+      startsWith('$code\n\n\n'),
     );
     expect(
       () => registrationApprovalMessage123(

@@ -35,10 +35,14 @@ jobs:
           python - <<'PY'
           import fitz
           from pathlib import Path
-          paths = list(Path('build/invoice-acceptance-proof').glob('*.pdf'))
+          paths = [p for p in Path('build/invoice-acceptance-proof').glob('*.pdf') if '.appendix.' not in p.name]
           assert len(paths) == 4, paths
           for path in paths:
               with fitz.open(path) as doc:
+                  if path.stem.startswith('invoice-with-'):
+                      # Explicit comparison bundle, not implicit app behavior.
+                      assert len(doc)==1,(path,len(doc))
+                      doc.insert_pdf(fitz.open(path.with_name(path.stem+'.appendix.pdf')))
                   expected = 3 if 'automatic' in path.stem else 2 if path.stem.startswith('invoice-with-') else 1
                   assert len(doc) == expected, (path, len(doc))
                   page = doc[1] if path.stem.startswith('invoice-with-') else doc[0]

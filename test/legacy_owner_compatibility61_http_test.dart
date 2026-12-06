@@ -59,8 +59,9 @@ void main() {
               },
             };
           } else if (r.url.path.endsWith('/company_members')) {
-            if (scenario != 'v2Denied')
+            if (scenario != 'v2Denied') {
               expect(r.url.queryParameters['company_id'], 'eq.$cid');
+            }
             expect(r.url.queryParameters['user_id'], 'eq.$actor');
             value = [
               {

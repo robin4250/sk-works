@@ -79,7 +79,11 @@ class CaptureVerificationDraft {
     for (final entry in payload.entries) {
       final actual = row[entry.key];
       final expected = entry.value;
-      if (_floatEvidenceFields.contains(entry.key) &&
+      if (entry.key == 'shift_occurrence' && expected == 0) {
+        // Protocol 139: a zero request asks the trusted server to allocate the
+        // positive occurrence. All identity/evidence fields remain exact.
+        if (actual is! int || actual <= 0) return false;
+      } else if (_floatEvidenceFields.contains(entry.key) &&
           actual is num &&
           expected is num) {
         if (!_sameFloatEvidence(actual, expected)) {

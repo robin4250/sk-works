@@ -16,18 +16,21 @@ class VehicleRouteCardRead60 {
         .setHeader('Authorization', 'Bearer $token');
     if (client.auth.currentSession?.accessToken != token ||
         rows.length != 1 ||
-        rows.single['company_id'] is! String)
+        rows.single['company_id'] is! String) {
       throw StateError('会社を1つ選択してください');
+    }
     final current = rows.single['company_id'] as String;
-    if (companyId != null && current != companyId)
+    if (companyId != null && current != companyId) {
       throw StateError('選択中の会社が変わりました');
+    }
     return current;
   }
 
   Future<Map<String, dynamic>?> workspace({required bool operational}) async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください');
+    }
     final company = await _company(session.user.id, session.accessToken);
     Object? raw;
     try {
@@ -40,13 +43,15 @@ class VehicleRouteCardRead60 {
           )
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
     } on PostgrestException catch (error) {
-      if (client.auth.currentSession?.accessToken != session.accessToken)
+      if (client.auth.currentSession?.accessToken != session.accessToken) {
         throw StateError('ログイン状態が変わりました');
+      }
       if (error.code == 'PGRST202' || error.code == '42883') return null;
       rethrow;
     }
-    if (client.auth.currentSession?.accessToken != session.accessToken)
+    if (client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン状態が変わりました');
+    }
     if (raw is! Map ||
         raw['contract_version'] != 2 ||
         raw['user_id'] != session.user.id ||
@@ -54,8 +59,9 @@ class VehicleRouteCardRead60 {
         raw['personal_selection'] != operational ||
         !['read', 'edit'].contains(raw['access']) ||
         raw['vehicles'] is! List ||
-        raw['routes'] is! List)
+        raw['routes'] is! List) {
       throw StateError('車両・ルートの権限応答を確認できません');
+    }
     if (operational) {
       for (final row in raw['vehicles'] as List) {
         if (row is! Map ||
@@ -67,8 +73,9 @@ class VehicleRouteCardRead60 {
                 'odometer_km',
                 'is_active',
               ].contains(key),
-            ))
+            )) {
           throw StateError('通常車両の応答を確認できません');
+        }
       }
       for (final row in raw['routes'] as List) {
         if (row is! Map ||
@@ -79,8 +86,9 @@ class VehicleRouteCardRead60 {
                 'is_active',
                 'route_stops',
               ].contains(key),
-            ))
+            )) {
           throw StateError('通常ルートの応答を確認できません');
+        }
       }
     }
     return Map<String, dynamic>.from(raw);
@@ -88,8 +96,9 @@ class VehicleRouteCardRead60 {
 
   Future<Map<String, dynamic>?> selection() async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください');
+    }
     final company = await _company(session.user.id, session.accessToken);
     Object? raw;
     try {
@@ -100,19 +109,22 @@ class VehicleRouteCardRead60 {
           )
           .setHeader('Authorization', 'Bearer ${session.accessToken}');
     } on PostgrestException catch (error) {
-      if (client.auth.currentSession?.accessToken != session.accessToken)
+      if (client.auth.currentSession?.accessToken != session.accessToken) {
         throw StateError('ログイン状態が変わりました');
+      }
       if (error.code == 'PGRST202' || error.code == '42883') return null;
       rethrow;
     }
-    if (client.auth.currentSession?.accessToken != session.accessToken)
+    if (client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン状態が変わりました');
+    }
     if (raw is! Map ||
         raw['contract_version'] != 2 ||
         raw['user_id'] != session.user.id ||
         raw['company_id'] != company ||
-        raw['selection'] is! Map)
+        raw['selection'] is! Map) {
       throw StateError('選択中の車両・ルートを確認できません');
+    }
     return Map<String, dynamic>.from(raw['selection'] as Map);
   }
 }

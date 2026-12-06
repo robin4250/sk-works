@@ -19,8 +19,9 @@ class LineHistoricalInvoiceRepository {
     final actor = client.auth.currentUser?.id;
     if (actor == null || actor != _owner) throw StateError('ログインが変わりました。');
     final data = await client.rpc(name, params: params);
-    if (client.auth.currentUser?.id != actor || data is! Map)
+    if (client.auth.currentUser?.id != actor || data is! Map) {
       throw StateError('取得結果を確認できません。');
+    }
     return Map<String, dynamic>.from(data);
   }
 

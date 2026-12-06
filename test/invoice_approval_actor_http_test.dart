@@ -29,8 +29,9 @@ class _Fixture {
       final body = await utf8.decoder.bind(request).join();
       final path = request.uri.path;
       paths.add(path);
-      if (body.isNotEmpty)
+      if (body.isNotEmpty) {
         payloads[path] = Map<String, dynamic>.from(jsonDecode(body) as Map);
+      }
       Object? response;
       if (path == '/auth/v1/token') {
         String encode(Object value) => base64Url

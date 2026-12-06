@@ -1,0 +1,13 @@
+{
+  "checksPassed": 72,
+  "browserErrors": [],
+  "liveChanges": 0,
+  "externalCallsBlocked": true,
+  "externalHostsIntercepted": [
+    "accounts.google.com"
+  ],
+  "noCodeStorage": true,
+  "invitationHashPreserved": true,
+  "registeredSkipsGroupOnly": true,
+  "htmlSha256": "4e0a8c3bf8dd88aa8d7a80a0dff1f955fbdd5a51ed74a6b253aa5bafe439f5ac"
+}

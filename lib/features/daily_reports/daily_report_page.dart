@@ -1,3 +1,7 @@
+import 'work_session_report_repository139.dart';
+import 'work_session_report_summary139.dart';
+import 'work_session_report_entry139.dart';
+import 'work_session_source_picker139.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'personal_report_signature_store133.dart';
 import 'daily_report_guided134.dart';
@@ -58,11 +62,17 @@ class _ReportSignatureDeferred135 implements Exception {
 
 /// Keep technical exception wrappers out of report/save guidance.
 String dailyReportActionErrorMessage(Object error) {
+  if (error is WorkSessionReportFailure139) {
+    return SkoLanguageController.isEnglish
+      ? 'The work session could not be confirmed. Retry with the same selection.'
+      : '対象の勤務を確認できません。同じ内容で再確認してください。';
+  }
   if (error is _ReportSignatureDeferred135) return error.message;
   if (error is SharedReportManagementHold) return error.message;
   if (error is FormatException &&
-      RegExp(r'[ぁ-んァ-ヶ一-龠]').hasMatch(error.message))
+      RegExp(r'[ぁ-んァ-ヶ一-龠]').hasMatch(error.message)) {
     return error.message;
+  }
   if (error is StateError &&
       RegExp(r'[ぁ-んァ-ヶ一-龠]').hasMatch(error.message.toString())) {
     return error.message.toString();
@@ -191,12 +201,16 @@ class DailyReportPage extends StatefulWidget {
     this.registrationWorkerId,
     this.onRegistrationSaved,
     this.onManageRegistration,
+    this.workSession139,
+    this.workSessionSummary139,
     @visibleForTesting this.repositoryForTesting,
     @visibleForTesting this.paidHoursRepositoryForTesting,
     @visibleForTesting this.sharedReportRepositoryForTesting,
     @visibleForTesting this.workerFactsRepositoryForTesting,
   });
 
+  final WorkSessionReportResolution139? workSession139;
+  final WorkSessionReportSummary139? workSessionSummary139;
   final bool restrictedReporterRegistration;
   final bool autoStartGuided135;
   final String? registrationActorId,
@@ -251,6 +265,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
       ? CompanyWorkCategoryRepository.maybeCreate()
       : null;
   SharedDailyReportContext? _sharedContext;
+  late PreparedWorkSessionReport139? _preparedSession139 =
+      widget.workSession139?.prepared;
+  late WorkSessionCandidates139? _sessionCandidates139 = widget.workSession139?.candidates;
+  WorkSessionCandidates139? _pendingMemberCandidates139;
+  DateTime? _displayedSessionUpdatedAt139;
+  String? _displayedSessionScope139;
   bool _managementHoldWrite = false;
   String? _managementHoldWriteMessage;
   bool get _managementHold =>
@@ -279,6 +299,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
   String? _routeAssignmentId;
   String? _siteName;
   List<DailyReportWorkerDraft> _workers = [];
+  final Map<String, String> _categoryProposals139 = {};
+  final Map<String, String> _categoryAlternatives139 = {};
   List<CompanyAllowanceLabel> _companyAllowanceItems = const [];
   String? _companyAllowanceActor;
   Map<String, Set<String>> _companyAllowanceEligibility = const {};
@@ -303,8 +325,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _error != null ||
         !_guideReady135 ||
         !_guidedAvailable134 ||
-        !_editable)
+        !_editable) {
       return;
+    }
     _autoGuideScheduled135 = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autoGuideScheduled135 = false;
@@ -315,14 +338,17 @@ class _DailyReportPageState extends State<DailyReportPage> {
           _error != null ||
           !_guideReady135 ||
           !_guidedAvailable134 ||
-          !_editable)
+          !_editable) {
         return;
+      }
       _autoGuideStarted135 = true;
       unawaited(_runGuided134());
     });
   }
 
   bool get _signedSummaryPrimary135 =>
+      !_editingApprovedReport &&
+      !_canResumeApprovedSignatures &&
       !_showDetailedInputs134 &&
       !_visitReport &&
       !_managementHold &&
@@ -792,8 +818,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
   void dispose() {
     final guide = _activeGuide134;
     guide?.cancel(closeDialog: false);
-    if (guide != null)
+    if (guide != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => guide.cancel());
+    }
     _workDescription.dispose();
     _managementFactsReason.dispose();
     _disposeWorkerControllers();
@@ -820,6 +847,21 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   Future<void> _proposeWorkCategories(int generation) async {
+    _categoryProposals139.clear();
+    _categoryAlternatives139.clear();
+    // The user's declared category belongs to one exact selected source. It is
+    // a suggestion until this report confirms it, never a default-day override.
+    if (!_signed && !_sharedFactsReadOnly) {
+      final selected = _preparedSession139?.sourceIds ?? const <String>{};
+      for (final worker in _workers.where((w) => w.workCategory == null)) {
+        final matches = _sessionCandidates139?.sources.where((source) =>
+          source.sourceId == worker.sourceClockInId &&
+          selected.contains(source.sourceId) && source.workerId == worker.workerId).toList();
+        if (matches?.length == 1 && matches!.single.declaredWorkCategory != null) {
+          _categoryProposals139[worker.workerId] = matches.single.declaredWorkCategory!;
+        }
+      }
+    }
     final repository = _workCategoryRepository;
     final companyId =
         _report?.companyId ??
@@ -835,22 +877,29 @@ class _DailyReportPageState extends State<DailyReportPage> {
       return;
     }
     try {
-      final snapshot = await repository.load(companyId);
-      for (final worker in _workers.where(
-        (worker) => worker.workCategory == null,
-      )) {
+      final snapshot = await repository
+          .load(companyId)
+          .timeout(const Duration(seconds: 2));
+      // A default source category is not a confirmed shift. Without configured
+      // rules, manual confirmation is faster than N extra source reads.
+      if (snapshot.policy == null) return;
+      Future<void> propose(DailyReportWorkerDraft worker) async {
         final source =
             worker.sourceClockInId ??
             (_sharedContext?.workerId == worker.workerId
                 ? _sharedContext?.sourceClockInId
                 : null);
-        if (source == null) continue;
-        final proposed = await repository.proposeForSource(
-          snapshot,
-          sourceClockInId: source,
-          workerId: worker.workerId,
-          workDate: _date,
-        );
+        if (source == null) return;
+        final classification = await repository
+            .classificationForSource(
+              snapshot,
+              sourceClockInId: source,
+              workerId: worker.workerId,
+              workDate: _date,
+              siteId: _siteId,
+              routeAssignmentId: _routeAssignmentId,
+            )
+            .timeout(const Duration(seconds: 2), onTimeout: () => null);
         if (!mounted ||
             generation != _loadGeneration ||
             _repository?.currentActorId != actor ||
@@ -860,8 +909,29 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 companyId) {
           return;
         }
-        if (worker.workCategory == null && proposed != null)
-          setState(() => worker.workCategory = proposed);
+        final proposed = _categoryProposals139[worker.workerId] ??
+            classification?.sourceCategory ?? classification?.candidateCategory;
+        final alternative = classification?.policyCandidateCategory;
+        if (worker.workCategory == null && proposed != null) {
+          setState(() {
+            _categoryProposals139[worker.workerId] = proposed;
+            if (alternative != null && alternative != proposed) {
+              _categoryAlternatives139[worker.workerId] = alternative;
+            }
+          });
+        }
+      }
+
+      final pending = _workers
+          .where((worker) => worker.workCategory == null)
+          .toList();
+      for (var start = 0; start < pending.length; start += 4) {
+        if (!mounted ||
+            generation != _loadGeneration ||
+            _repository?.currentActorId != actor) {
+          return;
+        }
+        await Future.wait(pending.skip(start).take(4).map(propose));
       }
     } catch (_) {
       // A missing policy/source is not a guessed day shift. Keep manual input
@@ -871,7 +941,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
 
   Future<void> _loadDay() async {
     if (_visitReport || widget.initialReportId != null) {
-      await _loadSelectedSite();
+      await _loadSelectedSite(refreshSessionSources139: _report != null);
       return;
     }
     final generation = ++_loadGeneration;
@@ -941,8 +1011,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
       );
       if (!mounted ||
           generation != _loadGeneration ||
-          repository.currentActorId != actor)
+          repository.currentActorId != actor) {
         return;
+      }
       setState(() {
         _responsibleFrameName = name.trim().isEmpty ? null : name;
       });
@@ -951,7 +1022,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
     }
   }
 
-  Future<void> _loadSelectedSite() async {
+  Future<void> _loadSelectedSite({bool refreshSessionSources139 = false}) async {
     _guideReady135 = false;
     final generation = ++_loadGeneration;
     setState(() {
@@ -1043,8 +1114,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         vehicleClockInAnchorId: _currentVehicleAnchor,
         reportId: selectedReportId,
       );
-      if (existing != null)
+      if (existing != null) {
         shared = await _readSharedContext(reportId: existing.id);
+      }
       if (widget.restrictedReporterRegistration &&
           (repository.currentActorId != widget.registrationActorId ||
               (existing != null &&
@@ -1108,8 +1180,37 @@ class _DailyReportPageState extends State<DailyReportPage> {
       var workers = existing?.workers.isNotEmpty == true
           ? existing!.workers
           : List<DailyReportWorkerDraft>.from(group?.workers ?? const []);
+      final sessionBinding = widget.workSession139;
+      if (refreshSessionSources139 && sessionBinding?.isSession == true) {
+        final sdk = sessionBinding!.repository;
+        if (sdk.confirmationPending) throw StateError('保存結果を先に再確認してください。');
+        final fresh = await sdk.loadCandidates(sessionBinding.anchor.sourceId);
+        await sdk.ensureCurrent139();
+        if (!mounted || generation != _loadGeneration) return;
+        if (fresh.isLegacy || fresh.currentReportId != existing?.id) {
+          throw StateError('対象勤務の日報が変わりました。開き直してください。');
+        }
+        final restored = await sdk.resumeExisting(fresh);
+        if (!mounted || generation != _loadGeneration) return;
+        _sessionCandidates139 = fresh;
+        _preparedSession139 = restored;
+      }
+      final preparedSession = _preparedSession139;
+      if (sessionBinding?.isSession == true) {
+        if (preparedSession == null ||
+            existing?.id != preparedSession.reportId ||
+            existing?.companyId != preparedSession.companyId) {
+          throw StateError('対象勤務の日報を確認できません。日報を開き直してください。');
+        }
+        workers = restoreExactWorkSessionWorkers139(
+          workers: workers,
+          candidates: _sessionCandidates139!,
+          prepared: preparedSession,
+        );
+      }
       final anchor = _currentGroupAnchor;
-      if (anchor != null &&
+      if (sessionBinding?.isSession != true &&
+          anchor != null &&
           shared?.financialTransitionPending != true &&
           !(shared?.enabled == true && shared!.signedFactsReadOnly)) {
         workers = await repository.loadAnchoredWorkers(
@@ -1145,6 +1246,14 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _error = null;
         _report = existing;
         _sharedContext = shared;
+        if (sessionBinding?.isSession == true) {
+          _displayedSessionUpdatedAt139 = shared?.reportId == existing?.id
+              ? shared?.expectedUpdatedAt
+              : null;
+          _displayedSessionScope139 = shared?.reportId == existing?.id
+              ? shared?.signatureScopeFingerprint
+              : null;
+        }
         _approvedEditAvailable = approvedEditAvailable;
         _editSession = editSession;
         _editSessionUnverified = editSessionUnverified;
@@ -1301,8 +1410,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _loading ||
         widget.restrictedReporterRegistration ||
         _visitReport ||
-        widget.initialReportId != null)
+        widget.initialReportId != null) {
       return;
+    }
     final actor = _repository?.currentActorId, day = _date;
     final site = _siteId,
         route = _routeAssignmentId,
@@ -1338,8 +1448,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _loadGeneration != generation ||
         _siteId != site ||
         _routeAssignmentId != route ||
-        !_groups.any((group) => group.destinationKey == selected))
+        !_groups.any((group) => group.destinationKey == selected)) {
       return;
+    }
     await _selectSite(selected);
   }
 
@@ -1347,8 +1458,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
     if (destinationKey == null ||
         _saving ||
         !mounted ||
-        widget.initialReportId != null)
+        widget.initialReportId != null) {
       return;
+    }
     final group = _groups
         .where((item) => item.destinationKey == destinationKey)
         .firstOrNull;
@@ -1437,6 +1549,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
           overtime: _overtime[w.workerId]!.text,
           night: _night[w.workerId]!.text,
           category: w.workCategory,
+          proposedCategory: _categoryProposals139[w.workerId],
+          alternativeCategory: _categoryAlternatives139[w.workerId],
           allowances: w.companyAllowanceSelections,
           legacyAllowance: _allowanceLabel[w.workerId]?.text ?? '',
           eligibleAllowances:
@@ -1465,8 +1579,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
       ) {
         if (!identityCurrent() ||
             state.session?.accessToken != session?.accessToken ||
-            state.session?.user.id != actor)
+            state.session?.user.id != actor) {
           guide.cancel();
+        }
       });
     }
     setState(() => _saving = true);
@@ -1475,25 +1590,15 @@ class _DailyReportPageState extends State<DailyReportPage> {
       result = await guide.run(
         siteName: _siteName ?? '',
         workDate: _date,
+        simplified139: true,
         workers: input,
         description: _workDescription.text,
         allowWorkLater:
             !(widget.restrictedReporterRegistration || _visitReport),
-        draftLabel: _text135(
-          (widget.restrictedReporterRegistration || _visitReport)
-              ? '本人サインを確認して仮保存'
-              : '仮保存する',
-          (widget.restrictedReporterRegistration || _visitReport)
-              ? 'Check my signature and save draft'
-              : 'Save draft',
-        ),
+        draftLabel: _text135('仮登録', 'Save provisional report'),
         draftHint: _text135(
-          (widget.restrictedReporterRegistration || _visitReport)
-              ? '登録済みの本人サインを使います。初回だけサインを登録します。'
-              : '登録済みの本人サインがあれば使用します。職長のサインは後日でも大丈夫です。',
-          (widget.restrictedReporterRegistration || _visitReport)
-              ? 'Your saved signature is reused. Sign once if this is your first report.'
-              : 'Your saved signature is reused when available. The foreman can sign later.',
+          '仮登録で内容を保存してから本人サインへ進みます。登録済みの本人サインは再利用します。職長サインは後日でも大丈夫です。',
+          'Save the provisional report, then add your signature. Your registered signature is reused. The foreman can sign later.',
         ),
         prepareAllowances: (draft) async {
           if (!current()) return null;
@@ -1505,8 +1610,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 _report?.id != saved ||
                 _error != null ||
                 _workers.length != roster.length ||
-                !_workers.map((w) => w.workerId).toSet().containsAll(roster))
+                !_workers.map((w) => w.workerId).toSet().containsAll(roster)) {
               return null;
+            }
             reportId = saved;
           } else {
             await _loadCompanyAllowanceNames(_loadGeneration);
@@ -1519,7 +1625,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
               _companyAllowanceNamesUnavailable ||
               _companyAllowanceActor != actor ||
               !roster.every(_companyAllowanceEligibility.containsKey)) {
-            if (mounted)
+            if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -1529,6 +1635,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
                   ),
                 ),
               );
+            }
             return null;
           }
           return {
@@ -1549,20 +1656,23 @@ class _DailyReportPageState extends State<DailyReportPage> {
       final changedIds = result.workers.map((w) => w.id).toList();
       if (changedIds.length != roster.length ||
           changedIds.toSet().length != roster.length ||
-          !roster.toSet().containsAll(changedIds))
+          !roster.toSet().containsAll(changedIds)) {
         throw const DailyReportActorChanged();
+      }
       _invalidatePendingSignature();
       setState(() {
         applyDraftInputs(result!.workers);
         _workDescription.text = result.description;
-        if (result.action == GuidedDailyAction134.details)
+        if (result.action == GuidedDailyAction134.details) {
           _showDetailedInputs134 = true;
+        }
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(dailyReportActionErrorMessage(error))),
         );
+      }
       return;
     } finally {
       await authChanges?.cancel();
@@ -1572,13 +1682,68 @@ class _DailyReportPageState extends State<DailyReportPage> {
     if (!mounted || !currentScope()) return;
     // Existing writers retain source checks, CAS, monetary restrictions and
     // per-person facts confirmations. Guided input never confirms facts itself.
-    if (result.action == GuidedDailyAction134.draft)
-      await _register(temporaryOnly: true, assistSigning135: true);
+    if (result.action == GuidedDailyAction134.draft) {
+      await _register(
+        temporaryOnly: true,
+        assistSigning135: true,
+        captureFirstReporter139: true,
+      );
+    }
     if (result.action == GuidedDailyAction134.reporterSignature) {
       // Accepted answers survive a pending driver or personal-hours check.
       final saved = await _saveDraft();
       if (saved == null || !mounted) return;
       await _signReporter(revealDetailsOnFailure: true, assistSigning135: true);
+    }
+  }
+
+  Future<void> _changeWorkSessionMembers139() async {
+    final binding = widget.workSession139;
+    if (_saving || binding?.isSession != true || _report == null ||
+        _sharedContext?.reporterSaved == true ||
+        _report!.reporterSignatureJson != null) {
+      return;
+    }
+    final repo = binding!.repository;
+    try {
+      if (!repo.confirmationPending && _savedDraftFingerprint != _draftFingerprint()) {
+        if (await _saveDraft(quiet: true) == null || !mounted) return;
+      }
+      if (!mounted) return;
+      setState(() => _saving = true);
+      final WorkSessionCandidates139 candidates;
+      final PreparedWorkSessionReport139 prepared;
+      if (repo.confirmationPending) {
+        candidates = _pendingMemberCandidates139!;
+        prepared = await repo.retryPendingPrepare();
+      } else {
+        candidates = await repo.loadCandidates(binding.anchor.sourceId);
+        if (!mounted || !repo.isCurrent139) return;
+        if (candidates.isLegacy || !candidates.canEdit ||
+            candidates.currentReportId != _report!.id) {
+          throw StateError('日報の状態が変わりました。開き直してください。');
+        }
+        final ids = await chooseWorkSessionSources139(context,
+          candidates: candidates, isCurrent: () => mounted && repo.isCurrent139,
+          preserveExisting: true, showAllMembers: true);
+        await repo.ensureCurrent139();
+        if (!mounted || ids == null) return;
+        _pendingMemberCandidates139 = candidates;
+        prepared = await repo.prepare(candidates, selectedSourceIds: ids);
+      }
+      await repo.ensureCurrent139();
+      if (!mounted || prepared.reportId != _report!.id) return;
+      _preparedSession139 = prepared;
+      _sessionCandidates139 = candidates;
+      _pendingMemberCandidates139 = null;
+      await _loadSelectedSite();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(dailyReportActionErrorMessage(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -1869,8 +2034,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
               value.companyId == company &&
               value.workDate == workDate &&
               value.siteId == site &&
-              value.routeId == route)
+              value.routeId == route) {
             ownSources.add(source);
+          }
         } on DailyReportActorChanged {
           rethrow;
         } catch (_) {
@@ -1879,20 +2045,23 @@ class _DailyReportPageState extends State<DailyReportPage> {
       }
     }
     if (!current()) throw const DailyReportActorChanged();
+    if (!mounted) throw const DailyReportActorChanged();
     final navigator = Navigator.of(context);
     DialogRoute<bool>? dialog;
     void invalidate() {
       invalidated = true;
       final owned = dialog;
-      if (navigator.mounted && owned != null && owned.isActive)
+      if (navigator.mounted && owned != null && owned.isActive) {
         navigator.removeRoute(owned, false);
+      }
     }
 
     final subscription = SupabaseBackend.isInitialized
         ? SupabaseBackend.client.auth.onAuthStateChange.listen((event) {
             if (event.session?.user.id != session?.user.id ||
-                event.session?.accessToken != session?.accessToken)
+                event.session?.accessToken != session?.accessToken) {
               invalidate();
+            }
           })
         : null;
     dialog = DialogRoute<bool>(
@@ -1986,6 +2155,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _workers.any(
           (worker) => worker.meterManaged && worker.meterEventId == null,
         )) {
+      if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -2151,13 +2321,14 @@ class _DailyReportPageState extends State<DailyReportPage> {
         isCurrent: current,
       );
       if (!current()) throw const DailyReportActorChanged();
-      if (!ready)
+      if (!ready) {
         throw _ReportSignatureDeferred135(
           _text135(
             '入力は保存済みです。実勤務時間の確認後にサインできます。',
             'Your entry is saved. Confirm paid work hours before signing.',
           ),
         );
+      }
       await _loadSelectedSite();
       if (!current()) throw const DailyReportActorChanged();
       await _checkPaidHoursBeforeSignature(
@@ -2240,7 +2411,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
           ),
         ),
       );
-      if (input['hours_required'] == true)
+      if (input['hours_required'] == true) {
         factsLines.add(
           Text(
             SkoLanguageController.trParams("実勤務時間：{value0}時間", {
@@ -2248,6 +2419,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
             }),
           ),
         );
+      }
       final choices = facts.companyAllowanceSelections.items;
       factsLines.add(
         Text(
@@ -2263,7 +2435,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 }),
         ),
       );
-      if (facts.allowanceLabel?.isNotEmpty == true)
+      if (facts.allowanceLabel?.isNotEmpty == true) {
         factsLines.add(
           Text(
             SkoLanguageController.trParams("手当：{value0}", {
@@ -2271,7 +2443,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
             }),
           ),
         );
-      if (facts.allowanceAmount != 0)
+      }
+      if (facts.allowanceAmount != 0) {
         factsLines.add(
           Text(
             SkoLanguageController.trParams("既存の調整額：{value0}円", {
@@ -2279,7 +2452,8 @@ class _DailyReportPageState extends State<DailyReportPage> {
             }),
           ),
         );
-      if (facts.vehicleId != null)
+      }
+      if (facts.vehicleId != null) {
         factsLines.add(
           Text(
             SkoLanguageController.trParams("退勤時の走行距離：{value0}km", {
@@ -2287,6 +2461,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
             }),
           ),
         );
+      }
     }
     return await showTaskPage<bool>(
           context: context,
@@ -2459,6 +2634,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
   Future<void> _register({
     bool temporaryOnly = false,
     bool assistSigning135 = false,
+    bool captureFirstReporter139 = false,
   }) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -2471,6 +2647,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
             !_reporterSignatureSaved) {
           await _signReporter(
             storedOnly:
+                !captureFirstReporter139 &&
                 !(widget.restrictedReporterRegistration || _visitReport),
             ownsBusyState: false,
             assistSigning135: assistSigning135,
@@ -2594,8 +2771,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
     if (_saving ||
         _notificationRetry == null ||
         repository == null ||
-        userId == null)
+        userId == null) {
       return;
+    }
     setState(() => _saving = true);
     try {
       // Every stored identity is checked independently. OFF/zero for the oldest
@@ -2717,25 +2895,54 @@ class _DailyReportPageState extends State<DailyReportPage> {
         _sharedContext = saved;
         id = saved.reportId!;
       } else {
-        id = _visitReport
-            ? await repository.saveVisitDraft(
-                context: widget.routeVisitContext!,
-                expectedReportId: _report?.id.isNotEmpty == true
-                    ? _report!.id
-                    : null,
-                workDescription: _workDescription.text,
-                workers: _workers,
-              )
-            : await repository.saveDraft(
-                reportId: _report?.id,
-                siteId: siteId,
-                routeAssignmentId: routeAssignmentId,
-                date: _date,
-                workDescription: _workDescription.text,
-                workers: _workers,
-                groupClockInAnchorId: _currentGroupAnchor,
-                vehicleClockInAnchorId: _currentVehicleAnchor,
-              );
+        if (widget.workSession139?.isSession == true) {
+          final before = _preparedSession139;
+          final stamp = _displayedSessionUpdatedAt139;
+          final scope = _displayedSessionScope139;
+          if (before == null ||
+              stamp == null ||
+              scope == null ||
+              before.reportId != _report?.id) {
+            throw StateError('表示した日報の保存状態を確認できません。日報を再読み込みしてください。');
+          }
+          final saved = await repository.saveWorkSessionDraft139(
+            before: before,
+            sessionRepository: widget.workSession139!.repository,
+            expectedUpdatedAt: stamp,
+            expectedSignatureScope: scope,
+            date: _date,
+            workDescription: _workDescription.text,
+            workers: _workers,
+            siteId: siteId,
+            routeAssignmentId: routeAssignmentId,
+            vehicleClockInAnchorId: _currentVehicleAnchor,
+          );
+          if (!mounted) return null;
+          _preparedSession139 = saved;
+          _displayedSessionUpdatedAt139 = saved.reportUpdatedAt;
+          _displayedSessionScope139 = saved.signatureScope;
+          id = saved.reportId;
+        } else {
+          id = _visitReport
+              ? await repository.saveVisitDraft(
+                  context: widget.routeVisitContext!,
+                  expectedReportId: _report?.id.isNotEmpty == true
+                      ? _report!.id
+                      : null,
+                  workDescription: _workDescription.text,
+                  workers: _workers,
+                )
+              : await repository.saveDraft(
+                  reportId: _report?.id,
+                  siteId: siteId,
+                  routeAssignmentId: routeAssignmentId,
+                  date: _date,
+                  workDescription: _workDescription.text,
+                  workers: _workers,
+                  groupClockInAnchorId: _currentGroupAnchor,
+                  vehicleClockInAnchorId: _currentVehicleAnchor,
+                );
+        }
       }
       if (!mounted) return id;
       _evidenceAttachmentFingerprint = _draftFingerprint();
@@ -2768,8 +2975,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
   }
 
   Future<void> _prepareCompanyAllowanceChoices(String workerId) async {
-    if (_saving || !_editable || _visitReport || _report?.id.isNotEmpty == true)
+    if (_saving || !_editable || _visitReport || _report?.id.isNotEmpty == true) {
       return;
+    }
     if (_workDescription.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2805,8 +3013,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted ||
             _repository?.currentActorId != actor ||
-            _report?.id != id)
+            _report?.id != id) {
           return;
+        }
         final target = _allowanceFieldKeys[workerId]?.currentContext;
         if (target != null) {
           unawaited(
@@ -2864,11 +3073,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
       if (before.confirmed && before.current || before.sourceBlocked) continue;
       if (!before.editable &&
           !before.canManageAttendance &&
-          !before.canCoordinateSiteReport)
+          !before.canCoordinateSiteReport) {
         continue;
+      }
       final facts = before.proposedFacts;
-      if (facts == null)
+      if (facts == null) {
         throw StateError('${worker.workerName}さんの②勤務区分と手当を確認してください。');
+      }
       final coordinated = !before.isOwnWorker && before.canCoordinateSiteReport;
       final managed = !before.isOwnWorker && !coordinated;
       final reason = managed ? _managementFactsReason.text.trim() : null;
@@ -2919,10 +3130,12 @@ class _DailyReportPageState extends State<DailyReportPage> {
             ? '登録手当：選択なし（保存済みの文字・調整額は保持）'
             : '登録手当：${selected.map((item) => item.nameSnapshot).join('、')}',
       );
-      if (worker.allowanceLabel.trim().isNotEmpty)
+      if (worker.allowanceLabel.trim().isNotEmpty) {
         lines.add('保存済みの手当名：${worker.allowanceLabel.trim()}');
-      if (enteredHours[worker.workerId] != null)
+      }
+      if (enteredHours[worker.workerId] != null) {
         lines.add('実勤務時間：${enteredHours[worker.workerId]}時間');
+      }
     }
     lines.add('この内容を報告者サインで仮保存します。給与・請求への反映は⑤「保存して確定」の成功後です。');
     return lines.join('\n');
@@ -2939,8 +3152,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         (_saving && ownsBusyState) ||
         _signed ||
         _visitReporterLocked ||
-        _sharedFactsReadOnly)
+        _sharedFactsReadOnly) {
       return;
+    }
     if (_workDescription.text.trim().isEmpty) {
       if (storedOnly) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2991,8 +3205,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
           );
           checkSigningContext();
           if (identity == null ||
-              !_workers.any((worker) => worker.workerId == identity.workerId))
+              !_workers.any((worker) => worker.workerId == identity.workerId)) {
             return;
+          }
           ownReporter = identity;
           ownSignatures = PersonalReportSignatureStore133(
             await SharedPreferences.getInstance(),
@@ -3002,8 +3217,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 company: identity.companyId,
                 name: identity.name,
               ) ==
-              null)
+              null) {
             return;
+          }
         } on DailyReportActorChanged {
           rethrow;
         } catch (_) {
@@ -3021,8 +3237,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
             _confirmedHours[entry.key]!.text = _number(entry.value!);
           }
         }
-        if (enteredConfirmationReason.isNotEmpty)
+        if (enteredConfirmationReason.isNotEmpty) {
           _managementFactsReason.text = enteredConfirmationReason;
+        }
       }
 
       final reportId = await _saveBeforeSignature(assist135: assistSigning135);
@@ -3141,10 +3358,10 @@ class _DailyReportPageState extends State<DailyReportPage> {
               ownReporter?.companyId != _report?.companyId ||
               !_workers.any(
                 (worker) => worker.workerId == ownReporter?.workerId,
-              )))
+              ))) {
         return;
-      if (result == null) {
-        result = await Navigator.of(context).push<SignatureResult>(
+      }
+      result ??= await Navigator.of(context).push<SignatureResult>(
           MaterialPageRoute(
             fullscreenDialog: true,
             builder: (_) => SignatureCapturePage(
@@ -3165,7 +3382,6 @@ class _DailyReportPageState extends State<DailyReportPage> {
             ),
           ),
         );
-      }
       if (result == null || !mounted) return;
       if (!result.hasDrawableInk || result.signerName.trim().isEmpty) {
         throw const FormatException('氏名と、線で書いたサインを確認してください。');
@@ -3183,7 +3399,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
             signature: result,
           );
         } catch (_) {
-          if (mounted)
+          if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
@@ -3191,6 +3407,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
                 ),
               ),
             );
+          }
         }
       }
       checkSigningContext();
@@ -3231,8 +3448,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
           );
         }
         _verifySharedContext(resultState, reportId: reportId);
-        if (!resultState.reporterSaved)
+        if (!resultState.reporterSaved) {
           throw StateError('報告者サインの保存を確認できません。再読込してください。');
+        }
         _sharedContext = resultState;
       } else if (_visitReport) {
         await repository.signVisit(
@@ -3257,8 +3475,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
     } catch (error) {
       _rememberManagementHold(error);
       if (mounted) {
-        if (revealDetailsOnFailure && !assistSigning135)
+        if (revealDetailsOnFailure && !assistSigning135) {
           setState(() => _showDetailedInputs134 = true);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -3280,8 +3499,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
   Future<void> _sign({bool assistSigning135 = false}) async {
     if (_managementHold ||
         _saving ||
-        (_editSession != null && !_editSession!.confirmed))
+        (_editSession != null && !_editSession!.confirmed)) {
       return;
+    }
     if (_report?.reporterSignatureJson == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -3469,8 +3689,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
           signature: {'strokes': result.toJson()},
         );
         _verifySharedContext(state, reportId: reportId);
-        if (!state.supervisorSaved)
+        if (!state.supervisorSaved) {
           throw StateError('責任者サインの保存を確認できません。再読込してください。');
+        }
         _sharedContext = state;
       } else if (_visitReport) {
         await repository.signVisit(
@@ -3569,11 +3790,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
     setState(() => _saving = true);
     try {
       await repository.finalizeVisit(context: visit, before: before);
-      if (!mounted || repository.currentActorId != actor)
+      if (!mounted || repository.currentActorId != actor) {
         throw const DailyReportActorChanged();
+      }
       await _loadSelectedSite();
-      if (!mounted || repository.currentActorId != actor)
+      if (!mounted || repository.currentActorId != actor) {
         throw const DailyReportActorChanged();
+      }
       if (_error != null ||
           _report?.id != before.id ||
           !_signed ||
@@ -3642,11 +3865,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
         before: before,
         reason: '現場メンバーが確定前の訪問日報を手直し',
       );
-      if (!mounted || repository.currentActorId != actor)
+      if (!mounted || repository.currentActorId != actor) {
         throw const DailyReportActorChanged();
+      }
       await _loadSelectedSite();
-      if (!mounted || repository.currentActorId != actor)
+      if (!mounted || repository.currentActorId != actor) {
         throw const DailyReportActorChanged();
+      }
       if (_error != null ||
           _report?.id != before.id ||
           _report?.reporterSignatureJson != null ||
@@ -3696,7 +3921,10 @@ class _DailyReportPageState extends State<DailyReportPage> {
         throw StateError('日報の確定と給与・請求への反映を再確認できません。日報を開き直してください。');
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SkoLanguageController.tr("保存して確定しました。"))),
+        SnackBar(content: Text(_sharedContext?.dailyFinancePending139 == true
+          ? _text135('この日報は確定しました。勤務の確定待ちのため、給与は集計保留です。',
+              'This report is finalized. Payroll calculation is on hold until the remaining work records are finalized.')
+          : SkoLanguageController.tr("保存して確定しました。"))),
       );
       widget.onRegistrationSaved?.call();
     } catch (error) {
@@ -4360,10 +4588,11 @@ class _DailyReportPageState extends State<DailyReportPage> {
         ),
       );
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(dailyReportActionErrorMessage(error))),
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -4376,11 +4605,13 @@ class _DailyReportPageState extends State<DailyReportPage> {
         repository == null ||
         before == null ||
         !(before.documentEditable || before.explicitFinalizationEditable) ||
-        before.reportId != _report?.id)
+        before.reportId != _report?.id) {
       return;
+    }
     if (beforeSupervisorOnly &&
-        (_signed || _supervisorSignatureSaved || before.supervisorSaved))
+        (_signed || _supervisorSignatureSaved || before.supervisorSaved)) {
       return;
+    }
     final accepted = beforeSupervisorOnly
         ? true
         : await showDialog<bool>(
@@ -4411,8 +4642,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
     });
     try {
       if (_sharedContext != before ||
-          _repository?.currentActorId != before.actorId)
+          _repository?.currentActorId != before.actorId) {
         throw const DailyReportActorChanged();
+      }
       if (before.explicitFinalizationRequired) {
         await repository.startFinalizationEdit(
           before: before,
@@ -4425,8 +4657,9 @@ class _DailyReportPageState extends State<DailyReportPage> {
         );
       }
       if (!mounted) return;
-      if (_repository?.currentActorId != before.actorId)
+      if (_repository?.currentActorId != before.actorId) {
         throw const DailyReportActorChanged();
+      }
       _invalidatePendingSignature();
       await _loadSelectedSite();
       if (!mounted) return;
@@ -4447,10 +4680,11 @@ class _DailyReportPageState extends State<DailyReportPage> {
         ),
       );
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(dailyReportActionErrorMessage(error))),
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -4752,6 +4986,36 @@ class _DailyReportPageState extends State<DailyReportPage> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
                   children: [
+                    if (widget.workSession139?.isSession == true)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          workSessionSourceLabel139(
+                            widget.workSession139!.anchor,
+                          ),
+                          key: const ValueKey('work-session-header139'),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                    if (widget.workSession139?.isSession != true &&
+                        widget.workSessionSummary139?.reportId == _report?.id &&
+                        widget.workSessionSummary139 != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          widget.workSessionSummary139!.label,
+                          key: const ValueKey('work-session-header139'),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                    if (_signed && _sharedContext?.dailyFinancePending139 == true)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(_text135(
+                          'この日報は確定しました。勤務の確定待ちのため、給与は集計保留です。',
+                          'This report is finalized. Payroll calculation is on hold until the remaining work records are finalized.'),
+                          key: const ValueKey('daily-finance-pending139')),
+                      ),
                     if (_guidedPrimary134)
                       _guidedEntry134(context)
                     else if (_signedSummaryPrimary135)
@@ -4830,6 +5094,16 @@ class _DailyReportPageState extends State<DailyReportPage> {
                       ),
                       const SizedBox(height: 16),
                       _MemberSummary(workers: _workers),
+                      if (widget.workSession139?.isSession == true &&
+                          _sessionCandidates139?.canEdit == true &&
+                          _sharedContext?.reporterSaved != true &&
+                          _report?.reporterSignatureJson == null)
+                        TextButton.icon(
+                          key: const ValueKey('change-session-members139'),
+                          onPressed: _saving ? null : _changeWorkSessionMembers139,
+                          icon: const Icon(Icons.group_outlined),
+                          label: Text(_text135('勤務メンバーを変更', 'Change work members')),
+                        ),
                       if (_managementHold)
                         Card(
                           child: ListTile(
@@ -5619,7 +5893,7 @@ class _DailyReportPageState extends State<DailyReportPage> {
                                   ),
                                 ),
                                 TextButton.icon(
-                                  onPressed: _saving ? null : _loadSelectedSite,
+                                  onPressed: _saving ? null : () => _loadSelectedSite(refreshSessionSources139: true),
                                   icon: const Icon(Icons.refresh),
                                   label: Text(
                                     SkoLanguageController.tr("日報を再読み込み"),
@@ -5869,8 +6143,9 @@ class _FinancialResigningReviewPageState
       );
       if (mounted) Navigator.of(context).pop(after);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = dailyReportActionErrorMessage(error));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -6273,8 +6548,9 @@ class _WorkerFactsConfirmationCardState
       throw FormatException('$labelを0〜24の数値で入力してください。');
     }
     final value = double.parse(text);
-    if (!value.isFinite || value > 24)
+    if (!value.isFinite || value > 24) {
       throw FormatException('$labelを0〜24の数値で入力してください。');
+    }
     return value;
   }
 
@@ -6298,13 +6574,15 @@ class _WorkerFactsConfirmationCardState
       if (draft.vehicleId != null && !draft.meterManaged) {
         final raw = _odometer.text.trim();
         final value = double.tryParse(raw);
-        if (value == null || !value.isFinite || value < 0)
+        if (value == null || !value.isFinite || value < 0) {
           throw const FormatException('走行距離を確認してください。');
+        }
         draft.odometerKm = value;
       }
       final hours = _requiresHours ? _readNumber(_hours, '実勤務時間') : null;
-      if (!_staging && _managed && _reason.text.trim().isEmpty)
+      if (!_staging && _managed && _reason.text.trim().isEmpty) {
         throw const FormatException('管理者が確認する理由を入力してください。');
+      }
       final choices =
           draft.companyAllowanceSelections?.items ??
           const <DailyReportCompanyAllowanceSelection>[];
@@ -6354,8 +6632,9 @@ class _WorkerFactsConfirmationCardState
       }
       widget.onSaved();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = dailyReportActionErrorMessage(error));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -6601,11 +6880,12 @@ class _WorkerDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    if (inlineFields)
+    if (inlineFields) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: _fields(context),
       );
+    }
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -6770,22 +7050,33 @@ class _WorkerDetailCard extends StatelessWidget {
         ),
       const SizedBox(height: 10),
     ],
-    LayoutBuilder(builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      final width = constraints.maxWidth >= 480 * scale
-          ? (constraints.maxWidth - 16) / 3
-          : constraints.maxWidth;
-      return Wrap(spacing: 8, runSpacing: 16, children: [
-        for (final field in [
-          (overtime, SkoLanguageController.tr('残業(h)')),
-          (early, SkoLanguageController.tr('早出(h)')),
-          (night, SkoLanguageController.tr('夜間(h)')),
-        ])
-          SizedBox(width: width, child: _NumberField(
-            controller: field.$1, label: field.$2, enabled: editable,
-          )),
-      ]);
-    }),
+    LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final width = constraints.maxWidth >= 480 * scale
+            ? (constraints.maxWidth - 16) / 3
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 16,
+          children: [
+            for (final field in [
+              (overtime, SkoLanguageController.tr('残業(h)')),
+              (early, SkoLanguageController.tr('早出(h)')),
+              (night, SkoLanguageController.tr('夜間(h)')),
+            ])
+              SizedBox(
+                width: width,
+                child: _NumberField(
+                  controller: field.$1,
+                  label: field.$2,
+                  enabled: editable,
+                ),
+              ),
+          ],
+        );
+      },
+    ),
     const SizedBox(height: 10),
     if (companyAllowanceSelectionMode &&
         needsSavedAllowanceReport &&
@@ -6832,19 +7123,31 @@ class _NumberField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(SkoLanguageController.tr(label)),
-      const SizedBox(height: 8),
-      TextField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(
-          isDense: false,
-          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(SkoLanguageController.tr(label)),
+        const SizedBox(height: 8),
+        Semantics(
+          label: SkoLanguageController.tr(label),
+          child: TextField(
+            key: ValueKey(
+              'daily-report-number-${SkoLanguageController.tr(label)}',
+            ),
+            controller: controller,
+            enabled: enabled,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              isDense: false,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 16,
+              ),
+            ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -7215,8 +7518,9 @@ class _DailyReportPrintPreviewPageState
     final report = widget.report;
     if (!SupabaseBackend.isInitialized ||
         report?.companyId?.isNotEmpty != true ||
-        report?.id.isNotEmpty != true)
+        report?.id.isNotEmpty != true) {
       return;
+    }
     try {
       final scope = TradeDocumentFormSession(
         SupabaseBackend.client,
@@ -7226,8 +7530,9 @@ class _DailyReportPrintPreviewPageState
       _photoSession = scope;
       scope.addListener(_photoScopeChanged);
       await scope.ready();
-      if (mounted && identical(scope, _photoSession))
+      if (mounted && identical(scope, _photoSession)) {
         setState(() => _photoScopeReady = scope.isCurrent);
+      }
     } catch (_) {
       if (mounted) setState(() => _photoScopeReady = false);
     }

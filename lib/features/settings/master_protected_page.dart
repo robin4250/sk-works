@@ -158,8 +158,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
     _authChanges = changes?.listen((_) {
       if (_loadedActor != null &&
           (_deviceRepository?.currentUserId != _loadedActor ||
-              _currentToken != _loadedToken))
+              _currentToken != _loadedToken)) {
         _lock();
+      }
     }, onError: (Object _) => _lock());
     if (_ownerContextMatches) {
       _load();
@@ -192,8 +193,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
     if (!widget.dedicatedMode &&
         !_unlocked &&
         (_busy || _loading) &&
-        ModalRoute.of(context)?.isCurrent == false)
+        ModalRoute.of(context)?.isCurrent == false) {
       _lock();
+    }
   }
 
   Future<void> _load() async {
@@ -213,8 +215,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
     }
     final generation = ++_generation;
     try {
-      if (!await deviceRepository.isMasterAdmin(accessToken: token))
+      if (!await deviceRepository.isMasterAdmin(accessToken: token)) {
         throw StateError('Master管理者権限が必要です。');
+      }
       if (!_same(generation, userId, token)) return;
       final prefs = await SharedPreferences.getInstance();
       if (!_same(generation, userId, token)) return;
@@ -248,11 +251,12 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
         _loading = false;
       });
     } catch (error) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _loading = false;
           _error = error.toString();
         });
+      }
     } finally {
       if (mounted && generation == _generation && _loading) {
         setState(() {
@@ -312,16 +316,18 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
       _error = null;
     });
     try {
-      if (!await deviceRepository.isMasterAdmin(accessToken: token))
+      if (!await deviceRepository.isMasterAdmin(accessToken: token)) {
         throw StateError('Master管理者権限が必要です。');
+      }
       if (!_same(generation, actor, token)) return;
       final before = await deviceRepository.currentDeviceStatus(
         deviceKey,
         accessToken: token,
       );
       if (!_same(generation, actor, token)) return;
-      if (before['trusted'] != true && before['can_bootstrap'] != true)
+      if (before['trusted'] != true && before['can_bootstrap'] != true) {
         throw StateError('この端末は信頼済みMaster端末ではありません。');
+      }
       _nativePrompt = true;
       final biometricVerified = await _localAuth.authenticate(
         localizedReason: SkoLanguageController.trParams(
@@ -359,8 +365,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
       );
       if (!_same(generation, actor, token)) return;
       if (current['trusted'] != true) {
-        if (before['can_bootstrap'] != true || current['can_bootstrap'] != true)
+        if (before['can_bootstrap'] != true || current['can_bootstrap'] != true) {
           throw StateError('信頼済み端末の状態が変わりました。');
+        }
         final device = await MasterDevicePlatform.detect();
         if (!_same(generation, actor, token)) return;
         await deviceRepository.bootstrapFirstDevice(
@@ -376,8 +383,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
           accessToken: token,
         );
         if (!_same(generation, actor, token)) return;
-        if (registered['trusted'] != true)
+        if (registered['trusted'] != true) {
           throw StateError('信頼済みMaster端末を確認できませんでした。');
+        }
       }
       _trustedDevice = true;
       _canBootstrap = false;
@@ -403,20 +411,22 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
         _busy = false;
       });
     } catch (error) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _unlocked = false;
           _error = error.toString();
         });
+      }
     } finally {
       password = '';
       if (identical(_clearCaptured, clearCaptured)) _clearCaptured = null;
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _nativePrompt = false;
         });
+      }
     }
   }
 
@@ -508,8 +518,9 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
 
   Future<void> _authorizeDedicatedOwner() async {
     final client = _ownerClient;
-    if (client == null || !_ownerContextMatches || !_dedicatedBindingMatches)
+    if (client == null || !_ownerContextMatches || !_dedicatedBindingMatches) {
       return;
+    }
     final generation = ++_generation;
     _dedicatedOwnerChecking = true;
     var allowed = false;
@@ -539,9 +550,10 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
       );
     }
     if (widget.dedicatedMode) {
-      if (_dedicatedOwnerChecking)
+      if (_dedicatedOwnerChecking) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      if (!_dedicatedOwnerReady)
+      }
+      if (!_dedicatedOwnerReady) {
         return Scaffold(
           body: Center(
             child: TextButton(
@@ -550,6 +562,7 @@ class _MasterProtectedPageState extends State<MasterProtectedPage>
             ),
           ),
         );
+      }
       return MasterPasswordProtectedPage(
         title: widget.title,
         access: widget.dedicatedAccess,

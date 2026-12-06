@@ -305,8 +305,9 @@ class _VaultImageState extends State<_VaultImage> {
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    if (_failed)
+    if (_failed) {
       return Center(child: Text(SkoLanguageController.tr("資格証画像を表示できませんでした。")));
+    }
     final image = _image;
     if (image == null) return const Center(child: CircularProgressIndicator());
     return Center(

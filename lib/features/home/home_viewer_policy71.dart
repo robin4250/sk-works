@@ -1,10 +1,10 @@
 import 'home_membership_repository.dart';
+import '../support/support_card_selection_policy163.dart';
 
 /// UI routing never grants a capability. The destination keeps its server guard.
 const viewerPersonalActionKeys = <String>{
   'app_invite',
   'attendance_verify',
-  'attendance_today',
   'clock_in',
   'clock_out',
   'workplace_select',
@@ -21,8 +21,20 @@ const viewerPersonalActionKeys = <String>{
   'route_visit_recover',
 };
 
+// These personal/common cards are not selectable for a company support ID,
+// including full-access support. Ordinary main-ID menus retain their choices.
+const supportExcludedActionKeys = supportExcludedCardKeys163;
+
 bool viewerHomeActionVisible(HomeIdentity identity, String key) =>
-    identity.role != 'viewer' || !viewerPersonalActionKeys.contains(key);
+    key == 'expense_claims' && identity.isSupportAccount
+    ? identity.permissions['can_view_card_expense_claims'] == true
+    : (!identity.isSupportAccount ||
+              (!viewerPersonalActionKeys.contains(key) &&
+                  !supportExcludedActionKeys.contains(key))) &&
+          (identity.role != 'viewer' ||
+              (key == 'attendance_today'
+                  ? identity.can('can_view_card_attendance_today')
+                  : !viewerPersonalActionKeys.contains(key)));
 
 List<int> homeFooterPageIndexes(
   HomeIdentity identity, {
@@ -32,7 +44,7 @@ List<int> homeFooterPageIndexes(
   if (identity.role != 'viewer') return const [0, 1, 2, 3, 4];
   return [
     0,
-    if (attendanceEnabled && identity.can('can_view_card_attendance_list')) 1,
+    1, // Viewer footer now opens the scoped message box; the attendance card remains.
     if (chatEnabled) 3,
     4,
   ];

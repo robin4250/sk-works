@@ -1,3 +1,4 @@
+import 'document_role_exemptions144.dart';
 import '../../branding/company_logo_text113.dart';
 import 'standard_employee_documents111.dart';
 import '../../widgets/task_page.dart';
@@ -175,8 +176,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         _loadedActorId != actor ||
         actor == null ||
         _repository?.actorId != actor ||
-        !_workers.any((row) => row['id']?.toString() == selected))
+        !_workers.any((row) => row['id']?.toString() == selected)) {
       return;
+    }
     _selectGalleryWorker(selected);
   }
 
@@ -707,7 +709,8 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                                   ),
                                   if (_canManageStatuses &&
                                       _repository?.exemptionEditingAvailable ==
-                                          true)
+                                          true &&
+                                      exemption?['role_exempt'] != true)
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton.icon(
@@ -770,8 +773,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
   bool _selectionSaving104 = false;
   Future<void> _confirmRequiredSelection104() async {
     final repository = _repository;
-    if (repository == null || _selectionSaving104 || !_canManageRequirements)
+    if (repository == null || _selectionSaving104 || !_canManageRequirements) {
       return;
+    }
     setState(() => _selectionSaving104 = true);
     try {
       final selection = await repository.warehouseRequest104('selection');
@@ -834,12 +838,13 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         _reload();
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: CompanyLogoText113('確定結果を確認できません。再読み込みして、選択内容と権限を確認してください。'),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _selectionSaving104 = false);
     }
@@ -854,8 +859,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     final actor = _loadedActorId;
     if (repository == null ||
         actor == null ||
-        _starterSaving111.contains(item.name))
+        _starterSaving111.contains(item.name)) {
       return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -884,14 +890,15 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     if (confirmed != true || !mounted) return;
     setState(() => _starterSaving111.add(item.name));
     try {
-      if (repository.actorId != actor)
+      if (repository.actorId != actor) {
         throw StateError('ログイン情報が変更されました。再読み込みしてください。');
+      }
       await repository.setStandardEmployeeDocument111(item.name, visible);
       if (mounted) await _load();
     } catch (_) {
       if (mounted) {
         await _load();
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: CompanyLogoText113(
@@ -899,9 +906,44 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
               ),
             ),
           );
+        }
       }
     } finally {
       if (mounted) setState(() => _starterSaving111.remove(item.name));
+    }
+  }
+
+  Future<void> _editStandardRoles145(StandardEmployeeDocument111 item, Map<String, dynamic>? saved) async {
+    final repository = _repository;
+    final actor = _loadedActorId;
+    if (repository == null || actor == null || repository.actorId != actor || !_canManageRequirements) return;
+    var roles = documentExemptRoles144(saved?['exempt_roles']);
+    final selected = await showTaskPage<List<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => TaskPage(
+        title: CompanyLogoText113(SkoLanguageController.tr(item.name)),
+        constraints: const BoxConstraints(maxWidth: 560),
+        content: SingleChildScrollView(child: DocumentRoleExemptions144(
+          roles: roles, onChanged: (value) => setDialogState(() => roles = value))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(SkoLanguageController.tr('キャンセル'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, roles), child: Text(SkoLanguageController.tr('保存'))),
+        ],
+      )),
+    );
+    if (selected == null || !mounted || repository.actorId != actor) return;
+    try {
+      if (saved == null) {
+        await repository.addRequirement(name: item.name, scope: 'internal', isRequired: true, expiryRequired: item.expiry, exemptRoles: selected);
+      } else {
+        final updated = saved['updated_at'];
+        if (updated is! String) throw StateError('書類の更新日時を確認できません。再読み込みしてください。');
+        await repository.setRequirementRoleExemptions145(id: saved['id'] as String, exemptRoles: selected,
+          expectedActive: saved['is_active'] != false, expectedUpdatedAt: updated);
+      }
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr('保存結果を確認できません。再読み込みして表示設定を確認してください。'))));
     }
   }
 
@@ -1049,12 +1091,14 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                     sliver: SliverList.builder(
                       itemCount: rows.length + (_scope == 'internal' ? 1 : 0),
                       itemBuilder: (context, i) {
-                        if (_scope == 'internal' && i == 0)
+                        if (_scope == 'internal' && i == 0) {
                           return StandardEmployeeDocuments111(
                             rows: _retainedRequirements,
                             busy: _starterSaving111,
                             onChanged: _setStarter111,
+                            onEditRoles: _editStandardRoles145,
                           );
+                        }
                         final row = rows[i - (_scope == 'internal' ? 1 : 0)];
                         return Card(
                           child: ListTile(
@@ -1252,8 +1296,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
   ) async {
     final id = row['id'] as String;
     if (_visibilitySaving.contains(id) ||
-        visible == (row['is_active'] != false))
+        visible == (row['is_active'] != false)) {
       return;
+    }
     final actor = _loadedActorId;
     setState(() => _visibilitySaving.add(id));
     try {
@@ -1452,8 +1497,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         actor == null ||
         actor != repository.actorId ||
         workers.length != 1 ||
-        workers.single['company_id'] is! String)
+        workers.single['company_id'] is! String) {
       return;
+    }
     final companyId = workers.single['company_id'] as String;
     bool sameWorker() =>
         mounted &&
@@ -1497,8 +1543,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     if (repository == null ||
         actor == null ||
         actor != repository.actorId ||
-        !_canManageRequirements)
+        !_canManageRequirements) {
       return;
+    }
     try {
       final company = await repository.membership();
       if (!mounted || actor != repository.actorId) return;
@@ -1513,10 +1560,11 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
       );
       if (mounted && actor == repository.actorId) _reload();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: CompanyLogoText113('保証人等の署名画面を開けません。ログインと権限を確認してください。')),
         );
+      }
     }
   }
 
@@ -1526,8 +1574,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     if (repository == null ||
         actor == null ||
         actor != repository.actorId ||
-        !_canManageRequirements)
+        !_canManageRequirements) {
       return;
+    }
     try {
       final company = await repository.membership();
       if (!mounted || actor != repository.actorId) return;
@@ -1603,6 +1652,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         (_scope == 'upstream' ? 'upstream' : 'internal');
     var isRequired = current?['is_required'] != false;
     var expiryRequired = current?['expiry_required'] == true;
+    var exemptRoles = documentExemptRoles144(current?['exempt_roles']);
     String? nameError;
 
     final route = TaskPageRoute<Map<String, dynamic>>(
@@ -1796,6 +1846,10 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                       }),
                       child: const CompanyLogoText113('写真・証明書の提出に戻す'),
                     ),
+                  DocumentRoleExemptions144(
+                    roles: exemptRoles,
+                    onChanged: (value) => setDialogState(() => exemptRoles = value),
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: CompanyLogoText113(SkoLanguageController.tr("必須")),
@@ -1847,6 +1901,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                   'scope': scope,
                   'isRequired': isRequired,
                   'expiryRequired': expiryRequired,
+                  'exemptRoles': exemptRoles,
                   'warehouse': selectedWarehouse,
                   'warehouseTouched': warehouseTouched,
                   if (policyTouched) 'field_policy': selectedPolicy,
@@ -1897,6 +1952,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           'scope': draft['scope'],
           'is_required': draft['isRequired'],
           'expiry_required': draft['expiryRequired'],
+          'exempt_roles': draft['exemptRoles'],
         });
       } else if (current == null) {
         await repository.addRequirement(
@@ -1904,6 +1960,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           scope: draft['scope'] as String,
           isRequired: draft['isRequired'] as bool,
           expiryRequired: draft['expiryRequired'] as bool,
+          exemptRoles: documentExemptRoles144(draft['exemptRoles']),
         );
       } else {
         await repository.updateRequirement(
@@ -1912,6 +1969,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           scope: draft['scope'] as String,
           isRequired: draft['isRequired'] as bool,
           expiryRequired: draft['expiryRequired'] as bool,
+          exemptRoles: documentExemptRoles144(draft['exemptRoles']),
         );
       }
       _reload();
@@ -1932,13 +1990,15 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
   Future<void> _openChangeReviews() async {
     final repository = _repository;
     final actor = _loadedActorId;
-    if (repository == null || actor == null || actor != repository.actorId)
+    if (repository == null || actor == null || actor != repository.actorId) {
       return;
+    }
     final changes = repository.createChangeRepository();
     try {
       final membership = await repository.membership();
-      if (!mounted || !changes.isCurrentActor || actor != repository.actorId)
+      if (!mounted || !changes.isCurrentActor || actor != repository.actorId) {
         return;
+      }
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => WorkerDocumentChangeReviewPage(
@@ -2060,8 +2120,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
       );
       if (!mounted ||
           actor != repository.actorId ||
-          workerId != _selectedWorkerId)
+          workerId != _selectedWorkerId) {
         return;
+      }
       await _load();
     } catch (_) {
       if (mounted) {
@@ -2182,8 +2243,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         if (!mounted ||
             !changes.isCurrentActor ||
             actor != repository.actorId ||
-            workerId != _selectedWorkerId)
+            workerId != _selectedWorkerId) {
           return;
+        }
         final snapshot = Map<String, dynamic>.from(current ?? const {});
         bool currentTarget() =>
             mounted &&
@@ -2233,8 +2295,9 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
               onVerification: (status, verified) async {
                 if (!mounted ||
                     !changes.isCurrentActor ||
-                    workerId != _selectedWorkerId)
+                    workerId != _selectedWorkerId) {
                   throw StateError('Scope changed');
+                }
                 await repository.confirmDocumentStatus(
                   current,
                   status: status,

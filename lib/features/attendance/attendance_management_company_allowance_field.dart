@@ -50,8 +50,9 @@ class _AllowanceFieldState
   ) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.repository != widget.repository ||
-        _key(oldWidget.workerIds) != _key(widget.workerIds))
+        _key(oldWidget.workerIds) != _key(widget.workerIds)) {
       _load();
+    }
   }
 
   Future<void> _load() async {
@@ -77,19 +78,21 @@ class _AllowanceFieldState
         widget.onReady(true);
       }
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _unavailable = true;
           _loading = false;
         });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
-    if (widget.workerIds.isEmpty)
+    if (widget.workerIds.isEmpty) {
       return Text(SkoLanguageController.tr("従業員を選ぶと、登録済みの共通手当を表示します。"));
+    }
     final options = _options;
     final monthly =
         options?.labels.items.where((item) => item.unit == 'month').toList() ??

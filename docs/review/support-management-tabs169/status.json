@@ -1,0 +1,18 @@
+{
+  "clientTestsPassed": 40,
+  "analyzerIssues": 0,
+  "webPublished": true,
+  "adviserInvitationsIssued": 0,
+  "adviserSmsSent": 0,
+  "adviserPermissions": "individual choices saved locally; Tanaka expense read and separate warehouse read tracked, no grants or invitation issued",
+  "runtimeBaseline": 168,
+  "runtimeVersion": 169,
+  "webReleaseBuilt": true,
+  "logs": {
+    "tests169.log": "f92bdc68f887d139c6c5037219cd0da666ee2dfb656e669bc1fb08bf839c73b0",
+    "analyze169.log": "de17a509e75e8b9d8a7afd36886f2fe35519e95a8ece6040320217a4a621add4",
+    "web-build169.log": "b4b99482cad5cb87a61c3cb4644a3e2b828f7eb91304042d301d6a10ff4f5f4c"
+  },
+  "assetsMatched": 96,
+  "liveUiVerification": "not completed; user operating original SKO tab; main secondary input had been requested"
+}

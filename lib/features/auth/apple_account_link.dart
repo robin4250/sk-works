@@ -312,8 +312,9 @@ class AppleAccountLink {
   Future<void> begin() async {
     // Fail before PKCE storage, URL acquisition, identity mutation or launch.
     // The supported pre-identity-write protection remains unproven.
-    if (!_unreleasedFlowForTesting)
+    if (!_unreleasedFlowForTesting) {
       throw StateError('apple_link_enrollment_preparing');
+    }
     if (_pending) throw StateError('apple_link_already_pending');
     final initial = client.auth.currentSession;
     if (initial == null || initial.isExpired) {
@@ -368,8 +369,9 @@ class AppleAccountLink {
       _googleIdentityBefore = _googleIdentity(user);
       _membershipBefore = await _memberships(generation);
       checkPreparation();
-      if (!await providerEnabled())
+      if (!await providerEnabled()) {
         throw StateError('apple_link_not_configured');
+      }
       checkPreparation();
       // Obtain, then check the session before launching. The SDK may await PKCE
       // storage before reading its current JWT; a revoked operation never opens

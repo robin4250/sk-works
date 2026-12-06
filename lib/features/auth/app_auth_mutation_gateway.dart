@@ -139,8 +139,9 @@ class AppAuthMutationGateway {
       throw StateError('Auth persistence owner cannot be replaced.');
     }
     owner._persistence = persistence;
-    if (persistence.blocked)
+    if (persistence.blocked) {
       owner._quarantine._set(AppLogoutQuarantineState.failed);
+    }
     return owner;
   }
 
@@ -167,8 +168,9 @@ class AppAuthMutationGateway {
     final revision = _externalRevision;
     await _externalReady;
     if (!identical(initial, _client.auth.currentSession) ||
-        revision != _externalRevision)
+        revision != _externalRevision) {
       return null;
+    }
     return _externalFlowEpoch;
   }
 
@@ -231,8 +233,9 @@ class AppAuthMutationGateway {
     }
     final initialSession = _client.auth.currentSession;
     final before = _binding(initialSession);
-    if (requiresSession && before == null)
+    if (requiresSession && before == null) {
       throw StateError('Authentication required.');
+    }
     final generation = _generation;
     final completion = Completer<void>();
     _active = completion;
@@ -366,8 +369,9 @@ class AppAuthMutationGateway {
       password: password,
       captchaToken: captchaToken,
     );
-    if (response.session == null)
+    if (response.session == null) {
       throw StateError('Sign-in did not establish a session.');
+    }
     return _Result(
       response.user,
       _binding(response.session),
@@ -375,6 +379,45 @@ class AppAuthMutationGateway {
       eventSession: response.session,
     );
   });
+
+  /// Switch only after an isolated SDK client verified the successor with the
+  /// server. No credential/session is retained to silently restore the main ID.
+  Future<void> switchVerifiedSupportSession146(
+    Future<Session> Function() requestVerifiedSession, {
+    required String mainActorId,
+    required String supportActorId,
+    required bool Function() isCurrent,
+  }) => _run((before) async {
+    final captured = _client.auth.currentSession;
+    if (before?.actorId != mainActorId ||
+        mainActorId == supportActorId ||
+        captured == null ||
+        captured.isExpired ||
+        !isCurrent()) {
+      throw StateError('Support switch requires the current main account.');
+    }
+    final generation = _generation;
+    final revision = _externalRevision;
+    final successor = await requestVerifiedSession();
+    final expected = _binding(successor);
+    if (generation != _generation ||
+        revision != _externalRevision ||
+        !identical(captured, _client.auth.currentSession) ||
+        !isCurrent() ||
+        successor.isExpired ||
+        expected?.actorId != supportActorId) {
+      throw StateError('Support switch context changed.');
+    }
+    final result = await _client.auth.recoverSession(
+      jsonEncode(successor.toJson()),
+    );
+    return _Result<void>(
+      null,
+      expected,
+      event: AuthChangeEvent.tokenRefreshed,
+      eventSession: result.session,
+    );
+  }, requiresSession: true);
 
   Future<void> refreshCurrentSession131() => _run<void>((before) async {
     final response = await _client.auth.refreshSession();
@@ -514,15 +557,17 @@ class AppAuthMutationGateway {
                   event.session == null,
             ) &&
             !events.any((event) => event.session != null);
-        if (!confirmed())
+        if (!confirmed()) {
           throw StateError('SDK logout could not be confirmed.');
+        }
         await _persistence?.confirmLocalRemoval();
         await _persistence?.releaseFence(confirmed);
         released = _persistence != null;
         await confirmation.cancel();
         confirmation = null;
-        if (!confirmed())
+        if (!confirmed()) {
           throw StateError('SDK logout could not be confirmed.');
+        }
         // No await between confirmation and releasing the in-memory UI fence.
         _logout = null;
         _quarantine._set(AppLogoutQuarantineState.clear);

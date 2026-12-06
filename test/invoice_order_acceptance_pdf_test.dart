@@ -142,6 +142,25 @@ void main() {
       final directory = Platform.environment['SKO_PDF_OUTPUT_DIR'];
       if (directory != null) {
         Directory(directory).createSync(recursive: true);
+        // Export appendices explicitly for the CI page-order comparison bundle.
+        // Financial PDFs remain standalone and are checked independently.
+        for (final entry in {
+          'acceptance': attachment(),
+          'automatic-acceptance': automatic,
+        }.entries) {
+          final appendix = pw.Document(
+            theme: pw.ThemeData.withFont(base: font, bold: font),
+          );
+          await InvoiceOrderAcceptancePdf.append(
+            appendix,
+            entry.value,
+            regularFont: font,
+            boldFont: font,
+          );
+          File(
+            '$directory/invoice-with-${entry.key}.appendix.pdf',
+          ).writeAsBytesSync(await appendix.save());
+        }
         File('$directory/invoice-with-acceptance.pdf').writeAsBytesSync(bytes);
         File(
           '$directory/invoice-with-automatic-acceptance.pdf',
@@ -201,6 +220,23 @@ void main() {
           );
       final baseline = await render(null);
       final outputs = <String, List<int>>{'invoice-base': baseline};
+      final appendices = <String, List<int>>{};
+      Future<void> exportAppendix(
+        String name,
+        TradeDocumentAttachment value,
+      ) async {
+        final doc = pw.Document(
+          theme: pw.ThemeData.withFont(base: font, bold: font),
+        );
+        await InvoiceOrderAcceptancePdf.append(
+          doc,
+          value,
+          regularFont: font,
+          boldFont: font,
+        );
+        appendices[name] = await doc.save();
+      }
+
       for (final locked in [false, true]) {
         final defaults = Map<String, dynamic>.from(attachment().payload)
           ..remove('order_date')
@@ -231,6 +267,10 @@ void main() {
           'name': '株式会社受注',
         });
         expect(workspace['attachment'], isNull);
+        await exportAppendix(
+          locked ? 'invoice-locked-auto' : 'invoice-unlocked-auto',
+          value,
+        );
         outputs[locked ? 'invoice-locked-auto' : 'invoice-unlocked-auto'] =
             await render(value);
         if (locked) {
@@ -254,6 +294,7 @@ void main() {
           expect(original.version, 7);
           expect(original.payload, saved.payload);
           outputs['invoice-locked-saved'] = await render(original);
+          await exportAppendix('invoice-locked-saved', original);
         }
       }
       expect(invoice.companySealSnapshot, same(parentSeal));
@@ -266,6 +307,11 @@ void main() {
         Directory(directory).createSync(recursive: true);
         for (final entry in outputs.entries) {
           File('$directory/${entry.key}.pdf').writeAsBytesSync(entry.value);
+        }
+        for (final entry in appendices.entries) {
+          File(
+            '$directory/${entry.key}.appendix.pdf',
+          ).writeAsBytesSync(entry.value);
         }
       }
     },

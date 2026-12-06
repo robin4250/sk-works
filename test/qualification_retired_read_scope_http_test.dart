@@ -161,10 +161,11 @@ class _Fixture {
               if (!f.ignoreWorkerFilters) {
                 for (final key in ['id', 'user_id', 'company_id']) {
                   final filter = r.url.queryParameters[key];
-                  if (filter != null)
+                  if (filter != null) {
                     rows = rows
                         .where((row) => 'eq.${row[key]}' == filter)
                         .toList();
+                  }
                 }
               }
               value = rows;
@@ -172,8 +173,9 @@ class _Fixture {
                         'application/vnd.pgrst.object+json',
                       ) ==
                       true &&
-                  rows.length == 1)
+                  rows.length == 1) {
                 value = rows.single;
+              }
             case 'qualification_master':
               value = f.masters;
             case 'worker_qualifications':
@@ -199,10 +201,11 @@ class _Fixture {
                 if (!f.ignoreQualificationFilters) {
                   for (final key in ['id', 'worker_id', 'company_id']) {
                     final filter = r.url.queryParameters[key];
-                    if (filter != null)
+                    if (filter != null) {
                       rows = rows
                           .where((row) => 'eq.${row[key]}' == filter)
                           .toList();
+                    }
                   }
                 }
                 value = rows;
@@ -574,8 +577,9 @@ void main() {
         () async {
           final f = await _Fixture.create();
           addTearDown(f.close);
-          if (!badPath.endsWith('unknown.jpg'))
+          if (!badPath.endsWith('unknown.jpg')) {
             f.qualifications.single['attachment_path'] = badPath;
+          }
           await expectLater(f.photo(kind, badPath), throwsStateError);
           expect(
             f.requests.any((r) => r.url.path.contains('/object/sign/')),

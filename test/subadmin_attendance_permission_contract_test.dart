@@ -13,7 +13,7 @@ void main() {
       greaterThanOrEqualTo(1),
     );
     expect(
-      RegExp(r"if \(key == 'attendance_today'\)[\s\S]*?TodayAttendancePage\(\)")
+      RegExp(r"if \(key == 'attendance_today'\)[\s\S]*?TodayAttendancePage\(")
           .hasMatch(source),
       isTrue,
     );

@@ -13,6 +13,7 @@ class ExpenseClaimsPage extends StatefulWidget {
     super.key,
     required this.claims,
     this.applicantId,
+    this.readOnly = false,
     this.header,
     this.canDecide,
     this.onApprove,
@@ -26,6 +27,7 @@ class ExpenseClaimsPage extends StatefulWidget {
   });
   final ExpenseClaims claims;
   final String? applicantId;
+  final bool readOnly;
   final Widget? header;
   final bool Function(ExpenseClaim)? canDecide;
   final Future<void> Function(ExpenseClaim claim)? onApprove;
@@ -422,6 +424,7 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                         builder: (_) => ExpenseClaimsPage(
                           claims: widget.claims,
                           applicantId: claim.applicantId,
+                          readOnly: widget.readOnly,
                         ),
                       ),
                     ),
@@ -445,41 +448,44 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(112, 48),
-                      textStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                  if (!widget.readOnly)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(112, 48),
+                        textStyle: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onPrimary,
+                        disabledBackgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      onPressed:
+                          !canDecide ||
+                              onApprove == null ||
+                              (claim.approval == ExpenseApproval.approved &&
+                                  !(widget.allowSettlementSetup &&
+                                      claim.settlement == null))
+                          ? null
+                          : () => _request(generation, () => onApprove(claim)),
+                      child: Text(
+                        approved &&
+                                widget.allowSettlementSetup &&
+                                claim.settlement == null
+                            ? SkoLanguageController.tr("精算方法を設定")
+                            : widget.reviewFlowEnabled
+                            ? SkoLanguageController.tr("承認・却下を選ぶ")
+                            : SkoLanguageController.tr("承認"),
                       ),
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      disabledBackgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
                     ),
-                    onPressed:
-                        !canDecide ||
-                            onApprove == null ||
-                            (claim.approval == ExpenseApproval.approved &&
-                                !(widget.allowSettlementSetup &&
-                                    claim.settlement == null))
-                        ? null
-                        : () => _request(generation, () => onApprove(claim)),
-                    child: Text(
-                      approved &&
-                              widget.allowSettlementSetup &&
-                              claim.settlement == null
-                          ? SkoLanguageController.tr("精算方法を設定")
-                          : widget.reviewFlowEnabled
-                          ? SkoLanguageController.tr("承認・却下を選ぶ")
-                          : SkoLanguageController.tr("承認"),
-                    ),
-                  ),
-                  if (!widget.reviewFlowEnabled)
+                  if (!widget.readOnly && !widget.reviewFlowEnabled)
                     TextButton(
                       style: TextButton.styleFrom(
                         minimumSize: const Size(112, 48),
@@ -514,9 +520,15 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                       onPressed: _busy
                           ? null
                           : () => widget.onOpenDetail!(claim),
-                      child: Text(SkoLanguageController.tr("詳細・履歴")),
+                      child: Text(
+                        widget.readOnly
+                            ? (SkoLanguageController.isEnglish
+                                  ? 'Details'
+                                  : '詳細')
+                            : SkoLanguageController.tr("詳細・履歴"),
+                      ),
                     ),
-                  if (approved && !widget.reviewFlowEnabled)
+                  if (!widget.readOnly && approved && !widget.reviewFlowEnabled)
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(112, 48),
@@ -541,7 +553,7 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                     ),
                 ],
               ),
-              if (approved && !widget.reviewFlowEnabled)
+              if (!widget.readOnly && approved && !widget.reviewFlowEnabled)
                 Text(
                   widget.costAllocationEnabled && claim.settlement == null
                       ? SkoLanguageController.tr("先に管理者・サブ管理者が精算方法を設定してください。")
@@ -576,16 +588,21 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
       appBar: AppBar(
         toolbarHeight: kToolbarHeight,
         title: Text(
-          widget.applicantId == null
+          widget.readOnly
+              ? (SkoLanguageController.isEnglish
+                    ? 'Expense claims (read only)'
+                    : '経費申請一覧（閲覧のみ）')
+              : widget.applicantId == null
               ? SkoLanguageController.tr("経費の承認・振り分け")
               : SkoLanguageController.tr("個人の経費申請"),
         ),
         actions: [
-          IconButton(
-            tooltip: SkoLanguageController.tr("経費の承認・振り分けのヘルプ"),
-            onPressed: _help,
-            icon: const Icon(Icons.help_outline),
-          ),
+          if (!widget.readOnly)
+            IconButton(
+              tooltip: SkoLanguageController.tr("経費の承認・振り分けのヘルプ"),
+              onPressed: _help,
+              icon: const Icon(Icons.help_outline),
+            ),
         ],
       ),
       body: CustomScrollView(
@@ -600,7 +617,15 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(SkoLanguageController.tr("まず申請内容を確認し、承認または却下します。")),
+                      Text(
+                        widget.readOnly
+                            ? (SkoLanguageController.isEnglish
+                                  ? 'View submitted claims and receipts.'
+                                  : '申請内容と領収書を閲覧できます。')
+                            : SkoLanguageController.tr(
+                                "まず申請内容を確認し、承認または却下します。",
+                              ),
+                      ),
                       const SizedBox(height: 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,8 +647,9 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                                   ),
                               ],
                               onChanged: (value) {
-                                if (value != null)
+                                if (value != null) {
                                   setState(() => _filter = value);
+                                }
                               },
                             ),
                           ),
@@ -648,8 +674,9 @@ class _ExpenseClaimsPageState extends State<ExpenseClaimsPage> {
                                   ),
                               ],
                               onChanged: (value) {
-                                if (value != null)
+                                if (value != null) {
                                   setState(() => _list = value);
+                                }
                               },
                             ),
                           ),

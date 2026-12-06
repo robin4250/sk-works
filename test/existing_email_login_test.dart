@@ -1,3 +1,4 @@
+import 'package:sk_works/features/auth/invited_first_access_page131.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -92,6 +93,8 @@ void main() {
         home: SecureAuthPage(repository: repository, onAuthenticated: done),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('other-login-methods131')));
     await tester.pumpAndSettle();
   }
 
@@ -240,18 +243,7 @@ void main() {
         find.byKey(const ValueKey('initial-registration-entry')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('initial-choice-administrator')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('携帯電話番号（ID）'), findsOneWidget);
-      expect(find.text('登録済みメールアドレス'), findsNothing);
-      expect(
-        tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
-        isEmpty,
-      );
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      expect(find.byType(InvitedFirstAccessPage131), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('登録済みメールアドレス'), findsOneWidget);
@@ -266,14 +258,7 @@ void main() {
     tester,
   ) async {
     await show(tester, () {});
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('initial-registration-entry')),
-    );
-    await tester.tap(find.byKey(const ValueKey('initial-registration-entry')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('initial-choice-administrator')),
-    );
+    await tester.pumpWidget(MaterialApp(home: SecureAuthPage(key: const ValueKey('dedicated-admin-registration'), repository: repository, onAuthenticated: () {}, entry: SecureAuthEntry.administratorRegistration)));
     await tester.pumpAndSettle();
     final codeField = find.byKey(const ValueKey('registration-approval-code'));
     await tester.enterText(find.byType(TextField).at(0), '09012345678');

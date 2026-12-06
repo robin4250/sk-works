@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../international/language_controller.dart';
 
@@ -14,11 +15,28 @@ class PreparedPartnerAdminPage extends StatefulWidget {
 
 class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
   List<Map<String, dynamic>> _rows = [];
+  Set<String> _receiptTests = {};
   bool _busy = true;
   bool _loading = true;
   String? _error;
   String? _settlementResult;
   String tr(String value) => SkoLanguageController.tr(value);
+
+  Future<dynamic> _testCall(String name, [Map<String, dynamic>? params]) async {
+    final session = widget.client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      throw StateError('ログインし直してください。');
+    }
+    final raw = await widget.client
+        .rpc(name, params: params)
+        .setHeader('Authorization', 'Bearer ${session.accessToken}');
+    if (widget.client.auth.currentSession?.accessToken != session.accessToken ||
+        widget.client.auth.currentUser?.id != session.user.id) {
+      throw StateError('ログインが切り替わりました。');
+    }
+    return raw;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,9 +76,14 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
         }
         return Map<String, dynamic>.from(r);
       }).toList();
+      final testStatus = await _testCall('handover_test_status141');
+      if (testStatus is! List || testStatus.any((id) => id is! String)) {
+        throw const FormatException();
+      }
       if (mounted) {
         setState(() {
           _rows = rows;
+          _receiptTests = testStatus.cast<String>().toSet();
           _error = null;
         });
       }
@@ -73,6 +96,69 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
           _loading = false;
         });
       }
+    }
+  }
+
+  Future<void> _issueTest(Map<String, dynamic> row) async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('検証用コードを発行')),
+        content: Text(tr('末尾0001だけが使える検証用コードを発行します。本人用コードと会社の管理者は確定しません。')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('戻る')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('確認して進む')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      final raw = await _testCall('issue_handover_test141', {
+        'p_partner': row['partner_id'],
+      });
+      if (raw is! Map ||
+          raw['code'] is! String ||
+          !RegExp(r'^[a-f0-9]{48}$').hasMatch(raw['code'] as String)) {
+        throw const FormatException();
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('${row['company_name']} / ${tr('検証用コード')}'),
+          content: SelectableText(raw['code'] as String),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(tr('閉じる')),
+            ),
+            FilledButton(
+              onPressed: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: raw['code'] as String),
+                );
+              },
+              child: Text(tr('コードコピー')),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = tr('操作を完了できません。検証番号の登録・会社連携・最新の準備状況を確認してください。'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -107,14 +193,20 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
     }
     setState(() => _loading = true);
     try {
-      await _call({
-        'p_action': action,
-        'p_partner': row['partner_id'],
-        'p_revision': row['revision'],
-        'p_values': action == 'offer_test'
-            ? {'confirmed_contact': '+817027920001'}
-            : <String, dynamic>{},
-      });
+      if (action == 'finish_handover_test141') {
+        await _testCall('finish_handover_test141', {
+          'p_partner': row['partner_id'],
+        });
+      } else {
+        await _call({
+          'p_action': action,
+          'p_partner': row['partner_id'],
+          'p_revision': row['revision'],
+          'p_values': action == 'offer_test'
+              ? {'confirmed_contact': '+817027920001'}
+              : <String, dynamic>{},
+        });
+      }
       await _load();
     } catch (_) {
       if (mounted) {
@@ -286,6 +378,22 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
                         const SizedBox(height: 8),
                         Text(tr(states[row['state']] ?? '状態を確認してください。')),
                         const SizedBox(height: 12),
+                        if (row['state'] == 'awaiting_owner')
+                          OutlinedButton(
+                            onPressed: _busy ? null : () => _issueTest(row),
+                            child: Text(tr('検証用コードを発行')),
+                          ),
+                        if (_receiptTests.contains(row['partner_id']))
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _act(
+                                    row,
+                                    'finish_handover_test141',
+                                    '今回の検証用権限と、変更されていない検証用の添付を終了します。本人用コードと元の会社連携・出勤・書類は保持します。',
+                                  ),
+                            child: Text(tr('今回の検証を終了')),
+                          ),
                         if (row['state'] == 'prepared')
                           FilledButton(
                             onPressed: _busy
@@ -297,7 +405,8 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
                                   ),
                             child: Text(tr('末尾0001に検証用の会社を割り当てる')),
                           ),
-                        if (row['state'] == 'testing')
+                        if (row['state'] == 'testing' &&
+                            !_receiptTests.contains(row['partner_id']))
                           OutlinedButton(
                             onPressed: _busy
                                 ? null
@@ -308,8 +417,9 @@ class _PreparedPartnerAdminPageState extends State<PreparedPartnerAdminPage> {
                                   ),
                             child: Text(tr('検証用の連携を解除する')),
                           ),
-                        if (row['state'] == 'testing' ||
-                            row['state'] == 'test_offered')
+                        if ((row['state'] == 'testing' ||
+                                row['state'] == 'test_offered') &&
+                            !_receiptTests.contains(row['partner_id']))
                           OutlinedButton(
                             onPressed: _busy
                                 ? null

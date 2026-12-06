@@ -65,8 +65,9 @@ ResourceAttachment signedResourceAttachment({
             final response = await request.close().timeout(
               const Duration(seconds: 15),
             );
-            if (response.statusCode != 200)
+            if (response.statusCode != 200) {
               throw StateError('Attachment unavailable');
+            }
             final bytes = BytesBuilder(copy: false);
             await for (final chunk in response.timeout(
               const Duration(seconds: 15),
@@ -468,13 +469,15 @@ class _ResourceAttachmentThumbnailState
     if (!mounted ||
         _visibilityScheduled ||
         _content != null ||
-        widget.attachment.loadThumbnail == null)
+        widget.attachment.loadThumbnail == null) {
       return;
+    }
     _visibilityScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _visibilityScheduled = false;
-      if (!mounted || _content != null || widget.gallery?.isCurrent() == false)
+      if (!mounted || _content != null || widget.gallery?.isCurrent() == false) {
         return;
+      }
       final box = context.findRenderObject();
       if (box is! RenderBox || !box.hasSize || !box.attached) return;
       final rect = box.localToGlobal(Offset.zero) & box.size;
@@ -531,8 +534,9 @@ class _ResourceAttachmentThumbnailState
         return Future.value((Uint8List(0), null, true));
       }
       final content = ThumbnailReadQueue109.run(() async {
-        if (!mounted || widget.gallery?.isCurrent() == false)
+        if (!mounted || widget.gallery?.isCurrent() == false) {
           throw StateError('Attachment scope changed');
+        }
         final bytes = await thumbnail();
         return (Uint8List(0), bytes, false);
       });
@@ -593,8 +597,9 @@ class _ResourceAttachmentThumbnailState
           !_foreground ||
           epoch != _openEpoch ||
           content != _original ||
-          path != widget.attachment.path)
+          path != widget.attachment.path) {
         return;
+      }
       final entries = gallery?.entries ?? [selected];
       final index = gallery?.indexOf(selected) ?? 0;
       bool current() =>
@@ -727,11 +732,12 @@ class _ResourceAttachmentThumbnailState
                             ),
                           );
                         }
-                        if (snapshot.data!.$2 == null)
+                        if (snapshot.data!.$2 == null) {
                           return const Icon(
                             Icons.picture_as_pdf_outlined,
                             size: 24,
                           );
+                        }
                         return ClipRRect(
                           borderRadius: BorderRadius.circular(5),
                           child: Image.memory(

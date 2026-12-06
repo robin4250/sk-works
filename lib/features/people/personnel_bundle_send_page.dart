@@ -18,13 +18,14 @@ class PersonnelBundleSendPage extends StatelessWidget {
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     final session = privacySession;
-    if (session != null)
+    if (session != null) {
       return PersonnelPrivacyView(
         session: session,
         builder: (context, _) => session.snapshot?.canManage == true
             ? _page(session)
             : Center(child: Text(SkoLanguageController.tr("送信権限を確認できません。"))),
       );
+    }
     return _page(null);
   }
 
@@ -37,8 +38,9 @@ class PersonnelBundleSendPage extends StatelessWidget {
       if (repository == null) throw const PersonnelScopeChanged();
       // Existing delivery RPCs select the default company. Never send another
       // company's data through that legacy route when viewing an explicit scope.
-      if ((await repository.membership()).companyId != session.company)
+      if ((await repository.membership()).companyId != session.company) {
         throw const PersonnelScopeChanged();
+      }
       session.verify(lease);
     }
 

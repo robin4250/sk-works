@@ -39,8 +39,8 @@ String skoInitialCodeMessage131(String code, String guideUrl, {bool english = fa
   final link = skoGuideLinkForLanguage(guideUrl, english ? 'en' : 'ja');
   final englishLink = skoGuideLinkForLanguage(guideUrl, 'en');
   return english
-      ? '$code\n\nCopy the code above first.\n\nOpen the English guide here\n$link'
-      : '$code\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n$link\n\nOpen the English guide here\n$englishLink';
+      ? '$code\n\n\nCopy the code above first.\n\nOpen the English guide here\n$link'
+      : '$code\n\n\n最初に上のコードをコピーしてください\n\n日本語案内はこちらから\n$link\n\nOpen the English guide here\n$englishLink';
 }
 
 /// Installation-only invitations do not contain an approval credential.

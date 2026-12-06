@@ -48,7 +48,7 @@ void main() {
     expect(repository, source_match.literal('storage_address'));
     expect(
       File(
-        'tool/staged_member_vehicle_writer60.sql.review-only',
+        'test/fixtures/vehicle_route_writer60.sql',
       ).readAsStringSync(),
       contains('source_kind'),
     );
@@ -61,7 +61,7 @@ void main() {
     );
     expect(
       File(
-        'tool/staged_member_vehicle_writer60.sql.review-only',
+        'test/fixtures/vehicle_route_writer60.sql',
       ).readAsStringSync(),
       contains('delete from public.route_stops'),
     );

@@ -216,11 +216,12 @@ class _LineHistoricalInvoicePageState
           : _groups.first['id'].toString();
       await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = 'Master権限と接続を確認してください。';
         });
+      }
     }
   }
 
@@ -323,8 +324,9 @@ class _LineHistoricalInvoicePageState
         _edited = false;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '確認済み過去月データを取得できませんでした。権限・接続・元データを確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -391,8 +393,9 @@ class _LineHistoricalInvoicePageState
         early = _rate(g, 'early');
     if (day == null ||
         (g.overtime > 0 && ot == null) ||
-        (g.early > 0 && early == null))
+        (g.early > 0 && early == null)) {
       return null;
+    }
     for (final entry in g.allowances.entries) {
       final rate = _rate(g, 'allowance:${entry.key}');
       if (rate == null) return null;
@@ -438,7 +441,7 @@ class _LineHistoricalInvoicePageState
       await _repository!.save(_pending!);
       if (!mounted) return;
       await _load();
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -446,11 +449,13 @@ class _LineHistoricalInvoicePageState
             ),
           ),
         );
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = '保存を確認できませんでした。同じ内容で再送するか、再読み込みして元データを確認してください。',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -65,8 +65,9 @@ class DailyReportBatchRepository133 {
         ids.isEmpty ||
         ids.length > 100 ||
         !ids.contains(target) ||
-        ids.toSet().length != ids.length)
+        ids.toSet().length != ids.length) {
       throw StateError('Batch session or target changed');
+    }
     final raw = await client
         .rpc(
           'site_daily_report_batch133',
@@ -82,20 +83,23 @@ class DailyReportBatchRepository133 {
         )
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
     if (!identical(session, client.auth.currentSession) ||
-        client.auth.currentUser?.id != actor)
+        client.auth.currentUser?.id != actor) {
       throw const DailyReportActorChanged();
+    }
     if (raw is! Map ||
         raw['version'] != 133 ||
         raw['actor_id'] != actor ||
-        raw['report'] is! Map)
+        raw['report'] is! Map) {
       throw const FormatException('Invalid batch response');
+    }
     final context = SharedDailyReportContext.parse(
       raw['context'],
       actorId: actor,
       reportId: target,
     );
-    if (!context.batchAttendanceAuthorized133)
+    if (!context.batchAttendanceAuthorized133) {
       throw const FormatException('Batch authority unverified');
+    }
     final report = raw['report'] as Map;
     if (report['id'] != target ||
         report['company_id'] != context.companyId ||
@@ -103,35 +107,40 @@ class DailyReportBatchRepository133 {
             DailyReportBatchRepository133._date(context.workDate) ||
         report['workers'] is! List ||
         report['work_description'] is! String ||
-        report['status'] is! String)
+        report['status'] is! String) {
       throw const FormatException('Batch report changed');
+    }
     final basis = context.workBasis?['report'] as Map?;
     if (basis == null ||
         report['site_id'] != basis['site_id'] ||
         report['route_id'] != basis['route_assignment_id'] ||
-        report['work_description'] != basis['work_description'])
+        report['work_description'] != basis['work_description']) {
       throw const FormatException('Batch work basis changed');
+    }
     final workers = <DailyReportWorkerDraft>[];
     final seen = <String>{};
     for (final rawWorker in report['workers'] as List) {
       if (rawWorker is! Map ||
           rawWorker['worker_id'] is! String ||
           rawWorker['worker_name'] is! String ||
-          !seen.add(rawWorker['worker_id']))
+          !seen.add(rawWorker['worker_id'])) {
         throw const FormatException('Invalid batch worker');
+      }
       if (rawWorker['allowance_amount'] is! int ||
           (rawWorker['allowance_label'] != null &&
               rawWorker['allowance_label'] is! String) ||
           (rawWorker['work_category'] != null &&
-              rawWorker['work_category'] is! String))
+              rawWorker['work_category'] is! String)) {
         throw const FormatException('Invalid batch work details');
+      }
       double number(String key) {
         final value = rawWorker[key];
         if (value is! num ||
             !value.toDouble().isFinite ||
             value < 0 ||
-            value > 24)
+            value > 24) {
           throw const FormatException('Unverified work hours');
+        }
         return value.toDouble();
       }
 
@@ -155,11 +164,13 @@ class DailyReportBatchRepository133 {
       );
     }
     if (context.workRosterIds.toSet().length != seen.length ||
-        !context.workRosterIds.toSet().containsAll(seen))
+        !context.workRosterIds.toSet().containsAll(seen)) {
       throw const FormatException('Batch roster changed');
+    }
     if (workers.isEmpty ||
-        report['site_id'] is! String && report['route_id'] is! String)
+        report['site_id'] is! String && report['route_id'] is! String) {
       throw const FormatException('Missing batch attendance');
+    }
     return BatchReportSnapshot133(
       DailyReportRecord(
         id: target,

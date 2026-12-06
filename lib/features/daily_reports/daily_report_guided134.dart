@@ -67,6 +67,8 @@ class GuidedDailyWorker134 {
     required this.overtime,
     required this.night,
     this.category,
+    this.proposedCategory,
+    this.alternativeCategory,
     this.allowances,
     this.eligibleAllowances,
     this.legacyAllowance = '',
@@ -74,6 +76,7 @@ class GuidedDailyWorker134 {
   final String id, name, legacyAllowance;
   String early, overtime, night;
   String? category;
+  final String? proposedCategory, alternativeCategory;
   DailyReportCompanyAllowanceSelections? allowances;
   List<CompanyAllowanceLabel>? eligibleAllowances;
 
@@ -84,6 +87,8 @@ class GuidedDailyWorker134 {
     overtime: overtime,
     night: night,
     category: category,
+    proposedCategory: proposedCategory,
+    alternativeCategory: alternativeCategory,
     allowances: allowances,
     eligibleAllowances: eligibleAllowances,
     legacyAllowance: legacyAllowance,
@@ -150,8 +155,9 @@ class DailyReportGuided134 {
       );
       if (discard != true) return;
     }
-    if (dialogContext.mounted && !_cancelled && isCurrent())
+    if (dialogContext.mounted && !_cancelled && isCurrent()) {
       Navigator.pop(dialogContext);
+    }
   }
 
   /// Only dismiss the dialog owned by this guide, never a different route.
@@ -250,6 +256,7 @@ class DailyReportGuided134 {
     bool allowWorkLater = true,
     String? draftLabel,
     String? draftHint,
+    bool simplified139 = false,
   }) async {
     final draft = workers.map((w) => w.copy()).toList();
     var work = description;
@@ -282,6 +289,19 @@ class DailyReportGuided134 {
                   Text(siteName),
                   const SizedBox(height: 8),
                   Text(draft.map((w) => w.name).join('・')),
+                  if (simplified139) ...[
+                    const SizedBox(height: 8),
+                    for (final worker in draft)
+                      Text(
+                        '${worker.name}：${_categoryLabel134(worker.category)}',
+                      ),
+                    Text(
+                      _t(
+                        '勤務記録の区分を表示しています。給与の確定はまだ行いません。',
+                        'Work categories come from the saved record. Payroll is not finalized here.',
+                      ),
+                    ),
+                  ],
                   for (final worker in draft.where(
                     (worker) =>
                         !validGuidedReportHours134(worker.early) ||
@@ -297,31 +317,131 @@ class DailyReportGuided134 {
               choices: [
                 (
                   _t(
-                    knownRegular ? '全員、定時・手当変更なし' : '入力済みの内容で進む',
-                    knownRegular
+                    simplified139
+                        ? 'このメンバーで進む'
+                        : knownRegular
+                        ? '全員、定時・手当変更なし'
+                        : '入力済みの内容で進む',
+                    simplified139
+                        ? 'Continue with these members'
+                        : knownRegular
                         ? 'All regular hours · Keep allowances'
                         : 'Keep the entered details',
                   ),
-                  knownRegular ? 'regular' : 'keep',
+                  simplified139
+                      ? 'continue139'
+                      : knownRegular
+                      ? 'regular'
+                      : 'keep',
                 ),
-                (
-                  _t(
-                    '早出・残業・手当を確認',
-                    'Review early work, overtime and allowances',
+                if (!simplified139)
+                  (
+                    _t(
+                      '早出・残業・手当を確認',
+                      'Review early work, overtime and allowances',
+                    ),
+                    'continue',
                   ),
-                  'continue',
-                ),
                 (_t('詳細で確認する', 'Review details'), 'details'),
               ],
             );
             if (roster == null) return null;
-            if (roster == 'details')
+            if (roster == 'details') {
               return GuidedDailyResult134(
                 workers: draft,
                 description: work,
                 action: GuidedDailyAction134.details,
               );
+            }
 
+            if (simplified139) {
+              // Never infer a new time boundary or replace a source category.
+              // Only a missing category receives an explicit per-person answer.
+              for (final worker in draft.where((w) => w.category == null)) {
+                if (worker.proposedCategory != null &&
+                    worker.alternativeCategory != null &&
+                    worker.proposedCategory != worker.alternativeCategory) {
+                  final selected = await _question<String>(
+                    title: _t(
+                      '${worker.name}さんの勤務区分',
+                      '${worker.name} · Work category',
+                    ),
+                    choices: [
+                      (
+                        '${_categoryLabel134(worker.proposedCategory)}（${_t('保存値', 'Saved value')}）',
+                        worker.proposedCategory!,
+                      ),
+                      (
+                        '${_categoryLabel134(worker.alternativeCategory)}（${_t('会社規定の候補', 'Policy suggestion')}）',
+                        worker.alternativeCategory!,
+                      ),
+                      (_t('詳細で確認する', 'Review details'), 'details'),
+                    ],
+                  );
+                  if (selected == null) return null;
+                  if (selected == 'details') {
+                    return GuidedDailyResult134(
+                      workers: draft,
+                      description: work,
+                      action: GuidedDailyAction134.details,
+                    );
+                  }
+                  worker.category = selected;
+                  _dirty135 = true;
+                  continue;
+                }
+                if (worker.proposedCategory != null) {
+                  final proposed = await _question<String>(
+                    title: _t(
+                      '${worker.name}さんの勤務区分',
+                      '${worker.name} · Work category',
+                    ),
+                    content: Text(_categoryLabel134(worker.proposedCategory)),
+                    choices: [
+                      (_t('この勤務区分で進む', 'Use this shift'), 'accept'),
+                      (_t('変更する', 'Change'), 'change'),
+                      (_t('詳細で確認する', 'Review details'), 'details'),
+                    ],
+                  );
+                  if (proposed == null) return null;
+                  if (proposed == 'details') {
+                    return GuidedDailyResult134(
+                      workers: draft,
+                      description: work,
+                      action: GuidedDailyAction134.details,
+                    );
+                  }
+                  if (proposed == 'accept') {
+                    worker.category = worker.proposedCategory;
+                    _dirty135 = true;
+                    continue;
+                  }
+                }
+                final category = await _question<String>(
+                  title: _t(
+                    '${worker.name}さんの勤務区分',
+                    '${worker.name} · Work category',
+                  ),
+                  choices: [
+                    (_t('日勤', 'Day shift'), 'day'),
+                    (_t('夜勤', 'Night shift'), 'night'),
+                    (_t('詳細で確認する', 'Review details'), 'details'),
+                  ],
+                );
+                if (category == null) return null;
+                if (category == 'details') {
+                  return GuidedDailyResult134(
+                    workers: draft,
+                    description: work,
+                    action: GuidedDailyAction134.details,
+                  );
+                }
+                worker.category = category;
+                _dirty135 = true;
+              }
+              step = 1;
+              break;
+            }
             if (roster == 'regular' || roster == 'keep') {
               // The shortcut never changes entered values, including unknowns.
               // Explicit zeroing is offered separately in the hours question.
@@ -338,6 +458,69 @@ class DailyReportGuided134 {
             }
             break;
           case 1:
+            if (simplified139) {
+              if (draft.any((w) => w.eligibleAllowances == null) &&
+                  prepareAllowances != null) {
+                final prepare = await _question<bool>(
+                  title: _t('時間・手当をまとめて確認', 'Review hours and allowances'),
+                  content: Text(
+                    _t(
+                      '手当の候補を取得するには、今の内容を途中保存します。',
+                      'Save a checkpoint to load the available allowances.',
+                    ),
+                  ),
+                  choices: [
+                    (
+                      _t(
+                        '途中保存して手当の候補を確認',
+                        'Save checkpoint and load allowances',
+                      ),
+                      true,
+                    ),
+                    (_t('時間だけ入力する', 'Enter hours only'), false),
+                  ],
+                );
+                if (prepare == null) return null;
+                if (prepare) {
+                  final choices = await prepareAllowances(draft);
+                  if (choices == null ||
+                      _cancelled ||
+                      !context.mounted ||
+                      !isCurrent()) {
+                    return null;
+                  }
+                  _checkpoint135 = true;
+                  for (final worker in draft) {
+                    if (!choices.containsKey(worker.id)) return null;
+                    worker.eligibleAllowances = choices[worker.id];
+                  }
+                }
+              }
+              final accepted = await _open<bool>(
+                (_) => _DifferencesDialog134(
+                  workers: draft,
+                  isCurrent: () =>
+                      !_cancelled && context.mounted && isCurrent(),
+                  allowancesOnly: false,
+                  combined139: true,
+                  edit: (worker, _) => _open<GuidedDailyWorker134>(
+                    (_) => _WorkerQuestionDialog134(
+                      initial: worker,
+                      allowancesOnly: false,
+                      combined139: true,
+                    ),
+                  ),
+                ),
+              );
+              if (accepted == null) return null;
+              if (!accepted) {
+                step = 0;
+                break;
+              }
+              _dirty135 = true;
+              step = 4;
+              break;
+            }
             final regular = await _question<bool>(
               title: _t('早出や残業はありましたか？', 'Was there early work or overtime?'),
               choices: [
@@ -389,12 +572,13 @@ class DailyReportGuided134 {
                 ],
               );
               if (category == null) return null;
-              if (category == 'details')
+              if (category == 'details') {
                 return GuidedDailyResult134(
                   workers: draft,
                   description: work,
                   action: GuidedDailyAction134.details,
                 );
+              }
               for (final worker in draft.where(
                 (w) => workers.any(
                   (original) =>
@@ -453,8 +637,9 @@ class DailyReportGuided134 {
                 if (choices == null ||
                     _cancelled ||
                     !context.mounted ||
-                    !isCurrent())
+                    !isCurrent()) {
                   return null;
+                }
                 _checkpoint135 = true;
                 for (final worker in draft) {
                   if (!choices.containsKey(worker.id)) return null;
@@ -510,12 +695,13 @@ class DailyReportGuided134 {
                 ],
               );
               if (edit == null) return null;
-              if (!edit)
+              if (!edit) {
                 return GuidedDailyResult134(
                   workers: draft,
                   description: work,
                   action: GuidedDailyAction134.details,
                 );
+              }
               final changed = await _open<bool>(
                 (_) => _DifferencesDialog134(
                   workers: draft,
@@ -556,20 +742,52 @@ class DailyReportGuided134 {
                   ),
                   const SizedBox(height: 12),
                   for (final worker in draft)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '${worker.name}（${_categoryLabel134(worker.category)}）\n${_t('早出', 'Early')} ${worker.early}h · ${_t('残業', 'Overtime')} ${worker.overtime}h · ${_t('夜間', 'Night')} ${worker.night}h\n${_t('手当', 'Allowances')}: ${_allowanceSummary134(worker)}',
+                    if (simplified139)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                worker.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const Divider(),
+                              for (final entry in [
+                                (_t('早出', 'Early'), worker.early),
+                                (_t('残業', 'Overtime'), worker.overtime),
+                              ])
+                                Text(
+                                  '${entry.$1}：${entry.$2.isEmpty ? _t('未確認', 'Not confirmed') : '${entry.$2} ${_t('時間', 'hours')}'}',
+                                ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '${_t('手当', 'Allowances')}：${_allowanceSummary134(worker)}',
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          '${worker.name}（${_categoryLabel134(worker.category)}）\n${_t('早出', 'Early')} ${worker.early}h · ${_t('残業', 'Overtime')} ${worker.overtime}h · ${_t('夜間', 'Night')} ${worker.night}h\n${_t('手当', 'Allowances')}: ${_allowanceSummary134(worker)}',
+                        ),
                       ),
-                    ),
                 ],
               ),
               choices: [
                 (
-                  draftLabel ?? _t('仮保存する', 'Save draft'),
+                  simplified139
+                      ? _t('仮登録', 'Save provisional report')
+                      : draftLabel ?? _t('仮保存する', 'Save draft'),
                   GuidedDailyAction134.draft,
                 ),
-                if (work.trim().isNotEmpty)
+                if (!simplified139 && work.trim().isNotEmpty)
                   (
                     _t('本人サインへ', 'Reporter signature'),
                     GuidedDailyAction134.reporterSignature,
@@ -592,7 +810,9 @@ class DailyReportGuided134 {
           _dirty135 = _dirty135 || work != back.description;
           work = back.description!;
         }
-        step = step == 3 && !workers.any((w) => w.category == null)
+        step = simplified139
+            ? ({0: 0, 1: 0, 4: 1, 5: 4}[step] ?? 0)
+            : step == 3 && !workers.any((w) => w.category == null)
             ? 1
             : (step - 1).clamp(0, 5);
       }
@@ -607,10 +827,12 @@ class _DifferencesDialog134 extends StatefulWidget {
     required this.isCurrent,
     required this.allowancesOnly,
     required this.edit,
+    this.combined139 = false,
   });
   final List<GuidedDailyWorker134> workers;
   final bool Function() isCurrent;
   final bool allowancesOnly;
+  final bool combined139;
   final Future<GuidedDailyWorker134?> Function(GuidedDailyWorker134, bool) edit;
   @override
   State<_DifferencesDialog134> createState() => _DifferencesDialog134State();
@@ -634,8 +856,9 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
         !mounted ||
         !widget.isCurrent() ||
         widget.workers.length != roster.length ||
-        !widget.workers.every((worker) => roster.contains(worker.id)))
+        !widget.workers.every((worker) => roster.contains(worker.id))) {
       return;
+    }
     final worker = widget.workers
         .where((worker) => worker.id == selected)
         .firstOrNull;
@@ -644,8 +867,9 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
     if (edited == null ||
         !mounted ||
         !widget.isCurrent() ||
-        edited.id != worker.id)
+        edited.id != worker.id) {
       return;
+    }
     setState(() {
       _lastWorkerId135 = worker.id;
       worker.early = edited.early;
@@ -659,8 +883,14 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
   Widget build(BuildContext context) => AlertDialog(
     title: Text(
       _t(
-        widget.allowancesOnly ? '手当を確認・変更' : '早出・残業を確認・変更',
-        widget.allowancesOnly
+        widget.combined139
+            ? 'メンバーごとの時間・手当'
+            : widget.allowancesOnly
+            ? '手当を確認・変更'
+            : '早出・残業を確認・変更',
+        widget.combined139
+            ? 'Hours and allowances by member'
+            : widget.allowancesOnly
             ? 'Review allowances'
             : 'Review early work and overtime',
       ),
@@ -686,7 +916,7 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
                                 .map((e) => e.nameSnapshot)
                                 .join('・') ??
                             _t('未確認', 'Unconfirmed'))
-                      : '${_t('早出', 'Early')} ${worker.early}h · ${_t('残業', 'Overtime')} ${worker.overtime}h',
+                      : '${widget.combined139 ? '' : '${_categoryLabel134(worker.category)} · '}${_t('早出', 'Early')} ${worker.early}h · ${_t('残業', 'Overtime')} ${worker.overtime}h${widget.combined139 ? '\n${_t('手当', 'Allowances')}: ${_allowanceSummary134(worker)}' : ''}',
                 ),
               ),
           ],
@@ -700,7 +930,11 @@ class _DifferencesDialog134State extends State<_DifferencesDialog134> {
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, true),
-        child: Text(_t('変更完了', 'Done')),
+        child: Text(
+          widget.combined139
+              ? _t('内容確認へ', 'Review the report')
+              : _t('変更完了', 'Done'),
+        ),
       ),
     ],
   );
@@ -710,9 +944,11 @@ class _WorkerQuestionDialog134 extends StatefulWidget {
   const _WorkerQuestionDialog134({
     required this.initial,
     required this.allowancesOnly,
+    this.combined139 = false,
   });
   final GuidedDailyWorker134 initial;
   final bool allowancesOnly;
+  final bool combined139;
   @override
   State<_WorkerQuestionDialog134> createState() =>
       _WorkerQuestionDialog134State();
@@ -733,6 +969,7 @@ class _WorkerQuestionDialog134State extends State<_WorkerQuestionDialog134> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.combined139) ...[const SizedBox(height: 4)],
               if (!widget.allowancesOnly) ...[
                 GuidedReportHoursField134(
                   label: _t('早出時間', 'Early work'),
@@ -748,53 +985,79 @@ class _WorkerQuestionDialog134State extends State<_WorkerQuestionDialog134> {
                   onChanged: (v) => draft.overtime = v,
                 ),
                 const SizedBox(height: 12),
-                GuidedReportHoursField134(
-                  label: _t('夜間時間', 'Night hours'),
-                  workerName: draft.name,
-                  initial: draft.night,
-                  onChanged: (v) => draft.night = v,
-                ),
-              ] else if (draft.eligibleAllowances == null)
-                Text(
-                  _t(
-                    '手当の候補を確認するには、いったん仮保存してから開き直してください。今の手当は変更しません。',
-                    'Save a draft and reopen to verify the allowance choices. Existing allowances stay unchanged.',
+                if (widget.combined139)
+                  ExpansionTile(
+                    title: Text(_t('詳細', 'Details')),
+                    children: [
+                      GuidedReportHoursField134(
+                        label: _t('夜間時間', 'Night hours'),
+                        workerName: draft.name,
+                        initial: draft.night,
+                        onChanged: (v) => draft.night = v,
+                      ),
+                    ],
+                  )
+                else
+                  GuidedReportHoursField134(
+                    label: _t('夜間時間', 'Night hours'),
+                    workerName: draft.name,
+                    initial: draft.night,
+                    onChanged: (v) => draft.night = v,
                   ),
-                )
-              else ...[
-                Text(_t('手当を選んでください', 'Choose allowances')),
-                for (final item in draft.eligibleAllowances!)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.name),
-                    value:
-                        draft.allowances?.items.any(
+              ],
+              if (widget.allowancesOnly || widget.combined139) ...[
+                if (widget.combined139) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    _t('手当', 'Allowances'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const Divider(),
+                ],
+                if (draft.eligibleAllowances == null)
+                  Text(
+                    _t(
+                      '手当の候補を確認するには、いったん仮保存してから開き直してください。今の手当は変更しません。',
+                      'Save a draft and reopen to verify the allowance choices. Existing allowances stay unchanged.',
+                    ),
+                  )
+                else ...[
+                  Text(_t('手当を選んでください', 'Choose allowances')),
+                  for (final item in draft.eligibleAllowances!)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.name),
+                      value:
+                          draft.allowances?.items.any(
+                            (e) => e.key == '${item.origin}/${item.id}',
+                          ) ==
+                          true,
+                      onChanged: (value) => setState(() {
+                        final items = [...?draft.allowances?.items];
+                        items.removeWhere(
                           (e) => e.key == '${item.origin}/${item.id}',
-                        ) ==
-                        true,
-                    onChanged: (value) => setState(() {
-                      final items = [...?draft.allowances?.items];
-                      items.removeWhere(
-                        (e) => e.key == '${item.origin}/${item.id}',
-                      );
-                      if (value == true)
-                        items.add(
-                          DailyReportCompanyAllowanceSelection.registered(item),
                         );
-                      draft.allowances = DailyReportCompanyAllowanceSelections(
-                        items,
-                      );
-                    }),
+                        if (value == true) {
+                          items.add(
+                            DailyReportCompanyAllowanceSelection.registered(
+                              item,
+                            ),
+                          );
+                        }
+                        draft.allowances =
+                            DailyReportCompanyAllowanceSelections(items);
+                      }),
+                    ),
+                  TextButton(
+                    onPressed: () => setState(
+                      () => draft.allowances =
+                          DailyReportCompanyAllowanceSelections([]),
+                    ),
+                    child: Text(_t('手当なしを選択', 'Choose no allowances')),
                   ),
-                TextButton(
-                  onPressed: () => setState(
-                    () => draft.allowances =
-                        DailyReportCompanyAllowanceSelections([]),
-                  ),
-                  child: Text(_t('手当なしを選択', 'Choose no allowances')),
-                ),
-                if (draft.legacyAllowance.isNotEmpty)
-                  Text(draft.legacyAllowance),
+                  if (draft.legacyAllowance.isNotEmpty)
+                    Text(draft.legacyAllowance),
+                ],
               ],
             ],
           ),
@@ -858,71 +1121,74 @@ class _GuidedReportHoursField134State extends State<GuidedReportHoursField134> {
   Widget build(BuildContext context) => FormField<String>(
     initialValue: widget.initial,
     validator: validate,
-    builder: (field) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(widget.label),
-      const SizedBox(height: 8),
-      InputDecorator(
-      decoration: InputDecoration(
-        isDense: false,
-        contentPadding: const EdgeInsets.all(12),
-        errorText: field.errorText,
-      ),
-      child: Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            (field.value ?? '').isEmpty
-                ? _t('未入力', 'Not entered')
-                : '${field.value} ${_t('時間', 'hours')}',
+    builder: (field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(widget.label),
+        const SizedBox(height: 8),
+        InputDecorator(
+          decoration: InputDecoration(
+            isDense: false,
+            contentPadding: const EdgeInsets.all(12),
+            errorText: field.errorText,
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.swap_vert),
-            label: Text(_t('時間を選ぶ', 'Choose time')),
-            onPressed: () async {
-              final previous = field.value ?? '';
-              final parsed = double.tryParse(previous);
-              final initial =
-                  parsed != null &&
-                      parsed.isFinite &&
-                      parsed >= 0 &&
-                      parsed <= 24
-                  ? parsed
-                  : null;
-              final result = await showDurationWheel134(
-                context,
-                title: _ownerTitle135,
-                initialHours: initial,
-              );
-              if (result == null || !mounted) return;
-              final text = result == initial ? previous : result.toString();
-              field.didChange(text);
-              widget.onChanged(text);
-            },
+          child: Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                (field.value ?? '').isEmpty
+                    ? _t('未入力', 'Not entered')
+                    : '${field.value} ${_t('時間', 'hours')}',
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.swap_vert),
+                label: Text(_t('時間を選ぶ', 'Choose time')),
+                onPressed: () async {
+                  final previous = field.value ?? '';
+                  final parsed = double.tryParse(previous);
+                  final initial =
+                      parsed != null &&
+                          parsed.isFinite &&
+                          parsed >= 0 &&
+                          parsed <= 24
+                      ? parsed
+                      : null;
+                  final result = await showDurationWheel134(
+                    context,
+                    title: _ownerTitle135,
+                    initialHours: initial,
+                  );
+                  if (result == null || !mounted) return;
+                  final text = result == initial ? previous : result.toString();
+                  field.didChange(text);
+                  widget.onChanged(text);
+                },
+              ),
+              TextButton(
+                onPressed: () async {
+                  final text = await showDialog<String>(
+                    context: context,
+                    useRootNavigator: false,
+                    routeSettings: const RouteSettings(
+                      name: 'sko-guided-direct-hours134',
+                    ),
+                    builder: (_) => _HourDirectDialog134(
+                      title: _ownerTitle135,
+                      initial: field.value ?? '',
+                    ),
+                  );
+                  if (text == null || !mounted) return;
+                  field.didChange(text);
+                  widget.onChanged(text);
+                },
+                child: Text(_t('直接入力', 'Enter manually')),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () async {
-              final text = await showDialog<String>(
-                context: context,
-                useRootNavigator: false,
-                routeSettings: const RouteSettings(
-                  name: 'sko-guided-direct-hours134',
-                ),
-                builder: (_) => _HourDirectDialog134(
-                  title: _ownerTitle135,
-                  initial: field.value ?? '',
-                ),
-              );
-              if (text == null || !mounted) return;
-              field.didChange(text);
-              widget.onChanged(text);
-            },
-            child: Text(_t('直接入力', 'Enter manually')),
-          ),
-        ],
-      ),
-      ),
-    ]),
+        ),
+      ],
+    ),
   );
 }
 
@@ -977,8 +1243,9 @@ class _HourDirectDialog134State extends State<_HourDirectDialog134> {
       ),
       FilledButton(
         onPressed: () {
-          if (form.currentState!.validate())
+          if (form.currentState!.validate()) {
             Navigator.pop(context, controller.text);
+          }
         },
         child: Text(_t('この時間にする', 'Use this time')),
       ),
@@ -1040,8 +1307,9 @@ class _WorkDescriptionDialog134State extends State<_WorkDescriptionDialog134> {
       ),
       FilledButton(
         onPressed: () {
-          if (_form.currentState!.validate())
+          if (_form.currentState!.validate()) {
             Navigator.pop(context, _controller.text);
+          }
         },
         child: Text(_t('この作業内容で進む', 'Continue with this work')),
       ),

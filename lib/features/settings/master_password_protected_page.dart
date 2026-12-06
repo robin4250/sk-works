@@ -73,8 +73,9 @@ class _MasterPasswordProtectedPageState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_current && !_unlocked && (_loaded != null || _busy))
+    if (!_current && !_unlocked && (_loaded != null || _busy)) {
       _lock(rebuild: false);
+    }
   }
 
   void _lock({bool rebuild = true}) {
@@ -134,8 +135,9 @@ class _MasterPasswordProtectedPageState
     try {
       final access = _access ?? widget.access ?? await _defaultAccess();
       if (!mounted || generation != _generation) return;
-      if (access == null || access.binding == null)
+      if (access == null || access.binding == null) {
         throw const MasterCredentialRejected('denied');
+      }
       if (_access == null) {
         _access = access;
         _subscription = access.changes.listen((_) {
@@ -148,21 +150,24 @@ class _MasterPasswordProtectedPageState
       if (!_valid(generation, binding)) return;
       setState(() => _status = status);
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(
           () => _message =
               'Master本人・信頼済み端末・専用認証の準備を確認できません。未登録端末は正規の端末登録・復旧を先に行ってください。',
         );
+      }
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _loading = false);
+      }
     }
   }
 
   Future<bool> _face(int generation, MasterCredentialBinding binding) async {
     final access = _access!;
-    if (!await access.biometricAvailable() || !_valid(generation, binding))
+    if (!await access.biometricAvailable() || !_valid(generation, binding)) {
       return false;
+    }
     _nativePrompt = true;
     final ok = await access.biometric();
     if (!ok || !_valid(generation, binding, nativeInactive: true)) return false;
@@ -185,8 +190,9 @@ class _MasterPasswordProtectedPageState
         binding == null ||
         status == null ||
         !status.configured ||
-        !_valid(_generation, binding))
+        !_valid(_generation, binding)) {
       return;
+    }
     String password = _password.text;
     _password.clear();
     if (password.isEmpty || utf8.encode(password).length > 72) {
@@ -206,8 +212,9 @@ class _MasterPasswordProtectedPageState
     try {
       final current = await access.read(binding);
       if (!_valid(generation, binding)) return;
-      if (!current.configured || current.version != status.version)
+      if (!current.configured || current.version != status.version) {
         throw const MasterCredentialRejected('conflict');
+      }
       final request = newMasterCredentialRequestId();
       final challenge = await access.beginUnlock(
         binding,
@@ -215,8 +222,9 @@ class _MasterPasswordProtectedPageState
         request,
       );
       if (!_valid(generation, binding)) return;
-      if (!await _face(generation, binding))
+      if (!await _face(generation, binding)) {
         throw const MasterCredentialRejected('not_verified');
+      }
       if (!_valid(generation, binding)) return;
       await access.verifyUnlock(
         binding,
@@ -230,25 +238,28 @@ class _MasterPasswordProtectedPageState
       final after = await access.read(binding);
       if (!_valid(generation, binding) ||
           !after.configured ||
-          after.version != current.version)
+          after.version != current.version) {
         throw const MasterCredentialRejected('conflict');
+      }
       _expiry?.cancel();
       _expiry = Timer(const Duration(minutes: 15), _lock);
       setState(() => _unlocked = true);
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(
           () => _message =
               'Master専用の本人確認を完了できませんでした。第2パスワードの代用はできません。再読み込みして確認してください。',
         );
+      }
     } finally {
       password = '';
       if (identical(_clearCaptured, clearCaptured)) _clearCaptured = null;
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _nativePrompt = false;
         });
+      }
     }
   }
 
@@ -258,8 +269,9 @@ class _MasterPasswordProtectedPageState
         _loading ||
         access == null ||
         binding == null ||
-        !_valid(_generation, binding))
+        !_valid(_generation, binding)) {
       return;
+    }
     final generation = ++_generation;
     setState(() {
       _busy = true;
@@ -268,8 +280,9 @@ class _MasterPasswordProtectedPageState
     try {
       await access.read(binding);
       if (!_valid(generation, binding)) return;
-      if (!await _face(generation, binding))
+      if (!await _face(generation, binding)) {
         throw const MasterCredentialRejected('not_verified');
+      }
       if (!_valid(generation, binding)) return;
       if (!mounted) return;
       await Navigator.of(context).push<bool>(
@@ -288,14 +301,16 @@ class _MasterPasswordProtectedPageState
         await _load();
       }
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _message = 'Master専用設定を開けませんでした。本人確認からやり直してください。');
+      }
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _nativePrompt = false;
         });
+      }
     }
   }
 

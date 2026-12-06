@@ -23,14 +23,19 @@ void main() {
   test('initial invitations only grant ordinary employee access', () {
     final edge = read('supabase/functions/create-employee-invite/index.ts');
 
-    expect(edge, source_match.code('callerRole === "owner" || callerRole === "admin"'));
-    expect(edge, source_match.code('requestedRole'));
-    expect(edge, source_match.code('requestedApprovalAssignee'));
     expect(
       edge,
-      source_match.code('初回の招待は一般ユーザーです。本登録後に権限付与から変更してください。'),
+      source_match.code('callerRole === "owner" || callerRole === "admin"'),
     );
-    expect(edge, source_match.code('閲覧者招待は管理者だけが行えます。'));
+    expect(edge, source_match.code('requestedRole'));
+    expect(edge, source_match.code('requestedApprovalAssignee'));
+    expect(edge, source_match.code('サブ管理者・承認担当者の指定は管理者だけが行えます。'));
+    expect(
+      edge,
+      source_match.code(
+        '!canAssignManagementRole && (requestedRole !== "viewer" || requestedApprovalAssignee || replaceApprovalAssigneeUserId !== null)',
+      ),
+    );
   });
 
   test('admin invite UI supports fourth-approver replacement popup', () {
@@ -55,33 +60,55 @@ void main() {
       'lib/features/auth/employee_onboarding_repository.dart',
     );
 
-    expect(migration, source_match.code('pending_employee_onboarding_review_rows'));
-    expect(repository, source_match.code('pending_employee_onboarding_review_rows'));
+    expect(
+      migration,
+      source_match.code('pending_employee_onboarding_review_rows'),
+    );
+    expect(
+      repository,
+      source_match.code('pending_employee_onboarding_review_rows'),
+    );
     expect(page, source_match.code('本登録後の役割'));
     expect(page, source_match.code('承認担当者'));
     expect(page, source_match.code('入れ替え対象'));
   });
 
-  test('unified registration preserves admin initial guidance and sub-admin addition', () {
-    final app = read('lib/app_v2.dart');
+  test(
+    'unified registration preserves admin initial guidance and sub-admin addition',
+    () {
+      final app = read('lib/app_v2.dart');
 
-    expect(app, source_match.code("key: 'employee_register'"));
-    expect(read('lib/features/people/employee_initial_registration_page.dart'), source_match.code('EmployeeRegistrationPage()'));
-    expect(app, isNot(source_match.code("key: 'initial_registration'")));
-    expect(app, source_match.code("case 'initial_registration':"));
-    expect(app, source_match.code('EmployeeInitialRegistrationPage'));
-    expect(app, source_match.code("if (!_identity.can('can_view_card_employee_register') || _identity.companyId == null) { return; }"));
-    expect(app, source_match.code('EmployeeInitialRegistrationPage(companyId: _identity.companyId)'));
-  });
+      expect(app, source_match.code("key: 'employee_register'"));
+      expect(
+        read('lib/features/people/employee_initial_registration_page.dart'),
+        source_match.code('EmployeeRegistrationPage()'),
+      );
+      expect(app, isNot(source_match.code("key: 'initial_registration'")));
+      expect(app, source_match.code("case 'initial_registration':"));
+      expect(app, source_match.code('EmployeeInitialRegistrationPage'));
+      expect(
+        app,
+        source_match.code(
+          "if (!_identity.can('can_view_card_employee_register') || _identity.companyId == null) { return; }",
+        ),
+      );
+      expect(
+        app,
+        source_match.code(
+          'EmployeeInitialRegistrationPage(companyId: _identity.companyId)',
+        ),
+      );
+    },
+  );
 
-  test('manuals direct role changes and viewer invitations to permission management', () {
-    final manual = read('lib/features/help/manual_content.dart');
+  test(
+    'manuals direct role changes and viewer invitations to permission management',
+    () {
+      final manual = read('lib/features/help/manual_content.dart');
 
-    expect(manual, source_match.code('従業員を一般ユーザーとして登録'));
-    expect(manual, source_match.code('閲覧者を追加する場合は「閲覧者招待」を開く'));
-    expect(
-      manual,
-      source_match.code('役割とカード権限の指定・承認担当者の指定は管理者が行います。'),
-    );
-  });
+      expect(manual, source_match.code('従業員を一般ユーザーとして登録'));
+      expect(manual, source_match.code('閲覧者を追加する場合は「閲覧者招待」を開く'));
+      expect(manual, source_match.code('役割とカード権限の指定・承認担当者の指定は管理者が行います。'));
+    },
+  );
 }

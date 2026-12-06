@@ -35,8 +35,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _subscription = widget.access.changes.listen((_) {
-      if (_loaded != null && !_loaded!.sameAs(widget.access.binding))
+      if (_loaded != null && !_loaded!.sameAs(widget.access.binding)) {
         _invalidate();
+      }
     }, onError: (Object _) => _invalidate());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _load();
@@ -47,8 +48,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (ModalRoute.of(context)?.isCurrent == false &&
-        (_status != null || _busy))
+        (_status != null || _busy)) {
       _invalidate(rebuild: false);
+    }
   }
 
   void _clear() {
@@ -65,8 +67,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
     _complete = false;
     _status = null;
     final binding = widget.access.binding;
-    if (_pending != null && (binding == null || !_pending!.belongsTo(binding)))
+    if (_pending != null && (binding == null || !_pending!.belongsTo(binding))) {
       _pending = null;
+    }
     _loaded = null;
     _busy = false;
     _message = '本人確認を中断しました。再読み込みしてください。';
@@ -114,11 +117,12 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
             : persisted;
       });
     } catch (_) {
-      if (_valid(generation, binding))
+      if (_valid(generation, binding)) {
         setState(() {
           _status = null;
           _message = 'Master本人確認を利用できません。時間をおいて再読み込みしてください。';
         });
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -139,8 +143,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
         status == null ||
         binding == null ||
         _pending != null ||
-        !_valid(_generation, binding))
+        !_valid(_generation, binding)) {
       return;
+    }
     if (_existing.text.isEmpty ||
         utf8.encode(_existing.text).length > 72 ||
         _password.text.runes.length < 8 ||
@@ -183,8 +188,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
       _pending = pending;
       await widget.access.remember(pending);
       if (!_valid(generation, binding)) return;
-      if (!_challenge!.expiresAt.isAfter(DateTime.now()))
+      if (!_challenge!.expiresAt.isAfter(DateTime.now())) {
         throw const MasterCredentialRejected('expired');
+      }
       submitted = true;
       await widget.access.commit(
         binding,
@@ -193,8 +199,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
         verificationPassword: existing,
         newPassword: password,
       );
-      if (!await _forget(pending))
+      if (!await _forget(pending)) {
         throw StateError('Operation identity unresolved');
+      }
       if (!_valid(generation, binding)) return;
       setState(() {
         _pending = null;
@@ -204,20 +211,22 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
       });
     } on MasterCredentialRejected {
       final cleared = await _forget(pending);
-      if (_valid(generation, binding))
+      if (_valid(generation, binding)) {
         setState(() {
           if (cleared) _pending = null;
           _message = '本人確認を完了できませんでした。入力内容・権限を確認して再読み込みしてください。';
           _status = null;
         });
+      }
     } catch (_) {
-      if (_valid(generation, binding))
+      if (_valid(generation, binding)) {
         setState(() {
           _status = null;
           _message = submitted
               ? '保存結果を確認できません。再送せず、結果を照合してください。'
               : '準備を完了できませんでした。再読み込みしてください。';
         });
+      }
     } finally {
       existing = '';
       password = '';
@@ -225,8 +234,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
       if (generation == _generation) _challenge = null;
       if (!submitted) {
         final cleared = await _forget(pending);
-        if (cleared && _pending?.requestId == pending.requestId)
+        if (cleared && _pending?.requestId == pending.requestId) {
           _pending = null;
+        }
       }
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
@@ -239,8 +249,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
         pending == null ||
         !pending.belongsTo(binding) ||
         !_foreground ||
-        !_current)
+        !_current) {
       return;
+    }
     final generation = ++_generation;
     _loaded = binding;
     setState(() {
@@ -252,8 +263,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
       if (!_valid(generation, binding)) return;
       if (result == MasterCredentialReceipt.applied ||
           result == MasterCredentialReceipt.notApplied) {
-        if (!await _forget(pending))
+        if (!await _forget(pending)) {
           throw StateError('Operation identity unresolved');
+        }
         if (!_valid(generation, binding)) return;
         setState(() {
           _pending = null;
@@ -267,8 +279,9 @@ class _MasterCredentialSetupPageState extends State<MasterCredentialSetupPage>
         setState(() => _message = '保存結果はまだ確定できません。再送せず、時間をおいて再度照合してください。');
       }
     } catch (_) {
-      if (_valid(generation, binding))
+      if (_valid(generation, binding)) {
         setState(() => _message = '結果を照合できませんでした。再送せず、時間をおいて確認してください。');
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }

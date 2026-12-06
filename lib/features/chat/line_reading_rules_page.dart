@@ -170,8 +170,9 @@ class _LineReadingRulesPageState extends State<LineReadingRulesPage> {
           sites: sites,
           workers: workers,
         );
-        if (candidate != null)
+        if (candidate != null) {
           predicted.putIfAbsent(phrase.phrase, () => candidate);
+        }
       }
       final saved = predicted.values.toList();
       final result = await repo!.save(widget.groupId, revision, saved);

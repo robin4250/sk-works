@@ -71,8 +71,9 @@ class DocumentScan129 {
       );
       if (photo == null || !current()) return null;
       final bytes = await photo.readAsBytes();
-      if (bytes.length > 10 * 1024 * 1024)
+      if (bytes.length > 10 * 1024 * 1024) {
         throw const FormatException('Scan too large');
+      }
       if (!context.mounted || !current()) return null;
       final corrected = await Navigator.of(context).push<Uint8List>(
         MaterialPageRoute(
@@ -83,8 +84,9 @@ class DocumentScan129 {
       pages = [corrected];
     }
     if (pages == null || pages.isEmpty || !current()) return null;
-    if (imageOnly && pages.length != 1)
+    if (imageOnly && pages.length != 1) {
       throw const FormatException('One receipt per expense');
+    }
     final pdf = imageOnly ? Uint8List(0) : await createPdf(pages);
     if (!context.mounted || !current()) return null;
     final accepted = await Navigator.of(context).push<bool>(
@@ -193,7 +195,7 @@ class _DocumentCorners129State extends State<DocumentCorners129> {
       });
       if (mounted) Navigator.pop(context, bytes);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = warehouseText87(
@@ -201,6 +203,7 @@ class _DocumentCorners129State extends State<DocumentCorners129> {
             'Align the four corners in order.',
           );
         });
+      }
     }
   }
 

@@ -71,8 +71,9 @@ class _EmployeeOnboardingApprovalsPageState
   String _requestedRoleLabel(Map<String, dynamic> row) {
     final role = row['requested_role']?.toString() ?? 'viewer';
     final approver = row['requested_approval_assignee'] == true;
-    if (role == 'manager' && approver)
+    if (role == 'manager' && approver) {
       return SkoLanguageController.tr('サブ管理者・承認担当者');
+    }
     if (role == 'manager') return SkoLanguageController.tr('サブ管理者');
     if (role == 'reader') return SkoLanguageController.tr('閲覧者');
     return SkoLanguageController.tr('一般ユーザー');

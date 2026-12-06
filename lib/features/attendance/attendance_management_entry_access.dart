@@ -127,8 +127,9 @@ class AttendanceManagementEntryAccess extends SecondaryEntryAccess {
         raw['ttl_seconds'] != 900) {
       throw StateError('勤怠管理の入口認証を確認できませんでした。');
     }
-    if (_expectedCompany != null && raw['company_id'] != _expectedCompany)
+    if (_expectedCompany != null && raw['company_id'] != _expectedCompany) {
       throw StateError('選択中の会社が変わりました。勤怠管理を開き直してください。');
+    }
     _company = raw['company_id'] as String;
     _required = raw['enabled'] == true;
     _prepared = true;
@@ -142,14 +143,27 @@ class AttendanceManagementEntryAccess extends SecondaryEntryAccess {
   @override
   Future<bool> unlock(String password) => _unlock(password: password);
 
-  Future<bool> _unlock({String? password, String? biometricReason}) async {
-    if (password == null && biometricReason == null)
+  @override
+  Future<bool> unlockWithVerifiedMain165() => _unlock(verifiedMain165: true);
+
+  Future<bool> _unlock({
+    String? password,
+    String? biometricReason,
+    bool verifiedMain165 = false,
+  }) async {
+    if (password == null && biometricReason == null && !verifiedMain165) {
       throw StateError('Authentication required');
+    }
     if (!_prepared || !_required || (password != null && password.isEmpty)) {
       throw StateError('勤怠管理を開き直してください。');
     }
     final epoch = _epoch;
-    final raw = biometricReason != null
+    final raw = verifiedMain165
+        ? await _rpc('open_support_secondary_scope165', {
+            'p_company_id': _company,
+            'p_scope': 'attendance_management',
+          }, epoch)
+        : biometricReason != null
         ? await SecondaryBiometricDevice113.open(
             _client,
             _company!,

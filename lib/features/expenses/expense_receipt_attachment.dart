@@ -17,18 +17,21 @@ class ExpenseReceiptAttachment {
     if (bytes.length > 3 &&
         bytes[0] == 255 &&
         bytes[1] == 216 &&
-        bytes[2] == 255)
+        bytes[2] == 255) {
       return 'image/jpeg';
+    }
     if (bytes.length > 8 &&
-        bytes.take(8).join(',') == '137,80,78,71,13,10,26,10')
+        bytes.take(8).join(',') == '137,80,78,71,13,10,26,10') {
       return 'image/png';
+    }
     throw StateError('領収書はJPEGまたはPNGの写真を選択してください。');
   }
 
   static Future<ExpenseReceiptAttachment> capture(XFile selected) async {
     final bytes = await selected.readAsBytes();
-    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024)
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
       throw StateError('領収書の写真は10MB以内にしてください。');
+    }
     final mime = _mime(bytes), digest = sha256.convert(bytes).toString();
     final root = await getApplicationSupportDirectory();
     final directory = await Directory(

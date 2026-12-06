@@ -74,8 +74,9 @@ class _SiteMapPageState extends State<SiteMapPage> {
   Future<void> _load() async {
     try {
       final repository = _repository;
-      if (repository == null)
+      if (repository == null) {
         throw StateError(SkoLanguageController.tr('現場マップを利用できません'));
+      }
       final value = await repository.load();
       final scoped = _scopeWorkspace(value);
       if (!mounted) return;

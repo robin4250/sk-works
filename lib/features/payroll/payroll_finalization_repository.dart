@@ -15,8 +15,9 @@ DateTime _day(dynamic raw) {
     throw const FormatException('対象期間を確認できません');
   }
   final parsed = DateTime.tryParse(raw);
-  if (parsed == null || raw != _date(parsed))
+  if (parsed == null || raw != _date(parsed)) {
     throw const FormatException('対象期間を確認できません');
+  }
   return parsed;
 }
 
@@ -143,8 +144,9 @@ class PayrollFinalizationRepository {
   final PayrollFinalizationRpc _invoke;
   static PayrollFinalizationRepository? maybeCreate() {
     if (!SupabaseBackend.isInitialized ||
-        SupabaseBackend.client.auth.currentUser == null)
+        SupabaseBackend.client.auth.currentUser == null) {
       return null;
+    }
     return PayrollFinalizationRepository(
       invoke: (name, params) async =>
           SupabaseBackend.client.rpc(name, params: params),

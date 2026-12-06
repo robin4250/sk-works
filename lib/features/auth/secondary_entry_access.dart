@@ -7,6 +7,9 @@ abstract class SecondaryEntryAccess extends ChangeNotifier {
   bool get requiredByServer;
   bool get isOpen;
   bool get supportsDeviceBiometric => false;
+  bool? get configuredOverride => null;
+  String? get passwordLabel => null;
+  Future<bool> unlockWithVerifiedMain165() async => false;
   Future<bool> unlockWithDeviceBiometric(String reason) async => false;
   Future<void> prepare();
   Future<bool> unlock(String password);

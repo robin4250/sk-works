@@ -112,8 +112,9 @@ class _DailyReportSavedPreviewPagerState
       final seen = <String>{};
       final entries = result.entries.toList();
       for (final entry in entries) {
-        if (!seen.add('${entry.isVisit}:${entry.id}'))
+        if (!seen.add('${entry.isVisit}:${entry.id}')) {
           throw StateError('Duplicate history');
+        }
       }
       if (!result.complete) {
         for (final entry in _entries) {
@@ -156,8 +157,9 @@ class _DailyReportSavedPreviewPagerState
       _horizontalDistance = 0;
     });
     try {
-      if (_index < 0 || _index >= _entries.length)
+      if (_index < 0 || _index >= _entries.length) {
         throw StateError('Missing report');
+      }
       final selected = _entries[_index];
       final document = await widget.repository.loadOne(
         selected,
@@ -185,8 +187,9 @@ class _DailyReportSavedPreviewPagerState
       if (!mounted || generation != _generation) return;
       setState(() => _error = '選んだ日報を取得できませんでした。一覧を再読み込みしてください。');
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() => _loading = false);
+      }
     }
   }
 
@@ -210,6 +213,7 @@ class _DailyReportSavedPreviewPagerState
                 initialSiteId: entry.siteId,
                 initialRouteAssignmentId: entry.routeId,
                 initialReportId: entry.id,
+                workSessionSummary139: entry.workSessionSummary139,
                 routeVisitContext: entry.visitContext,
               ),
         ),
@@ -306,7 +310,9 @@ class _DailyReportSavedPreviewPagerState
       final available =
           entry != null && nextIndex >= 0 && nextIndex < _entries.length;
       return Tooltip(
-        message: newer ? SkoLanguageController.tr("新しい日報へ（右スライド）") : SkoLanguageController.tr("古い日報へ（左スライド）"),
+        message: newer
+            ? SkoLanguageController.tr("新しい日報へ（右スライド）")
+            : SkoLanguageController.tr("古い日報へ（左スライド）"),
         child: OutlinedButton(
           key: ValueKey(newer ? 'daily-report-next' : 'daily-report-previous'),
           style: OutlinedButton.styleFrom(
@@ -319,7 +325,9 @@ class _DailyReportSavedPreviewPagerState
             children: [
               Icon(newer ? Icons.chevron_right : Icons.chevron_left, size: 36),
               Text(
-                newer ? SkoLanguageController.tr("新しい") : SkoLanguageController.tr("古い"),
+                newer
+                    ? SkoLanguageController.tr("新しい")
+                    : SkoLanguageController.tr("古い"),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -394,6 +402,8 @@ class _DailyReportSavedPreviewPagerState
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                    if (entry?.workSessionSummary139 != null)
+                      Text(entry!.workSessionSummary139!.label),
                     Row(
                       children: [
                         arrow(newer: false),
@@ -402,13 +412,24 @@ class _DailyReportSavedPreviewPagerState
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                entry == null ? '' : SkoLanguageController.trParams("{value0}年", {"value0": entry.date.year}),
+                                entry == null
+                                    ? ''
+                                    : SkoLanguageController.trParams(
+                                        "{value0}年",
+                                        {"value0": entry.date.year},
+                                      ),
                                 style: const TextStyle(fontSize: 16),
                               ),
                               Text(
                                 entry == null
                                     ? ''
-                                    : SkoLanguageController.trParams("{value0}月{value1}日", {"value0": entry.date.month, "value1": entry.date.day}),
+                                    : SkoLanguageController.trParams(
+                                        "{value0}月{value1}日",
+                                        {
+                                          "value0": entry.date.month,
+                                          "value1": entry.date.day,
+                                        },
+                                      ),
                                 style: const TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
@@ -417,7 +438,18 @@ class _DailyReportSavedPreviewPagerState
                               Text(
                                 entry == null
                                     ? ''
-                                    : SkoLanguageController.trParams("{value0} / {value1}件{value2}", {"value0": _index + 1, "value1": _entries.length, "value2": _historyComplete ? '' : SkoLanguageController.tr("（取得済み）")}),
+                                    : SkoLanguageController.trParams(
+                                        "{value0} / {value1}件{value2}",
+                                        {
+                                          "value0": _index + 1,
+                                          "value1": _entries.length,
+                                          "value2": _historyComplete
+                                              ? ''
+                                              : SkoLanguageController.tr(
+                                                  "（取得済み）",
+                                                ),
+                                        },
+                                      ),
                                 style: const TextStyle(fontSize: 13),
                               ),
                               if (category != null)

@@ -231,8 +231,9 @@ class _PayrollCompanyCommonCardState extends State<PayrollCompanyCommonCard> {
               (widget.unit == null || x['unit'] == widget.unit!.name),
         )
         .toList();
-    if (items.isEmpty && widget.resolution?.blocked != true)
+    if (items.isEmpty && widget.resolution?.blocked != true) {
       return const SizedBox.shrink();
+    }
     return Card(
       child: ExpansionTile(
         title: Text(tr(widget.title ?? '社内共通手当')),

@@ -411,9 +411,11 @@ void main() {
       );
       expect(bytes, isNotNull);
       expect(bytes!.length, greaterThan(1000));
-      File(
-        '../invoice-payment-runtime60/scoped-invoice-child-denied.pdf',
-      ).writeAsBytesSync(bytes);
+      final output = File(
+        'build/invoice-payment-runtime60/scoped-invoice-child-denied.pdf',
+      );
+      output.parent.createSync(recursive: true);
+      output.writeAsBytesSync(bytes);
       expect(calls, isNot(contains('trade_document_attachment_workspace')));
       expect(
         calls.where(
@@ -454,9 +456,11 @@ void main() {
       );
       expect(bytes, isNotNull);
       expect(bytes!.length, greaterThan(1000));
-      File(
-        '../invoice-payment-runtime60/scoped-payment-child-denied.pdf',
-      ).writeAsBytesSync(bytes);
+      final output = File(
+        'build/invoice-payment-runtime60/scoped-payment-child-denied.pdf',
+      );
+      output.parent.createSync(recursive: true);
+      output.writeAsBytesSync(bytes);
       expect(calls, isNot(contains('trade_document_attachment_workspace')));
       expect(
         calls.where(

@@ -17,8 +17,9 @@ bool _utcTimestampValid(Object? value) {
   if (value is! String ||
       !RegExp(
         r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$',
-      ).hasMatch(value))
+      ).hasMatch(value)) {
     return false;
+  }
   final parsed = DateTime.tryParse(value);
   return parsed != null &&
       parsed.year >= 1 &&
@@ -59,8 +60,9 @@ OwnBankAccountInput? _bank(Object? raw) {
         'account_holder',
       }).isNotEmpty ||
       raw.length != 5 ||
-      raw.values.any((v) => v is! String))
+      raw.values.any((v) => v is! String)) {
     _invalid();
+  }
   final value = OwnBankAccountInput(
     bankName: raw['bank_name'],
     branchName: raw['branch_name'],
@@ -72,8 +74,9 @@ OwnBankAccountInput? _bank(Object? raw) {
       jsonEncode(personalBankJson(value)) !=
           jsonEncode({
             for (final key in personalBankJson(value).keys) key: raw[key],
-          }))
+          })) {
     _invalid();
+  }
   return value;
 }
 
@@ -142,14 +145,16 @@ class _PreferencesPending implements PersonalDetailsPendingStore {
     if (!await (await SharedPreferences.getInstance()).setString(
       key(actor),
       jsonEncode(metadata),
-    ))
+    )) {
       throw const PersonalDetailsUnconfirmed();
+    }
   }
 
   @override
   Future<void> clear(String actor) async {
-    if (!await (await SharedPreferences.getInstance()).remove(key(actor)))
+    if (!await (await SharedPreferences.getInstance()).remove(key(actor))) {
       throw const PersonalDetailsUnconfirmed();
+    }
   }
 }
 
@@ -186,8 +191,9 @@ class PersonalDetailsRepository extends ChangeNotifier
         SecondaryResetSessionGuard.identityOf(
               SupabaseBackend.client.auth.currentSession,
             ) ==
-            null)
+            null) {
       return null;
+    }
     return PersonalDetailsRepository.forClient(SupabaseBackend.client);
   }
 
@@ -280,8 +286,9 @@ class PersonalDetailsRepository extends ChangeNotifier
         p['operation'] is! String ||
         !_uuid.hasMatch(p['operation']) ||
         p['digest'] is! String ||
-        !_hash.hasMatch(p['digest']))
+        !_hash.hasMatch(p['digest'])) {
       _invalid();
+    }
   }
 
   @override
@@ -303,17 +310,20 @@ class PersonalDetailsRepository extends ChangeNotifier
     if (r['record_exists'] is! bool ||
         r['bank_registered'] is! bool ||
         r['birth_date'] != null && r['birth_date'] is! String ||
-        !personalBirthDateValid(r['birth_date']))
+        !personalBirthDateValid(r['birth_date'])) {
       _invalid();
+    }
     if (r['record_exists'] == false &&
         (r['revision'] != 0 ||
             r['birth_date'] != null ||
             r['bank_registered'] != false ||
-            r['updated_at'] != null))
+            r['updated_at'] != null)) {
       _invalid();
+    }
     if (r['record_exists'] == true &&
-        (r['revision'] == 0 || !_utcTimestampValid(r['updated_at'])))
+        (r['revision'] == 0 || !_utcTimestampValid(r['updated_at']))) {
       _invalid();
+    }
     return PersonalDetailsSummary(
       revision: r['revision'],
       exists: r['record_exists'],
@@ -366,12 +376,14 @@ class PersonalDetailsRepository extends ChangeNotifier
         !_revision(revision) ||
         !_uuid.hasMatch(operation) ||
         changes.isEmpty ||
-        changes.keys.any((k) => !{'birth_date', 'bank_account'}.contains(k)))
+        changes.keys.any((k) => !{'birth_date', 'bank_account'}.contains(k))) {
       throw StateError('保存条件を確認してください。');
+    }
     if (changes.containsKey('birth_date') &&
         (changes['birth_date'] != null && changes['birth_date'] is! String ||
-            !personalBirthDateValid(changes['birth_date'])))
+            !personalBirthDateValid(changes['birth_date']))) {
       _invalid();
+    }
     if (changes.containsKey('bank_account')) _bank(changes['bank_account']);
     // Freeze the exact normalized payload before password/async turns.
     final frozen = Map<String, dynamic>.unmodifiable(
@@ -400,8 +412,9 @@ class PersonalDetailsRepository extends ChangeNotifier
       if (prepared['revision'] != revision ||
           prepared['operation_id'] != operation ||
           digest is! String ||
-          !_hash.hasMatch(digest))
+          !_hash.hasMatch(digest)) {
         _invalid();
+      }
       final token = await proof('personal.details.save', {
         'user_id': actorId,
         'before_revision': revision,
@@ -437,8 +450,9 @@ class PersonalDetailsRepository extends ChangeNotifier
         if (result['revision'] != revision + 1 ||
             result['operation_id'] != operation ||
             result['input_sha256'] != digest ||
-            result['outcome'] != 'applied')
+            result['outcome'] != 'applied') {
           _invalid();
+        }
         await _clearExpectedPending(pending);
         await _check();
         _pending = null;
@@ -472,8 +486,9 @@ class PersonalDetailsRepository extends ChangeNotifier
     );
     if (r['operation_id'] != p['operation'] ||
         r['input_sha256'] != p['digest'] ||
-        !{'applied', 'unknown'}.contains(r['outcome']))
+        !{'applied', 'unknown'}.contains(r['outcome'])) {
       _invalid();
+    }
     if (r['outcome'] == 'unknown') return false;
     if (r['revision'] != p['before'] + 1) _invalid();
     await _clearExpectedPending(p);
@@ -488,8 +503,9 @@ class PersonalDetailsRepository extends ChangeNotifier
     if (stored == null) throw const PersonalDetailsUnconfirmed();
     _pendingShape(stored);
     if (stored.length != expected.length ||
-        expected.entries.any((e) => stored[e.key] != e.value))
+        expected.entries.any((e) => stored[e.key] != e.value)) {
       throw const PersonalDetailsUnconfirmed();
+    }
   }
 
   Future<void> _clearExpectedPending(Map<String, dynamic> expected) async {

@@ -147,8 +147,9 @@ class DeviceSecondaryPasswordResetAccess extends ChangeNotifier
         target: {'user_id': actor},
       );
       await guard.checkAfterQueuedEvents();
-      if (!_current(generation, guard))
+      if (!_current(generation, guard)) {
         throw StateError('Authentication changed');
+      }
       _proof = proof;
       _verified = true;
       return true;
@@ -176,21 +177,24 @@ class DeviceSecondaryPasswordResetAccess extends ChangeNotifier
     _saveInProgress = true;
     try {
       await guard.checkAfterQueuedEvents();
-      if (!_current(generation, guard))
+      if (!_current(generation, guard)) {
         throw StateError('Authentication changed');
+      }
       final proof = _proof;
       _proof = null;
       final repository = _reauthentication;
-      if (proof == null || repository == null)
+      if (proof == null || repository == null) {
         throw StateError('Reauthentication required');
+      }
       if (usingSecondaryPassword) {
         await repository.changeSecondaryPassword(password, proof);
       } else {
         await repository.replaceSecondaryPassword(password, proof);
       }
       await guard.checkAfterQueuedEvents();
-      if (!_current(generation, guard))
+      if (!_current(generation, guard)) {
         throw StateError('Authentication changed');
+      }
     } finally {
       _saveInProgress = false;
       if (identical(_verification, guard)) {

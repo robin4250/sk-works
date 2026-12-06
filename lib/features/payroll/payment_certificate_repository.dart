@@ -377,8 +377,9 @@ class PaymentCertificateRepository {
     if (actor == null ||
         identity == null ||
         actor != expectedActor ||
-        identity != expectedIdentity)
+        identity != expectedIdentity) {
       throw StateError('ログインし直してください。');
+    }
     final params = <String, dynamic>{
       'p_company_id': companyId,
       'p_partner_id': partnerId,

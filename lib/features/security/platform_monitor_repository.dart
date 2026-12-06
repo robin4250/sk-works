@@ -128,8 +128,9 @@ class PlatformMonitorRepository {
     final actor = currentActor;
     if (actor == null) throw StateError('Platform monitoring unavailable');
     final flags = await reauthentication.capabilities();
-    if (currentActor != actor)
+    if (currentActor != actor) {
       throw StateError('Platform monitoring unavailable');
+    }
     return flags['master_security'] == true;
   }
 
@@ -141,19 +142,22 @@ class PlatformMonitorRepository {
       operation: 'master.security_incidents.read',
       target: const {'scope': 'platform'},
     );
-    if (currentActor != actor)
+    if (currentActor != actor) {
       throw StateError('Platform monitoring unavailable');
+    }
     try {
       final response = await client.rpc(
         'master_platform_security_monitor',
         params: {'p_proof': proof},
       );
-      if (currentActor != actor)
+      if (currentActor != actor) {
         throw StateError('Platform monitoring unavailable');
+      }
       return PlatformMonitorSnapshot.parse(response);
     } on PostgrestException catch (error) {
-      if (error.code == 'PGRST202' || error.code == '55000')
+      if (error.code == 'PGRST202' || error.code == '55000') {
         throw PlatformMonitorUnavailable();
+      }
       rethrow;
     }
   }

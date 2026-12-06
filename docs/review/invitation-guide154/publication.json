@@ -1,0 +1,21 @@
+{
+  "published": true,
+  "checkedAt": "2026-12-05T15:53:14.711104+00:00",
+  "htmlSha256": "4e0a8c3bf8dd88aa8d7a80a0dff1f955fbdd5a51ed74a6b253aa5bafe439f5ac",
+  "urlChecks": {
+    "https://skojapan.com/install/invite/": true,
+    "https://skojapan.com/install/invite/?lang=ja": true,
+    "https://skojapan.com/install/invite/?lang=en": true,
+    "https://skojapan.com/install/invite/?lang=ja&tester=registered": true
+  },
+  "appBuildChanged": false,
+  "existingInvitationUrlsPreserved": true,
+  "changes": [
+    "copy-first instruction",
+    "Google group and Play same account",
+    "compact enrollment and install steps",
+    "separate employee/company/viewer-support instructions",
+    "main and sub ID passwords distinguished",
+    "Japanese and English"
+  ]
+}

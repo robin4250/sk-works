@@ -18,7 +18,7 @@ void main() {
 
     expect(hub, source_match.code('WorkerPersonnelChangeApprovalsPage'));
     expect(hub, source_match.literal('社員個人情報の変更承認'));
-    expect(hub, source_match.code('_personnelChangeCount'));
+    expect(hub, source_match.code('snapshot?.counts[kind]'));
 
     expect(notifications, source_match.code("'worker_personnel_change' =>"));
     expect(

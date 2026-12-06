@@ -19,26 +19,29 @@ Map<String, dynamic> _object(Object? raw) {
 }
 
 dynamic _freeze(dynamic value) {
-  if (value is Map)
+  if (value is Map) {
     return Map<String, dynamic>.unmodifiable(
       value.map((key, entry) => MapEntry(key as String, _freeze(entry))),
     );
+  }
   if (value is List) return List<dynamic>.unmodifiable(value.map(_freeze));
   return value;
 }
 
 bool commonAllowanceEqual(Object? a, Object? b) {
-  if (a is Map && b is Map)
+  if (a is Map && b is Map) {
     return a.length == b.length &&
         a.keys.every(
           (key) => b.containsKey(key) && commonAllowanceEqual(a[key], b[key]),
         );
-  if (a is List && b is List)
+  }
+  if (a is List && b is List) {
     return a.length == b.length &&
         List.generate(
           a.length,
           (i) => i,
         ).every((i) => commonAllowanceEqual(a[i], b[i]));
+  }
   return a == b;
 }
 
@@ -64,8 +67,9 @@ class CompanyCommonAllowanceState {
         !_version(value['version']) ||
         value['can_edit'] is! bool ||
         value['items'] is! List ||
-        value['legacy_refs'] is! List)
+        value['legacy_refs'] is! List) {
       throw const FormatException('会社共通手当の形式を確認できません');
+    }
     final items = <Map<String, dynamic>>[];
     final ids = <String>{};
     final counts = <String, int>{};
@@ -83,11 +87,13 @@ class CompanyCommonAllowanceState {
           (item['name'] as String).length > 80 ||
           amount is! int ||
           amount < 0 ||
-          amount > 2147483647)
+          amount > 2147483647) {
         throw const FormatException('会社共通手当の項目を確認できません');
+      }
       counts[type as String] = (counts[type] ?? 0) + 1;
-      if (counts[type]! > 100)
+      if (counts[type]! > 100) {
         throw const FormatException('会社共通手当の件数が上限を超えています');
+      }
       items.add(Map.unmodifiable(item));
     }
     final legacy = (value['legacy_refs'] as List).map(_object).toList()
@@ -105,16 +111,18 @@ class CompanyCommonAllowanceState {
               x['unit'] != 'day' ||
               x['id'] != null && !_uuid(x['id']) ||
               x['generation'] != null && !_version(x['generation']),
-        ))
+        )) {
       throw const FormatException('旧手当の原値を確認できません');
+    }
     final source = _object(value['expected_source']);
     if (source['legacy_adopted'] is! bool ||
         !_version(source['legacy_version']) ||
         source['legacy_slots'] is! List ||
         (source['legacy_slots'] as List).length != 3 ||
         source['tax_rate'] is! num ||
-        source['welfare_rate'] is! num)
+        source['welfare_rate'] is! num) {
       throw const FormatException('設定元の版を確認できません');
+    }
     return CompanyCommonAllowanceState(
       companyId: companyId,
       version: value['version'] as int,
@@ -152,8 +160,9 @@ class CompanyCommonAllowancePending {
         !_version(expectedVersion) ||
         !_uuid(requestId) ||
         items.length > 100 ||
-        utf8.encode(jsonEncode(items)).length > 131072)
+        utf8.encode(jsonEncode(items)).length > 131072) {
       throw const FormatException('保存内容を確認できません');
+    }
     final keys = <String>{};
     if (legacySlots.length != 3 ||
         legacySlots.map((x) => x['slot']).toSet().length != 3 ||
@@ -181,8 +190,9 @@ class CompanyCommonAllowancePending {
               x['amount_yen'] is! int ||
               (x['amount_yen'] as int) < 0 ||
               (x['amount_yen'] as int) > 2147483647,
-        ))
+        )) {
       throw const FormatException('既存手当の保存内容を確認できません');
+    }
     for (final item in items) {
       final amount = item['amount_yen'];
       if (item.length != 6 ||
@@ -207,8 +217,9 @@ class CompanyCommonAllowancePending {
           (item['name'] as String).length > 80 ||
           amount is! int ||
           amount < 0 ||
-          amount > 2147483647)
+          amount > 2147483647) {
         throw const FormatException('保存する手当の内容を確認できません');
+      }
     }
   }
   final String actorId, companyId, payrollType, requestId;
@@ -234,8 +245,9 @@ class CompanyCommonAllowancePending {
   };
   factory CompanyCommonAllowancePending.parse(Object? raw) {
     final x = _object(raw);
-    if (x['operation'] != 'allowances')
+    if (x['operation'] != 'allowances') {
       throw const FormatException('保存確認記録の操作が一致しません');
+    }
     return CompanyCommonAllowancePending(
       actorId: x['actor_id'] as String,
       companyId: x['company_id'] as String,
@@ -314,8 +326,9 @@ class SupabaseCompanyCommonAllowanceRepository
     String? legacyOwnerCompanyId,
   }) {
     if (!SupabaseBackend.isInitialized ||
-        SupabaseBackend.client.auth.currentUser == null)
+        SupabaseBackend.client.auth.currentUser == null) {
       return null;
+    }
     return SupabaseCompanyCommonAllowanceRepository._(
       SupabaseBackend.client,
       legacyOwnerCompanyId: legacyOwnerCompanyId,
@@ -336,11 +349,13 @@ class SupabaseCompanyCommonAllowanceRepository
     String? expectedActor,
   }) async {
     final actor = actorId;
-    if (actor == null || (expectedActor != null && actor != expectedActor))
+    if (actor == null || (expectedActor != null && actor != expectedActor)) {
       throw StateError('ログイン情報が変更されました');
+    }
     if (_legacy != null) {
-      if (args['p_company_id'] != _legacy.companyId)
+      if (args['p_company_id'] != _legacy.companyId) {
         throw StateError('会社が変わりました');
+      }
       await _legacy.verify();
     }
     dynamic raw;
@@ -374,18 +389,21 @@ class SupabaseCompanyCommonAllowanceRepository
   ) {
     final x = _object(raw);
     if (x['request_id'] != pending.requestId ||
-        x['committed_version'] != pending.expectedVersion + 1)
+        x['committed_version'] != pending.expectedVersion + 1) {
       throw const FormatException('保存結果を確定できません');
+    }
     final state = CompanyCommonAllowanceState.parse(x, pending.companyId);
-    if (state.version != x['committed_version'] || x['id_map'] is! List)
+    if (state.version != x['committed_version'] || x['id_map'] is! List) {
       throw const FormatException('保存結果の版を確認できません');
+    }
     final mappings = (x['id_map'] as List).map(_object).toList();
     final mapped = <String, String>{};
     for (final m in mappings) {
       if (m['client_key'] is! String ||
           !_uuid(m['id']) ||
-          mapped.containsKey(m['client_key']))
+          mapped.containsKey(m['client_key'])) {
         throw const FormatException('保存した項目IDを確認できません');
+      }
       mapped[m['client_key'] as String] = m['id'] as String;
     }
     final saved = state.items
@@ -393,8 +411,9 @@ class SupabaseCompanyCommonAllowanceRepository
         .toList();
     if (saved.length != pending.items.length ||
         mapped.length != pending.items.length ||
-        mapped.values.toSet().length != mapped.length)
+        mapped.values.toSet().length != mapped.length) {
       throw const FormatException('保存した項目数を確認できません');
+    }
     for (final item in pending.items) {
       final id = mapped[item['client_key']];
       final match = saved.where((x) => x['id'] == id).toList();
@@ -405,8 +424,9 @@ class SupabaseCompanyCommonAllowanceRepository
             'unit',
             'name',
             'amount_yen',
-          ].any((key) => match.single[key] != item[key]))
+          ].any((key) => match.single[key] != item[key])) {
         throw const FormatException('保存内容と応答が一致しません');
+      }
     }
     for (final item in pending.legacySlots) {
       final saved = state.legacyRefs.singleWhere(
@@ -417,8 +437,9 @@ class SupabaseCompanyCommonAllowanceRepository
           saved['source_unit'] != item['source_unit'] ||
           item['id'] != null &&
               item['name'] != null &&
-              saved['id'] != item['id'])
+              saved['id'] != item['id']) {
         throw const FormatException('旧手当の保存結果が一致しません');
+      }
     }
     return state;
   }
@@ -452,16 +473,18 @@ class SupabaseCompanyCommonAllowanceRepository
     if (x['contract_version'] != 1 ||
         x['company_id'] != p.companyId ||
         x['request_id'] != p.requestId ||
-        x['found'] is! bool)
+        x['found'] is! bool) {
       throw const FormatException('保存状態を確認できません');
+    }
     if (x['found'] == false) return null;
     if (x['operation'] != 'allowances' ||
         x['actor_id'] != p.actorId ||
         x['payroll_type'] != p.payrollType ||
         x['expected_version'] != p.expectedVersion ||
         x['committed_version'] != p.expectedVersion + 1 ||
-        !commonAllowanceEqual(x['request_payload'], p.payload))
+        !commonAllowanceEqual(x['request_payload'], p.payload)) {
       throw const FormatException('保存履歴が送信内容と一致しません');
+    }
     return _result(x['result'], p);
   }
 }

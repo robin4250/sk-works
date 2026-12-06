@@ -38,8 +38,9 @@ class EmployeeInvitationResume {
               'profile_pending',
               'approval_pending',
             }.contains(status)) ||
-        (canExtend && status != 'invited'))
+        (canExtend && status != 'invited')) {
       throw StateError('招待の状態を確認できませんでした。');
+    }
   }
   late final String workerId, invitationId, phone, status, expectedExpiry;
   late final DateTime expiresAt;
@@ -77,13 +78,15 @@ class EmployeeInvitationResumeRepository
       : null;
   Future<Object?> _rpc(String name, Map<String, dynamic> params) async {
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログイン状態を確認してください。');
+    }
     final result = await client
         .rpc(name, params: params)
         .setHeader('Authorization', 'Bearer ${session.accessToken}');
-    if (client.auth.currentSession?.accessToken != session.accessToken)
+    if (client.auth.currentSession?.accessToken != session.accessToken) {
       throw StateError('ログイン情報が変わりました。画面を開き直してください。');
+    }
     return result;
   }
 
@@ -113,8 +116,9 @@ class EmployeeInvitationResumeRepository
         raw['worker_id'] != invitation.workerId ||
         raw['invitation_id'] != invitation.invitationId ||
         raw['retired'] != true ||
-        raw['password_changed'] != false)
+        raw['password_changed'] != false) {
       throw StateError('旧招待の解除結果を確認できませんでした。');
+    }
   }
 
   @override
@@ -122,8 +126,9 @@ class EmployeeInvitationResumeRepository
     EmployeeInvitationResume invitation,
     String eventId,
   ) async {
-    if (!invitation.pending || !invitation.canExtend)
+    if (!invitation.pending || !invitation.canExtend) {
       throw StateError('この招待の期限は延長できません。');
+    }
     final raw = await _rpc('extend_unstarted_employee_invitation', {
       'p_worker_id': invitation.workerId,
       'p_invitation_id': invitation.invitationId,
@@ -136,8 +141,9 @@ class EmployeeInvitationResumeRepository
     );
     if (result.invitationId != invitation.invitationId ||
         !result.pending ||
-        result.expiresAt.isBefore(invitation.expiresAt))
+        result.expiresAt.isBefore(invitation.expiresAt)) {
       throw StateError('招待の更新結果を確認できません。再作成せず状態を確認してください。');
+    }
     return result;
   }
 }

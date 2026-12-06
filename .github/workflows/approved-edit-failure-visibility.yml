@@ -28,14 +28,27 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze lib/features/daily_reports/daily_report_page.dart lib/features/daily_reports/shared_daily_report_repository.dart test/daily_report_approved_edit_failure_visibility_test.dart test/shared_daily_report_repository_test.dart
-      - name: Exact installed-source failure remains grey without a persistent reason
+      - name: Replay historical missing persistent failure reason on current interfaces
         shell: bash
         run: |
           set -euo pipefail
           page=lib/features/daily_reports/daily_report_page.dart
           cp "$page" /tmp/approved-edit-fixed.dart
           trap 'cp /tmp/approved-edit-fixed.dart "$page"' EXIT
-          git show 67d1a1960e5f59662457ee23c34d2cbacc9e12aa:"$page" > "$page"
+          git show 67d1a1960e5f59662457ee23c34d2cbacc9e12aa:"$page" > /tmp/approved-edit-historical.dart
+          # The historical whole page predates current constructor/repository
+          # APIs. Replay its missing persistent error on the current interface
+          # so a compiler error cannot masquerade as the regression.
+          python3 - <<'PY'
+          from pathlib import Path
+          old=Path('/tmp/approved-edit-historical.dart').read_text()
+          assert 'daily-report-approved-edit-start-failure' not in old
+          p=Path('lib/features/daily_reports/daily_report_page.dart')
+          s=p.read_text()
+          marker='if (_approvedEditStartFailure != null &&'
+          assert s.count(marker)==1
+          p.write_text(s.replace(marker,'if (false && _approvedEditStartFailure != null &&'))
+          PY
           if flutter test --reporter expanded test/daily_report_approved_edit_failure_visibility_test.dart > /tmp/approved-edit-old.log 2>&1; then
             cat /tmp/approved-edit-old.log
             exit 1

@@ -103,8 +103,9 @@ class _OwnBankAccountPageState extends State<OwnBankAccountPage> {
         gateway == null ||
         !gateway.isCurrent ||
         _state?.registered != false ||
-        _form.currentState?.validate() != true)
+        _form.currentState?.validate() != true) {
       return;
+    }
     final input = OwnBankAccountInput(
       bankName: _bank.text,
       branchName: _branch.text,
@@ -146,8 +147,9 @@ class _OwnBankAccountPageState extends State<OwnBankAccountPage> {
   void dispose() {
     _generation++;
     _gateway?.removeListener(_changed);
-    if (widget.gateway == null && _gateway != null)
+    if (widget.gateway == null && _gateway != null) {
       unawaited(_gateway!.close());
+    }
     for (final c in [_bank, _branch, _number, _holder]) {
       c.clear();
       c.dispose();

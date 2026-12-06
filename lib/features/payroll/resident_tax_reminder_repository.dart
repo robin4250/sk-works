@@ -123,8 +123,9 @@ class SupabaseResidentTaxReminderRepository
       },
     );
     void check() {
-      if (invalid || actorId != actor)
+      if (invalid || actorId != actor) {
         throw StateError('ログイン状態が変わりました。画面を開き直してください');
+      }
     }
 
     Future<dynamic> call(String name, Map<String, dynamic> params) async {
@@ -170,8 +171,9 @@ class SupabaseResidentTaxReminderRepository
         }),
         expected.companyId,
       );
-      if (result.enabled != enabled || result.updatedAt == null)
+      if (result.enabled != enabled || result.updatedAt == null) {
         throw const FormatException('通知設定の保存を確認できません');
+      }
       return result;
     });
   }
@@ -182,8 +184,9 @@ class SupabaseResidentTaxReminderRepository
     String companyId, {
     bool requireWorkspace = true,
   }) => _request((call) async {
-    if (!_uuid(notificationId) || !_uuid(companyId))
+    if (!_uuid(notificationId) || !_uuid(companyId)) {
       throw const FormatException('通知の対象を確認できません');
+    }
     final result = ResidentTaxReminderTarget.parse(
       await call('resident_tax_reminder_target', {
         'p_notification_id': notificationId,

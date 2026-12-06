@@ -2,6 +2,8 @@ import 'package:sk_works/features/expenses/expense_claim.dart';
 import 'package:sk_works/features/expenses/expense_detail_pdf.dart';
 import 'package:sk_works/features/expenses/expense_document_repository.dart';
 import 'dart:io';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:sk_works/features/payroll/payment_order_pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/shared/company_seal_pdf.dart';
 import 'package:sk_works/features/shared/trade_document_attachment.dart';
@@ -108,28 +110,43 @@ void main() {
         'long',
         'expenses',
       ]) {
+        final explicitOrder = variant == 'legacy'
+            ? null
+            : variant == 'automatic'
+            ? PaymentOrderResolver.resolve({
+                'source_locked': false,
+                'source_blocked': false,
+                'source_changed': false,
+                'attachment': null,
+                'defaults': {...order().payload}..remove('issue_date'),
+                'template': {'notes': '自動生成の注文書'},
+              })
+            : order(long: variant == 'long');
         final bytes = await PaymentCertificatePdfService.buildPdf(
           record,
           regularFont: font,
           boldFont: font,
-          orderAttachment: variant == 'legacy'
-              ? null
-              : variant == 'automatic'
-              ? PaymentOrderResolver.resolve({
-                  'source_locked': false,
-                  'source_blocked': false,
-                  'source_changed': false,
-                  'attachment': null,
-                  'defaults': {...order().payload}..remove('issue_date'),
-                  'template': {'notes': '自動生成の注文書'},
-                })
-              : order(long: variant == 'long'),
+          orderAttachment: explicitOrder,
           expenseDetails: variant == 'expenses' ? expenses : null,
         );
         expect(bytes.length, greaterThan(1000));
         if (output != null) {
           Directory(output).createSync(recursive: true);
           File('$output/payment-$variant.pdf').writeAsBytesSync(bytes);
+          if (explicitOrder != null) {
+            final appendix = pw.Document(
+              theme: pw.ThemeData.withFont(base: font, bold: font),
+            );
+            await PaymentOrderPdf.append(
+              appendix,
+              explicitOrder,
+              regularFont: font,
+              boldFont: font,
+            );
+            File(
+              '$output/payment-$variant.appendix.pdf',
+            ).writeAsBytesSync(await appendix.save());
+          }
         }
       }
     },

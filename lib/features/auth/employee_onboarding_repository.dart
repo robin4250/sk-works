@@ -70,8 +70,9 @@ class EmployeeOnboardingRepository {
     final path =
         '$folder/$kind-${DateTime.now().microsecondsSinceEpoch}.$safeExt';
     final storage = _client.storage.from(bucket);
-    if (request != null)
+    if (request != null) {
       storage.setHeader('Authorization', request.authorization);
+    }
     await storage.uploadBinary(
       path,
       bytes,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/supabase_backend.dart';
 import 'company_work_category_policy.dart';
+import '../daily_reports/daily_report_shift_classification139.dart';
 
 class CompanyWorkCategorySnapshot {
   const CompanyWorkCategorySnapshot({
@@ -91,8 +92,9 @@ class CompanyWorkCategoryRepository {
     try {
       final raw = await _client.rpc(rpc, params: params);
       await Future<void>.delayed(Duration.zero);
-      if (changed || _identity(_client.auth.currentSession) != identity)
+      if (changed || _identity(_client.auth.currentSession) != identity) {
         throw StateError('ログイン状態が変わりました。設定を開き直してください。');
+      }
       return CompanyWorkCategorySnapshot.parse(
         raw,
         actorId: actor,
@@ -100,8 +102,9 @@ class CompanyWorkCategoryRepository {
         sessionIdentity: identity,
       );
     } on PostgrestException catch (error) {
-      if (error.code == 'PT409' || error.code == '40001')
+      if (error.code == 'PT409' || error.code == '40001') {
         throw StateError('会社の設定が更新されました。再読込してください。');
+      }
       if (error.code == '42501') throw StateError('会社の勤務区分設定を操作する権限がありません。');
       throw StateError('会社の勤務区分設定を取得・保存できません。設定は自動適用しません。');
     } finally {
@@ -119,15 +122,35 @@ class CompanyWorkCategoryRepository {
     required String sourceClockInId,
     required String workerId,
     required DateTime workDate,
+    String? siteId,
+    String? routeAssignmentId,
+  }) async {
+    return (await classificationForSource(
+      snapshot,
+      sourceClockInId: sourceClockInId,
+      workerId: workerId,
+      workDate: workDate,
+      siteId: siteId,
+      routeAssignmentId: routeAssignmentId,
+    ))?.candidateCategory;
+  }
+
+  Future<DailyReportShiftClassification139?> classificationForSource(
+    CompanyWorkCategorySnapshot snapshot, {
+    required String sourceClockInId,
+    required String workerId,
+    required DateTime workDate,
+    String? siteId,
+    String? routeAssignmentId,
   }) async {
     final policy = snapshot.policy;
-    if (policy == null || sourceClockInId.isEmpty || workerId.isEmpty)
-      return null;
+    if (sourceClockInId.isEmpty || workerId.isEmpty) return null;
     final identity = _identity(_client.auth.currentSession);
     if (identity == null ||
         identity != snapshot._sessionIdentity ||
-        _client.auth.currentUser?.id != snapshot.actorId)
+        _client.auth.currentUser?.id != snapshot.actorId) {
       return null;
+    }
     var changed = false;
     final subscription = _client.auth.onAuthStateChange.listen((event) {
       if (_identity(event.session) != identity) changed = true;
@@ -135,7 +158,9 @@ class CompanyWorkCategoryRepository {
     try {
       final rows = await _client
           .from('attendance_verifications')
-          .select('id,company_id,worker_id,event_type,work_date,confirmed_at')
+          .select(
+            'id,company_id,worker_id,event_type,work_date,confirmed_at,work_category,site_id,route_assignment_id,shift_occurrence',
+          )
           .eq('id', sourceClockInId)
           .eq('company_id', snapshot.companyId)
           .eq('worker_id', workerId)
@@ -144,22 +169,21 @@ class CompanyWorkCategoryRepository {
       await Future<void>.delayed(Duration.zero);
       if (changed ||
           _identity(_client.auth.currentSession) != identity ||
-          rows.length != 1)
-        return null;
-      final row = rows.single;
-      if (row['id'] != sourceClockInId ||
-          row['company_id'] != snapshot.companyId ||
-          row['worker_id'] != workerId ||
-          row['event_type'] != 'clock_in' ||
-          row['work_date'] != CompanyWorkCategoryPolicy.dateKey(workDate)) {
+          rows.length != 1) {
         return null;
       }
-      final raw = row['confirmed_at'];
-      if (raw is! String || !RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(raw))
-        return null;
-      final clockIn = DateTime.tryParse(raw);
-      if (clockIn == null) return null;
-      return policy.propose(clockInAt: clockIn, workDate: workDate);
+      return classifyDailyReportSource139(
+        target: DailyReportSourceTarget139(
+          companyId: snapshot.companyId,
+          workerId: workerId,
+          sourceClockInId: sourceClockInId,
+          workDate: workDate,
+          siteId: siteId,
+          routeAssignmentId: routeAssignmentId,
+        ),
+        source: rows.single,
+        policy: policy,
+      );
     } on Object {
       return null;
     } finally {

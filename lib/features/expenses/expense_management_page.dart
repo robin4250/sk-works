@@ -14,7 +14,8 @@ import 'expense_edit_dialog.dart';
 import 'expense_submission_repository.dart';
 
 class ExpenseManagementPage extends StatefulWidget {
-  const ExpenseManagementPage({super.key, this.access});
+  const ExpenseManagementPage({super.key, this.access, this.readOnly = false});
+  final bool readOnly;
   final ExpenseManagementAccess? access;
   @override
   State<ExpenseManagementPage> createState() => _ExpenseManagementPageState();
@@ -192,6 +193,7 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
       MaterialPageRoute<void>(
         builder: (detailContext) => ExpenseReviewDetailPage(
           claim: claim,
+          readOnly: widget.readOnly,
           onEdit:
               _data?.canSettle != true ||
                   _access is! ExpenseManagementRepository
@@ -496,9 +498,11 @@ class _ExpenseManagementPageState extends State<ExpenseManagementPage> {
         ),
       );
     }
-    final enabled = !_busy && _pending == null && data.canReview;
+    final enabled =
+        !widget.readOnly && !_busy && _pending == null && data.canReview;
     return ExpenseClaimsPage(
       claims: data.claims,
+      readOnly: widget.readOnly,
       header: _header(),
       canDecide: (c) => data.canDecide(c, _actor!),
       onApprove: enabled ? (c) => _act(c, 'approve') : null,

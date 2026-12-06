@@ -18,12 +18,14 @@ String scannerRequestId() {
 }
 
 bool _same(Object? a, Object? b) {
-  if (a is Map && b is Map)
+  if (a is Map && b is Map) {
     return a.length == b.length &&
         a.keys.every((k) => b.containsKey(k) && _same(a[k], b[k]));
-  if (a is List && b is List)
+  }
+  if (a is List && b is List) {
     return a.length == b.length &&
         List.generate(a.length, (i) => i).every((i) => _same(a[i], b[i]));
+  }
   return a == b;
 }
 
@@ -248,8 +250,9 @@ class ScannerRegistrationJournal {
     String company,
   ) async {
     final value = await _call(owner, company, 'read', {});
-    if (value is Map && value.length == 1 && value['status'] == 'absent')
+    if (value is Map && value.length == 1 && value['status'] == 'absent') {
       return null;
+    }
     if (value is! Map || value.length != 2 || value['status'] != 'found') {
       throw _blocked();
     }

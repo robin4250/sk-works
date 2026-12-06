@@ -3,11 +3,10 @@ import 'invoice_payments_access.dart';
 /// Initial menu order for users without a saved layout.
 const defaultHomeMenuActionOrder = <String>[
   'settings',
-  'tutorial',
   'attendance_verify',
   'attendance_today',
-  'weather_forecast',
   'traffic_guidance',
+  'weather_forecast',
   'company_documents',
   'admin_sites',
   'trade_documents',
@@ -33,17 +32,62 @@ const defaultHomeMenuActionOrder = <String>[
   'notes',
   'albums',
   'line_talk',
+  'tutorial',
   'help',
 ];
 
+/// Presentation groups follow the same borders used by Home and Menu.
+/// A password-gated borderless card precedes other borderless cards.
+enum HomeMenuCardGroup { thick, doubleBorder, thin, secondaryPassword, regular }
+
 List<String> effectiveHomeMenuActionOrder(
   List<String> saved,
-  List<String> available,
-) {
-  return normalizeHomeActionOrder(
+  List<String> available, {
+  Map<String, HomeMenuCardGroup> cardGroups = const {},
+  bool categoryBase = true,
+}) {
+  final seed = normalizeHomeActionOrder(
     saved.isEmpty ? defaultHomeMenuActionOrder : saved,
     available,
   );
+  int group(String key) => switch (key) {
+    'settings' => 0,
+    'attendance_verify' => 1,
+    'attendance_today' => 2,
+    'traffic_guidance' || 'home_attention' => 3,
+    _ => 4 + (cardGroups[key] ?? HomeMenuCardGroup.regular).index,
+  };
+  final rank = {for (var i = 0; i < seed.length; i++) seed[i]: i};
+  final defaults = List<String>.from(seed)
+    ..sort((a, b) {
+      final result = group(a).compareTo(group(b));
+      return result != 0 ? result : rank[a]!.compareTo(rank[b]!);
+    });
+  if (categoryBase || saved.isEmpty) return defaults;
+
+  // Keep the user's relative order, inserting future cards into their group.
+  final existing = migrateInvoicePaymentsOrder(saved).toSet();
+  final result = seed.where(existing.contains).toList();
+  for (final key in defaults.where((key) => !existing.contains(key))) {
+    final lowerGroups = result.map(group).where((rank) => rank <= group(key));
+    if (lowerGroups.isNotEmpty) {
+      final nearest = lowerGroups.reduce((a, b) => a > b ? a : b);
+      result.insert(
+        result.lastIndexWhere((other) => group(other) == nearest) + 1,
+        key,
+      );
+    } else {
+      final higherGroups = result.map(group).where((rank) => rank > group(key));
+      final nearest = higherGroups.isEmpty
+          ? null
+          : higherGroups.reduce((a, b) => a < b ? a : b);
+      final next = nearest == null
+          ? -1
+          : result.indexWhere((other) => group(other) == nearest);
+      result.insert(next < 0 ? result.length : next, key);
+    }
+  }
+  return result;
 }
 
 /// Inserts new special cards once, while retaining every saved relative order.

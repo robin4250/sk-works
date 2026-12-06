@@ -1,0 +1,42 @@
+[
+  {
+    "name": "anon",
+    "superuser": false,
+    "inherit": true,
+    "createrole": false,
+    "createdb": false,
+    "login": false,
+    "replication": false,
+    "bypassrls": false
+  },
+  {
+    "name": "authenticated",
+    "superuser": false,
+    "inherit": true,
+    "createrole": false,
+    "createdb": false,
+    "login": false,
+    "replication": false,
+    "bypassrls": false
+  },
+  {
+    "name": "service_role",
+    "superuser": false,
+    "inherit": true,
+    "createrole": false,
+    "createdb": false,
+    "login": false,
+    "replication": false,
+    "bypassrls": true
+  },
+  {
+    "name": "supabase_storage_admin",
+    "superuser": false,
+    "inherit": true,
+    "createrole": false,
+    "createdb": false,
+    "login": false,
+    "replication": false,
+    "bypassrls": false
+  }
+]

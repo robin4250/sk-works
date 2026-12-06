@@ -56,8 +56,9 @@ void main() {
               'acceptance_text',
               'payment_conditions',
               'notes',
-            ])
+            ]) {
               payload[key] = '';
+            }
             if (!monthly) {
               payload['total_amount_yen'] = null;
               payload['tax_amount_yen'] = null;
@@ -122,8 +123,9 @@ void main() {
               'contract_terms',
               'company_seal_snapshot',
               'company_seal_enabled',
-            ])
+            ]) {
               expect(reopened.payload[key], original[key]);
+            }
             if (monthly) {
               expect(
                 reopened.payload['total_amount_yen'],

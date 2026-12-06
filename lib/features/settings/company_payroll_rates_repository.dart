@@ -152,16 +152,18 @@ Map<String, dynamic> validatePayrollRateValue(dynamic raw) {
   final sourceUri = Uri.tryParse(source['url'] as String);
   if (sourceUri == null ||
       sourceUri.scheme != 'https' ||
-      sourceUri.host.isEmpty)
+      sourceUri.host.isEmpty) {
     throw const FormatException('情報元URLを確認できません');
+  }
   source['applicability'] = payrollRateObject(source['applicability']);
   if ((source['applicability'] as Map).values.any(
     (value) => value is! String || value.trim().isEmpty,
   )) {
     throw const FormatException('適用条件の形式を確認できません');
   }
-  if ((source['applicability'] as Map).isEmpty)
+  if ((source['applicability'] as Map).isEmpty) {
     throw const FormatException('適用条件を確認できません');
+  }
   value['source'] = source;
   PayrollOfficialRemunerationTable.fromRate(value);
   return value;

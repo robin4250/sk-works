@@ -1,0 +1,17 @@
+{
+  "reason": "Exercise the current runtime reader with the unchanged disposable RLS fixture; preserve all migration and retirement repair pins.",
+  "files": {
+    "lib/features/qualifications/qualification_cloud_repository.dart": {
+      "previous": "8fdff31dc1f08f5b2d97ede3b7a6ddeed33ddc7c229296a70655607474ceca11",
+      "current": "562b0edebb37d5c7b2995a4f2cc780ddfbbdb97f653ff3ffe3cb2a7ec882090b"
+    },
+    "lib/features/qualifications/qualification_certificate_repository.dart": {
+      "previous": "6e9e7ffd25d03908108022705a239ac20228850fd9034c086b4350451adc09ad",
+      "current": "06a3048e9628b315f0c6581db421a17f06c41a82b5ce2e0a4ab6179ab94947e0"
+    },
+    "lib/features/qualifications/qualification_document_read_scope.dart": {
+      "previous": "81e7b9babfbc4bd178275c4a54c981e03fb57bf7381e1201f77cbcf83591d7e8",
+      "current": "8dabee336ba526c082d2eb4f3cc9a01ae1500cc978a36a6bdb1d7a64533caf14"
+    }
+  }
+}

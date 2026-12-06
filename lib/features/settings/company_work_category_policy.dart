@@ -4,6 +4,8 @@ import '../attendance/japan_holiday.dart';
 /// Calendar days use the saved clock-in work date; time boundaries use JST.
 class CompanyWorkCategoryPolicy {
   const CompanyWorkCategoryPolicy({
+    this.dayStartMinute,
+    this.dayEndMinute,
     required this.nightStartMinute,
     required this.nightEndMinute,
     required this.holidayWeekdays,
@@ -12,13 +14,15 @@ class CompanyWorkCategoryPolicy {
     required this.includeJapaneseHolidays,
   });
   final int nightStartMinute, nightEndMinute;
+  final int? dayStartMinute, dayEndMinute;
   final Set<int> holidayWeekdays;
   final Set<String> holidayDates, workingDates;
   final bool includeJapaneseHolidays;
 
   // Editing seed only. It is never used until an administrator saves it.
   static const editingSeed = CompanyWorkCategoryPolicy(
-    nightStartMinute: 1320,
+    dayStartMinute: 270,
+    nightStartMinute: 1080,
     nightEndMinute: 300,
     holidayWeekdays: {7},
     holidayDates: {},
@@ -49,11 +53,27 @@ class CompanyWorkCategoryPolicy {
       'working_dates',
       'include_japanese_holidays',
     };
-    if (value is! Map ||
-        value.length != keys.length ||
-        !value.keys.every(keys.contains) ||
-        value['schema'] != 1)
+    if (value is! Map) invalid();
+    final version = value['schema'];
+    final allowed = version == 2
+        ? {...keys, 'day_start_minute', 'day_end_minute'}
+        : keys;
+    if ((version != 1 && version != 2) ||
+        value.length != allowed.length ||
+        !value.keys.every(allowed.contains)) {
       invalid();
+    }
+    int? dayMinute(String key) {
+      final minute = value[key];
+      if (minute != null && (minute is! int || minute < 0 || minute > 1439)) {
+        invalid();
+      }
+      return minute as int?;
+    }
+
+    final dayStart = version == 2 ? dayMinute('day_start_minute') : null;
+    final dayEnd = version == 2 ? dayMinute('day_end_minute') : null;
+    if (dayStart != null && dayStart == dayEnd) invalid();
     final start = value['night_start_minute'], end = value['night_end_minute'];
     if (start is! int ||
         end is! int ||
@@ -61,29 +81,35 @@ class CompanyWorkCategoryPolicy {
         start > 1439 ||
         end < 0 ||
         end > 1439 ||
-        start == end)
+        start == end) {
       invalid();
+    }
     final days = value['holiday_weekdays'];
     if (days is! List ||
         days.length > 7 ||
         days.any((v) => v is! int || v < 1 || v > 7) ||
-        days.toSet().length != days.length)
+        days.toSet().length != days.length) {
       invalid();
+    }
     Set<String> dates(String key) {
       final raw = value[key];
       if (raw is! List ||
           raw.length > 730 ||
           raw.any((v) => v is! String || !validDateKey(v)) ||
-          raw.toSet().length != raw.length)
+          raw.toSet().length != raw.length) {
         invalid();
+      }
       return Set.unmodifiable(raw.cast<String>());
     }
 
     final holidays = dates('holiday_dates'), working = dates('working_dates');
     if (holidays.intersection(working).isNotEmpty ||
-        value['include_japanese_holidays'] is! bool)
+        value['include_japanese_holidays'] is! bool) {
       invalid();
+    }
     return CompanyWorkCategoryPolicy(
+      dayStartMinute: dayStart,
+      dayEndMinute: dayEnd,
       nightStartMinute: start,
       nightEndMinute: end,
       holidayWeekdays: Set.unmodifiable(days.cast<int>()),
@@ -93,8 +119,12 @@ class CompanyWorkCategoryPolicy {
     );
   }
 
-  Map<String, Object> toJson() => {
-    'schema': 1,
+  Map<String, Object?> toJson() => {
+    'schema': dayStartMinute != null || dayEndMinute != null ? 2 : 1,
+    if (dayStartMinute != null || dayEndMinute != null) ...{
+      'day_start_minute': dayStartMinute,
+      'day_end_minute': dayEndMinute,
+    },
     'night_start_minute': nightStartMinute,
     'night_end_minute': nightEndMinute,
     'holiday_weekdays': holidayWeekdays.toList()..sort(),

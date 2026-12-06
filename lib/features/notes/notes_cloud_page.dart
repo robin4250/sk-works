@@ -392,8 +392,9 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                             ? SkoLanguageController.tr("ピンを外す")
                             : SkoLanguageController.tr("ピン留め"),
                         onPressed: () async {
-                          if (actor != _actorId || groupId != _selectedGroupId)
+                          if (actor != _actorId || groupId != _selectedGroupId) {
                             return;
+                          }
                           final next = note['is_pinned'] != true;
                           Navigator.pop(sheetContext);
                           await _repository?.setPinned(
@@ -423,8 +424,9 @@ class _NotesCloudPageState extends State<NotesCloudPage> {
                   const SizedBox(height: 20),
                   OutlinedButton.icon(
                     onPressed: () async {
-                      if (actor != _actorId || groupId != _selectedGroupId)
+                      if (actor != _actorId || groupId != _selectedGroupId) {
                         return;
+                      }
                       Navigator.pop(sheetContext);
                       await _repository?.deleteNote(note['id'] as String);
                       if (mounted &&

@@ -52,8 +52,9 @@ void lineApplyReadingFacts(
 ) {
   if (row['confirmed'] == true ||
       row['manually_edited'] == true ||
-      row['edited'] == true)
+      row['edited'] == true) {
     return;
+  }
   final source = sources
       .where((s) => s['id'] == row['source_message_id'])
       .toList();

@@ -413,8 +413,9 @@ class _MasterOperationsDashboardPageState
                           onChanged: _loading
                               ? null
                               : (value) {
-                                  if (value == null || value == _usageDays)
+                                  if (value == null || value == _usageDays) {
                                     return;
+                                  }
                                   setState(() => _usageDays = value);
                                   _load();
                                 },

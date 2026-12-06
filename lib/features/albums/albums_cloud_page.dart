@@ -266,8 +266,9 @@ class _AlbumsCloudPageState extends State<AlbumsCloudPage> {
                                 onTap: () async {
                                   final repository = _repository;
                                   final groupId = _selectedGroupId;
-                                  if (repository == null || groupId == null)
+                                  if (repository == null || groupId == null) {
                                     return;
+                                  }
                                   final changed = await Navigator.of(context)
                                       .push<bool>(
                                         MaterialPageRoute(
@@ -541,14 +542,16 @@ class _AlbumDetailPageState extends State<AlbumDetailPage> {
                                         path: item['storage_path']?.toString(),
                                         reloadOnOpen: true,
                                         loadBytes: () async {
-                                          if (!_sameActor)
+                                          if (!_sameActor) {
                                             throw StateError('Session changed');
+                                          }
                                           final bytes = await widget.repository
                                               .downloadPhoto(
                                                 item['storage_path'] as String,
                                               );
-                                          if (!mounted || !_sameActor)
+                                          if (!mounted || !_sameActor) {
                                             throw StateError('Session changed');
+                                          }
                                           return bytes;
                                         },
                                       ),

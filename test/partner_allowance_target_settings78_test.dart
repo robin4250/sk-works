@@ -7,7 +7,7 @@ import 'package:sk_works/widgets/rate_formula_editor_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _Settings extends IndividualPayrollSettingsRepository {
-  _Settings(SupabaseClient client) : super.forTesting(client);
+  _Settings(super.client) : super.forTesting();
   String? loaded;
   @override
   Future<IndividualPayrollWorkspace> loadWorkspace() async =>

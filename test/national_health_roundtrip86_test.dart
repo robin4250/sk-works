@@ -78,8 +78,9 @@ void main() {
                     jsonDecode(jsonEncode(params['p_value'])) as Map,
                   );
                   // Match the existing backend's preservation contract, not a permissive echo.
-                  if (!next.containsKey('national_health'))
+                  if (!next.containsKey('national_health')) {
                     next['national_health'] = saved['national_health'];
+                  }
                   saved = next;
                   version++;
                 }

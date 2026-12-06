@@ -33,9 +33,10 @@ class _Wire {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
         calls.add(r);
-        if (r.url.path == '/functions/v1/register-approved-phone')
+        if (r.url.path == '/functions/v1/register-approved-phone') {
           return http.Response('', 204, request: r);
-        if (r.url.path == '/auth/v1/token' || r.url.path == '/auth/v1/verify')
+        }
+        if (r.url.path == '/auth/v1/token' || r.url.path == '/auth/v1/verify') {
           return http.Response(
             jsonEncode({
               'access_token': _token(),
@@ -48,13 +49,15 @@ class _Wire {
             headers: {'content-type': 'application/json'},
             request: r,
           );
-        if (r.url.path == '/auth/v1/resend')
+        }
+        if (r.url.path == '/auth/v1/resend') {
           return http.Response(
             '{}',
             200,
             headers: {'content-type': 'application/json'},
             request: r,
           );
+        }
         throw StateError('Unexpected authentication request: ${r.url.path}');
       }),
     );
@@ -70,6 +73,7 @@ Future<void> _show(
   _Wire w,
   VoidCallback onAuthenticated, {
   ExistingGoogleLogin? googleLogin,
+  SecureAuthEntry entry = SecureAuthEntry.signIn,
 }) async {
   debugPrint('primary fixture: prepare surface');
   await tester.binding.setSurfaceSize(const Size(900, 1400));
@@ -81,9 +85,15 @@ Future<void> _show(
         repository: w.repository,
         onAuthenticated: onAuthenticated,
         googleLogin: googleLogin,
+        entry: entry,
       ),
     ),
   );
+  await tester.pumpAndSettle();
+  if (entry == SecureAuthEntry.signIn) {
+    await tester.tap(find.byKey(const ValueKey('other-login-methods131')));
+    await tester.pumpAndSettle();
+  }
   debugPrint('primary fixture: mounted');
 }
 
@@ -212,23 +222,9 @@ void main() {
     (tester) async {
       final w = wires[2];
       var authenticated = 0;
-      await _show(tester, w, () => authenticated++);
+      await _show(tester, w, () => authenticated++, entry: SecureAuthEntry.administratorRegistration);
       expect(find.text('従業員登録QRでログイン'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('initial-registration-entry')),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('initial-registration-entry')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('initial-registration-entry')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey('initial-choice-administrator')),
-      );
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('initial-registration-entry')), findsNothing);
       final code = 'a' * 48;
       await tester.enterText(find.byType(TextField).at(0), '09012345678');
       await tester.enterText(

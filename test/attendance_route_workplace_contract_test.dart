@@ -68,7 +68,7 @@ void main() {
       'lib/features/operations/vehicle_route_repository.dart',
     ).readAsStringSync();
     final writer = File(
-      'tool/staged_member_vehicle_writer60.sql.review-only',
+      'supabase/migrations/20261002125010_enable_route_gps_auto_attendance.sql',
     ).readAsStringSync();
     final migration = File(
       'supabase/migrations/'
@@ -78,8 +78,8 @@ void main() {
     expect(routeEditor, source_match.literal('GPS基準位置 登録済み'));
     expect(routeEditor, source_match.literal('現在地を登録'));
     expect(routeRepo, source_match.code('stops: stops'));
-    expect(writer, contains("'latitude'"));
-    expect(writer, contains("'longitude'"));
+    expect(writer, contains("rs.latitude"));
+    expect(writer, contains("rs.longitude"));
     expect(migration, source_match.literal('route_location_missing'));
     expect(migration, source_match.code('from public.route_stops rs'));
     expect(migration, source_match.code('order by ('));

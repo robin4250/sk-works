@@ -21,8 +21,9 @@ class SkoOrientationPolicy {
     _phonePortrait = false;
     _signaturePages = 0;
     _publishSignatureActive();
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS || view == null)
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS || view == null) {
       return;
+    }
     final display = view.display;
     _phonePortrait = display.size.shortestSide / display.devicePixelRatio < 600;
     if (_phonePortrait) {

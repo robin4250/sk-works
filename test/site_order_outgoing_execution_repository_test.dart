@@ -39,6 +39,15 @@ class _ExecutionWire extends http.BaseClient {
   };
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/rest/v1/rpc/site_order_workflow_access64') {
+      return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode({
+        'contract_version': 2, 'workflow_contract_version': 2,
+        'actor_id': data['actor'], 'company_id': data['company'],
+        'session_id': data['session'], 'role': 'manager',
+        'complete_qualified': true, 'can_create': true, 'can_mutate': true,
+        'can_edit_saved': true, 'can_delete_saved': true,
+      }))), 200, headers: {'content-type': 'application/json'}, request: request);
+    }
     if (request.url.path == '/rest/v1/rpc/site_order_workflow_capabilities') {
       return supportedSiteWorkflowCapability(request, actor: data['actor'], company: data['company'], session: data['session']);
     }
@@ -61,7 +70,7 @@ class _ExecutionWire extends http.BaseClient {
         'can_generate': true,
       };
     } else {
-      expect(request.url.path, '/functions/v1/site-order-workflow/outgoing');
+      expect(request.url.path, '/functions/v1/site-order-workflow-write64/outgoing');
       final command = jsonDecode((request as http.Request).body) as Map;
       for (final e in (data['identity'] as Map).entries) {
         if (![

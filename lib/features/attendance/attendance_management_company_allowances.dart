@@ -60,8 +60,9 @@ class AttendanceManagementAllowanceOptions {
               'id',
               'generation',
               'registration_version',
-            }))
+            })) {
           invalid();
+        }
         final key = '${identity['origin']}/${identity['id']}';
         final item = registered[key];
         if (item == null ||

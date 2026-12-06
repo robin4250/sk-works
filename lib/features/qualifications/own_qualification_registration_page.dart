@@ -888,8 +888,9 @@ class _OwnQualificationRegistrationPageState
                                       storagePath: photos[index].path,
                                     );
                                 if (!context.mounted ||
-                                    actor != repository.currentUserId)
+                                    actor != repository.currentUserId) {
                                   return;
+                                }
                                 await Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => Scaffold(

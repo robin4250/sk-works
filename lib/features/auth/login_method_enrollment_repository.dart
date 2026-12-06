@@ -151,8 +151,9 @@ class LoginMethodEnrollmentRepository implements LoginMethodEnrollmentSource {
         .timeout(const Duration(seconds: 15));
     final bytes = await response.stream
         .fold<List<int>>(<int>[], (bytes, chunk) {
-          if (bytes.length + chunk.length > 65536)
+          if (bytes.length + chunk.length > 65536) {
             throw StateError('応答を確認できません。');
+          }
           bytes.addAll(chunk);
           return bytes;
         })
@@ -189,8 +190,9 @@ class LoginMethodEnrollmentRepository implements LoginMethodEnrollmentSource {
       throw StateError('ログイン状態が変わりました。設定を開き直してください。');
     }
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired)
+    if (session == null || session.isExpired) {
       throw StateError('ログインを確認してください。');
+    }
     _busy = true;
     final generation = _generation;
     var revoked = false;
@@ -351,13 +353,15 @@ class LoginMethodEnrollmentRepository implements LoginMethodEnrollmentSource {
   @override
   Future<void> requestPhone(String phone) => _bound((token, user, check) async {
     if (!_phoneEnrollmentEnabled) throw StateError('電話番号の新規登録は準備中です。');
-    if (!JapanPhoneRules.isSupportedMobile(phone))
+    if (!JapanPhoneRules.isSupportedMobile(phone)) {
       throw StateError('携帯電話番号を確認してください。');
+    }
     final state = await _state(token, user, check);
     if (!state.phoneAvailable) throw StateError('電話番号ログインは現在準備中です。');
     final normalized = JapanPhoneRules.normalize(phone);
-    if (state.phoneConfirmed && state.phone.isNotEmpty)
+    if (state.phoneConfirmed && state.phone.isNotEmpty) {
       throw StateError('登録済み電話番号は保持します。変更はプロフィールから行ってください。');
+    }
     final roles = await _memberships(token, user.id, check);
     check();
     await _request('user', token, method: 'PUT', body: {'phone': normalized});
@@ -402,8 +406,9 @@ class LoginMethodEnrollmentRepository implements LoginMethodEnrollmentSource {
   @override
   Future<void> requestEmail(String email) => _bound((token, user, check) async {
     final value = email.trim();
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value))
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)) {
       throw StateError('メールアドレスを確認してください。');
+    }
     final state = await _state(token, user, check);
     if (!state.emailAvailable) throw StateError('メールログインは現在準備中です。');
     if (user.email?.isNotEmpty == true) throw StateError('登録済みのメールアドレスを保持します。');

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 // guards, callback calls or arguments that these source contracts verify.
 String normalizedCode(String source) => source
     .replaceAll(RegExp(r'\s+'), '')
-    .replaceAll(RegExp(r',(?=[)\]}])'), '')
+    .replaceAll(RegExp(r',(?=[)\]}]|$)'), '')
     .replaceAll('"', "'");
 
 Matcher code(String expected) => predicate<String>(
@@ -13,7 +13,6 @@ Matcher code(String expected) => predicate<String>(
 );
 
 // A translated literal can use either valid Dart quotation style.
-Matcher literal(String expected) => expected.contains("'") ? code("'$expected'") : anyOf(
-  contains("'$expected'"),
-  contains('"$expected"'),
-);
+Matcher literal(String expected) => expected.contains("'")
+    ? code("'$expected'")
+    : anyOf(contains("'$expected'"), contains('"$expected"'));

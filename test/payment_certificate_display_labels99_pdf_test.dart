@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../lib/domain/payment_certificate_display_labels99.dart';
-import '../lib/domain/contract_settlement.dart';
-import '../lib/features/payroll/payment_certificate_repository.dart';
-import '../lib/features/payroll/payment_certificate_pdf_service.dart';
+import 'package:sk_works/domain/payment_certificate_display_labels99.dart';
+import 'package:sk_works/domain/contract_settlement.dart';
+import 'package:sk_works/features/payroll/payment_certificate_repository.dart';
+import 'package:sk_works/features/payroll/payment_certificate_pdf_service.dart';
 
 Map<String, dynamic> rawSnapshot() => {
   'contract_settlement_v1': {

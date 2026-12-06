@@ -1,5 +1,4 @@
 import 'package:sk_works/features/auth/invited_first_access_page131.dart';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,8 +101,9 @@ void surface(WidgetTester tester, [double width = 360]) {
 }
 
 void noNormalMethods() {
-  for (final method in ['google', 'apple', 'phone', 'email'])
+  for (final method in ['google', 'apple', 'phone', 'email']) {
     expect(find.byKey(ValueKey('login-method-$method')), findsNothing);
+  }
 }
 
 void headerRetained(WidgetTester tester) {
@@ -144,10 +144,12 @@ void main() {
       noNormalMethods();
       await tester.tap(find.byKey(const ValueKey('other-login-methods131')));
       await tester.pumpAndSettle();
-      for (final method in ['google', 'apple', 'phone', 'email'])
+      for (final method in ['google', 'apple', 'phone', 'email']) {
         expect(find.byKey(ValueKey('login-method-$method')), findsOneWidget);
-      for (final text in ['③ 初回パスワードを貼り付け', '従業員登録QRでログイン', '管理者として初めて登録する'])
+      }
+      for (final text in ['③ 初回パスワードを貼り付け', '従業員登録QRでログイン', '管理者として初めて登録する']) {
         expect(find.text(text), findsNothing);
+      }
       expect(
         find.byKey(const ValueKey('registration-approval-code')),
         findsNothing,

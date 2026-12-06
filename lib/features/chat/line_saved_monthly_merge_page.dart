@@ -99,11 +99,12 @@ class _MergeState extends State<_MergeContent> {
   Future<void> _initialize() async {
     final repository = _repository;
     if (repository == null) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = '接続とログイン状態を確認してください。';
         });
+      }
       return;
     }
     final generation = ++_generation;
@@ -121,11 +122,12 @@ class _MergeState extends State<_MergeContent> {
         _busy = false;
       });
     } catch (_) {
-      if (_live(generation))
+      if (_live(generation)) {
         setState(() {
           _busy = false;
           _error = '保存済みグループを確認できません。画面を開き直してください。';
         });
+      }
     }
   }
 
@@ -162,8 +164,9 @@ class _MergeState extends State<_MergeContent> {
         _blocked ||
         _pending != null ||
         repository == null ||
-        source == null)
+        source == null) {
       return;
+    }
     final generation = ++_generation;
     setState(() {
       _busy = true;
@@ -324,11 +327,12 @@ class _MergeState extends State<_MergeContent> {
         _error = '保存結果を特定できません。元データと操作内容を保持し、自動再送はしません。';
       });
     } catch (_) {
-      if (_live(generation))
+      if (_live(generation)) {
         setState(() {
           _busy = false;
           _error = '保存結果を照会できません。接続を確認してから、もう一度照会してください。';
         });
+      }
     }
   }
 
@@ -336,8 +340,9 @@ class _MergeState extends State<_MergeContent> {
   void dispose() {
     _generation++;
     _repository?.removeListener(_identityChanged);
-    if (widget.repository == null && _repository != null)
+    if (widget.repository == null && _repository != null) {
       unawaited(_repository!.close());
+    }
     super.dispose();
   }
 

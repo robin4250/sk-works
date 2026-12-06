@@ -1,3 +1,4 @@
+import '../message_box/message_box_notice_page173.dart';
 import 'shared_company_notification_repository75.dart';
 import '../shifts/shift_schedule_page133.dart';
 import '../companies/shared_company_pages75.dart';
@@ -667,7 +668,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
         payrollMonth = await review.notificationMonth(target.actionId ?? '');
       }
       Widget? destination;
-      if (target.kind == 'resident_tax_reminder') {
+      if (target.actionKey == 'message_box_notice173') {
+        if (target.id.isEmpty || target.actionId == null) {
+          throw StateError('Notice unavailable');
+        }
+        destination = SecondaryProtectedPage(
+          title: '伝言BOX',
+          child: MessageBoxNoticePage173(
+            noticeId: target.id,
+            messageId: target.actionId!,
+            client: widget.notificationClient,
+          ),
+        );
+      } else if (target.kind == 'resident_tax_reminder') {
         if (target.actionKey != 'payroll_settings' || target.actionId == null) {
           throw StateError('通知の対象を確認できません');
         }

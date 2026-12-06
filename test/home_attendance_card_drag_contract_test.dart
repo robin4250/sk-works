@@ -38,14 +38,14 @@ void main() {
     expect(app, source_match.code("key: 'attendance_today'"));
     expect(app, source_match.code('_reorderHomeActionByKey'));
     expect(app, source_match.code('newIndex > items.length'));
-    expect(app, source_match.code('reorderHomeMenuActions(_homeActionOrder'));
+    expect(app, source_match.code('reorderHomeMenuActions(items.map((item) => item.key).toList()'));
     final policy = File(
       'lib/features/home/home_action_order_policy.dart',
     ).readAsStringSync();
     expect(policy, source_match.code('if (newIndex > oldIndex)'));
     expect(policy, source_match.code('newIndex--;'));
     expect(policy, source_match.code('newIndex > ordered.length'));
-    expect(app, source_match.code('normalizeHomeActionOrder(_homeActionOrder'));
+    expect(app, source_match.code('normalizeHomeActionOrder(_menuItems.map((item) => item.key).toList()'));
     expect(app, source_match.code("prefs.setStringList('sko_home_action_order'"));
   });
 }

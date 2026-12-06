@@ -42,12 +42,14 @@ class _PickerState extends State<_Picker> {
       if (rows.any(
         (e) =>
             e['id'] is! String || e['name'] is! String || e['version'] is! int,
-      ))
+      )) {
         throw const FormatException();
+      }
       if (mounted) setState(() => _templates = rows);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '倉庫の書式を取得できません。倉庫の閲覧権限と必要書類の編集権限を確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

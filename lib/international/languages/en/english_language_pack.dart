@@ -4,6 +4,289 @@ const englishLanguagePack = LanguagePack(
   languageCode: 'en',
   fallbackLanguageCode: 'ja',
   strings: <String, String>{
+    "管理者はサブ管理者・閲覧者に、各カードを一つずつ指定します。": "Administrators assign access to each card individually for sub-administrators and viewers.",
+    "対象は税率設定・個別給与設定・給与調整・会社データ・現場管理・書類制作・請求・支払・給料一覧・出勤表一覧・本日の出勤・シフト表・経費申請・車両ルート・従業員登録・社員資格書類・連携会社登録・社内共通手当です。": "Available cards include tax rates, individual payroll settings, payroll adjustments, company data, site management, document creation, invoices and payments, payroll review, attendance lists, today's attendance, shift schedules, expense claims, vehicle routes, employee registration, employee qualifications and documents, partner companies and company allowances.",
+    "会社機能のONだけでは権限は増えません。各カードを開けない・閲覧のみ・編集可で指定します。承認担当者・本人写真や個人情報の変更承認・会社間連携と送信は別の責任です。": "Enabling a company feature does not grant additional access. Set each card to No access, View only or Can edit. Approval assignments, approval of changes to personal photos or information, and company connections and sending remain separate responsibilities.",
+    "伝言を開くと、プレビュー・印刷・PDF保存ができます。編集・削除は編集権限がある人だけが使えます。画像・PDFはプレビュー、その他の添付は保存して対応アプリで開きます。":
+        "Open a message to preview, print or save a PDF. Only users with edit access can edit or remove it. Preview images and PDFs here; save other attachments to open them in a compatible app.",
+    "伝言BOXに追加がありました": "A message was added to your message box",
+    "共有された伝言BOXを開いて内容を確認してください。": "Open the shared message box to review it.",
+
+    // Per-sub-ID message box, build172
+    "伝言BOX": "Message box",
+    "管理者・選ばれたサブ管理者・サブID連携相手":
+        "Administrators, selected sub-administrators and the connected sub-ID contact",
+    "サブIDごとの伝言BOX": "Message boxes for each sub ID",
+    "画像・ファイルをタイトルと本文に添えて共有します。":
+        "Share images and files with a title and text.",
+    "サブID管理 / 伝言BOX": "Sub ID management / Message box",
+    "自分の会社でも、サポート先でも「サブID管理」の「伝言BOX」タブを開く":
+        "Open the Message box tab in Sub ID management from your own company or a supported company.",
+    "共有先の会社・サブIDを確認し、一覧と検索窓から伝言を探す":
+        "Check the company and sub ID, then find messages in the list or search box.",
+    "編集可の人は「新しい伝言」からタイトル・本文・表示順位を入力し、画像・ファイルを追加して保存する":
+        "With edit access, select New message, enter a title, text and display order, attach images or files, then save.",
+    "会社の管理者は「共有設定」で、連携相手とサブ管理者ごとの閲覧のみ・編集可を決める":
+        "Company administrators use Sharing settings to choose read-only or edit access for the linked contact and individual sub-administrators.",
+    "閲覧・サポート中のフッターは伝言BOXです。出勤表一覧はカードから開きます。ノートは従来どおり残ります。検索はタイトル・本文・添付名が対象で、表示順位は小さい数字が先です。添付は合計10個、1個20MBまで。保存完了後、会社の管理者・選ばれたサブ管理者・連携相手にお知らせします。投稿者本人には通知しません。サブIDが停止・終了すると相手は添付も開けません。":
+        "When viewing or supporting a company, the footer opens Message box. Open the attendance list from its card. Notes remain available. Search covers titles, text and attachment names. Lower display orders come first. Attach up to 10 files, 20 MB each. After saving completes, company administrators, selected sub-administrators and the linked contact receive an in-app notification. The author is excluded. A paused or ended sub ID cannot open attachments.",
+    "サブIDごとに画像・ファイル付きの伝言を共有します。":
+        "Share messages and attachments separately for each sub ID.",
+    "一覧で共有先を選び、新しい伝言・検索・共有設定を開きます。":
+        "Choose a contact in the list, then create messages, search or manage sharing.",
+    "閲覧のみでは保存や添付追加はできません。選ばれていないサブ管理者や、別のサブIDからは見えません。表示順位を変更するには編集権限が必要です。":
+        "Read-only users cannot save changes or add attachments. Unselected sub-administrators and other sub IDs cannot access the box. Editing permission is required to change display order.",
+
+    // Updated support and onboarding help, build171
+    "役割の変更は管理者が「権限付与」から行います。外部の閲覧者・サポート担当者の招待は「サブID管理」の「自社のサブID」から行います。":
+        "Administrators change roles in Permissions. Invite external viewers and support contacts from Sub ID management > Your company’s sub IDs.",
+    "サブID管理の見方": "Understanding Sub ID management",
+    "招待する側と、サポート先を開く側を分けて確認します。":
+        "Keep invitations you issue separate from companies you support.",
+    "サブID管理": "Sub ID management",
+    "「自社のサブID」で、外部の閲覧者・サポート担当者に渡すIDを作成する":
+        "Use Your company’s sub IDs to create IDs for external viewers and support contacts.",
+    "「サポート会社一覧」で、受け取った会社のIDと利用状態を確認する":
+        "Use Companies you support to check accepted company IDs and their status.",
+    "「閲覧者一覧」「閲覧者招待」は従来の社内閲覧者向け。自分の会社を持つ先生方への連携には「自社のサブID」を使う":
+        "Viewers and Invite a viewer are for legacy internal viewers. Use Your company’s sub IDs for advisers with their own company.",
+    "タブを押すか、左右にスワイプして移動できます。会社側の名前と受取側の自分用表示名は別々に設定できます。":
+        "Tap a tab or swipe left or right. The issuing company’s name and the recipient’s personal display name can be set separately.",
+    "サブIDの閲覧・編集権限": "Sub ID read and edit permissions",
+    "同じ招待先でも、担当する業務ごとに権限を選べます。":
+        "Choose permissions according to each contact’s responsibilities.",
+    "招待を作成する前に、カードごとの「表示しない」「閲覧のみ」「編集可」を確認する":
+        "Before creating an invitation, review Hidden, Read only or Can edit for each card.",
+    "経費申請と書類倉庫は閲覧のみ。申請・承認・支払い・書類の編集は許可されない":
+        "Expense claims and Document warehouse are read only. Submitting, approving, paying and editing documents are not allowed.",
+    "会社側の承認後、受取側から許可したカードだけが開くことを確認する":
+        "After company approval, check from the recipient’s account that only permitted cards open.",
+    "カードの編集権限だけでは承認担当者になりません。書類倉庫の個人用下書きは、別途閲覧を許可されたものだけが対象です。フルアクセスでもサポート対象外の個人用機能は含みません。":
+        "Card edit access does not appoint an approver. Personal drafts in Document warehouse require separate read permission. Full access also excludes personal features outside support access.",
+    "サブIDで使うパスワード": "Passwords used with sub IDs",
+    "本IDの認証と、会社を開くための認証を区別します。":
+        "Distinguish main-ID verification from the password for opening a company.",
+    "サブID管理 / サポート会社一覧": "Sub ID management / Companies you support",
+    "サブID管理を開く時は、自分の本IDの第2パスワードで確認する":
+        "Verify with your own main ID’s secondary password when opening Sub ID management.",
+    "会社を開く時は、その会社のサブID用に設定した12文字以上のパスワードを入力する":
+        "To open a company, enter the company sub-ID password you set with at least 12 characters.",
+    "パスワード欄の目のボタンで入力を確認する。共有先の会社の本IDパスワードは使わない":
+        "Use the eye button to check your entry. Do not use the supported company’s main-ID password.",
+    "サポート先の保護画面では、自分の本IDで済ませた第2パスワードの確認を引き継ぎます。確認の有効期限や会社・ログインの切り替えにより、再確認が必要になる場合があります。会社ごとに新しい第2パスワードを作る必要はありません。":
+        "Protected screens in a supported company reuse verification with your own main ID’s secondary password. Verification may be requested again after expiry, switching companies or changing sessions. You do not need a new secondary password for each company.",
+    "SMSから登録を始める": "Start registration from an SMS",
+    "最初にコードをコピーし、その後に案内リンクを開きます。":
+        "Copy the code first, then open the guide link.",
+    "SMSの案内リンク": "SMS guide link",
+    "SMSの1行目のコードだけをコピーする。コードの後は2行空けて案内を表示する":
+        "Copy only the code on the first line. Two blank lines separate the code from the instructions.",
+    "案内ページで端末を選び、Androidは同じGoogleアカウントでテスターに参加してからSKOをダウンロードする":
+        "Choose your device in the guide. On Android, join the test with the same Google account before downloading SKO.",
+    "インストール後は元の案内に戻り、従業員登録または自分の会社の登録を進める":
+        "After installation, return to the original guide and continue employee registration or register your own company.",
+    "登録済みの人は既存の本IDでログインし、サポート招待を受け取る":
+        "Existing users sign in with their main ID and accept the support invitation.",
+    "従業員の登録コードと、会社のサブIDを受け取る招待リンクは用途が異なります。最新の案内を使い、パスワードやコードを他の人に転送しないでください。SMS作成ボタンだけでは送信されません。":
+        "Employee registration codes and company sub-ID invitation links serve different purposes. Use the latest guide and do not forward passwords or codes. Creating an SMS draft does not send it.",
+    "書類倉庫": "Document warehouse",
+    // Company-owned support invitations, build147
+    "会社のサブIDを招待する": "Invite support with a company sub ID",
+    "会社が発行したサブIDを、相手の本IDへ紐付けます。":
+        "Link a company-issued sub ID to the recipient’s main ID.",
+    "サブID管理 / 自社のサブID": "Sub ID management / Your company’s sub IDs",
+    "管理者がサポート連携をONにし、会社側の表示名を決める":
+        "An administrator enables support connections and sets the company display name.",
+    "カードごとに「表示しない」「閲覧のみ」「編集可」を選ぶ。担当者ごとに必要な範囲を指定する":
+        "Choose Hidden, Read only or Can edit for each card. Grant only the access each person needs.",
+    "招待を作成し、相手を確認してSMSの案内文を送る":
+        "Create the invitation, verify the recipient and send the SMS draft.",
+    "相手の認証設定後、登録名・連絡先・権限を確認して会社として承認する":
+        "After credential setup, verify the recipient’s name, contact details and permissions before approving.",
+    "招待を作っただけでは会社データは開けません。招待は7日間有効です。会社の停止・終了、相手側の連携解除が可能です。料金や契約枠はこの画面で変更しません。":
+        "Creating an invitation does not grant access. Invitations expire after seven days. The company can pause or end access; the recipient can leave. This screen does not change pricing or contracted seats.",
+    "サポート招待を受け取る": "Accept a support invitation",
+    "ご自身の本IDと、会社ごとのサブIDを分けて使います。":
+        "Use your own main ID and separate company sub IDs.",
+    "SMSの招待リンク / サブID管理": "SMS invitation link / Sub ID management",
+    "SMSで会社名とサブID名を確認し、新規登録か登録済みログインを選ぶ":
+        "Check the company and sub-ID name, then register or sign in.",
+    "新規登録では、ご自身の名前・連絡先・会社情報を登録する":
+        "New users enter their own name, contact details and company information.",
+    "ログイン中の本IDを確認してサブIDを受け取り、会社専用の12文字以上のパスワードを設定する":
+        "Check the signed-in main ID, accept the sub ID and set a company-specific password of at least 12 characters.",
+    "会社の承認後、利用可能になった会社を専用パスワードで開く":
+        "After approval, open the available company with its sub-ID password.",
+    "サポート担当者情報は会社情報・氏名・電話番号のみです。生年月日・住所・血液型・職種・緊急連絡先の登録は不要です。サブIDから本IDへ戻るときはログアウトして本IDでログインします。招待リンクを他の人へ転送しないでください。":
+        "Support contact details are limited to company information, name and phone number. Date of birth, personal address, blood type, occupation and emergency contacts are not required. To return to your main ID, sign out and sign in with that ID. Do not forward invitation links.",
+    // Release141 fixed interface text
+    "LINEの出勤報告を待っています。": "Waiting for attendance reports from LINE.",
+    "〆確認済み（投稿前・過去分）": "Closing reports confirmed (historical, not posted)",
+    "この下書きの自動投稿：OFF": "Automatic posting for this draft: OFF",
+    "この範囲を使う": "Use this area",
+    "その1・日ごと": "Rule 1: Daily",
+    "その1：全員の〆後に日次投稿\nその2：月末後、全日分がそろったら月次ノート":
+        "Rule 1: Daily post after everyone closes\nRule 2: Monthly note after month-end and all days are confirmed",
+    "その1：日ごとの出勤まとめ": "Rule 1: Daily attendance summary",
+    "その2・月ごと": "Rule 2: Monthly",
+    "その2：月の現場別集計をノートへ": "Rule 2: Monthly site totals in notes",
+    "その日の出勤者全員の〆報告がそろったら、トークに投稿。":
+        "Post to the chat after every worker has a closing report for that day.",
+    "まとめ方・投稿する条件": "Summary instructions and posting conditions",
+    "コードコピー": "Copy code",
+    "ルールを追加": "Add rule",
+    "ルール名": "Rule name",
+    "ルール名を80文字以内で入力してください。": "Enter a rule name of no more than 80 characters.",
+    "ログインが切り替わりました。": "The signed-in account has changed.",
+    "ログインしてください。": "Please sign in.",
+    "ログインし直してください。": "Please sign in again.",
+    "下書きを保存しました。稼働中のルールにはまだ反映していません。":
+        "Draft saved. The active rules have not been changed.",
+    "例（氏名・現場名は仮名です）": "Example (fictional people and sites)",
+    "保存済みのルール": "Saved rules",
+    "保存済みの内容を再読み込み": "Reload saved details",
+    "保存結果を特定できません。": "The save result could not be identified.",
+    "保存結果を確認できませんでした。入力内容は残しています。再読み込みして保存済みの内容を確認してください。":
+        "The save result could not be confirmed. Your input is preserved. Reload and check the saved details.",
+    "元の報告や掲載内容を確認してください。自動では上書きしません。":
+        "Review the original reports and posted content. They will not be overwritten automatically.",
+    "写真を切り取れませんでした。選び直してください。":
+        "The photo could not be cropped. Please select it again.",
+    "写真を動かす・拡大して、枠の中に合わせます。":
+        "Move and zoom the photo to position it inside the frame.",
+    "切り取り": "Crop",
+    "報告・〆待ち": "Waiting for reports or closing reports",
+    "変更内容は下書きとして保存します。下書きの保存だけでは、稼働中のルールには反映されません。":
+        "Changes are saved as a draft. Saving a draft alone does not change the active rules.",
+    "対象の開始日": "Start date",
+    "投稿先のトーク": "Destination chat",
+    "投稿先は別のトークを選んでください。": "Choose a different chat as the destination.",
+    "投稿条件を4000文字以内で入力してください。":
+        "Enter posting conditions of no more than 4,000 characters.",
+    "拾うLINEトーク": "Source LINE chat",
+    "拾うトークと投稿先を選んでください。": "Choose both the source and destination chats.",
+    "掲載済み": "Posted",
+    "文章の形式": "Message format",
+    "文章の形式を2000文字以内で入力してください。":
+        "Enter a message format of no more than 2,000 characters.",
+    "月末を過ぎ、全日分の〆がそろったらチャットのノートに掲載。手当は回数、金額は載せません。":
+        "Post a chat note after month-end when closing reports cover every day. Allowances are occurrence counts; no monetary amounts are shown.",
+    "未対応のルールです。": "This rule is not supported.",
+    "状態を再読み込み": "Refresh status",
+    "稼働中の自動集計はありません。": "There are no active automatic summaries.",
+    "稼働状況を確認できません。再読み込みしてください。": "Status could not be checked. Please reload.",
+    "自動処理を停止": "Pause automation",
+    "自動処理を開始": "Start automation",
+    "自動投稿ルール": "Automatic posting rules",
+    "自動集計・投稿：停止中": "Automatic summaries and posting: Paused",
+    "自動集計・投稿：稼働中": "Automatic summaries and posting: Active",
+    "訂正を確認して反映": "Review and apply correction",
+    "訂正を確認して反映しますか？": "Review and apply this correction?",
+    "訂正・内容の確認待ち": "Awaiting review of corrections or content",
+    "訂正前": "Before correction",
+    "訂正後": "After correction",
+    "設定の権限または状態を確認できません。":
+        "Settings permission or status could not be verified.",
+    "設定を読み込めません。": "Settings could not be loaded.",
+    "設定を読み込めませんでした。権限と接続を確認して再読み込みしてください。":
+        "Settings could not be loaded. Check your permissions and connection, then reload.",
+    "設定・権限の確認が必要です。現在は投稿を保留しています。":
+        "Settings or permissions need review. Posting is currently on hold.",
+    "開始日より前の報告は対象にしません。": "Reports before the start date are excluded.",
+    "開始日を確認してください。": "Check the start date.",
+    "12/1（火）6名\n第1現場：山田・佐藤　定時／鉄骨\n第2現場：鈴木　定時\n第3現場：田中・高橋・伊藤　定時\n合計：6名／残業0h":
+        "Dec 1 (Tue): 6 workers\nSite 1: Yamada, Sato — regular hours / steelwork\nSite 2: Suzuki — regular hours\nSite 3: Tanaka, Takahashi, Ito — regular hours\nTotal: 6 workers / 0h overtime",
+
+    // Release141 help and verification
+    "LINEトーク / 自動投稿ルール": "LINE chats / Automatic posting rules",
+    "LINE出勤まとめ・その1（日ごと）": "LINE attendance summary: Rule 1 (daily)",
+    "LINE出勤まとめ・その2（月ごと）": "LINE attendance summary: Rule 2 (monthly)",
+    "その日の出勤者全員の〆がそろったら、指定したSKOトークへ自動投稿します。":
+        "A summary is posted to the selected SKO chat after every reported worker has a closing report for the day.",
+    "チャット / トーク名": "Chat / Chat name",
+    "チャットの参加者": "Chat participants",
+    "トーク上部の名前をタップする": "Tap the chat name at the top.",
+    "トーク名の右に人数を表示します。参加者は名前から確認できます。":
+        "The member count appears beside the chat name. Tap the name to check participants.",
+    "プロフィールの本人写真または背景写真の変更を開く":
+        "Open the option to change your profile or cover photo.",
+    "プロフィール写真と本人サイン": "Profile photos and your saved signature",
+    "休日も「全員休み」などの報告で確定する":
+        "Confirm days off with an explicit report such as Everyone off.",
+    "保存済み受信トークは閲覧専用です。LINE連携が有効な共有チャットでは、新しいテキストをLINEへ送信できます。出勤の自動まとめは指定したSKOトーク・ノートへ投稿します。月の実人数と延べ人工は別に集計します。現在の単価を過去へ自動適用しません。対象月の保存データと集計範囲を確認します。実LINE投稿の保存・表示と実履歴での請求書作成は社内試験で確認が必要です。参加状況と閲覧できる範囲は参加済みグループ一覧で確認します。連携先の追加はLINEへの送信や、正式な勤怠・請求書の権限を増やす操作ではありません。":
+        "Saved incoming chats are read-only. Shared chats with an active LINE connection can send new text messages to LINE. Automatic attendance summaries are posted to the selected SKO chat and notes. Monthly headcount and total person-days are separate. Current rates are not applied to past months automatically. Check saved records and the date range for the selected month. Verify incoming LINE messages and invoices against actual records during internal testing. Check participation and access in Joined groups. Adding a connection does not itself send a LINE message or grant attendance or invoice management permissions.",
+    "保留があれば、不明な日付・名前・時間を確認する":
+        "If processing is on hold, check unclear dates, names or hours.",
+    "共有チャットでは、LINE連携が有効なら新しいテキストをLINEへ送信できます。保存済み受信トークは閲覧専用です。「自動投稿ルール」で稼働状態と読取元・投稿先を確認します。その1は全員の〆がそろってから日次投稿し、投稿後の訂正は内容を確認して反映します。その2は月末後、全日分が確定してから現場別の月次ノートを作成します。手当は回数、金額は載せません。自動まとめの投稿先はSKOです。下書き保存だけでは稼働中のルールは変わりません。「マスター権限」に履歴のチャット・請求書・単価設定・月別の表をまとめています。保存済み履歴の集計と、正式な出勤・請求の登録はそれぞれの確認・承認手順で進めます。":
+        "Shared chats with an active LINE connection can send new text messages to LINE. Saved incoming chats are read-only. Open Automatic posting rules to check status, source and destination. Rule 1 posts daily after everyone has a closing report; review corrections before applying them to a posted summary. Rule 2 creates a monthly note after month-end when every day is confirmed. Allowances are occurrence counts; no monetary amounts are shown. Automatic summaries are posted within SKO. Saving a draft does not change active rules. Master permissions contains history chats, invoices, rates and monthly tables. Historical totals, official attendance and invoices retain their own review and approval procedures.",
+    "写真の使う範囲を選び、保存後の表示を確認します。":
+        "Select the area of the photo to use, then check the saved result.",
+    "写真を選び、枠の中に使う部分を合わせる":
+        "Choose a photo and position the area you want inside the crop frame.",
+    "切り取りを確定し、保存後の表示を確認する": "Confirm the crop and check the saved photo.",
+    "切り替え後も5秒間表示されるので、必要ならもう一度選ぶ":
+        "The controls stay visible for another five seconds after switching; choose again if needed.",
+    "初回登録でコード、招待された番号、パスワードを入力する":
+        "Enter the code, invited phone number and password in initial registration.",
+    "参加者一覧と閲覧範囲を確認する": "Check the participant list and access information.",
+    "参加者限定・個人トークは、管理者でも参加が必要です。会社・現場など権限で見えるトークでは、参加者一覧が閲覧可能な全員を表すとは限りません。元のLINEの参加者とSKOの参加者は別です。":
+        "Administrators also need to participate in member-only and private chats. For company, site and other permission-based chats, the list may not include everyone who can view the chat. LINE participants and SKO participants are separate.",
+    "名前の右に人数、右側に招待ボタンを表示します。トーク名をタップするとプロフィールアイコンが並び、アイコンから参加者一覧を開けます。参加者限定・個人トークは管理者でも参加が必要です。会社・現場などの権限で見えるトークでは、一覧が閲覧可能な全員を示すとは限りません。元のLINEとSKOの参加者は別です。友達・グループを選んでトークし、未読は赤い数字で確認します。右スワイプはピン留め・通知音、左スワイプは非表示・削除です。個別トークの削除は自分の端末の一覧だけに反映します。グループ設定から写真の変更・友達の招待・参加者の確認・LINEトークの追加ができます。":
+        "The member count appears beside the name, with Invite on the right. Tap the name to show profile icons, then tap an icon to open participants. Administrators also need to participate in member-only and private chats. For company, site and other permission-based chats, the list may not include everyone with access. LINE and SKO participants are separate. Choose a friend or group to chat; red numbers show unread messages. Swipe right for pin and notification sound settings, or left to hide or delete. Deleting a private chat removes it only from the list on your device. Group settings includes photo changes, invitations, participants and adding a LINE chat.",
+    "対象月の未報告日と、訂正の確認待ちがないか確認する":
+        "Check for missing days and corrections awaiting confirmation in the selected month.",
+    "承認後にログインし、会社名・本人情報・引き継いだデータを確認する":
+        "After approval, sign in and check the company, personal information and inherited records.",
+    "投稿後の訂正は、訂正前後を確認してから反映する":
+        "Review the original and corrected totals before applying a correction to a posted summary.",
+    "日本語 / English": "Japanese / English",
+    "日本語／Englishの切り替え": "Switching between Japanese and English",
+    "月末を過ぎ、対象月の全日分が確定したら、投稿先のノートへ月次集計を載せます。":
+        "After month-end, a monthly summary is added to the destination chat notes once every day in the month is confirmed.",
+    "朝の現場・出勤者と、定時・残業などの〆報告がそろうまで待つ":
+        "Wait for morning site and worker reports and closing reports, including regular hours or overtime.",
+    "未報告を定時や休日として補完しません。正式なSKO出勤の保存とは別です。投稿前の明確な訂正は反映し、投稿後に集計が変わる訂正は確認待ちにします。下書き保存だけでは稼働中のルールは変わりません。":
+        "Missing reports are not filled in as regular work or days off. This is separate from official SKO attendance. Clear corrections received before posting are reflected. Changes to a posted total await confirmation. Saving a draft does not change active rules.",
+    "本人サインはプレビューで確認する": "Check your saved signature in the preview.",
+    "本人写真と背景写真は別に保存します。サインは縦横比を保って表示します。写真やサインの変更は、画面に表示される本人確認・承認の手順に従います。":
+        "Your profile photo and cover photo are saved separately. Signatures retain their aspect ratio. Follow the identity verification and approval steps shown when changing a photo or signature.",
+    "案内URL / 初回登録": "Guide URL / Initial registration",
+    "案内URLを開き、自分の端末にSKOを入れる":
+        "Open the guide URL and install SKO on your device.",
+    "準備済み会社を引き継ぐ": "Receiving a prepared company",
+    "現場別に出勤・残業・早出・手当・夜勤を集計し、最後に出勤・早出・残業・手当の総合計を載せます。出勤と夜勤は人日、残業と早出は時間、手当は回数です。金額は載せません。例：A現場、山田・佐藤。実際の設定は権限のあるトークを選びます。":
+        "Each site lists attendance, overtime, early work, allowances and night shifts. The final total lists attendance, early work, overtime and allowances across all sites. Attendance and night shifts use person-days; overtime and early work use hours; allowances use occurrence counts. No monetary amounts are shown. Example: Site A, Yamada and Sato. Choose chats you have permission to use for the actual settings.",
+    "登録済みの番号では現在のパスワードを使います。対象として準備された資格証・提出書類と、2026年10月1日から本人が引き継ぎを完了した日までの出勤を確認します。通常の会社移動で提出書類を一律に共有する設定ではありません。検証用コードは本人用コードと別です。":
+        "For an existing phone account, use its current password. Check the qualifications, submitted documents and attendance prepared for transfer, from 1 October 2026 through the date the representative completes receipt. This does not automatically share submitted documents during ordinary company moves. Test codes are separate from representative codes.",
+    "登録準備を送信し、招待元の最終承認を待つ":
+        "Submit registration preparation and wait for final approval from the inviter.",
+    "管理者が準備した会社を、代表者本人の登録と最終承認で受け取ります。":
+        "The representative receives the company prepared by the administrator after registering and receiving final approval.",
+    "翌月になってから、ノートの「何年何月分の集計」を確認する":
+        "In the following month, check the note headed with the year and month of the summary.",
+    "自動投稿ルール / その2・月ごと": "Automatic posting rules / Rule 2: Monthly",
+    "表示されたプロフィールアイコンをタップする": "Tap one of the profile icons shown.",
+    "読取元のLINEトーク、投稿先、対象開始日と稼働状態を確認する":
+        "Check the source LINE chat, destination, start date and active status.",
+    "起動後5秒以内にヘッダーの「日本語」または「English」を押す":
+        "Within five seconds of launch, tap Japanese or English in the header.",
+    "起動時のヘッダーから表示言語を選びます。":
+        "Choose the display language from the header when the app starts.",
+    "選んだ言語はこの端末に保存します。会社名・人名・入力した文章は翻訳しません。":
+        "Your choice is saved on this device. Company names, personal names and text you enter are not translated.",
+    "ベータ版の利用手順です。自分の役割と、画面に表示される権限を確認してご利用ください。":
+        "These are beta instructions. Check your role and the permissions shown on each screen.",
+    "ベータ版の主な機能と操作手順をまとめています。":
+        "An overview of the beta features and how to use them.",
+    "検証用コードを発行": "Issue a test code",
+    "検証用コード": "Test code",
+    "末尾0001だけが使える検証用コードを発行します。本人用コードと会社の管理者は確定しません。":
+        "Issue a test code for the phone ending in 0001 only. The representative code stays unused and permanent company ownership is not assigned.",
+    "今回の検証を終了": "Finish this test",
+    "今回の検証用権限と、変更されていない検証用の添付を終了します。本人用コードと元の会社連携・出勤・書類は保持します。":
+        "Remove this test access and its unchanged test evidence. The representative code, original company connections, attendance and documents are preserved.",
+    "ベータ版 改訂 2026-12-05": "Beta edition, revised 5 December 2026",
+
     '「背景写真」から写真を選ぶ（横長・軽量で保存）':
         'Choose Cover photo to save a small landscape background image.',
     "休日日勤": "Holiday day shift",
@@ -869,8 +1152,8 @@ const englishLanguagePack = LanguagePack(
         "Progress is calculated from saved registrations and also updates when you save from regular pages. Required and recommended items are separate; inapplicable items are excluded. Unavailable items remain unknown. The home setup card disappears after initial completion; reopen the guide from the menu. Restarting the guide does not delete saved data. Long forms, settings and details open as full pages. Use Back at the upper left to return. Going back does not save, register or approve anything. Tap an optional explanation heading to expand or collapse it. Short confirmations and simple choices still use small dialogs.",
     "閲覧者という役割だけで、すべての会社情報を開けるわけではありません。開けないカードは管理者へ確認してください。 長い入力・設定・詳細は通常ページで開き、左上の「戻る」で前の画面へ戻ります。戻るだけでは保存・登録・承認は行いません。任意の説明は見出しを押して展開・折り畳みできます。短い確認や簡単な選択は小さな確認画面で行います。":
         "The viewer role does not grant access to all company information. Ask your administrator about cards you cannot open. Long forms, settings and details open as full pages. Use Back at the upper left to return. Going back does not save, register or approve anything. Tap an optional explanation heading to expand or collapse it. Short confirmations and simple choices still use small dialogs.",
-    "従業員は一般ユーザーとして招待します。本登録の承認は管理者または承認担当者が行います。サブ管理者への変更と閲覧者の招待は、管理者が「権限付与」から行います。 招待の進捗は緑のゲージと％で確認し、未完了の段階から「次にすること」を確認します。従業員は従業員登録、SKO招待はSKO招待、会社への招待は連携会社登録、閲覧者は閲覧者一覧で確認します。進行中と完了済みを分け、必要な初期設定まで確認できた時だけ完了とします。状態を取得できない場合は完了と判断しません。ログイン前の案内は、許可された招待担当者がサポート文を確認してSMS送信画面を開けます。SMSは自動送信されません。ログイン後は本人の初期準備ガイドも使います。":
-        "Employees are invited as Standard users. An Administrator or designated approver approves their registration. Administrators use Permissions to promote employees to Sub-administrators and invite Viewers. Check invitation progress with the green gauge and percentage, then open the unfinished stage to see the next step. Use Employee registration for employees, SKO invitations for SKO invites, Linked companies for company invites, and the viewer list for viewers. In-progress and completed invitations are separate. Completion requires verification of the required initial settings; an unavailable status is not complete. Before the recipient logs in, an authorized inviter can review the support message and open the SMS composer. SMS messages are not sent automatically. After login, the recipient can also use the initial setup guide.",
+    "従業員は一般ユーザーとして招待します。本登録の承認は管理者または承認担当者が行います。役割の変更は管理者が「権限付与」から行います。外部の閲覧者・サポート担当者の招待は「サブID管理」の「自社のサブID」から行います。 招待の進捗は緑のゲージと％で確認し、未完了の段階から「次にすること」を確認します。従業員は従業員登録、SKO招待はSKO招待、会社への招待は連携会社登録、閲覧者は閲覧者一覧で確認します。進行中と完了済みを分け、必要な初期設定まで確認できた時だけ完了とします。状態を取得できない場合は完了と判断しません。ログイン前の案内は、許可された招待担当者がサポート文を確認してSMS送信画面を開けます。SMSは自動送信されません。ログイン後は本人の初期準備ガイドも使います。":
+        "Employees are invited as Standard users. An Administrator or designated approver approves their registration. Administrators change roles in Permissions. Invite external viewers and support contacts from Sub ID management > Your company’s sub IDs. Check invitation progress with the green gauge and percentage, then open the unfinished stage to see the next step. Use Employee registration for employees, SKO invitations for SKO invites, Linked companies for company invites, and the viewer list for viewers. In-progress and completed invitations are separate. Completion requires verification of the required initial settings; an unavailable status is not complete. Before the recipient logs in, an authorized inviter can review the support message and open the SMS composer. SMS messages are not sent automatically. After login, the recipient can also use the initial setup guide.",
     "アプリ全体の通知音とグループごとの設定は別です。会社共通の設定と本人の表示設定も区別します。表示される管理・マスター専用項目は既存の役割と権限に従います。説明書・パンフレットはベータ版で、機能ごとに更新します。 長い入力・設定・詳細は通常ページで開き、左上の「戻る」で前の画面へ戻ります。戻るだけでは保存・登録・承認は行いません。任意の説明は見出しを押して展開・折り畳みできます。短い確認や簡単な選択は小さな確認画面で行います。":
         "App notification sounds and per-group settings are separate. Company-wide settings are also separate from personal display preferences. Management and Master-only items follow existing roles and permissions. Manuals and the brochure are beta documents updated by feature. Long forms, settings and details open as full pages. Use Back at the upper left to return. Going back does not save, register or approve anything. Tap an optional explanation heading to expand or collapse it. Short confirmations and simple choices still use small dialogs.",
     "本人の打刻、日報確定、管理用の勤怠確認は別です。指定された給与確認者は、閲覧できる対象の明細を確認します。 全員一覧では週間の各日に出勤した人の表示用の名字を詰めて表示し、同じ名字は下の名前の1文字で区別します。名前を押すと勤務区分・現場・残業・早出・手当の詳細を確認できます。人数が多い日は折り畳みを展開します。月内は上下にスクロールし、開いた時は当日付近を表示します。個人の週間表は左右スワイプで週を切り替えます。協力会社の従業員も権限の範囲で同じ週間表示から確認できます。":
@@ -956,8 +1239,8 @@ const englishLanguagePack = LanguagePack(
     "10月・11月は保存済みの手当明細を表示します。再計算は設定の「協力会社の特例登録」から行います。":
         "October and November show saved allowance statements. To recalculate them, use One-time partner registration in Settings.",
     "協力会社の特例登録": "One-time partner registration",
-    "対象2社の準備・検証・本人への引き継ぎ":
-        "Prepare and test the two companies, then hand them to their representatives",
+    "対象3社の準備・検証・本人への引き継ぎ":
+        "Prepare and test the three companies, then hand them to their representatives",
     "確認して進む": "Confirm and continue",
     "今回の対象2社だけを準備します。過去の出勤・給与はここでは移行しません。":
         "Prepare only the two designated companies. Past attendance and payroll are not migrated here.",
@@ -1487,7 +1770,7 @@ const englishLanguagePack = LanguagePack(
     // Card permissions and four user roles, release 60.
     "カードごとの閲覧・編集権限": "View and edit access for each card",
     "管理者はサブ管理者・閲覧者に、14枚のカードを一つずつ指定します。":
-        "Administrators select access separately for each of the 14 cards for sub-administrators and viewers.",
+        "Administrators select access separately for each card for sub-administrators and viewers.",
     "開けない：そのカードを表示・利用できません。": "No access: the card cannot be opened or used.",
     "閲覧のみ：保存済みの情報を確認します。登録・変更・取消はできません。":
         "View only: view saved information. Creating, changing and cancelling records are unavailable.",
@@ -1535,7 +1818,7 @@ const englishLanguagePack = LanguagePack(
     "従業員登録カードが編集可の場合、名前と電話番号から招待を作れます。":
         "Create invitations from a name and phone number only with edit access to Employee registration.",
     "14枚のカードそれぞれを「開けない・閲覧のみ・編集可」から選び、保存する":
-        "Choose No access, View only or Can edit for each of the 14 cards, then save.",
+        "Choose No access, View only or Can edit for each card, then save.",
     "役割とカード権限の指定・承認担当者の指定は管理者が行います。サブ管理者・閲覧者もカードごとに閲覧と編集を分けて設定します。カードの編集可だけで、本人情報・写真の変更承認や会社間の連携・送信を許可しません。同じ会社で使用中の社員番号は登録できません。会社の機能ONだけで権限は増えません。":
         "Administrators assign roles, card access and approvers. Set viewing and editing separately for each card for sub-administrators and viewers. Edit access to a card alone does not authorize approval of personal-information or photo changes, company links or deliveries. Employee numbers must be unique within the company. Enabling a company feature does not add permission.",
     "社員個人情報のこの画面では既存の閲覧・変更申請・送信・印刷の権限に従います。他のカードが編集可でも、個人情報の変更や承認担当者の責任は増えません。管理者が個人情報の承認者を1〜3名登録し、申請時の登録人数で承認します。申請者本人は自分の申請を承認できません。日報修正や初回本登録とは別の承認手順です。":
@@ -1544,7 +1827,7 @@ const englishLanguagePack = LanguagePack(
     "一般ユーザー・閲覧者・サブ管理者・管理者の役割と、カードごとの閲覧・編集権限を確認します。":
         "Check the worker, viewer, sub-administrator or administrator role and the viewing or editing access granted for each card.",
     "会社機能のONだけでは権限は増えません。14枚のカードを開けない・閲覧のみ・編集可で指定します。承認担当者・本人写真や個人情報の変更承認・会社間連携と送信は別の責任です。":
-        "Enabling a company feature does not add permission. Set each of the 14 cards to No access, View only or Can edit. Approvers, approval of personal-photo or information changes, company links and deliveries remain separate responsibilities.",
+        "Enabling a company feature does not add permission. Set each card to No access, View only or Can edit. Approvers, approval of personal-photo or information changes, company links and deliveries remain separate responsibilities.",
     "許可された保存済みの請求書・支払証明書・給与明細をプレビュー・印刷・共有します。請求書と支払証明書はそれぞれ本体のみのPDFとし、注文書・請書は添付しません。注文書・請書の作成・送受信・保存は現場管理で行います。請求・支払の閲覧のみでは、登録や再計算を行わず保存済みの帳票を確認します。承認担当者の指定・承認・会社角印の使用は別の責任を維持します。通信結果が不明な場合は同じ申請を再送せず、保存状態を確認します。":
         "Preview, print and share permitted saved invoices, payment certificates and payslips. Invoice and payment-certificate PDFs contain only the statement itself, without an order or acceptance attached. Create, send, receive and store orders and acceptances in Site management. View-only access to Invoices and payments reads saved statements without creating or recalculating them. Assigning approvers, approval and use of company seals retain their separate responsibilities. If the result is uncertain, check the saved state instead of resending the same request.",
     "給料一覧の個別給与設定から対象社員を選びます。個別給与設定カードの閲覧のみでは保存済みの設定を確認し、編集可の場合だけ保存・変更できます。税率設定は別に付与されたカード権限に従います。":
@@ -1579,8 +1862,8 @@ const englishLanguagePack = LanguagePack(
         "Inspect saved employee payroll. Edit access and assignment as a payroll confirmer are separate.",
     "保存済みの出勤表を確認し、勤務の修正は別の編集権限と承認手順に従います。":
         "Inspect saved attendance sheets. Corrections follow their separate edit permission and approval procedure.",
-    "サブ管理者・閲覧者に14枚のカードを開けない・閲覧のみ・編集可で指定します。":
-        "Assign No access, View only or Can edit for each of the 14 cards for sub-administrators and viewers.",
+    "社内のサブ管理者・閲覧者に、カードごとの閲覧・編集権限を指定します。":
+        "Set card-specific read and edit permissions for your company’s sub-administrators and viewers.",
     "対象者を選び、役割とカードごとの権限を確認して保存します。":
         "Select a person, review the role and access for each card, then save.",
     "閲覧者も指定されたカードが編集可なら数値などを保存できます。カードの編集可は、承認担当者への指定や本人写真の変更承認を追加するものではありません。会社機能のONだけで権限は増えません。":
@@ -3236,6 +3519,42 @@ const englishLanguagePack = LanguagePack(
     "給料日": "Payday",
     "締め日": "Closing Date",
     "選択した順に確認印を表示します。": "Confirmation stamps appear in the selected order.",
+    "メニューの表示設定": "Menu appearance settings",
+    "初回だけ説明を開き、2回目以降は折りたたみます。":
+        "Instructions open on your first visit and stay collapsed on later visits.",
+    "メニュー / 表示設定": "Menu / Appearance",
+    "初めてメニューを開いたらボタン列と背景の説明を確認する":
+        "Read the button-column and background instructions on your first menu visit.",
+    "初期値は4列。必要に応じて列数や背景を変更する":
+        "The default is four columns. Adjust the columns or background as needed.",
+    "説明は「詳細」から再び開く": "Open Details to read the instructions again.",
+    "初期のカード順は設定、本日の勤怠報告、本日の出勤、交通、太枠、二重枠、細枠、第2パスワードが必要なカード、通常カードです。":
+        "The default card order is Settings, Today’s attendance reports, Today’s attendance, Traffic, thick borders, double borders, thin borders, cards requiring the secondary password, then regular cards.",
+    "サブIDの表示名": "Sub-ID display names",
+    "発行元の名前と、自分用の表示名を分けます。":
+        "The issuer name and your private display name are separate.",
+    "サブID管理 / 表示名": "Sub-ID management / Display name",
+    "サブID管理で対象の会社を確認する": "Find the company in Sub-ID management.",
+    "名前の編集から自分用の表示名を保存する": "Edit the name and save your private display name.",
+    "空欄で保存すると発行元の名前に戻る": "Leave it blank and save to restore the issuer name.",
+    "例は仮名です。「田中先生」などの表示名は自分だけに表示され、相手側の名前・権限・パスワードは変わりません。":
+        "Names in examples are fictional. Private labels such as Mr. Tanaka are shown only to you and do not change the other party’s name, permissions or credentials.",
+    "必要書類の役割別免除": "Required-document exemptions by role",
+    "書類を作る側が、提出を免除する役割を決めます。":
+        "The requirement author chooses which roles are exempt from submitting it.",
+    "必要書類 / 設定 / 追加・編集": "Required documents / Settings / Add or edit",
+    "書類の追加または編集を開く": "Open Add document or Edit document.",
+    "「提出を免除する役割」で管理者・サブ管理者・一般・閲覧者を選ぶ":
+        "Under Roles exempt from submitting this document, select Administrator, Sub-administrator, General user or Viewer.",
+    "保存して、もう一度編集を開き選択状態を確認する":
+        "Save, then reopen Edit to check the selected roles.",
+    "写真・証明書と倉庫から選んだ書式の両方に設定できます。キャリアアップカードや雇用保険も同じです。未選択の役割は提出対象です。役割の免除を変更しても、保存済みの書類と社員ごとの免除履歴は残ります。":
+        "This setting applies to photos, certificates and forms selected from the warehouse, including career-up cards and employment insurance. Unselected roles must submit the document. Changing role exemptions preserves saved documents and individual exemption history.",
+    '役割別免除を設定': 'Set role exemptions',
+    '提出を免除する役割': 'Roles exempt from submitting this document',
+    '選択した役割はこの書類の提出が不要です。未選択の役割は提出対象です。保存済みの書類は残ります。':
+        'Selected roles do not need to submit this document. Other roles must submit it. Existing documents are retained.',
+    '役割による提出免除': 'Submission exempted by role',
     'サブ管理者': "Sub-administrator",
     '閲覧者': 'Viewer',
     "{role}用説明書": "Manual for {role}",
@@ -6206,8 +6525,8 @@ const englishLanguagePack = LanguagePack(
     "従業員の招待を受け取る": "Receive employee invitation",
     "従業員の招待案内": "Employee invitation instructions",
     "従業員の登録手順": "Employee registration steps",
-    "従業員は一般ユーザーとして招待します。本登録の承認は管理者または承認担当者が行います。サブ管理者への変更と閲覧者の招待は、管理者が「権限付与」から行います。":
-        "Employees are invited as Standard users. An Administrator or designated approver approves their registration. Administrators use Permissions to promote employees to Sub-administrators and invite Viewers.",
+    "従業員は一般ユーザーとして招待します。本登録の承認は管理者または承認担当者が行います。役割の変更は管理者が「権限付与」から行います。外部の閲覧者・サポート担当者の招待は「サブID管理」の「自社のサブID」から行います。":
+        "Employees are invited as Standard users. An Administrator or designated approver approves their registration. Administrators change roles in Permissions. Invite external viewers and support contacts from Sub ID management > Your company’s sub IDs.",
     "従業員へ送る初回登録案内に入るURLです。TestFlightの招待URLを貼り付けて保存してください。":
         "This URL is included in the initial registration instructions sent to employees. Paste and save the TestFlight invitation URL.",
     "従業員を一般ユーザーとして登録": "Register employees as Standard users",

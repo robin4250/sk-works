@@ -171,8 +171,9 @@ void main() {
     (t) async {
       Map<String, dynamic>? sent;
       await open(t, (name, params) async {
-        if (name.startsWith('read_'))
+        if (name.startsWith('read_')) {
           return {...state(), 'manual_insurance_contract_version': 1};
+        }
         sent = params;
         return {
           ...state(

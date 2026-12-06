@@ -78,12 +78,14 @@ class EmployeeRegistrationProgressRow {
           'approval_pending',
           'approved',
           'cancelled',
-        ].contains(status))
+        ].contains(status)) {
       throw const FormatException('Unknown invitation status.');
-    if (facts?.initialSetup?.isNotApplicable == true && !isViewer)
+    }
+    if (facts?.initialSetup?.isNotApplicable == true && !isViewer) {
       throw const FormatException(
         'Employee guide cannot be exempted as a viewer.',
       );
+    }
     if ((progress == EmployeeRegistrationProgress.registered) !=
             (raw['initial_registration_completed'] == true) ||
         (progress == EmployeeRegistrationProgress.registered &&
@@ -100,10 +102,11 @@ class EmployeeRegistrationProgressRow {
             (!accountLinked || status != 'approval_pending')) ||
         (progress == EmployeeRegistrationProgress.notInvited &&
             (accountLinked || status != null)) ||
-        (expired && status != 'invited'))
+        (expired && status != 'invited')) {
       throw const FormatException(
         'Registration completion evidence is inconsistent.',
       );
+    }
   }
   late final String id, name, phone, basis;
   late final bool isViewer;
@@ -176,7 +179,7 @@ class EmployeeRegistrationJourney {
       note: note,
     );
     if (progress == EmployeeRegistrationProgress.registered) {
-      if (facts?.accountActive != true)
+      if (facts?.accountActive != true) {
         return value(
           6,
           6,
@@ -189,7 +192,8 @@ class EmployeeRegistrationJourney {
           '再読み込みし、アカウントの利用状態を確認してください。',
           'Reload and check whether the account can be used.',
         );
-      if (facts?.initialSetup?.isComplete != true)
+      }
+      if (facts?.initialSetup?.isComplete != true) {
         return value(
           7,
           7,
@@ -207,6 +211,7 @@ class EmployeeRegistrationJourney {
             'Registration, membership and account access verified; this is separate from work-activity history.',
           ),
         );
+      }
       return value(
         8,
         null,
@@ -227,7 +232,7 @@ class EmployeeRegistrationJourney {
       );
     }
     if (invitation == EmployeeInvitationStatus.cancelled ||
-        facts?.lastInvitationCancelled == true)
+        facts?.lastInvitationCancelled == true) {
       return value(
         0,
         null,
@@ -238,7 +243,8 @@ class EmployeeRegistrationJourney {
         '招待案内で状態を確認し、必要な場合だけ再招待してください。',
         'Check the invitation guide and invite again if needed.',
       );
-    if (progress == EmployeeRegistrationProgress.needsReview)
+    }
+    if (progress == EmployeeRegistrationProgress.needsReview) {
       return value(
         0,
         null,
@@ -249,7 +255,8 @@ class EmployeeRegistrationJourney {
         '再読み込みし、在籍と招待の状態を確認してください。',
         'Reload and check membership and invitation status.',
       );
-    if (expired && invitation == EmployeeInvitationStatus.invited)
+    }
+    if (expired && invitation == EmployeeInvitationStatus.invited) {
       return value(
         1,
         1,
@@ -260,7 +267,8 @@ class EmployeeRegistrationJourney {
         '招待案内から初回パスワードを再発行してください。',
         'Reissue the first password from the invitation guide.',
       );
-    if (progress == EmployeeRegistrationProgress.notInvited)
+    }
+    if (progress == EmployeeRegistrationProgress.notInvited) {
       return value(
         0,
         0,
@@ -271,8 +279,9 @@ class EmployeeRegistrationJourney {
         '登録SMSを送るか、招待案内を本人へ渡してください。',
         'Send the registration SMS or give the employee the invitation guide.',
       );
+    }
     if (progress == EmployeeRegistrationProgress.awaitingApproval &&
-        invitation == EmployeeInvitationStatus.approvalPending)
+        invitation == EmployeeInvitationStatus.approvalPending) {
       return value(
         4,
         4,
@@ -283,6 +292,7 @@ class EmployeeRegistrationJourney {
         '承認一覧で登録申請を確認してください。',
         'Review the registration request in the approval list.',
       );
+    }
     if (progress == EmployeeRegistrationProgress.inProgress) {
       return switch (invitation) {
         EmployeeInvitationStatus.invited => value(
@@ -346,8 +356,9 @@ class EmployeeRegistrationFacts {
         raw['contract_version'] != 1 ||
         raw['account_active'] is! bool ||
         raw['last_invitation_cancelled'] is! bool ||
-        raw['auth_activity_visible'] is! bool)
+        raw['auth_activity_visible'] is! bool) {
       throw const FormatException('Registration details are invalid.');
+    }
     accountActive = raw['account_active'] as bool;
     initialSetup = raw['initial_setup'] == null
         ? null
@@ -357,8 +368,9 @@ class EmployeeRegistrationFacts {
     DateTime? date(String key) {
       final value = raw[key];
       if (value == null) return null;
-      if (value is! String || DateTime.tryParse(value) == null)
+      if (value is! String || DateTime.tryParse(value) == null) {
         throw const FormatException('Registration timestamp is invalid.');
+      }
       return DateTime.parse(value);
     }
 
@@ -368,8 +380,9 @@ class EmployeeRegistrationFacts {
     submittedAt = date('submitted_at');
     approvedAt = date('approved_at');
     lastSignInAt = date('auth_last_sign_in_at');
-    if (!authActivityVisible && lastSignInAt != null)
+    if (!authActivityVisible && lastSignInAt != null) {
       throw const FormatException('Registration activity scope is invalid.');
+    }
   }
   late final bool accountActive, lastInvitationCancelled, authActivityVisible;
   late final RegistrationInitialSetup? initialSetup;

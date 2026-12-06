@@ -51,8 +51,9 @@ class _LineLinkedTalkPageState extends State<_LineLinkedTalkPageContent>
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted &&
           _foreground &&
-          (ModalRoute.of(context)?.isCurrent ?? false))
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
         _load();
+      }
     });
   }
 
@@ -73,11 +74,12 @@ class _LineLinkedTalkPageState extends State<_LineLinkedTalkPageContent>
   Future<void> _load() async {
     final generation = ++_generation, repository = _repository;
     final actor = repository?.currentUserId;
-    if (mounted && actor != _actor)
+    if (mounted && actor != _actor) {
       setState(() {
         _rows = const [];
         _actor = actor;
       });
+    }
     try {
       if (repository == null || actor == null) throw StateError('login');
       final rows = await repository.loadLinkedLineMessages(
@@ -99,12 +101,13 @@ class _LineLinkedTalkPageState extends State<_LineLinkedTalkPageContent>
         _loading = false;
       });
     } catch (_) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _rows = const [];
           _loading = false;
           _error = '受信トークを読み込めませんでした。再読み込みしてください。';
         });
+      }
     }
   }
 

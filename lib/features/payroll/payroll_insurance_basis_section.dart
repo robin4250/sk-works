@@ -146,8 +146,9 @@ class _PayrollInsuranceBasisSectionState
     try {
       final history = await widget.readHistory(from, to);
       if (!mounted || generation != _generation) return;
-      if (history.from != from || history.to != to)
+      if (history.from != from || history.to != to) {
         throw const FormatException('実績の対象期間が一致しません');
+      }
       setState(() {
         _history = history;
         _busy = false;

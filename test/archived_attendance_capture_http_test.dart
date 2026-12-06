@@ -49,7 +49,7 @@ void main() {
               .replaceAll('=', '');
           response = {
             'access_token':
-                '${encode({'alg': 'HS256'})}.${encode({'sub': actor, 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.fixture',
+                '${encode({'alg': 'HS256'})}.${encode({'sub': actor, 'role': 'authenticated', 'session_id': 'fixture-session', 'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600})}.fixture',
             'refresh_token': 'fixture',
             'token_type': 'bearer',
             'expires_in': 3600,

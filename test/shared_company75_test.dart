@@ -601,7 +601,7 @@ void main() {
         EnginePhase.sendSemanticsUpdate,
         const Duration(seconds: 3),
       );
-      expect(find.text('共有会社として連携・共有設定'), findsOneWidget);
+      expect(find.text('共有設定'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
       await t.runAsync(f.close);
     },
@@ -781,8 +781,8 @@ void main() {
       await settle(t);
       await t.tap(find.text('既存会社'));
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('共有会社として連携・共有設定'));
-      await t.tap(find.text('共有会社として連携・共有設定'));
+      await t.ensureVisible(find.text('共有設定'));
+      await t.tap(find.text('共有設定'));
       await settle(t);
       expect(find.byType(SharedCompanyDetail75), findsOneWidget);
       expect(find.text('共有相手'), findsWidgets);
@@ -819,8 +819,8 @@ void main() {
       await settle(t);
       await t.tap(find.text('既存会社'));
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('共有会社として連携・共有設定'));
-      await t.tap(find.text('共有会社として連携・共有設定'));
+      await t.ensureVisible(find.text('共有設定'));
+      await t.tap(find.text('共有設定'));
       await settle(t);
       expect(find.byType(SharedCompanyDirectory75), findsOneWidget);
       expect(find.byType(SharedCompanyDetail75), findsNothing);
@@ -852,8 +852,12 @@ void main() {
     await settle(t);
     final button = find.text('この月の共有情報を見る');
     await t.scrollUntilVisible(button, 300);
-    await t.tap(find.byIcon(Icons.chevron_left));
-    await t.pump();
+    final monthsBack =
+        (DateTime.now().year - 2026) * 12 + DateTime.now().month - 10;
+    for (var i = 0; i < monthsBack; i++) {
+      await t.tap(find.byIcon(Icons.chevron_left));
+      await t.pump();
+    }
     await t.tap(button);
     await settle(t);
     expect(
@@ -1062,7 +1066,19 @@ void main() {
       await settle(t);
       await t.tap(find.text('既存会社'));
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('会社の区分を編集'));
+      await t.tap(find.text('その他の操作'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('会社の区分を編集'),
+        180,
+        scrollable: find.byType(Scrollable).last,
+        maxScrolls: 30,
+      );
+      await Scrollable.ensureVisible(
+        t.element(find.text('会社の区分を編集')),
+        alignment: 0.5,
+      );
+      await t.pumpAndSettle();
       await t.tap(find.text('会社の区分を編集'));
       await t.pumpAndSettle();
       expect(

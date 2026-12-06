@@ -22,13 +22,15 @@ class OwnDraftBankRepository extends ChangeNotifier
   OwnDraftBankRepository.forClient(this._client) {
     final session = _client.auth.currentSession;
     final identity = SecondaryResetSessionGuard.identityOf(session);
-    if (session == null || identity == null)
+    if (session == null || identity == null) {
       throw StateError('ログイン状態を確認してください。');
+    }
     _session = session;
     _actor = session.user.id;
     _sid = identity.split('/').last;
-    if (!_uuid.hasMatch(_actor) || !_uuid.hasMatch(_sid))
+    if (!_uuid.hasMatch(_actor) || !_uuid.hasMatch(_sid)) {
       throw StateError('ログイン状態を確認してください。');
+    }
     _owner = AppAuthMutationGateway.forClient(_client);
     _admission = _owner.externalFlowAdmission();
     _guard = SecondaryResetSessionGuard(
@@ -88,8 +90,9 @@ class OwnDraftBankRepository extends ChangeNotifier
         SecondaryResetSessionGuard.identityOf(
               SupabaseBackend.client.auth.currentSession,
             ) ==
-            null)
+            null) {
       return null;
+    }
     return OwnDraftBankRepository.forClient(SupabaseBackend.client);
   }
 
@@ -173,11 +176,12 @@ class OwnDraftBankRepository extends ChangeNotifier
         !statement.ownDraftBankPurpose ||
         revision == null ||
         revision < 0 ||
-        revision > 2147483647)
+        revision > 2147483647) {
       _fail(
         OwnDraftBankReadStage.statement,
         OwnDraftBankReadIssue.statementRejected,
       );
+    }
     Object? raw;
     try {
       raw = await _client
@@ -220,11 +224,12 @@ class OwnDraftBankRepository extends ChangeNotifier
         OwnDraftBankReadIssue.invalidResponse,
       );
     }
-    if (value.state == OwnDraftBankState.unavailable)
+    if (value.state == OwnDraftBankState.unavailable) {
       _record(
         OwnDraftBankReadStage.response,
         OwnDraftBankReadIssue.basisUnavailable,
       );
+    }
     return value;
   }
 

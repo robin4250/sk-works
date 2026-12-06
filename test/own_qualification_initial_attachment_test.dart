@@ -1,3 +1,4 @@
+import 'package:sk_works/widgets/task_page.dart';
 import 'fixtures/qualification_ui_session_fixture.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -119,7 +120,7 @@ void main() {
     await tester.tap(
       find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(TaskPage),
             matching: find.widgetWithText(FilledButton, '登録'),
           )
           .last,
@@ -140,7 +141,7 @@ void main() {
     await tester.tap(
       find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(TaskPage),
             matching: find.widgetWithText(FilledButton, '登録'),
           )
           .last,
@@ -161,7 +162,7 @@ void main() {
     await tester.tap(
       find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find.byType(TaskPage),
             matching: find.widgetWithText(FilledButton, '登録'),
           )
           .last,

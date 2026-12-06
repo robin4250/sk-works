@@ -32,8 +32,9 @@ bool validManualPayrollInsurance(Map value) {
     return false;
   }
   if (premiums.values.fold<int>(0, (sum, amount) => sum + (amount as int)) >
-      2147483647)
+      2147483647) {
     return false;
+  }
   const allowed = {
     'insurance_mode',
     'manual_insurance_premiums',
@@ -1093,8 +1094,9 @@ class _PayrollTaxConditionsPageState extends State<PayrollTaxConditionsPage> {
                                 from: from,
                                 to: to,
                               );
-                          if (!mounted || generation != _generation)
+                          if (!mounted || generation != _generation) {
                             throw StateError('対象が変わりました');
+                          }
                           return result;
                         },
                         onChanged: (value) {
@@ -1190,8 +1192,9 @@ class _PayrollTaxConditionsPageState extends State<PayrollTaxConditionsPage> {
                         onChanged: _canEdit && !_busy && !_uncertain
                             ? (v) => setState(() {
                                 _insurance = v!;
-                                if (v == 'manual' && _items.isEmpty)
+                                if (v == 'manual' && _items.isEmpty) {
                                   _income = 'fixed';
+                                }
                                 _initialConditionsConfirmed = false;
                               })
                             : null,

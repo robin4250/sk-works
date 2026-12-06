@@ -72,8 +72,9 @@ class VehicleRouteOperationalLabels61 {
   Future<String> _company() async {
     _check();
     if (companyId != null) {
-      if (!_uuid(companyId))
+      if (!_uuid(companyId)) {
         throw _error('会社を確認できません。', 'Company unavailable.');
+      }
       return companyId!;
     }
     final rows = await client
@@ -105,8 +106,9 @@ class VehicleRouteOperationalLabels61 {
               key.contains('snapshot') ||
               key.contains('signature') ||
               key.startsWith('signed_') ||
-              key.startsWith('sealed_'))
+              key.startsWith('sealed_')) {
             continue;
+          }
           visit(entry.value, apply);
         }
       } else if (value is List) {

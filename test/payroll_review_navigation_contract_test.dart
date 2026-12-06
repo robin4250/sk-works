@@ -18,7 +18,7 @@ void main() {
     expect(
       app,
       source_match.code(
-        'child: PayrollReviewPage(companyId: legacyOwnerCard ? null : _identity.companyId, onOpenSettings:',
+        'child: PayrollReviewPage(companyId: legacyOwnerCard ? null : _identity.companyId, onOpenBasisEarnings:',
       ),
     );
     expect(app, source_match.code("key: 'payroll_review'"));

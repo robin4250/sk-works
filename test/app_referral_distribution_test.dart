@@ -1,8 +1,12 @@
+import 'fixtures/referral_authenticated_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/referrals/app_referral_composer.dart';
 import 'package:sk_works/features/referrals/app_referral_page.dart';
 import 'package:sk_works/features/referrals/app_referral_repository.dart';
+
+late SupabaseClient referralClient;
 
 class LegacyChannelRepository extends ChannelRepository {
   @override
@@ -14,6 +18,8 @@ class LegacyChannelRepository extends ChannelRepository {
 }
 
 class ChannelRepository implements AppReferralRepository {
+  @override
+  SupabaseClient get client => referralClient;
   @override
   Stream<String?> watchActorChanges() => const Stream.empty();
   @override
@@ -46,6 +52,8 @@ class PublicOnlyChannelRepository extends ChannelRepository {
 }
 
 void main() {
+  setUp(() async { referralClient = await referralAuthenticatedClient(); });
+  tearDown(() async { await referralClient.dispose(); });
   testWidgets('available public channel is selected when internal channels are unavailable', (tester) async {
     await tester.pumpWidget(MaterialApp(home: AppReferralPage(repository: PublicOnlyChannelRepository())));
     await tester.pumpAndSettle();

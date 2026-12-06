@@ -62,10 +62,10 @@ void main() {
         calls.add(name);
         Object? body;
         int status = 200;
-        if (name == 'secondary_password_configured')
+        if (name == 'secondary_password_configured') {
           body = true;
-        else if (name == 'open_individual_common_allowance_access')
-          body = {
+        } else if (name == 'open_individual_common_allowance_access')
+          { body = {
             'protocol': 'sko-individual-common-entry-v1',
             'ok': true,
             'company_id': cid,
@@ -74,9 +74,9 @@ void main() {
                 .add(const Duration(minutes: 15))
                 .toUtc()
                 .toIso8601String(),
-          };
+          }; }
         else if (name == 'close_individual_common_allowance_access')
-          body = null;
+          { body = null; }
         else if (name == 'individual_common_allowance_workspace') {
           if (deny) {
             body = {'code': '42501', 'message': 'revoked'};
@@ -89,7 +89,7 @@ void main() {
             );
           }
         } else
-          throw StateError('Unexpected endpoint');
+          { throw StateError('Unexpected endpoint'); }
         return http.Response(
           jsonEncode(body),
           status,
@@ -106,9 +106,10 @@ void main() {
           const MethodChannel('plugins.flutter.io/local_auth'),
           (call) async {
             if (call.method == 'isDeviceSupported' ||
-                call.method == 'deviceSupportsBiometrics')
+                call.method == 'deviceSupportsBiometrics') {
               return false;
-            if (call.method == 'getAvailableBiometrics') return <String>[];
+            }
+            if (call.method == 'getAvailableBiometrics') { return <String>[]; }
             throw StateError('Unexpected native auth');
           },
         );

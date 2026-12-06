@@ -1,3 +1,4 @@
+import '../daily_reports/work_session_report_entry139.dart';
 import '../../international/language_controller.dart';
 import 'dart:async';
 
@@ -294,8 +295,9 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
     final actor = _actor;
     if (actor == null ||
         _controller.actorId != actor ||
-        _repository?.actorId != actor)
+        _repository?.actorId != actor) {
       return;
+    }
     final key = '$actor/${target.identity}';
     if (_continuing.contains(key) || _continued.contains(key)) return;
     _continuing.add(key);
@@ -338,13 +340,19 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
           unawaited(
             navigator!.push<void>(
               MaterialPageRoute(
-                builder: (_) => DailyReportPage(
-                  initialReportId: saved.reportId,
-                  initialDate: saved.workDate,
-                  initialSiteId: saved.siteId,
-                  initialRouteAssignmentId: saved.routeId,
-                  vehicleClockInId: saved.sourceClockInId,
-                  groupClockInAnchorId: saved.sourceClockInId,
+                builder: (_) => WorkSessionReportEntry139(
+                  anchorSourceId: saved.sourceClockInId,
+                  expectedReportId: saved.reportId,
+                  beforeLegacy: null,
+                  reportBuilder: (context, binding) => DailyReportPage(
+                    workSession139: binding,
+                    initialReportId: binding.reportId,
+                    initialDate: binding.candidates.workDate,
+                    initialSiteId: binding.candidates.siteId,
+                    initialRouteAssignmentId: binding.candidates.routeAssignmentId,
+                    vehicleClockInId: saved.sourceClockInId,
+                    groupClockInAnchorId: saved.sourceClockInId,
+                  ),
                 ),
               ),
             ),
@@ -368,12 +376,13 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
       if (repository == null || repository.actorId != actor) {
         throw StateError('ログイン状態を確認してください。');
       }
-      var rows = await repository.readPending();
+      var rows = await repository.readPending().timeout(const Duration(seconds: 20));
       if (!mounted ||
           generation != _generation ||
           _controller.actorId != actor ||
-          repository.actorId != actor)
+          repository.actorId != actor) {
         return;
+      }
       final direct = rows
           .where(
             (row) =>
@@ -390,9 +399,10 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
         if (!mounted ||
             generation != _generation ||
             _controller.actorId != actor ||
-            repository.actorId != actor)
+            repository.actorId != actor) {
           return;
-        rows = await repository.readPending();
+        }
+        rows = await repository.readPending().timeout(const Duration(seconds: 20));
       }
       if (!mounted ||
           generation != _generation ||
@@ -409,7 +419,7 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
           _sharedReports != null) {
         final context = await _sharedReports.loadForSource(
           pending.first.sourceClockInId,
-        );
+        ).timeout(const Duration(seconds: 20));
         if (context.actorId != actor ||
             context.companyId != pending.first.companyId ||
             context.workerId != pending.first.workerId ||
@@ -464,8 +474,9 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
         _controller.actorId != actor ||
         _actor != actor ||
         _checking ||
-        _error != null)
+        _error != null) {
       return true;
+    }
     final enabled = _repository?.enforcementEnabled;
     if (enabled == false) return false;
     if (enabled != true) {
@@ -529,8 +540,9 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
         final identity = repository.currentSessionIdentity;
         if (identity == null ||
             repository.actorId != actor ||
-            _controller.actorId != actor)
+            _controller.actorId != actor) {
           return false;
+        }
         final fresh = await repository.read();
         if (!mounted ||
             fresh.actorId != actor ||
@@ -576,8 +588,9 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
   }
 
   Future<void> _openManagement() async {
-    if (!_canManageCurrent || _checking || _error != null || _pending.isEmpty)
+    if (!_canManageCurrent || _checking || _error != null || _pending.isEmpty) {
       return;
+    }
     final target = _pending.first;
     final actor = _actor;
     await _navigator.currentState?.push<void>(
@@ -604,8 +617,9 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
   Widget _scheduledFlow(Widget child) {
     final actor = _actor;
     if (actor == null) return child;
-    if (widget.scheduledFlowBuilder != null)
+    if (widget.scheduledFlowBuilder != null) {
       return widget.scheduledFlowBuilder!(actor, child);
+    }
     // Legacy injected report-only fixtures do not stand in for a production
     // schedule capability. Combined-flow tests inject the scheduled wrapper.
     if (widget.repository != null) return child;
@@ -752,17 +766,32 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
                                           if (mounted) _changed();
                                         },
                                       )
-                                    : _BeforeReportRegistration(
+                                    : widget.reportBuilder != null
+                                    ? _BeforeReportRegistration(
                                         key: ValueKey(
                                           '$_actor/${target.identity}/group',
                                         ),
                                         before:
+                                            widget.beforeRegistration == null
+                                            ? null
+                                            : (context) =>
+                                                  widget.beforeRegistration!(
+                                                    context,
+                                                    target,
+                                                  ),
+                                        child: widget.reportBuilder!(
+                                          target,
+                                          () => unawaited(
+                                            _continueSavedReport(target),
+                                          ),
+                                        ),
+                                      )
+                                    : WorkSessionReportEntry139(
+                                        anchorSourceId: target.sourceClockInId,
+                                        expectedReportId: target.reportId,
+                                        beforeLegacy:
                                             target.siteId != null &&
-                                                target.routeId == null &&
-                                                (widget.beforeRegistration !=
-                                                        null ||
-                                                    widget.reportBuilder ==
-                                                        null)
+                                                target.routeId == null
                                             ? (context) =>
                                                   widget.beforeRegistration
                                                       ?.call(context, target) ??
@@ -773,22 +802,17 @@ class _CheckoutReportGateState extends State<CheckoutReportGate>
                                                     workDate: target.workDate,
                                                   )
                                             : null,
-                                        child:
-                                            widget.reportBuilder?.call(
-                                              target,
-                                              () => unawaited(
-                                                _continueSavedReport(target),
-                                              ),
-                                            ) ??
+                                        reportBuilder: (context, binding) =>
                                             DailyReportPage(
+                                              workSession139: binding,
                                               key: ValueKey(
                                                 '$_actor/${target.identity}',
                                               ),
-                                              initialDate: target.workDate,
-                                              initialSiteId: target.siteId,
+                                              initialDate: binding.candidates.workDate,
+                                              initialSiteId: binding.candidates.siteId,
                                               initialRouteAssignmentId:
-                                                  target.routeId,
-                                              initialReportId: target.reportId,
+                                                  binding.candidates.routeAssignmentId,
+                                              initialReportId: binding.reportId,
                                               vehicleClockInId:
                                                   target.sourceClockInId,
                                               groupClockInAnchorId:

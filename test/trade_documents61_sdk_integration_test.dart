@@ -55,7 +55,7 @@ Future<String> _sql(String query) async {
   final result = await Process.run('docker', [
     'exec',
     '-i',
-    'sko-permissions60-db',
+    Platform.environment['SKO_SDK61_DB_CONTAINER'] ?? 'sko-permissions60-db',
     'psql',
     '-XqAt',
     '-U',
@@ -334,9 +334,15 @@ void main() {
         await expectLater(editor.refresh(), throwsA(anything));
         expect(editor.saved, isEmpty);
       } finally {
-        for (final r in repos) r.dispose();
-        for (final s in sessions) s.dispose();
-        for (final c in clients) await c.dispose();
+        for (final r in repos) {
+          r.dispose();
+        }
+        for (final s in sessions) {
+          s.dispose();
+        }
+        for (final c in clients) {
+          await c.dispose();
+        }
       }
     });
   }

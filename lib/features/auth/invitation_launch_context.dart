@@ -1,16 +1,24 @@
+import '../support/support_invitation_route147.dart';
 import 'invitation_installation_destination.dart';
 
 /// Keeps only supported invitation routes across Flutter's initial hash cleanup.
 /// A newly opened invitation always replaces a previously cached invitation.
 String? resolveInvitationLaunchFragment(Uri launchUri, String? storedFragment) {
   bool supported(String fragment) =>
+      supportInvitationToken147(
+            Uri.https('app.skojapan.com', '/').replace(fragment: fragment),
+          ) !=
+          null ||
       RegExp(r'^/?[?]guide_invite=([0-9a-f-]{36})$').hasMatch(fragment) ||
       RegExp(
         r'^/?[?](customer|subcontractor|sko|work_pass)_invite=([a-f0-9]{48})$',
       ).hasMatch(fragment);
   if (supported(launchUri.fragment)) return launchUri.fragment;
   // An explicit malformed link must never revive another cached recipient.
-  if (hasInvitationGuideRequest(launchUri)) return null;
+  if (hasInvitationGuideRequest(launchUri) ||
+      isSupportInvitationRoute147(launchUri)) {
+    return null;
+  }
   return storedFragment != null && supported(storedFragment)
       ? storedFragment
       : null;
@@ -48,14 +56,16 @@ Uri? employeeRegistrationLaunchUri(Uri uri) {
       uri.queryParametersAll.keys.any(
         (k) => k != 'guide_invite' && k != 'lang',
       ) ||
-      uri.queryParametersAll.values.any((v) => v.length != 1))
+      uri.queryParametersAll.values.any((v) => v.length != 1)) {
     return null;
+  }
   final code = uri.queryParameters['guide_invite'];
   if (code == null ||
       !RegExp(
         r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
-      ).hasMatch(code))
+      ).hasMatch(code)) {
     return null;
+  }
   final language = uri.queryParameters['lang'];
   if (language != null && language != 'ja' && language != 'en') return null;
   return Uri.https(

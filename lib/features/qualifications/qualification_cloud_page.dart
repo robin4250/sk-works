@@ -1282,8 +1282,9 @@ class _QualificationCloudPageState extends State<QualificationCloudPage> {
     final today = _dateOnly(now);
     final end = _dateOnly(expiry);
     if (end.isBefore(today)) return SkoLanguageController.tr("期限切れ");
-    if (!end.isAfter(today.add(const Duration(days: 90))))
+    if (!end.isAfter(today.add(const Duration(days: 90)))) {
       return SkoLanguageController.tr("90日以内に期限");
+    }
     return SkoLanguageController.trParams("期限 {value0}", {
       "value0": _formatDate(end),
     });

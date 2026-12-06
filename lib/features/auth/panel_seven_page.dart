@@ -147,8 +147,9 @@ class _PanelSevenPageState extends State<PanelSevenPage>
   }
 
   String _primaryPasswordText(PanelSevenSnapshot snapshot) {
-    if (snapshot.primaryConfigured == true)
+    if (snapshot.primaryConfigured == true) {
       return SkoLanguageController.tr('設定済み');
+    }
     final receipt = _primaryPasswordReceipt;
     if (receipt != null &&
         widget.repository.isCurrent(receipt) &&

@@ -140,8 +140,9 @@ void main() {
         expect(repo.saved, isNotNull);
         for (final e in repo.saved!.elements.where(
           (e) => changed.containsKey(e.field),
-        ))
+        )) {
           expect(e.text, changed[e.field]);
+        }
         File(
           '${out.path}/${kind.name}-renamed.pdf',
         ).writeAsBytesSync(repo.pdf!);
@@ -183,8 +184,9 @@ void main() {
         await t.pumpAndSettle();
         for (final e in repo.saved!.elements.where(
           (e) => changed.containsKey(e.field),
-        ))
+        )) {
           expect(e.text, '');
+        }
         File('${out.path}/${kind.name}-blank.pdf').writeAsBytesSync(repo.pdf!);
       },
     );

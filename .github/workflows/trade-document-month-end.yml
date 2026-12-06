@@ -58,8 +58,11 @@ jobs:
           compact=lambda s:''.join(s.split())
           legal=json.loads(Path('docs/fixtures/trade-document-terms/user-confirmed-20261029-v1.json').read_text())
           for path in out.glob('*.pdf'):
+            if '.appendix.' in path.name: continue
             d=fitz.open(path)
             if path.stem=='invoice-multipage':
+              assert len(d)==2,(path,'standalone financial pages',len(d))
+              d.insert_pdf(fitz.open(path.with_name(path.stem+'.appendix.pdf')))
               assert len(d)==4,(path,len(d))
               assert '工事35' in compact(d[0].get_text())
               assert '工事36' in compact(d[1].get_text())
@@ -82,7 +85,7 @@ jobs:
             assert rep and all(s['size']>=8 for s in rep),(path,rep)
             for b in d[0].get_text('blocks'):
               assert b[0]>=32 and b[2]<=d[0].rect.width-32,(path,b)
-          assert len(list(out.glob('*.pdf')))==7
+          assert len([p for p in out.glob('*.pdf') if '.appendix.' not in p.name])==7
           print('Actual Japanese form defaults, grouped issuer, complete terms and invoice page order verified')
           PYCODE
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,44 @@
+{
+  "syntheticFixtureOnly": true,
+  "own": {
+    "name": "合成発行会社・検証専用",
+    "company_id": "10000000-0000-4000-8000-000000000001",
+    "address": "検証専用住所・提出不可",
+    "representative_name": "合成代表者",
+    "phone": "000-0000-0000",
+    "corporate_number": "0000000000000"
+  },
+  "counterparties": [
+    {
+      "name": "長谷川興業",
+      "company_id": "10000000-0000-4000-8000-000000000002",
+      "address": "検証専用住所・提出不可",
+      "representative_name": "合成代表者",
+      "phone": "000-0000-0000",
+      "corporate_number": "0000000000000"
+    },
+    {
+      "name": "小野寺架設",
+      "company_id": "10000000-0000-4000-8000-000000000003",
+      "address": "検証専用住所・提出不可",
+      "representative_name": "合成代表者",
+      "phone": "000-0000-0000",
+      "corporate_number": "0000000000000"
+    },
+    {
+      "name": "アテフ",
+      "company_id": "10000000-0000-4000-8000-000000000004",
+      "address": "検証専用住所・提出不可",
+      "representative_name": "合成代表者",
+      "phone": "000-0000-0000",
+      "corporate_number": "0000000000000"
+    }
+  ],
+  "template": {
+    "work_name": "自動検証用工事・提出不可",
+    "work_address": "検証専用住所",
+    "intro_text": "検証用の注文書です。",
+    "acceptance_text": "{order_date}付の検証用注文を確認します。",
+    "payment_conditions": "検証専用・実際の契約ではありません。"
+  }
+}

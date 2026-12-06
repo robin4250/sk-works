@@ -33,11 +33,12 @@ void main() {
     final c = await old.client((r) async {
       final path = r.url.path.split('/').last;
       paths.add(path);
-      if (path == 'employee_registration_progress76')
+      if (path == 'employee_registration_progress76') {
         return old.response(r, {
           'code': 'PGRST202',
           'message': 'missing wrapper',
         }, 404);
+      }
       final row = old.row('registered')..remove('registration_details');
       return old.response(r, old.envelope([row]));
     });

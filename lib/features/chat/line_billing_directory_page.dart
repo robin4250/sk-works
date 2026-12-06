@@ -101,8 +101,9 @@ class _DirectoryState extends State<_Directory> {
             final name = '${row['formal_site_name'] ?? row['site_name'] ?? ''}'
                 .trim();
             final site = '${row['site_id'] ?? ''}'.trim();
-            if (name.isEmpty || !names.add(site.isEmpty ? name : site))
+            if (name.isEmpty || !names.add(site.isEmpty ? name : site)) {
               continue;
+            }
             entries.add({
               ...base,
               'site_name': name,
@@ -129,14 +130,16 @@ class _DirectoryState extends State<_Directory> {
                 )
                 .toList()
           : entries;
-      if (mounted)
+      if (mounted) {
         setState(() {
           _entries.clear();
           _entries.addAll(visible);
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '保存済みの取込データを確認できません。権限・接続を確認して再読み込みしてください。');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

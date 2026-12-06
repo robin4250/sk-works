@@ -11,6 +11,7 @@ function fixture({existing=false,placeholder=false,wrongPassword=false,gateState
  const fetch=async(url,req)=>{
   const body=req.body?JSON.parse(req.body):null;calls.push({url,body,method:req.method});
   if(url.endsWith('/invitation_attempt131'))return json(true);
+  if(url.endsWith('/plan_prepared_resource_handover141'))return json({required:false});
   if(url.endsWith('/reserve_invitation_auth131'))return json({id,user_id:uid});
   if(url.endsWith('/invitation_preparation_context131'))return json({id,kind:placeholder?'employee':'sko',state:'pending_registration',user_id:existing?uid:null,can_set_password:placeholder,login_email:placeholder?'fixture@employee-login.sko.invalid':null});
   if(url.includes('/token?'))return wrongPassword?json({},400):json(session);

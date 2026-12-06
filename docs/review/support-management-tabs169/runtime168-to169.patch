@@ -1,0 +1,489 @@
+--- a/lib/features/support/issued_support_page147.dart
++++ b/lib/features/support/issued_support_page147.dart
+@@ -0,0 +1,3 @@
++import '../people/viewer_registration_list_page71.dart';
++import '../people/employee_invite_page.dart';
++import '../people/member_permission_page.dart';
+@@ -25,0 +29,42 @@
++    return SupportManagementTabs169(
++      viewerList: (context, openInvite) => ViewerRegistrationListPage71(
++        companyId: companyId,
++        showAppBar: false,
++        onInvite: openInvite,
++        onEditRegistered: (userId) async {
++          await Navigator.of(context).push<void>(
++            MaterialPageRoute(
++              builder: (_) => MemberPermissionPage(
++                companyId: companyId,
++                initialViewerUserId: userId,
++              ),
++            ),
++          );
++        },
++      ),
++      viewerInvite: (_) => const EmployeeInvitePage.viewer(showAppBar: false),
++      issuedIds: (_) => IssuedSupportPage147(
++        repository: SupportIssuerRepository147(
++          SupabaseBackend.client,
++          companyId!,
++        ),
++      ),
++      supportedCompanies: (_) => const SupportSubIdPage142(showAppBar: false),
++    );
++  }
++}
++
++/// Keeps the tab and swipe destinations identical without changing access checks.
++class SupportManagementTabs169 extends StatelessWidget {
++  const SupportManagementTabs169({
++    super.key,
++    required this.viewerList,
++    required this.viewerInvite,
++    required this.issuedIds,
++    required this.supportedCompanies,
++  });
++  final Widget Function(BuildContext, VoidCallback) viewerList;
++  final WidgetBuilder viewerInvite, issuedIds, supportedCompanies;
++  @override
++  Widget build(BuildContext context) {
++    SkoLanguageController.watch(context);
+@@ -27,8 +72,24 @@
+-      length: 2,
+-      child: Scaffold(
+-        appBar: AppBar(
+-          title: Text(supportText147('サブID管理')),
+-          bottom: TabBar(
+-            tabs: [
+-              Tab(text: supportText147('サポートしている会社')),
+-              Tab(text: supportText147('自社のサブID')),
++      length: 4,
++      child: Builder(
++        builder: (context) => Scaffold(
++          appBar: AppBar(
++            title: Text(supportText147('サブID管理')),
++            bottom: TabBar(
++              isScrollable: true,
++              tabs: [
++                for (final label in ['閲覧者一覧', '閲覧者招待', '自社のサブID', 'サポート会社一覧'])
++                  Tab(text: supportText147(label)),
++              ],
++            ),
++          ),
++          body: TabBarView(
++            children: [
++              _SupportTab169(
++                child: viewerList(
++                  context,
++                  () => DefaultTabController.of(context).animateTo(1),
++                ),
++              ),
++              _SupportTab169(child: viewerInvite(context)),
++              _SupportTab169(child: issuedIds(context)),
++              _SupportTab169(child: supportedCompanies(context)),
+@@ -38,11 +98,0 @@
+-        body: TabBarView(
+-          children: [
+-            const SupportSubIdPage142(showAppBar: false),
+-            IssuedSupportPage147(
+-              repository: SupportIssuerRepository147(
+-                SupabaseBackend.client,
+-                companyId!,
+-              ),
+-            ),
+-          ],
+-        ),
+@@ -50,0 +101,18 @@
++  }
++}
++
++class _SupportTab169 extends StatefulWidget {
++  const _SupportTab169({required this.child});
++  final Widget child;
++  @override
++  State<_SupportTab169> createState() => _SupportTab169State();
++}
++
++class _SupportTab169State extends State<_SupportTab169>
++    with AutomaticKeepAliveClientMixin {
++  @override
++  bool get wantKeepAlive => true;
++  @override
++  Widget build(BuildContext context) {
++    super.build(context);
++    return widget.child;
+--- a/lib/features/support/support_text147.dart
++++ b/lib/features/support/support_text147.dart
+@@ -5,0 +6,3 @@
++  '閲覧者一覧': 'Viewers',
++  '閲覧者招待': 'Invite a viewer',
++  'サポート会社一覧': 'Companies you support',
+--- a/lib/features/people/member_permission_page.dart
++++ b/lib/features/people/member_permission_page.dart
+@@ -2 +1,0 @@
+-import 'viewer_registration_list_page71.dart';
+@@ -6 +4,0 @@
+-import 'employee_invite_page.dart';
+@@ -15,0 +14 @@
++    this.initialViewerUserId,
+@@ -19,0 +19 @@
++  final String? initialViewerUserId;
+@@ -33,0 +34 @@
++  bool _openedInitialViewer = false;
+@@ -67,0 +69,10 @@
++      if (!_openedInitialViewer && widget.initialViewerUserId != null) {
++        _openedInitialViewer = true;
++        final index = _items.indexWhere(
++          (item) =>
++              item.userId == widget.initialViewerUserId &&
++              item.role == 'viewer',
++        );
++        if (index < 0) throw StateError('閲覧者の登録状態が変わりました。');
++        await _edit(index);
++      }
+@@ -90,13 +101 @@
+-        actions: [
+-          if (widget.canInviteViewers && !_loading && _error == null)
+-            TextButton.icon(
+-              onPressed: () => Navigator.of(context).push<void>(
+-                MaterialPageRoute(
+-                  builder: (_) => const EmployeeInvitePage.viewer(),
+-                ),
+-              ),
+-              icon: const Icon(Icons.person_add_outlined),
+-              label: Text(SkoLanguageController.tr('閲覧者招待')),
+-            ),
+-          const SkoNotificationBell(),
+-        ],
++        actions: [const SkoNotificationBell()],
+@@ -130 +129 @@
+-                itemCount: _items.length + 2,
++                itemCount: _items.length + 1,
+@@ -157,40 +156 @@
+-                  if (index == 1) {
+-                    return Card(
+-                      child: ListTile(
+-                        leading: const Icon(Icons.visibility_outlined),
+-                        title: Text(
+-                          SkoLanguageController.isEnglish ? 'Viewers' : '閲覧者一覧',
+-                        ),
+-                        subtitle: Text(
+-                          SkoLanguageController.isEnglish
+-                              ? 'Invitations, registration and card access'
+-                              : '招待中・登録済みとカードの許可を確認',
+-                        ),
+-                        trailing: const Icon(Icons.chevron_right),
+-                        onTap: () async {
+-                          await Navigator.of(context).push<void>(
+-                            MaterialPageRoute(
+-                              builder: (_) => ViewerRegistrationListPage71(
+-                                companyId: widget.companyId,
+-                                onEditRegistered: (userId) async {
+-                                  await _load();
+-                                  if (!mounted) return;
+-                                  final idx = _items.indexWhere(
+-                                    (item) =>
+-                                        item.userId == userId &&
+-                                        item.role == 'viewer',
+-                                  );
+-                                  if (idx < 0) {
+-                                    throw StateError('閲覧者の登録状態が変わりました。');
+-                                  }
+-                                  await _edit(idx);
+-                                },
+-                              ),
+-                            ),
+-                          );
+-                          if (mounted) _load();
+-                        },
+-                      ),
+-                    );
+-                  }
+-                  final item = _items[index - 2];
++                  final item = _items[index - 1];
+@@ -212 +172 @@
+-                          : () => _edit(index - 2),
++                          : () => _edit(index - 1),
+--- a/lib/features/people/employee_invite_page.dart
++++ b/lib/features/people/employee_invite_page.dart
+@@ -18,0 +19 @@
++    this.showAppBar = true,
+@@ -21,4 +22,8 @@
+-  const EmployeeInvitePage.viewer({super.key, this.repository})
+-    : isViewerInvitation = true,
+-      canAssignManagementRole = false;
+-
++  const EmployeeInvitePage.viewer({
++    super.key,
++    this.repository,
++    this.showAppBar = true,
++  }) : isViewerInvitation = true,
++       canAssignManagementRole = false;
++
++  final bool showAppBar;
+@@ -337 +342 @@
+-    if (repository == null || _sessionChanged || _secretCheckInFlight)
++    if (repository == null || _sessionChanged || _secretCheckInFlight) {
+@@ -338,0 +344 @@
++    }
+@@ -353 +359 @@
+-      if (mounted)
++      if (mounted) {
+@@ -361,0 +368 @@
++      }
+@@ -433,8 +440,10 @@
+-      appBar: AppBar(
+-        title: Text(
+-          widget.isViewerInvitation
+-              ? _tr('閲覧者招待', "Invite a Viewer")
+-              : _tr('従業員登録', "Employee registration"),
+-          style: const TextStyle(fontWeight: FontWeight.w900),
+-        ),
+-      ),
++      appBar: widget.showAppBar
++          ? AppBar(
++              title: Text(
++                widget.isViewerInvitation
++                    ? _tr('閲覧者招待', "Invite a Viewer")
++                    : _tr('従業員登録', "Employee registration"),
++                style: const TextStyle(fontWeight: FontWeight.w900),
++              ),
++            )
++          : null,
+--- a/lib/features/people/viewer_registration_list_page71.dart
++++ b/lib/features/people/viewer_registration_list_page71.dart
+@@ -17,0 +18,2 @@
++    this.showAppBar = true,
++    this.onInvite,
+@@ -22,0 +25,2 @@
++  final bool showAppBar;
++  final VoidCallback? onInvite;
+@@ -41,0 +46,2 @@
++  TabController? _tabs;
++  int? _lastTab;
+@@ -64,0 +71,20 @@
++  void didChangeDependencies() {
++    super.didChangeDependencies();
++    final tabs = widget.showAppBar
++        ? null
++        : DefaultTabController.maybeOf(context);
++    if (tabs == _tabs) return;
++    _tabs?.removeListener(_tabChanged);
++    _tabs = tabs;
++    _lastTab = tabs?.index;
++    _tabs?.addListener(_tabChanged);
++  }
++
++  void _tabChanged() {
++    final tabs = _tabs;
++    if (tabs == null || tabs.indexIsChanging || tabs.index == _lastTab) return;
++    _lastTab = tabs.index;
++    if (tabs.index == 0 && mounted) unawaited(load());
++  }
++
++  @override
+@@ -67,0 +94 @@
++    _tabs?.removeListener(_tabChanged);
+@@ -147,16 +174,29 @@
+-      appBar: AppBar(
+-        title: Text(tr('閲覧者一覧', 'Viewers')),
+-        actions: [
+-          IconButton(
+-            tooltip: tr('再読み込み', 'Reload'),
+-            onPressed: loading ? null : load,
+-            icon: const Icon(Icons.refresh),
+-          ),
+-          IconButton(
+-            tooltip: tr('閲覧者招待', 'Invite viewer'),
+-            onPressed: loading || error != null
+-                ? null
+-                : () async {
+-                    await Navigator.of(context).push<void>(
+-                      MaterialPageRoute(
+-                        builder: (_) => const EmployeeInvitePage.viewer(),
++      appBar: widget.showAppBar
++          ? AppBar(title: Text(tr('閲覧者一覧', 'Viewers')), actions: _actions())
++          : null,
++      body: Column(
++        children: [
++          if (!widget.showAppBar)
++            Row(mainAxisAlignment: MainAxisAlignment.end, children: _actions()),
++          Expanded(
++            child: loading
++                ? const Center(child: CircularProgressIndicator())
++                : error != null
++                ? Center(
++                    child: Padding(
++                      padding: const EdgeInsets.all(24),
++                      child: Column(
++                        mainAxisSize: MainAxisSize.min,
++                        children: [
++                          Text(
++                            tr(
++                              '閲覧者一覧を確認できません。招待を作り直さず、再読み込みしてください。',
++                              'Could not verify viewers. Reload without creating another invitation.',
++                            ),
++                          ),
++                          Text(SkoLanguageController.trError(error!)),
++                          FilledButton(
++                            onPressed: load,
++                            child: Text(tr('再読み込み', 'Reload')),
++                          ),
++                        ],
+@@ -164,4 +204,56 @@
+-                    );
+-                    if (mounted) load();
+-                  },
+-            icon: const Icon(Icons.person_add_outlined),
++                    ),
++                  )
++                : ListView(
++                    padding: const EdgeInsets.all(16),
++                    children: [
++                      Text(
++                        tr(
++                          '招待中と登録済みの閲覧者を確認できます。カードの許可は登録関係の承認担当とは別です。',
++                          'Review invited and registered viewers. Card access is separate from registration approval duties.',
++                        ),
++                      ),
++                      const SizedBox(height: 12),
++                      if (rows.isEmpty)
++                        Text(tr('閲覧者は登録されていません。', 'No viewers found.')),
++                      RegistrationProgressGroups<ViewerRegistrationRow71>(
++                        items: rows,
++                        english: SkoLanguageController.isEnglish,
++                        isComplete: (row) => ViewerRegistrationSupport77.from(
++                          row,
++                          english: SkoLanguageController.isEnglish,
++                        ).isComplete,
++                        itemBuilder: (row) => Card(
++                          key: ValueKey('viewer-progress-${row.workerId}'),
++                          child: Column(
++                            crossAxisAlignment: CrossAxisAlignment.stretch,
++                            children: [
++                              ListTile(
++                                leading: const Icon(Icons.visibility_outlined),
++                                title: Text(row.name),
++                                subtitle: Text(
++                                  '${row.statusLabel(SkoLanguageController.isEnglish)}\n${row.phone}',
++                                ),
++                                isThreeLine: true,
++                                trailing: const Icon(Icons.chevron_right),
++                                onTap: () => open(row),
++                              ),
++                              Padding(
++                                padding: const EdgeInsets.fromLTRB(
++                                  16,
++                                  0,
++                                  16,
++                                  12,
++                                ),
++                                child: ViewerRegistrationSupportCard77(
++                                  row: row,
++                                  english: SkoLanguageController.isEnglish,
++                                  gateway: gateway!,
++                                  openSmsComposer: widget.openAdviceSmsComposer,
++                                ),
++                              ),
++                            ],
++                          ),
++                        ),
++                      ),
++                    ],
++                  ),
+@@ -171,31 +263,20 @@
+-      body: loading
+-          ? const Center(child: CircularProgressIndicator())
+-          : error != null
+-          ? Center(
+-              child: Padding(
+-                padding: const EdgeInsets.all(24),
+-                child: Column(
+-                  mainAxisSize: MainAxisSize.min,
+-                  children: [
+-                    Text(
+-                      tr(
+-                        '閲覧者一覧を確認できません。招待を作り直さず、再読み込みしてください。',
+-                        'Could not verify viewers. Reload without creating another invitation.',
+-                      ),
+-                    ),
+-                    Text(SkoLanguageController.trError(error!)),
+-                    FilledButton(
+-                      onPressed: load,
+-                      child: Text(tr('再読み込み', 'Reload')),
+-                    ),
+-                  ],
+-                ),
+-              ),
+-            )
+-          : ListView(
+-              padding: const EdgeInsets.all(16),
+-              children: [
+-                Text(
+-                  tr(
+-                    '招待中と登録済みの閲覧者を確認できます。カードの許可は登録関係の承認担当とは別です。',
+-                    'Review invited and registered viewers. Card access is separate from registration approval duties.',
++    );
++  }
++
++  List<Widget> _actions() => [
++    IconButton(
++      tooltip: tr('再読み込み', 'Reload'),
++      onPressed: loading ? null : load,
++      icon: const Icon(Icons.refresh),
++    ),
++    IconButton(
++      tooltip: tr('閲覧者招待', 'Invite viewer'),
++      onPressed: loading || error != null
++          ? null
++          : () async {
++              if (widget.onInvite != null) {
++                widget.onInvite!();
++              } else {
++                await Navigator.of(context).push<void>(
++                  MaterialPageRoute(
++                    builder: (_) => const EmployeeInvitePage.viewer(),
+@@ -203,25 +284,7 @@
+-                ),
+-                const SizedBox(height: 12),
+-                if (rows.isEmpty)
+-                  Text(tr('閲覧者は登録されていません。', 'No viewers found.')),
+-                RegistrationProgressGroups<ViewerRegistrationRow71>(
+-                  items:rows,
+-                  english:SkoLanguageController.isEnglish,
+-                  isComplete:(row)=>ViewerRegistrationSupport77.from(row,english:SkoLanguageController.isEnglish).isComplete,
+-                  itemBuilder:(row)=>Card(
+-                    key:ValueKey('viewer-progress-${row.workerId}'),
+-                    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+-                      ListTile(
+-                        leading:const Icon(Icons.visibility_outlined),title:Text(row.name),
+-                        subtitle:Text('${row.statusLabel(SkoLanguageController.isEnglish)}\n${row.phone}'),
+-                        isThreeLine:true,trailing:const Icon(Icons.chevron_right),onTap:()=>open(row),
+-                      ),
+-                      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),
+-                        child:ViewerRegistrationSupportCard77(row:row,english:SkoLanguageController.isEnglish,gateway:gateway!,openSmsComposer:widget.openAdviceSmsComposer)),
+-                    ]),
+-                  ),
+-                ),
+-              ],
+-            ),
+-    );
+-  }
++                );
++                if (mounted) load();
++              }
++            },
++      icon: const Icon(Icons.person_add_outlined),
++    ),
++  ];
+@@ -357,3 +420,8 @@
+-          const SizedBox(height:12),
+-          ViewerRegistrationSupportCard77(row:row,english:SkoLanguageController.isEnglish,gateway:widget.gateway,openSmsComposer:widget.openAdviceSmsComposer),
+-          const SizedBox(height:12),
++          const SizedBox(height: 12),
++          ViewerRegistrationSupportCard77(
++            row: row,
++            english: SkoLanguageController.isEnglish,
++            gateway: widget.gateway,
++            openSmsComposer: widget.openAdviceSmsComposer,
++          ),
++          const SizedBox(height: 12),

@@ -157,8 +157,9 @@ class _ChatFriendsPageState extends State<ChatFriendsPage>
           : null;
       if (!mounted ||
           !_isCurrent(actor, epoch) ||
-          loadEpoch != _workspaceLoadEpoch)
+          loadEpoch != _workspaceLoadEpoch) {
         return;
+      }
       setState(() {
         _actor = actor;
         _pinnedFriends =
@@ -171,8 +172,9 @@ class _ChatFriendsPageState extends State<ChatFriendsPage>
     } catch (error) {
       if (!mounted ||
           !_isCurrent(actor, epoch) ||
-          loadEpoch != _workspaceLoadEpoch)
+          loadEpoch != _workspaceLoadEpoch) {
         return;
+      }
       setState(() {
         _loading = false;
         _error = error.toString();
@@ -428,8 +430,9 @@ class _ChatFriendsPageState extends State<ChatFriendsPage>
     final actor = _actor;
     if (_sessionInvalidated ||
         actor == null ||
-        actor != _repository?.currentUserId)
+        actor != _repository?.currentUserId) {
       return;
+    }
     final epoch = _profileActorEpoch.value;
     final startChat = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -443,8 +446,9 @@ class _ChatFriendsPageState extends State<ChatFriendsPage>
     if (!mounted ||
         startChat != true ||
         actor != _repository?.currentUserId ||
-        epoch != _profileActorEpoch.value)
+        epoch != _profileActorEpoch.value) {
       return;
+    }
     Navigator.of(context).pop(friend);
   }
 

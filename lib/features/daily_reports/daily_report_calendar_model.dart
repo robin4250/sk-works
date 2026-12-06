@@ -21,8 +21,9 @@ int? nextDailyReportDay(List<DailyReportMonthEntry> entries, int index) {
   if (index < 0 || index >= entries.length) return null;
   final current = DailyReportMonthRepository.dateKey(entries[index].date);
   for (var i = index + 1; i < entries.length; i++) {
-    if (DailyReportMonthRepository.dateKey(entries[i].date) != current)
+    if (DailyReportMonthRepository.dateKey(entries[i].date) != current) {
       return i;
+    }
   }
   return null;
 }

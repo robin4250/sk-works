@@ -1,0 +1,29 @@
+--- a/lib/features/attendance/checkout_report_gate.dart
++++ b/lib/features/attendance/checkout_report_gate.dart
+@@ -375,7 +375,7 @@
+       if (repository == null || repository.actorId != actor) {
+         throw StateError('ログイン状態を確認してください。');
+       }
+-      var rows = await repository.readPending();
++      var rows = await repository.readPending().timeout(const Duration(seconds: 20));
+       if (!mounted ||
+           generation != _generation ||
+           _controller.actorId != actor ||
+@@ -399,7 +399,7 @@
+             _controller.actorId != actor ||
+             repository.actorId != actor)
+           return;
+-        rows = await repository.readPending();
++        rows = await repository.readPending().timeout(const Duration(seconds: 20));
+       }
+       if (!mounted ||
+           generation != _generation ||
+@@ -416,7 +416,7 @@
+           _sharedReports != null) {
+         final context = await _sharedReports.loadForSource(
+           pending.first.sourceClockInId,
+-        );
++        ).timeout(const Duration(seconds: 20));
+         if (context.actorId != actor ||
+             context.companyId != pending.first.companyId ||
+             context.workerId != pending.first.workerId ||

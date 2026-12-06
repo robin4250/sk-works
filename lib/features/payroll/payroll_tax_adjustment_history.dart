@@ -47,8 +47,9 @@ bool _same(Object? a, Object? b) {
 
 Object? _freeze(Object? raw) {
   if (raw is Map) {
-    if (raw.keys.any((key) => key is! String))
+    if (raw.keys.any((key) => key is! String)) {
       throw const FormatException('Invalid history value');
+    }
     return Map<String, Object?>.unmodifiable(
       raw.map((key, value) => MapEntry(key as String, _freeze(value))),
     );
@@ -119,16 +120,18 @@ class PayrollTaxHistoryItem {
       if (value is bool) return value ? '対象' : '対象外';
       if (key.endsWith('_yen')) return _amount(value, missing: '未設定');
       if (key == 'dependents' && value is int) return '$value人';
-      if (key == 'insurance_mode')
+      if (key == 'insurance_mode') {
         return const {
               'fixed': '固定額',
               'rates': '自動計算',
               'manual': '個別月額',
             }[value] ??
             '記録値を確認してください';
-      if (key == 'income_mode')
+      }
+      if (key == 'income_mode') {
         return const {'fixed': '固定額', 'koh': '甲欄', 'otsu': '乙欄'}[value] ??
             '記録値を確認してください';
+      }
       return value is String ? value : '記録値を確認してください';
     }
 
@@ -376,8 +379,9 @@ class PayrollTaxHistoryRepository extends PayrollTaxHistorySource {
       return result;
     } on PostgrestException catch (error) {
       if (error.code == '42501') retire();
-      if (error.code == 'PGRST202' || error.code == '42883')
+      if (error.code == 'PGRST202' || error.code == '42883') {
         throw PayrollTaxHistoryUnavailable();
+      }
       rethrow;
     } on FormatException {
       retire();
@@ -499,11 +503,12 @@ class _PayrollTaxAdjustmentHistoryPageState
   Future<void> _load() async {
     final source = _source;
     if (source == null || _retired) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _retired = true;
         });
+      }
       return;
     }
     final generation = ++_generation;

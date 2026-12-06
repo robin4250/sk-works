@@ -16,8 +16,9 @@ class ParallelFixture extends cards.CardFixture {
     final path = request.url.path;
     if (path.startsWith('/rest/v1/') && path != '/rest/v1/company_members') {
       enteredPaths.add(path);
-      if (enteredPaths.length == expected && !allEntered.isCompleted)
+      if (enteredPaths.length == expected && !allEntered.isCompleted) {
         allEntered.complete();
+      }
       await identityRelease.future;
     }
     return super.respond(request);
@@ -80,8 +81,9 @@ void main() {
         expect(identity.role, role);
         expect(identity.companyName, 'synthetic company');
         expect(identity.companyId, base.company);
-        if (role != 'owner')
+        if (role != 'owner') {
           expect(identity.can('can_manage_individual_payroll_settings'), false);
+        }
       },
     );
   }

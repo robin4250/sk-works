@@ -1,0 +1,8 @@
+--- a/lib/app_v2.dart
++++ b/lib/app_v2.dart
+@@ -2173,0 +2174 @@
++        if (!_identity.isManagement) return;
+@@ -2287 +2288,2 @@
+-      _MenuAction(
++      if (_identity.isManagement)
++        _MenuAction(

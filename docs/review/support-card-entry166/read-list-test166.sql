@@ -1,0 +1,15 @@
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000002',false);
+select public.check166((select count(*)=3 from public.company_approval_assignee_rows()),'approved full support reads only own company assignees');
+select public.check166(not exists(select 1 from public.company_approval_assignee_rows()where user_id='10000000-0000-0000-0000-000000000005'),'other company hidden');
+select public.check166((select role='manager'from public.company_approval_assignee_rows()where user_id=auth.uid()),'target roles remain unchanged');
+select public.check166((select count(*)=4 from public.company_member_vehicle_route_permission_rows()),'permission-page companion read accepts approved full support');
+update private.fixture_support166 set live=false where user_id=auth.uid();
+do $$begin begin perform *from public.company_approval_assignee_rows();raise exception 'expired accepted';exception when raise_exception then if sqlerrm<>'owner or admin permission required'then raise;end if;raise notice 'PASS: expired support denied';end;end$$;
+select public.check166((select count(*)=0 from public.company_member_vehicle_route_permission_rows()),'expired support companion list closed');
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000004',false);
+do $$begin begin perform *from public.company_approval_assignee_rows();raise exception 'viewer accepted';exception when raise_exception then if sqlerrm<>'owner or admin permission required'then raise;end if;raise notice 'PASS: viewer support denied';end;end$$;
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000003',false);
+do $$begin begin perform *from public.company_approval_assignee_rows();raise exception 'ordinary manager accepted';exception when raise_exception then if sqlerrm<>'owner or admin permission required'then raise;end if;raise notice 'PASS: ordinary manager unchanged';end;end$$;
+select set_config('fixture.actor','10000000-0000-0000-0000-000000000001',false);
+select public.check166((select count(*)=3 from public.company_approval_assignee_rows()),'main owner behavior unchanged');
+select public.check166((select count(*)=4 from public.company_member_vehicle_route_permission_rows()),'main owner companion read unchanged');

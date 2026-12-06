@@ -59,8 +59,9 @@ class _EmployeeInitialRegistrationPageState
     _authSubscription = _repository?.authChanges.listen((event) {
       if (!mounted ||
           _loadedSession == null ||
-          _repository.sessionKey == _loadedSession)
+          _repository.sessionKey == _loadedSession) {
         return;
+      }
       _loadGeneration++;
       _smsDrafts.clear();
       _testFlightUrl.clear();
@@ -143,8 +144,9 @@ class _EmployeeInitialRegistrationPageState
     if (state == AppLifecycleState.resumed &&
         mounted &&
         ModalRoute.of(context)?.isCurrent == true &&
-        !_loading)
+        !_loading) {
       _load();
+    }
   }
 
   Future<void> _saveTestFlightUrl() async {
@@ -262,8 +264,9 @@ class _EmployeeInitialRegistrationPageState
       EmployeeInviteResult? renewed;
       if (resendInitial) {
         renewed = await repository.resendInitialInvitation132(current.id);
-        if (!mounted || repository.actorId != actor || _loadedActor != actor)
+        if (!mounted || repository.actorId != actor || _loadedActor != actor) {
           return;
+        }
       }
       String? messageFor(InitialRegistrationEmployee row) => resendInitial
           ? (renewed == null ? null : employeeInviteSms(renewed))
@@ -345,6 +348,12 @@ class _EmployeeInitialRegistrationPageState
           employee: employee,
           actor: actor,
           repository: repository,
+          onReissued: () {
+            if (mounted && _repository?.actorId == actor) {
+              _smsDrafts.remove(employee.id);
+              repository.clearRegistrationSecrets();
+            }
+          },
           initialResult:
               _smsDrafts[employee.id]?.actor == actor &&
                   _smsDrafts[employee.id]?.employee.phone == employee.phone &&
@@ -538,12 +547,14 @@ class _EmployeeDistributionPage extends StatefulWidget {
     required this.actor,
     required this.repository,
     this.initialResult,
+    this.onReissued,
   });
 
   final InitialRegistrationEmployee employee;
   final String actor;
   final EmployeeInviteRepository repository;
   final EmployeeInviteResult? initialResult;
+  final VoidCallback? onReissued;
 
   @override
   State<_EmployeeDistributionPage> createState() =>
@@ -579,13 +590,14 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
       if (mounted && _sameActor) setState(() => _permissionCurrent = true);
     } catch (_) {
       widget.repository.clearRegistrationSecrets();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _permissionCurrent = false;
           _result = null;
           _existingAccountCode = null;
           _error = '従業員登録の編集権限を確認してください。';
         });
+      }
     } finally {
       _checkingPermission = false;
     }
@@ -601,6 +613,15 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
 
   bool get _sameActor =>
       SupabaseBackend.client.auth.currentUser?.id == widget.actor;
+
+  void _initialPasswordReissued() {
+    if (!mounted || !_sameActor) return;
+    widget.onReissued?.call();
+    setState(() {
+      _result = null;
+      _existingAccountCode = null;
+    });
+  }
 
   Future<void> _createInvite() async {
     if (!_sameActor ||
@@ -739,14 +760,15 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
                   title: Text(widget.employee.name),
                   subtitle: Text(widget.employee.phone),
                 ),
-                if (result == null &&
-                    widget.repository.registrationIsAdministrator)
+                // A resumed invitation already has a result. Keep recovery
+                // available when opening its QR/guide from the employee list.
+                if (widget.repository.registrationIsAdministrator)
                   EmployeeInvitationResumeCard(
                     workerId: widget.employee.id,
                     onLegacyRetired: _createAndOpenSms,
+                    onReissued: _initialPasswordReissued,
                   ),
-                if (result == null &&
-                    !widget.repository.registrationIsAdministrator &&
+                if (!widget.repository.registrationIsAdministrator &&
                     widget.repository.registrationCanEdit &&
                     widget.employee.invitationId != null)
                   EmployeeInitialPasswordRotationCard(
@@ -755,6 +777,7 @@ class _EmployeeDistributionPageState extends State<_EmployeeDistributionPage> {
                     ),
                     workerId: widget.employee.id,
                     invitationId: widget.employee.invitationId!,
+                    onReissued: _initialPasswordReissued,
                   ),
                 if (_error != null)
                   Text(

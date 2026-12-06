@@ -361,17 +361,19 @@ class RegistrationInitialSetupDetails extends StatelessWidget {
     final value = setup;
     if (value == null ||
         value.applicable == null ||
-        value.unknownReason.isNotEmpty)
+        value.unknownReason.isNotEmpty) {
       return Text(
         tr('初期準備ガイドの状況は未確認です。', 'Preparation-guide status is unverified.'),
       );
-    if (value.isNotApplicable)
+    }
+    if (value.isNotApplicable) {
       return Text(
         tr(
           '閲覧者は初期準備ガイドの対象外です。',
           'The preparation guide does not apply to viewers.',
         ),
       );
+    }
     final workspace = value.workspace!;
     final required = workspace.progress.required;
     return Column(

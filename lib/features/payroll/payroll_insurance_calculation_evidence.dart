@@ -49,8 +49,9 @@ class PayrollInsuranceCalculationEvidence {
       final kind = entry.value.$1;
       // A saved non-enrollment condition suppresses only a zero row. Preserve
       // any nonzero deduction, including an override, so printed totals reconcile.
-      if (recorded && conditions[entry.value.$2] == false && amount == 0)
+      if (recorded && conditions[entry.value.$2] == false && amount == 0) {
         continue;
+      }
       String formula;
       if (!recorded) {
         formula = '控除額 ${insuranceEvidenceMoney(amount)}（計算根拠の保存記録なし）';
@@ -152,8 +153,9 @@ class PayrollInsuranceCalculationEvidence {
 
   static int? _month(Object? value) {
     if (value is! String ||
-        !RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(value))
+        !RegExp(r'^20\d{2}-(0[1-9]|1[0-2])-01$').hasMatch(value)) {
       return null;
+    }
     return int.parse(value.substring(0, 4)) * 12 +
         int.parse(value.substring(5, 7));
   }

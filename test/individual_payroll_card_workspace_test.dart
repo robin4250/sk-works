@@ -30,21 +30,23 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
         requests.add(r);
-        if (r.url.path == '/rest/v1/worker_payroll_settings')
+        if (r.url.path == '/rest/v1/worker_payroll_settings') {
           return http.Response(
             '[]',
             200,
             headers: {'content-type': 'application/json'},
             request: r,
           );
+        }
         if (r.url.path ==
-            '/rest/v1/rpc/individual_payroll_setting_target_company')
+            '/rest/v1/rpc/individual_payroll_setting_target_company') {
           return http.Response(
             jsonEncode(company),
             200,
             headers: {'content-type': 'application/json'},
             request: r,
           );
+        }
         return http.Response(
           jsonEncode(reply),
           status,

@@ -64,11 +64,13 @@ class CompanySealPngRepository implements CompanySealPngSource {
         throw StateError('保存したPNGを確認できません。');
       }
       png = CompanyUploadedSealPng.fromBase64(encoded, expectedSha256: hash);
-      if (raw['width'] != png.width || raw['height'] != png.height)
+      if (raw['width'] != png.width || raw['height'] != png.height) {
         throw StateError('保存したPNGの大きさが一致しません。');
+      }
     }
-    if (raw['enabled'] == true && png == null)
+    if (raw['enabled'] == true && png == null) {
       throw StateError('会社角印のPNGがありません。');
+    }
     return CompanySealPngSettings(
       company: company,
       available: true,
@@ -107,8 +109,9 @@ class CompanySealPngRepository implements CompanySealPngSource {
     CompanyUploadedSealPng? png,
     required bool enabled,
   }) async {
-    if (!settings.available || _client.auth.currentUser == null)
+    if (!settings.available || _client.auth.currentUser == null) {
       throw StateError('PNGの保存はまだ利用できません。');
+    }
     final lease = _lease();
     try {
       final raw = await _client.rpc(

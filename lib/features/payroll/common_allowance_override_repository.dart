@@ -17,8 +17,9 @@ bool _version(Object? value) =>
 bool _month(Object? value) {
   if (value is! String ||
       !RegExp(r'^[0-9]{4}-(0[1-9]|1[0-2])-01$').hasMatch(value) ||
-      value.startsWith('0000'))
+      value.startsWith('0000')) {
     return false;
+  }
   final parsed = DateTime.tryParse(value);
   return parsed != null &&
       parsed.day == 1 &&
@@ -208,8 +209,9 @@ class CommonAllowanceOverrideWorkspace {
       'legacy_slots',
       'frozen',
     ]) {
-      if (jsonEncode(snapshot[field]) != jsonEncode(x[field]))
+      if (jsonEncode(snapshot[field]) != jsonEncode(x[field])) {
         throw const FormatException('Allowance source receipt differs');
+      }
     }
     final history = (x['history'] as List).map(_object).toList();
     for (final row in history) {
@@ -351,8 +353,9 @@ class SupabaseCommonAllowanceOverrideRepository
     final proof = entryAccess;
     if (proof == null ||
         !proof.isOpen ||
-        args['p_company_id'] != proof.companyId)
+        args['p_company_id'] != proof.companyId) {
       throw StateError('Secondary payroll entry required');
+    }
     final access = proof.access;
     args = {...args, 'p_access': access};
     final captured = client.auth.currentSession;
@@ -413,16 +416,18 @@ class SupabaseCommonAllowanceOverrideRepository
     );
     if (raw['operation_id'] != command.operationId ||
         raw['committed_revision'] != command.workspace.revision + 1 ||
-        value.revision != command.workspace.revision + 1)
+        value.revision != command.workspace.revision + 1) {
       throw StateError('Allowance save unconfirmed');
+    }
     final source = value.sources
         .where((s) => s.key == command.source.key)
         .firstOrNull;
     if (source?.active?.mode != command.mode ||
         source?.active?.rateYen != command.rateYen ||
         source?.active?.legacySlot != command.legacySlot ||
-        source?.active?.startsOn != command.workspace.month)
+        source?.active?.startsOn != command.workspace.month) {
       throw StateError('Allowance save differs');
+    }
     return value;
   }
 
@@ -440,13 +445,15 @@ class SupabaseCommonAllowanceOverrideRepository
         raw['company_id'] != w.companyId ||
         raw['worker_id'] != w.workerId ||
         raw['operation_id'] != command.operationId ||
-        !['not_found', 'applied'].contains(raw['state']))
+        !['not_found', 'applied'].contains(raw['state'])) {
       throw StateError('Allowance operation unavailable');
+    }
     if (raw['state'] == 'not_found') return false;
     final result = _object(raw['result']);
     if (result['operation_id'] != command.operationId ||
-        result['committed_revision'] != w.revision + 1)
+        result['committed_revision'] != w.revision + 1) {
       throw StateError('Allowance operation differs');
+    }
     CommonAllowanceOverrideWorkspace.parse(
       result,
       companyId: w.companyId,

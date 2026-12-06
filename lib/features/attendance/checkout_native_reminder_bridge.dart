@@ -54,8 +54,9 @@ class CheckoutNativeReminderBridge {
     if (_disposed || source is! String || !validSourceId(source)) return false;
     switch (call.method) {
       case 'notificationTapped':
-        if (!_taps.hasListener)
+        if (!_taps.hasListener) {
           return false; // Native retains a cold-start tap.
+        }
         _taps.add(source);
         return false; // A fresh server check must explicitly acknowledge it.
       case 'notificationDue':
@@ -97,8 +98,9 @@ class CheckoutNativeReminderBridge {
     required String sourceId,
     required DateTime fireAt,
   }) async {
-    if (!validSourceId(sourceId))
+    if (!validSourceId(sourceId)) {
       throw ArgumentError.value(sourceId, 'sourceId');
+    }
     if (!isSupported) return NativeReminderScheduleResult.unavailable;
     try {
       final result = await _channel
@@ -112,10 +114,12 @@ class CheckoutNativeReminderBridge {
           ? NativeReminderScheduleResult.scheduled
           : NativeReminderScheduleResult.unavailable;
     } on PlatformException catch (error) {
-      if (error.code == 'permission_denied')
+      if (error.code == 'permission_denied') {
         return NativeReminderScheduleResult.permissionDenied;
-      if (error.code == 'cancelled')
+      }
+      if (error.code == 'cancelled') {
         return NativeReminderScheduleResult.cancelled;
+      }
       return NativeReminderScheduleResult.unavailable;
     } on MissingPluginException {
       return NativeReminderScheduleResult.unavailable;
@@ -123,8 +127,9 @@ class CheckoutNativeReminderBridge {
   }
 
   Future<bool> cancel(String sourceId) async {
-    if (!validSourceId(sourceId))
+    if (!validSourceId(sourceId)) {
       throw ArgumentError.value(sourceId, 'sourceId');
+    }
     return _cancel('cancel', <String, String>{'sourceId': sourceId});
   }
 
@@ -136,8 +141,9 @@ class CheckoutNativeReminderBridge {
   );
 
   Future<bool> acknowledgePendingTap(String sourceId) async {
-    if (!validSourceId(sourceId))
+    if (!validSourceId(sourceId)) {
       throw ArgumentError.value(sourceId, 'sourceId');
+    }
     return _cancel('acknowledgePendingTap', <String, String>{
       'sourceId': sourceId,
     });

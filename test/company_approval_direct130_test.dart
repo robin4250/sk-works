@@ -125,18 +125,20 @@ void main() {
           await t.pumpAndSettle();
         } else {
           expect(find.byType(AlertDialog), findsNothing);
-          if (action == 'copy')
+          if (action == 'copy') {
             expect((calls['Clipboard.setData'] as Map)['text'], code);
+          }
           if (action == 'sms') {
             final uri = Uri.parse((calls['launch'] as Map)['url']);
             expect(uri.scheme, 'sms');
             expect(uri.path, '+819000000001');
-            expect(uri.queryParameters['body'], contains('\n\n$code\n\n'));
-            expect(uri.queryParameters['body'], contains('承認コード'));
+            expect(uri.queryParameters['body'], startsWith('$code\n\n\n'));
+            expect(uri.queryParameters['body'], contains('最初に上のコードをコピーしてください'));
             expect(uri.queryParameters['body'], isNot(contains('招待コード')));
           }
-          if (action == 'share')
+          if (action == 'share') {
             expect((calls['share'] as Map)['text'], contains(code));
+          }
         }
         expect(writes, 0);
       }
@@ -162,8 +164,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData')
+        if (call.method == 'Clipboard.setData') {
           copied = (call.arguments as Map)['text'] as String;
+        }
         return null;
       });
       addTearDown(

@@ -167,8 +167,9 @@ class _SiteOrderWorkflowPageState extends State<SiteOrderWorkflowPage> {
                 beforeId: last['package_id'].toString(),
               );
               final result = values.map(_entry).toList(growable: false);
-              if (!mounted || api.invalidated || _scopeRetired)
+              if (!mounted || api.invalidated || _scopeRetired) {
                 throw StateError('開き直してください。');
+              }
               setState(() {
                 _rows.addAll(values);
                 _more = values.length == 50;

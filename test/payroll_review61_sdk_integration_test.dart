@@ -54,10 +54,11 @@ Future<String> _sql(String value) async {
     '-c',
     value,
   ]);
-  if (result.exitCode != 0)
+  if (result.exitCode != 0) {
     throw StateError(
-      'Local fixture preparation failed: ' + result.stderr.toString(),
+      'Local fixture preparation failed: ${result.stderr}',
     );
+  }
   return result.stdout.toString().trim();
 }
 
@@ -91,14 +92,10 @@ void main() {
         );
         clients.add(client);
         final email =
-            'sdk-card60-' +
-            DateTime.now().microsecondsSinceEpoch.toString() +
-            '-' +
-            role +
-            '@example.test';
+            'sdk-card60-${DateTime.now().microsecondsSinceEpoch}-$role@example.test';
         const password = 'Synthetic-SDK-card60-password';
         final signup = await http.post(
-          Uri.parse(config['authUrl'].toString() + '/signup'),
+          Uri.parse('${config['authUrl']}/signup'),
           headers: {'content-type': 'application/json'},
           body: jsonEncode({'email': email, 'password': password}),
         );

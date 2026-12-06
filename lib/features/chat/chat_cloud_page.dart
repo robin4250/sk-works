@@ -18,6 +18,8 @@ import '../notifications/notification_bell.dart';
 import '../../international/language_controller.dart';
 import 'chat_appearance_page.dart';
 import 'chat_cloud_repository.dart';
+import 'chat_audience_notice.dart';
+import 'chat_group_header.dart';
 import 'chat_group_delete_confirmation.dart';
 import 'chat_friends_page.dart';
 import 'chat_direct_search_page.dart';
@@ -388,8 +390,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
 
       if (!mounted ||
           repository.currentUserId != actor ||
-          _dispatchEpoch != lineEpoch)
+          _dispatchEpoch != lineEpoch) {
         return;
+      }
       setState(() {
         if (_readScope != scope) {
           _dispatchEpoch++;
@@ -1056,8 +1059,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
       final priorities = await repository.prioritizedSiteGroupIds();
       if (!mounted ||
           repository.currentUserId != actor ||
-          _dispatchEpoch != lineEpoch)
+          _dispatchEpoch != lineEpoch) {
         return;
+      }
       final previous = {for (final group in _groups) group['id']: group};
       setState(() {
         _groups = [
@@ -2043,13 +2047,16 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     final groupId = _selectedGroupId;
     final selectedGroup = _selectedGroup;
     if (repository == null || groupId == null) return;
+    final actor = repository.currentUserId;
+    if (actor == null) return;
 
     try {
       final members = _isCustomGroup(selectedGroup)
           ? await repository.loadCustomGroupMembers(groupId)
           : await repository.loadGroupMembers(groupId);
-      if (!mounted) return;
+      if (!mounted || repository.currentUserId != actor || _selectedGroupId != groupId) return;
       final customGroup = _isCustomGroup(selectedGroup);
+      if (customGroup && members.isEmpty) throw StateError('参加者情報を確認できません。');
       var lineSources = <Map<String, dynamic>>[];
       if (_lineAvailable && customGroup) {
         try {
@@ -2060,10 +2067,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
           /* Existing member controls remain available during server rollout. */
         }
       }
-      if (!mounted) return;
+      if (!mounted || repository.currentUserId != actor || _selectedGroupId != groupId) return;
       await showTaskPage<void>(
         context: context,
-        pageTitle: SkoLanguageController.tr('参加メンバー'),
+        pageTitle: SkoLanguageController.tr('閲覧範囲・参加者'),
         useRootNavigator: false,
         builder: (sheetContext) => LineReleaseOverlay(
           guardLine: lineSources.isNotEmpty,
@@ -2071,6 +2078,12 @@ class _ChatCloudPageState extends State<ChatCloudPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                ChatAudienceNotice(
+                  group: selectedGroup ?? const {},
+                  members: customGroup ? members : null,
+                  currentUserId: repository.currentUserId,
+                  lineLinked: lineSources.isNotEmpty || selectedGroup?['line_binding_enabled'] == true,
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: CompanyLogoText113(
@@ -2151,7 +2164,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                       SkoLanguageController.tr('グループ名未取得'),
                                 ),
                                 subtitle: CompanyLogoText113(
-                                  SkoLanguageController.tr('LINEトーク'),
+                                  SkoLanguageController.tr('LINEの連携元（SKO参加者とは別）'),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: source['primary_group_id'] == null
@@ -2202,6 +2215,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                                     ? SkoLanguageController.tr("長押しで追放")
                                     : member['company_name']?.toString() ?? '',
                               ),
+                              trailing: isMe ? Chip(label: CompanyLogoText113(SkoLanguageController.tr('あなた'))) : null,
                               onLongPress: !customGroup || isMe
                                   ? null
                                   : () async {
@@ -2438,7 +2452,7 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             onPressed: _closeConversation,
                             icon: const Icon(Icons.arrow_back_ios_new),
                           ),
-                    title: selected == null
+                    title: selected == null || _isCustomGroup(selected)
                         ? CompanyLogoText113(
                             SkoLanguageController.tr("チャット"),
                             style: TextStyle(fontWeight: FontWeight.w900),
@@ -2501,8 +2515,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                           tooltip: SkoLanguageController.tr('トーク機能'),
                           onSelected: (value) {
                             if (value == 'group_settings') _editGroupPhoto();
-                            if (value == 'delete_group')
+                            if (value == 'delete_group') {
                               _deleteCustomGroup(selected);
+                            }
                             if (value == 'line_sender') _editLineSender();
                             if (value == 'add_line') _addLineToSelectedGroup();
                             if (value == 'notes') _openNotes();
@@ -2615,6 +2630,10 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                             ),
                           ),
                         ],
+                        if (selected != null && !_isCustomGroup(selected))
+                          ChatAudienceNotice(group: selected,
+                            onTap: _showSelectedGroupMembers,
+                            lineLinked: selected['line_binding_enabled'] == true),
                         Expanded(
                           child: switch (_tab) {
                             _ChatTab.all =>
@@ -2805,19 +2824,13 @@ class _ChatCloudPageState extends State<ChatCloudPage>
                 ),
               ),
             if (_isCustomGroup(_selectedGroup))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonalIcon(
-                    onPressed: _inviteFriendToSelectedGroup,
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: CompanyLogoText113(
-                      SkoLanguageController.tr("友達を招待"),
-                      style: TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                ),
+              ChatGroupHeader(
+                key: ValueKey('participants:$_selectedGroupId:${_repository?.currentUserId}:$_dispatchEpoch'),
+                name: _selectedGroup?['display_name']?.toString() ?? _selectedGroup?['name']?.toString() ?? '',
+                currentActor: () => _repository?.currentUserId,
+                loadMembers: () => _repository!.loadCustomGroupMembers(_selectedGroupId!),
+                onInvite: _inviteFriendToSelectedGroup,
+                onOpenMembers: _showSelectedGroupMembers,
               ),
             Expanded(
               child: _messages.isEmpty
@@ -3122,8 +3135,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
         if (!mounted ||
             confirmed != true ||
             _repository?.currentUserId != actor ||
-            _dispatchEpoch != epoch)
+            _dispatchEpoch != epoch) {
           return false;
+        }
         setState(() => _hiddenGroupIds.add(groupId));
         await _saveListPreference(
           'hidden',
@@ -3277,8 +3291,9 @@ class _ChatCloudPageState extends State<ChatCloudPage>
     if (!mounted ||
         action == null ||
         _repository?.currentUserId != actor ||
-        _dispatchEpoch != epoch)
+        _dispatchEpoch != epoch) {
       return;
+    }
     if (action == 'pin') {
       setState(() {
         if (pinned) {

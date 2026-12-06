@@ -70,8 +70,9 @@ void main() {
       final started = Completer<void>();
       final release = Completer<void>();
       final client = await fixture.client((request) async {
-        if (request.url.path.contains('/auth/'))
+        if (request.url.path.contains('/auth/')) {
           return fixture.response(request, {});
+        }
         started.complete();
         await release.future;
         return fixture.response(request, context());

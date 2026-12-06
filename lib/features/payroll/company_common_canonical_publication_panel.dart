@@ -69,7 +69,7 @@ class _CompanyCommonCanonicalPublicationPanelState
       ) ||
       widget.settings.expectedSource['legacy_adopted'] == true;
   void _parentBusy() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted)
+    if (mounted) {
       widget.onBusyChanged?.call(
         _busy ||
             _confirming ||
@@ -77,6 +77,7 @@ class _CompanyCommonCanonicalPublicationPanelState
             _storageBlocked ||
             _revoked,
       );
+    }
   });
   @override
   void initState() {
@@ -113,8 +114,9 @@ class _CompanyCommonCanonicalPublicationPanelState
   ) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.settings.companyId != widget.settings.companyId ||
-        oldWidget.repository != widget.repository)
+        oldWidget.repository != widget.repository) {
       _revoke();
+    }
   }
 
   void _closeDialog() {
@@ -122,8 +124,9 @@ class _CompanyCommonCanonicalPublicationPanelState
     _dialog = null;
     if (dialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true)
+        if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
           Navigator.of(dialog).pop();
+        }
       });
     }
   }
@@ -147,11 +150,12 @@ class _CompanyCommonCanonicalPublicationPanelState
     if (!_active) {
       _generation++;
       _closeDialog();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _timeline = null;
           _result = null;
         });
+      }
     } else if (!_revoked) {
       unawaited(_load());
     }
@@ -297,8 +301,9 @@ class _CompanyCommonCanonicalPublicationPanelState
         _running ||
         _busy ||
         !widget.canReconcile ||
-        _controller.pending == null)
+        _controller.pending == null) {
       return;
+    }
     _running = true;
     setState(() {
       _busy = true;
@@ -318,8 +323,9 @@ class _CompanyCommonCanonicalPublicationPanelState
         }
       });
     } catch (_) {
-      if (_valid(generation))
+      if (_valid(generation)) {
         setState(() => _error = '結果を確認できません。同じ申請を保持しています。');
+      }
     } finally {
       _finish();
     }

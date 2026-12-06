@@ -10,7 +10,7 @@ void main() {
     final oldPathIndex = source.indexOf("select('avatar_storage_path')");
     final uploadIndex = source.indexOf('uploadBinary', oldPathIndex);
     final profileUpdateIndex =
-        source.indexOf("from('user_profiles').upsert", uploadIndex);
+        source.indexOf(".upsert({", source.indexOf("from('user_profiles')", uploadIndex));
     final oldRemoveIndex =
         source.indexOf('remove([oldPath])', profileUpdateIndex);
     final rollbackRemoveIndex =

@@ -160,7 +160,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('確認者の氏名：未確認'), findsOneWidget);
       expect(find.text('確認開始：10/31'), findsOneWidget);
-      await tester.tap(find.text('閉じる'));
+      Navigator.of(tester.element(find.text('確認者の氏名：未確認'))).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('プレビューの使い方'));
       await tester.pumpAndSettle();

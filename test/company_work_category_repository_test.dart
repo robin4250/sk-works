@@ -68,7 +68,7 @@ void main() {
     await f.login(); final before = await load(); expect(await propose(before), 'night'); expect(f.saveCount, 0);
   });
   test('unconfigured policy never uses editing seed', () async {
-    await f.login(); f.raw['revision'] = 0; final before = await load(); expect(await propose(before), isNull); expect(f.sourceCount, 0);
+    await f.login(); f.raw['revision'] = 0; final before = await load(); expect(await propose(before), isNull); expect(f.sourceCount, 1); expect(f.saveCount, 0);
   });
   test('source identity and timezone are mandatory', () async {
     await f.login(); final before = await load(); final original = {...f.sourceRow};

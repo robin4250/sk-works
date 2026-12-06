@@ -42,6 +42,10 @@ try {
   await db.query('select public.save_manual_company_payroll_rate($1,$2,0,$3::jsonb,true)',[cid,kind,JSON.stringify(value)]);
  }
  const rates={...profile,insurance_mode:'rates',health:true,pension:true,employment:true,child_support:true,nursing:true,birth_date:'1986-10-01',health_base_yen:300000,pension_base_yen:300000,income_mode:'koh'};
+ // Keep this historical rates fixture independent of runner-created months.
+ await db.exec('reset role');
+ await db.query("delete from public.payroll_statements where company_id=$1 and worker_id=$2 and period_start not in ('2026-08-01','2026-09-01')",[cid,wid]);
+ await actor();
  await save(0,rates);const automatic=await statement();assert.equal(automatic.detail.tax_calculation.social_yen,46725);
  const signatures=['payroll_tax_private.validate_conditions(jsonb)','payroll_tax_private.calculate(uuid,uuid,date,date,bigint,bigint)','payroll_tax_private.read_conditions(uuid,uuid)','private.apply_payroll_custom_money()'];
  const metadata=async()=>(await db.query(`select oid,proowner,proacl,proconfig,prosecdef,provolatile from pg_proc where oid=any($1::regprocedure[]) order by oid`,[signatures])).rows;

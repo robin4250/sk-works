@@ -1,0 +1,13 @@
+{
+  "内容を修正": "Details edited",
+  "申請を取り下げ": "Application withdrawn",
+  "負担先を変更": "Cost allocation changed",
+  "精算方法を設定": "Settlement method set",
+  "申請を変更": "Application changed",
+  "担当：{name}": "Reviewer: {name}",
+  "負担先：{destination}": "Cost allocated to: {destination}",
+  "精算方法：{method}": "Settlement method: {method}",
+  "修正前：{description}　{amount}円": "Before: {description}  ¥{amount}",
+  "修正後：{description}　{amount}円": "After: {description}  ¥{amount}",
+  "メモ：{memo}": "Memo: {memo}"
+}

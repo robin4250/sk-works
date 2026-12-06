@@ -1,0 +1,194 @@
+--- a/lib/features/support/support_card_selection_policy163.dart
++++ b/lib/features/support/support_card_selection_policy163.dart
+@@ -0,0 +1,7 @@
++/// Shared exclusions for company support IDs. Business grants remain scoped
++/// to each issued ID; this list does not alter ordinary company main-ID menus.
++const supportExcludedCardKeys163 = <String>{
++  'home_attention', 'traffic_guidance', 'profile', 'friends', 'line_talk',
++  'site_register', 'help',
++  'company_documents', 'admin_sites', 'vehicle_routes', 'appearance', 'albums',
++};
+--- a/lib/features/support/issued_support_repository147.dart
++++ b/lib/features/support/issued_support_repository147.dart
+@@ -1,6 +1,7 @@
+ import 'package:supabase_flutter/supabase_flutter.dart';
+ import '../shared/trade_document_form_session.dart';
+ import '../people/member_card_permission.dart';
++import 'support_card_selection_policy163.dart';
+ 
+ bool _id(Object? value) =>
+     value is String &&
+@@ -121,7 +122,9 @@
+       value['company_name'],
+       value['enabled'],
+       value['contracted_seats'],
+-      List.unmodifiable(keys.cast<String>()),
++      List.unmodifiable(keys.cast<String>().where(
++        (key) => !supportExcludedCardKeys163.contains(key),
++      )),
+       List.unmodifiable(rows),
+     );
+   }
+@@ -185,6 +188,8 @@
+   Future<void> approve(IssuedSupport147 row);
+   Future<void> rename(IssuedSupport147 row, String name);
+   Future<void> manage(IssuedSupport147 row, String action);
++  Future<void> requestFull(IssuedSupport147 row) =>
++      throw UnsupportedError('Full-access upgrade unavailable');
+ }
+ 
+ class SupportIssuerRepository147 implements SupportIssuerGateway147 {
+@@ -279,6 +284,23 @@
+     sub: row.id,
+   );
+   @override
++  Future<void> requestFull(IssuedSupport147 row) => _rpc<void>(
++    'request_issued_support_full160',
++    {'p_sub_id': row.id, 'p_expected_revision': row.revision},
++    (value, actor) {
++      if (value is! Map ||
++          value['protocol'] != 'sko-support-full-request-v1' ||
++          value['actor_id'] != actor ||
++          value['company_id'] != companyId ||
++          value['sub_id'] != row.id ||
++          value['requested_profile'] != 'company_full_support' ||
++          value['approval_pending'] != true ||
++          value['access_effective'] != false) {
++        throw StateError('Full-access request not verified');
++      }
++    },
++  );
++  @override
+   Future<void> manage(IssuedSupport147 row, String action) => _change(
+     'manage_issued_support147',
+     {
+--- a/lib/features/home/home_viewer_policy71.dart
++++ b/lib/features/home/home_viewer_policy71.dart
+@@ -1,4 +1,5 @@
+ import 'home_membership_repository.dart';
++import '../support/support_card_selection_policy163.dart';
+ 
+ /// UI routing never grants a capability. The destination keeps its server guard.
+ const viewerPersonalActionKeys = <String>{
+@@ -20,8 +21,14 @@
+   'route_visit_recover',
+ };
+ 
++// These personal/common cards are not selectable for a company support ID,
++// including full-access support. Ordinary main-ID menus retain their choices.
++const supportExcludedActionKeys = supportExcludedCardKeys163;
++
+ bool viewerHomeActionVisible(HomeIdentity identity, String key) =>
+-    (!identity.isSupportAccount || !viewerPersonalActionKeys.contains(key)) &&
++    (!identity.isSupportAccount ||
++        (!viewerPersonalActionKeys.contains(key) &&
++         !supportExcludedActionKeys.contains(key))) &&
+     (identity.role != 'viewer' ||
+         (key == 'attendance_today'
+             ? identity.can('can_view_card_attendance_today')
+--- a/test/support_home148_test.dart
++++ b/test/support_home148_test.dart
+@@ -19,6 +19,18 @@
+         'document_register',
+         'qualification_register',
+         'attendance_verify',
++        'home_attention',
++        'traffic_guidance',
++        'profile',
++        'friends',
++        'line_talk',
++        'site_register',
++        'help',
++        'company_documents',
++        'admin_sites',
++        'vehicle_routes',
++        'appearance',
++        'albums',
+       ]) {
+         expect(viewerHomeActionVisible(support, key), false, reason: key);
+       }
+@@ -26,7 +38,7 @@
+         'employee_resources',
+         'people',
+         'attendance_today',
+-        'company_documents',
++        'shift_schedule',
+       ]) {
+         expect(viewerHomeActionVisible(support, key), true, reason: key);
+       }
+@@ -51,6 +63,9 @@
+       );
+       expect(viewerHomeActionVisible(allowed, 'attendance_today'), true);
+       expect(viewerHomeActionVisible(allowed, 'clock_in'), false);
++      for (final key in supportExcludedActionKeys) {
++        expect(viewerHomeActionVisible(allowed, key), false, reason: key);
++      }
+     },
+   );
+   test('an ordinary company manager keeps personal employee actions', () {
+@@ -61,5 +76,8 @@
+     );
+     expect(manager.isSupportAccount, false);
+     expect(viewerHomeActionVisible(manager, 'clock_in'), true);
++    for (final key in supportExcludedActionKeys) {
++      expect(viewerHomeActionVisible(manager, key), true, reason: key);
++    }
+   });
+ }
+--- a/test/issued_support147_test.dart
++++ b/test/issued_support147_test.dart
+@@ -20,12 +20,16 @@
+ class Gateway extends SupportIssuerGateway147 {
+   final changes = StreamController<void>.broadcast(sync: true);
+   bool? full;
++  int fullRequests = 0;
++  List<Map<String, dynamic>> rows = [];
++  @override
++  Future<void> requestFull(IssuedSupport147 row) async { fullRequests++; }
+   Set<String>? reads;
+   @override
+   Stream<void> get identityChanges => changes.stream;
+   @override
+   Future<IssuedSupportWorkspace147> load() async =>
+-      IssuedSupportWorkspace147.parse(workspace(), actor, company);
++      IssuedSupportWorkspace147.parse({...workspace(), 'items': rows}, actor, company);
+   @override
+   Future<SupportIssuedInvite147> create(
+     String name,
+@@ -51,6 +55,36 @@
+ }
+ 
+ void main() {
++  test('support card choices exclude agreed common cards and preserve business choices', () {
++    final parsed = IssuedSupportWorkspace147.parse({
++      ...workspace(),
++      'card_keys': ['company_documents', 'admin_sites', 'vehicle_routes',
++                    'employee_resources', 'attendance_list', 'payroll_review'],
++    }, actor, company);
++    expect(parsed.cards, ['employee_resources', 'attendance_list', 'payroll_review']);
++  });
++
++  testWidgets('full upgrade requires explicit confirmation for the active read-only ID', (tester) async {
++    final g = Gateway(); addTearDown(g.changes.close);
++    g.rows = [{
++      'sub_id': '33333333-3333-4333-8333-333333333333',
++      'issued_name': '仮名テストID', 'revision': 4, 'state': 'active',
++      'company_state': 'enabled', 'recipient_name': '仮名担当者',
++      'recipient_contact': null, 'can_approve': false, 'can_rotate': false,
++      'requested_access_profile': 'company_read_only',
++    }];
++    await tester.pumpWidget(MaterialApp(home: Scaffold(body: IssuedSupportPage147(repository: g))));
++    await tester.pumpAndSettle();
++    await tester.tap(find.text('フルアクセスへ変更')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 0);
++    expect(find.textContaining('再承認まで利用は一時停止'), findsOneWidget);
++    await tester.tap(find.text('キャンセル')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 0);
++    await tester.tap(find.text('フルアクセスへ変更')); await tester.pumpAndSettle();
++    await tester.tap(find.text('確認して実行')); await tester.pumpAndSettle();
++    expect(g.fullRequests, 1);
++  });
++
+   test(
+     'issuer workspace rejects another actor or company and unknown cards',
+     () {

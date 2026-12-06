@@ -21,7 +21,7 @@ void main() {
   test('payroll PDF mirrors adopted A4 grid form', () {
     final source = read('lib/features/payroll/payroll_pdf_service.dart');
     expect(source, contains('PdfPageFormat.a4,'));
-    expect(source, contains('給与明細書'));
+    expect(source, contains('給 与 明 細 書'));
     expect(source, contains('出勤日数'));
     expect(source, contains('基本給'));
     expect(source, contains('健康保険料'));

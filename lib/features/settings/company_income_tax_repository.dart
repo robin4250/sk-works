@@ -35,28 +35,32 @@ String incomeTaxCivilDateText(PayrollDate date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
 int _daysInMonth(int year, int month) {
-  if (month == 2)
+  if (month == 2) {
     return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) ? 29 : 28;
+  }
   return [4, 6, 9, 11].contains(month) ? 30 : 31;
 }
 
 String incomeTaxExclusiveEnd(String includedLastDay) {
   final date = parseIncomeTaxDate(includedLastDay);
-  if (date.day < _daysInMonth(date.year, date.month))
+  if (date.day < _daysInMonth(date.year, date.month)) {
     return incomeTaxCivilDateText(
       PayrollDate(date.year, date.month, date.day + 1),
     );
-  if (date.month < 12)
+  }
+  if (date.month < 12) {
     return incomeTaxCivilDateText(PayrollDate(date.year, date.month + 1, 1));
+  }
   return incomeTaxCivilDateText(PayrollDate(date.year + 1, 1, 1));
 }
 
 String incomeTaxIncludedLastDay(String exclusiveEnd) {
   final date = parseIncomeTaxDate(exclusiveEnd);
-  if (date.day > 1)
+  if (date.day > 1) {
     return incomeTaxCivilDateText(
       PayrollDate(date.year, date.month, date.day - 1),
     );
+  }
   final year = date.month == 1 ? date.year - 1 : date.year;
   final month = date.month == 1 ? 12 : date.month - 1;
   return incomeTaxCivilDateText(
@@ -163,8 +167,9 @@ Map<String, dynamic> validateIncomeTaxValue(
   final uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
   );
-  if (!uuid.hasMatch(companyId) || !uuid.hasMatch(tableId))
+  if (!uuid.hasMatch(companyId) || !uuid.hasMatch(tableId)) {
     throw const FormatException('資料の会社情報を確認できません');
+  }
   final year = value['calendar_year'];
   if (year is! int ||
       year < 1000 ||
@@ -181,8 +186,9 @@ Map<String, dynamic> validateIncomeTaxValue(
     'publisher',
     'file_name',
   ]) {
-    if (value[key] is! String || (value[key] as String).trim().isEmpty)
+    if (value[key] is! String || (value[key] as String).trim().isEmpty) {
       throw const FormatException('資料情報を確認してください');
+    }
   }
   final start = parseIncomeTaxDate(value['starts_on'] as String);
   final end = parseIncomeTaxDate(value['ends_before'] as String);
@@ -315,8 +321,9 @@ class CompanyIncomeTaxTablesData {
       date: parseIncomeTaxDate(date),
       kind: kindEnums[kind]!,
     );
-    if (projected?.tableId != selected?.id)
+    if (projected?.tableId != selected?.id) {
       throw const FormatException('適用候補の資料を確認できません');
+    }
     final day = parseIncomeTaxDate(date);
     if (selected != null &&
         (!selected.officialVerified ||

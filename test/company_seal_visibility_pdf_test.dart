@@ -53,7 +53,7 @@ void main() {
     expect(legacy.payerCompanySealEnabled, isTrue);
   });
 
-  test('three PDFs hide only company seal and preserve company text geometry', () async {
+  test('three PDFs hide only company seal and retain adopted issuer geometry', () async {
     final configured = Platform.environment['SKO_PDF_OUTPUT_DIR'];
     final output = configured == null
         ? Directory.systemTemp.createTempSync('sko-seal-visibility-')
@@ -133,6 +133,8 @@ void main() {
 import fitz,json,sys
 from pathlib import Path
 out={}
+seal_sizes={'invoice':(21,20.2197),'payroll':(32,32),'certificate':(55,55)}
+issuer_left={'invoice':(149.1378,158.6378),'payroll':(38,38),'certificate':(446.2598,487.4688)}
 for kind in ['invoice','payroll','certificate']:
     pair={}
     for enabled in ['on','off']:
@@ -140,13 +142,18 @@ for kind in ['invoice','payroll','certificate']:
         page=doc[0]
         spans=[s for b in page.get_text('dict')['blocks'] for l in b.get('lines',[]) for s in l['spans']]
         company=[s['bbox'] for s in spans if s['text']=='株式会社青空工業']
-        seals=[d for d in page.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['color'][2]<.1 and d['rect'].width>=30 and d['rect'].height>=30]
-        personal=[d for d in page.get_drawings() if d['color'] and d['color'][0]>.7 and d['color'][1]<.2 and d['color'][2]<.2 and 10<d['rect'].width<30 and 10<d['rect'].height<30]
+        seals=[d for d in page.get_drawings() if d['color'] and d['color'][0]>.9 and d['color'][1]<.1 and d['color'][2]<.1 and all(abs(actual-expected)<.02 for actual,expected in zip((d['rect'].width,d['rect'].height),seal_sizes[kind]))]
+        personal=[d for d in page.get_drawings() if d['color'] and .7<d['color'][0]<.9 and d['color'][1]<.2 and d['color'][2]<.2 and 10<d['rect'].width<30 and 10<d['rect'].height<30]
         pair[enabled]={'personal_count':len(personal),'company':company,'seal_count':len(seals),'pages':len(doc),'size':[page.rect.width,page.rect.height],'text':page.get_text()}
     assert pair['on']['seal_count']>0,(kind,pair)
     assert pair['off']['seal_count']==0,(kind,pair)
-    assert pair['on']['company']==pair['off']['company'],(kind,pair)
-    assert pair['on']['company'],(kind,pair)
+    assert len(pair['on']['company'])==len(pair['off']['company'])==1,(kind,pair)
+    on,off=pair['on']['company'][0],pair['off']['company'][0]
+    # Invoice/certificate center or right-align the issuer after removing the
+    # seal. Freeze both adopted positions instead of requiring the old layout.
+    assert abs(on[0]-issuer_left[kind][0])<.02 and abs(off[0]-issuer_left[kind][1])<.02,(kind,pair)
+    assert abs((on[2]-on[0])-(off[2]-off[0]))<.02,(kind,pair)
+    assert abs(on[1]-off[1])<.02 and abs(on[3]-off[3])<.02,(kind,pair)
     if kind!='certificate':
         assert pair['off']['personal_count']>0,(kind,pair)
         assert pair['on']['personal_count']==pair['off']['personal_count'],(kind,pair)

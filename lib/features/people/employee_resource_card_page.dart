@@ -1,4 +1,5 @@
 import '../../widgets/task_page.dart';
+
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -15,6 +16,8 @@ import '../../data/supabase_backend.dart';
 import '../../international/language_controller.dart';
 import '../../international/language_switcher.dart';
 import 'employee_resource_card_repository.dart';
+import '../auth/sdk_session_replay_baseline.dart';
+import '../auth/secondary_reset_session_guard.dart';
 
 String _t(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
 String _newResourceId() {
@@ -91,6 +94,7 @@ class _ResourceState extends State<EmployeeResourceCardPage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.companyId != widget.companyId ||
         oldWidget.repositoryOverride != widget.repositoryOverride) {
+      unawaited(_repo?.closeQualificationAppend142());
       _auth?.cancel();
       _scopeEpoch++;
       _picking = null;
@@ -110,6 +114,7 @@ class _ResourceState extends State<EmployeeResourceCardPage>
   @override
   void dispose() {
     _generation++;
+    unawaited(_repo?.closeQualificationAppend142());
     _auth?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -117,6 +122,12 @@ class _ResourceState extends State<EmployeeResourceCardPage>
 
   String _message(Object error) {
     if (error is EmployeeResourceOutcomeUnconfirmed) {
+      if (_repo?.hasPendingQualificationPhoto142 == true) {
+        return _t(
+          '写真の保存結果が未確認です。「写真の保存結果を確認」を押してください。写真は再送しません。',
+          'The photo result is unconfirmed. Use Check photo result; the photo will not be uploaded again.',
+        );
+      }
       return _t(
         '保存結果を確認できません。再送せず、再読み込みして保存済みの内容や申請状況を確認してください。',
         'The result could not be confirmed. Reload to check the saved data or request status before trying again.',
@@ -194,9 +205,8 @@ class _ResourceState extends State<EmployeeResourceCardPage>
       if (!mounted || !_current(operation)) return;
       await _load();
       if (mounted && _current(operation) && message != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (e) {
       if (_current(operation)) {
@@ -272,6 +282,7 @@ class _ResourceState extends State<EmployeeResourceCardPage>
   );
   bool _recordEditable(EmployeeResourceCardSnapshot snapshot, String? worker) =>
       snapshot.canEdit &&
+      _repo?.hasPendingQualificationPhoto142 != true &&
       worker != null &&
       worker != snapshot.selfWorkerId &&
       snapshot.workers.any((w) => w['id'] == worker && w['status'] == 'active');
@@ -307,7 +318,7 @@ class _ResourceState extends State<EmployeeResourceCardPage>
         changes: changes,
       );
       return _t(
-        '保存しました。写真の変更は本人の申請・確認手続きをご利用ください。',
+        '保存しました。写真は「写真を追加」から登録できます。',
         'Saved. Use the employee submission and review process to replace official photos.',
       );
     });
@@ -362,12 +373,15 @@ class _ResourceState extends State<EmployeeResourceCardPage>
       row['original_verified'] == true ||
       row['status'] == 'verified' ||
       row['license_not_held'] == true;
-  Future<void> _upload(Map<String, dynamic> row) async {
+  Future<void> _upload(
+    Map<String, dynamic> row, {
+    bool qualification = false,
+  }) async {
     if (_picking != null || _busy) return;
     final operation = _operation();
     _picking = operation;
     try {
-      await _pickAndUpload(row, operation);
+      await _pickAndUpload(row, operation, qualification: qualification);
     } catch (e) {
       if (_current(operation)) setState(() => _error = _message(e));
     } finally {
@@ -377,14 +391,20 @@ class _ResourceState extends State<EmployeeResourceCardPage>
 
   Future<void> _pickAndUpload(
     Map<String, dynamic> row,
-    _ResourceOperation operation,
-  ) async {
-    if (_busy || _locked(row)) return;
+    _ResourceOperation operation, {
+    bool qualification = false,
+  }) async {
+    if (_busy || (!qualification && _locked(row))) return;
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf', 'heic', 'heif'],
     );
-    if (file == null || !mounted || !_current(operation)) return;
+    if (file == null ||
+        !mounted ||
+        !_current(operation) ||
+        (qualification && _workerId != row['worker_id'])) {
+      return;
+    }
     final size = await file.length();
     if (!mounted || !_current(operation)) return;
     if (size == null || size < 1 || size > 10485760) {
@@ -426,10 +446,36 @@ class _ResourceState extends State<EmployeeResourceCardPage>
       return;
     }
     await _save(operation, () async {
+      if (qualification) {
+        if (_workerId != row['worker_id']) return null;
+        await operation.repository.uploadQualificationPhoto142(
+          row,
+          bytes,
+          mime,
+          isCurrent: () => _current(operation) && _workerId == row['worker_id'],
+        );
+        return _t('資格の写真を追加しました。', 'Qualification photo added.');
+      }
       await operation.repository.upload(row, bytes, mime);
       return _t('書類を保存しました。', 'Document saved.');
     });
   }
+
+  Future<void> _resumeQualificationPhoto142() async {
+    if (_busy || _repo?.hasPendingQualificationPhoto142 != true) return;
+    final operation = _operation();
+    await _save(operation, () async {
+      await operation.repository.resumeQualificationPhoto142();
+      return _t('資格の写真を追加しました。', 'Qualification photo added.');
+    });
+  }
+
+  Widget _photoRecovery142() => OutlinedButton.icon(
+    key: const ValueKey('qualification-photo-result142'),
+    onPressed: _busy ? null : _resumeQualificationPhoto142,
+    icon: const Icon(Icons.fact_check_outlined),
+    label: Text(_t('写真の保存結果を確認', 'Check photo result')),
+  );
 
   Future<void> _publication() async {
     if (_busy) return;
@@ -590,6 +636,8 @@ class _ResourceState extends State<EmployeeResourceCardPage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(_error!),
+                    if (_repo?.hasPendingQualificationPhoto142 == true)
+                      _photoRecovery142(),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _busy ? null : _load,
@@ -604,6 +652,8 @@ class _ResourceState extends State<EmployeeResourceCardPage>
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (_repo?.hasPendingQualificationPhoto142 == true)
+                  _photoRecovery142(),
                 Text(
                   s.canEdit ? _t('編集OK', 'Can edit') : _t('閲覧のみ', 'Read only'),
                   style: Theme.of(context).textTheme.labelLarge,
@@ -728,6 +778,20 @@ class _ResourceState extends State<EmployeeResourceCardPage>
                               if (q[f.$1] != null && q[f.$1] != '')
                                 Text('${f.$2}: ${q[f.$1]}'),
                             _files('qualification', q),
+                            if (_recordEditable(s, q['worker_id'] as String) &&
+                                q['can_edit'] == true)
+                              OutlinedButton.icon(
+                                key: ValueKey(
+                                  'qualification-photo-add142-${q['id']}',
+                                ),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _upload(q, qualification: true),
+                                icon: const Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                ),
+                                label: Text(_t('写真を追加', 'Add photo')),
+                              ),
                             if (s.canEdit && q['can_edit'] == true)
                               TextButton.icon(
                                 onPressed: _busy
@@ -868,13 +932,59 @@ class EmployeeResourceFilePage extends StatefulWidget {
 
 class _FileState extends State<EmployeeResourceFilePage> {
   StreamSubscription<AuthState>? _auth;
+  late final Session? _capturedSession;
+  late final String? _capturedIdentity;
   bool _revoked = false;
+  void _revoke() {
+    if (mounted && !_revoked) setState(() => _revoked = true);
+  }
+
+  bool get _current =>
+      mounted &&
+      !_revoked &&
+      _capturedSession != null &&
+      !_capturedSession.isExpired &&
+      identical(
+        _capturedSession,
+        widget.repository.client.auth.currentSession,
+      ) &&
+      _capturedIdentity != null &&
+      _capturedIdentity ==
+          SecondaryResetSessionGuard.identityOf(
+            widget.repository.client.auth.currentSession,
+          );
   @override
   void initState() {
     super.initState();
-    _auth = widget.repository.authChanges.listen((_) {
-      if (mounted) setState(() => _revoked = true);
-    });
+    _capturedSession = widget.repository.client.auth.currentSession;
+    _capturedIdentity = SecondaryResetSessionGuard.identityOf(_capturedSession);
+    _revoked =
+        _capturedSession == null ||
+        _capturedSession.isExpired ||
+        _capturedIdentity == null;
+    final replay = SdkSessionReplayBaseline(_capturedSession);
+    _auth = widget.repository.authChanges.listen(
+      (event) {
+        if (replay.consume(event, widget.repository.client.auth.currentSession)) {
+          return;
+        }
+        _revoke();
+      },
+      onError: (Object _) => _revoke(),
+      onDone: _revoke,
+    );
+    unawaited(Future<void>.value().then((_) => replay.close()));
+  }
+
+  @override
+  void didUpdateWidget(EmployeeResourceFilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.repository, widget.repository) ||
+        oldWidget.kind != widget.kind ||
+        oldWidget.path != widget.path ||
+        !identical(oldWidget.row, widget.row)) {
+      _revoke();
+    }
   }
 
   @override
@@ -884,12 +994,13 @@ class _FileState extends State<EmployeeResourceFilePage> {
   }
 
   Future<Uint8List> _pdf(PdfPageFormat format) async {
-    if (_revoked || !mounted) throw StateError('Document session changed');
+    if (!_current) throw StateError('Document session changed');
     final bytes = await widget.repository.download(
       widget.kind,
       widget.row,
       widget.path,
     );
+    if (!_current) throw StateError('Document session changed');
     Uint8List pdfBytes;
     if (bytes.length >= 5 && String.fromCharCodes(bytes.take(5)) == '%PDF-') {
       pdfBytes = bytes;
@@ -914,8 +1025,9 @@ class _FileState extends State<EmployeeResourceFilePage> {
       );
       pdfBytes = await doc.save();
     }
+    if (!_current) throw StateError('Document session changed');
     await widget.repository.verifyFile(widget.kind, widget.row, widget.path);
-    if (_revoked || !mounted) throw StateError('Document session changed');
+    if (!_current) throw StateError('Document session changed');
     return pdfBytes;
   }
 
@@ -1009,9 +1121,9 @@ class _EditDialogState extends State<_ResourceEditDialog> {
                           (v ?? '').isNotEmpty &&
                           (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v!) ||
                               DateTime.tryParse(v) == null ||
-                              DateTime.tryParse(
-                                    v,
-                                  )!.toIso8601String().substring(0, 10) !=
+                              DateTime.tryParse(v)!
+                                      .toIso8601String()
+                                      .substring(0, 10) !=
                                   v)) {
                         return _t(
                           '日付はYYYY-MM-DDで入力してください。',

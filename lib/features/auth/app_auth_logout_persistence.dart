@@ -56,20 +56,24 @@ class SharedPreferencesLogoutSessionStorage extends LocalStorage {
 
   @override
   Future<void> persistSession(String value) async {
-    if (!await _preferences.setString(key, value))
+    if (!await _preferences.setString(key, value)) {
       throw StateError('Session storage write was not acknowledged.');
+    }
     await _preferences.reload();
-    if (_preferences.getString(key) != value)
+    if (_preferences.getString(key) != value) {
       throw StateError('Session storage write could not be confirmed.');
+    }
   }
 
   @override
   Future<void> removePersistedSession() async {
-    if (!await _preferences.remove(key))
+    if (!await _preferences.remove(key)) {
       throw StateError('Session storage removal was not acknowledged.');
+    }
     await _preferences.reload();
-    if (_preferences.containsKey(key))
+    if (_preferences.containsKey(key)) {
       throw StateError('Session storage removal could not be confirmed.');
+    }
   }
 }
 
@@ -175,8 +179,9 @@ class AppAuthLogoutPersistence extends LocalStorage
   Future<void> confirmLocalRemoval() {
     final epoch = _epoch;
     return _serial(() async {
-      if (!_blocked || epoch != _epoch)
+      if (!_blocked || epoch != _epoch) {
         throw StateError('Logout fence changed.');
+      }
       await _removeAndVerify();
       if (epoch != _epoch) throw StateError('Logout fence changed.');
     });
@@ -186,8 +191,9 @@ class AppAuthLogoutPersistence extends LocalStorage
   Future<void> releaseFence(bool Function() localLogoutStillConfirmed) {
     final epoch = _epoch;
     return _serial(() async {
-      if (!_blocked || epoch != _epoch || !localLogoutStillConfirmed())
+      if (!_blocked || epoch != _epoch || !localLogoutStillConfirmed()) {
         throw StateError('Logout confirmation changed.');
+      }
       try {
         await _removeAndVerify();
         if (!await _markers.clear() ||

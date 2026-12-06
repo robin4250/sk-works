@@ -37,12 +37,15 @@ jobs:
                   if mode=='a4Duplex':assert '/DuplexFlipLongEdge' in doc.xref_object(doc.pdf_catalog())
           for kind in ['order','acceptance']:
               with fitz.open(folder/f'{kind}-financial-baseline.pdf') as baseline,fitz.open(folder/f'{kind}-financial-before.pdf') as before,fitz.open(folder/f'{kind}-financial-after.pdf') as after:
-                  assert len(baseline)==1 and len(before)==len(after)==3,(kind,len(baseline),len(before),len(after))
+                  assert len(baseline)==len(before)==len(after)==1,(kind,len(baseline),len(before),len(after))
                   assert all(abs(p.rect.width-595.28)<.1 and abs(p.rect.height-841.89)<.1 for p in after),kind
                   assert baseline[0].get_text()==before[0].get_text()==after[0].get_text(),kind
                   assert baseline[0].get_pixmap().samples==before[0].get_pixmap().samples==after[0].get_pixmap().samples,kind
-                  assert '工事請負契約条項' in ''.join(after[2].get_text().split()),kind
-          print('Actual dropdown: A3 -> duplex -> A4; form-only formats verified; both financial bundles retain three A4 pages and exact original first-page pixels/text')
+                  # The form is exported separately; financial PDF never imports it.
+                  with fitz.open(folder/f'{kind}-form-a4TwoPages.pdf') as form:
+                      assert len(form)==2,(kind,len(form))
+                      assert '工事請負契約条項' in ''.join(form[1].get_text().split()),kind
+          print('Actual dropdown: A3 -> duplex -> A4; form-only formats verified; both standalone financial bodies retain exact original A4 pixels/text and separate forms retain complete terms')
           PY
       - uses: actions/upload-artifact@v4
         if: always()

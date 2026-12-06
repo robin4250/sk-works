@@ -245,8 +245,9 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
     _check(expected);
     if (data['claim_id'] != claim.id ||
         data['company_id'] != claim.companyId ||
-        data['events'] is! List)
+        data['events'] is! List) {
       throw StateError('履歴の対象が一致しません。');
+    }
     return data;
   }
 
@@ -303,8 +304,9 @@ class ExpenseSubmissionRepository implements ExpenseSubmissionAccess {
         ),
       );
       _check(draft.actor);
-      if (data['claim_id'] != draft.id || data['object_path'] != expectedPath)
+      if (data['claim_id'] != draft.id || data['object_path'] != expectedPath) {
         throw StateError('領収書の保存先が一致しません。');
+      }
       return data;
     }
 

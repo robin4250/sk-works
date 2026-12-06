@@ -100,8 +100,9 @@ class _ResidentTaxAnnualUpdatePageState
       (event) {
         if (binding == _authBinding &&
             (event.session?.user.id != _actor ||
-                event.session?.accessToken != _token))
+                event.session?.accessToken != _token)) {
           _invalidateSession();
+        }
       },
       onError: (Object _) {
         if (binding == _authBinding) _invalidateSession();
@@ -231,8 +232,9 @@ class _ResidentTaxAnnualUpdatePageState
       );
       if (!mounted ||
           generation != _generation ||
-          !_sameSession(epoch, actor, token))
+          !_sameSession(epoch, actor, token)) {
         return;
+      }
       if (request != null && observed.receipt?['request_id'] != request) {
         setState(() => _error = '保存結果はまだ確認できません。時間をおいて再読み込みしてください。');
         return;
@@ -243,8 +245,9 @@ class _ResidentTaxAnnualUpdatePageState
           : await _repository.read(company, year);
       if (!mounted ||
           generation != _generation ||
-          !_sameSession(epoch, actor, token))
+          !_sameSession(epoch, actor, token)) {
         return;
+      }
       final next = <String, _AnnualDraft>{};
       var conflict = false;
       for (final worker in data.workers) {
@@ -497,8 +500,9 @@ class _ResidentTaxAnnualUpdatePageState
         generation != _generation ||
         !_editable ||
         !_owns(d) ||
-        !_sameSession(epoch, actor, token))
+        !_sameSession(epoch, actor, token)) {
       return;
+    }
     final request = _requestId();
     setState(() {
       _busy = true;
@@ -542,8 +546,9 @@ class _ResidentTaxAnnualUpdatePageState
       final text = d.input.text.trim();
       var values = List<int>.of(d.worker.amounts);
       if (text.isEmpty) {
-        if (d.worker.currentAmounts.any((v) => v == null))
+        if (d.worker.currentAmounts.any((v) => v == null)) {
           throw const FormatException('通知書の金額を記入してください。未確認を0円とは扱いません。');
+        }
       } else {
         if (d.worker.currentAmounts.whereType<int>().toSet().length > 1) {
           throw const FormatException('月別の税額が登録されています。個別給料設定で各月額を確認・変更してください。');

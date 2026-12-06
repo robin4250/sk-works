@@ -106,14 +106,16 @@ class ExpenseReviewCommand {
             ExpenseCategory.values.byName(v['p_allocation']),
             counterpartyId: v['p_counterparty'],
           );
-    if (v.containsKey('confirm_review') && v['confirm_review'] != true)
+    if (v.containsKey('confirm_review') && v['confirm_review'] != true) {
       throw StateError('確認内容を確認できません。');
+    }
     final confirm = v['confirm_review'] == true;
     if (confirm &&
         (v['p_memo'] is! String ||
             (v['p_memo'] as String).length > 1000 ||
-            !['approve', 'reject', 'edit'].contains(v['p_action'])))
+            !['approve', 'reject', 'edit'].contains(v['p_action']))) {
       throw StateError('確認内容を確認できません。');
+    }
     if (((v['p_action'] == 'allocate' ||
                 (confirm && v['p_action'] == 'approve')) !=
             (d != null)) ||
@@ -145,13 +147,16 @@ class ExpenseReviewCommand {
         '${v['p_amount']}',
       );
       if (checked.date != v['p_date'] ||
-          checked.description != v['p_description'])
+          checked.description != v['p_description']) {
         throw StateError('修正内容を確認できません。');
+      }
     }
-    if (confirm && (v['p_action'] == 'approve') != (choice != null))
+    if (confirm && (v['p_action'] == 'approve') != (choice != null)) {
       throw StateError('精算方法を確認できません。');
-    if (choice != null && v['p_action'] != 'approve')
+    }
+    if (choice != null && v['p_action'] != 'approve') {
       throw StateError('精算方法は承認時に選択してください。');
+    }
     if (v.containsKey('cost_recovery_opt_in') &&
         (v['cost_recovery_opt_in'] != true || v['p_action'] != 'allocate')) {
       throw StateError('保留操作を確認できません。');
@@ -467,8 +472,9 @@ class ExpenseManagementRepository implements ExpenseManagementAccess {
       if (c.action == 'edit' &&
           (result['incurred_on'] != c.editedDate ||
               result['description'] != c.editedDescription ||
-              result['amount_yen'] != c.editedAmount))
+              result['amount_yen'] != c.editedAmount)) {
         throw StateError('修正の保存結果が一致しません。');
+      }
       if (c.costRecoveryOptIn &&
           result['cost_allocation_current'] !=
               (c.destination?.category != ExpenseCategory.ownCompany)) {

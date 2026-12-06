@@ -1,0 +1,9 @@
+{
+  "root": {
+    "index.html": true,
+    "version.json": true
+  },
+  "assetsMatched": 96,
+  "published": true,
+  "verifiedAt": "2026-12-05T17:26:58.777896+00:00"
+}

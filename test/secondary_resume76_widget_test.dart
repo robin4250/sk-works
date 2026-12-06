@@ -77,7 +77,9 @@ void main() {
           const MethodChannel('plugins.flutter.io/local_auth'),
           (_) async => false,
         );
-    await SupabaseBackend.initializeIfConfigured(
+    await SupabaseBackend.initializeForTesting(
+      url: 'https://secondary-resume.invalid',
+      publishableKey: 'synthetic-public',
       httpClient: MockClient(
         (r) async => http.Response(
           'true',

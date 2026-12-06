@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../branding/company_logo113.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -29,12 +30,36 @@ class SupabaseBackend {
       return;
     }
 
-    final persistence = AppAuthLogoutPersistence.forProject(
-      SupabaseBackendConfig.url,
-    );
-    await Supabase.initialize(
+    await _initialize(
       url: SupabaseBackendConfig.url,
       publishableKey: SupabaseBackendConfig.publishableKey,
+      httpClient: httpClient,
+    );
+  }
+
+  /// Test SDK routing with the same persistence and auth guards, using only
+  /// caller-provided synthetic endpoints and an intercepted HTTP transport.
+  @visibleForTesting
+  static Future<void> initializeForTesting({
+    required String url,
+    required String publishableKey,
+    required http.Client httpClient,
+  }) async {
+    if (_initialized) return;
+    await _initialize(url: url, publishableKey: publishableKey, httpClient: httpClient);
+  }
+
+  static Future<void> _initialize({
+    required String url,
+    required String publishableKey,
+    http.Client? httpClient,
+  }) async {
+    final persistence = AppAuthLogoutPersistence.forProject(
+      url,
+    );
+    await Supabase.initialize(
+      url: url,
+      publishableKey: publishableKey,
       authOptions: FlutterAuthClientOptions(localStorage: persistence),
       httpClient: httpClient,
     );

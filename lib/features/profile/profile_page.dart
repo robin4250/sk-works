@@ -1,7 +1,12 @@
-import 'profile_header137.dart';
+import 'profile_signature_card139.dart';
+import 'profile_signature_access139.dart';
+import 'profile_header140.dart';
 import 'profile_cover_repository137.dart';
-import 'profile_cover_image137.dart';
+import 'profile_photo_crop_image141.dart';
+import 'profile_photo_crop_page141.dart';
+
 import 'package:flutter/foundation.dart';
+
 import 'profile_content_layout137.dart';
 import '../../branding/company_logo_text113.dart';
 
@@ -40,6 +45,23 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final _repository = ProfileRepository.maybeCreate();
   final _picker = ImagePicker();
+  SupabaseProfileSignatureAccess139? _signatureAccess139;
+  Widget _ownSignature139(String companyId) {
+    final client = SupabaseBackend.client;
+    if (_signatureAccess139 == null ||
+        _signatureAccess139!.companyId != companyId ||
+        !identical(_signatureAccess139!.client, client)) {
+      _signatureAccess139 = SupabaseProfileSignatureAccess139(
+        client,
+        companyId,
+      );
+    }
+    return ProfileSignatureCard139(
+      key: ValueKey('profile-signature139-$companyId'),
+      access: _signatureAccess139!,
+    );
+  }
+
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _personalSkoId = TextEditingController();
@@ -59,6 +81,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String _department = '';
   String _hireDate = '';
 
+  final _profileHeaderKey141 = GlobalKey();
   MemoryImage? _cover137;
   bool _coverBusy137 = false;
   int _coverGeneration137 = 0;
@@ -612,9 +635,8 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!SupabaseBackend.isInitialized || !_pageSessionCurrent) return;
     final generation = ++_coverGeneration137;
     try {
-      final bytes = await ProfileCoverRepository137(
-        SupabaseBackend.client,
-      ).load();
+      final bytes = await ProfileCoverRepository137(SupabaseBackend.client)
+          .load();
       if (!mounted ||
           !_pageSessionCurrent ||
           generation != _coverGeneration137 ||
@@ -634,6 +656,8 @@ class _ProfilePageState extends State<ProfilePage> {
         !SupabaseBackend.isInitialized) {
       return;
     }
+    final frame = _profileHeaderKey141.currentContext?.size;
+    if (frame == null || frame.isEmpty) return;
     setState(() => _coverBusy137 = true);
     final generation = ++_coverGeneration137;
     bool current() =>
@@ -646,11 +670,30 @@ class _ProfilePageState extends State<ProfilePage> {
         maxHeight: 1600,
       );
       if (photo == null || !current()) return;
+      if (await photo.length() > 12 * 1024 * 1024) {
+        throw const FormatException('画像は12MB以下のものを選んでください。');
+      }
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (!mounted || !_pageSessionCurrent) return;
       final source = await photo.readAsBytes();
       if (!current()) return;
-      final jpeg = await compute(encodeProfileCover137, source);
+      final prepared = await compute(prepareProfileCrop141, source);
+      await _pageSessionGuard!.checkAfterQueuedEvents();
       if (!current()) return;
-      await ProfileCoverRepository137(SupabaseBackend.client).save(jpeg);
+      if (!mounted) return;
+      final jpeg = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePhotoCropPage141(
+            image: prepared,
+            aspectRatio: frame.width / frame.height,
+            avatar: false,
+          ),
+        ),
+      );
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (jpeg == null || !current()) return;
+      await ProfileCoverRepository137(SupabaseBackend.client)
+          .save(jpeg, isCurrent: current);
       if (!mounted || !current()) return;
       final previous = _cover137;
       setState(() => _cover137 = MemoryImage(jpeg));
@@ -682,23 +725,52 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickPhoto() async {
     final repository = _repository;
-    if (repository == null) return;
-
-    final photo = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 88,
-      maxWidth: 1200,
-    );
-    if (photo == null) return;
-
+    if (repository == null || _saving || _coverBusy137 || !_pageSessionCurrent) {
+      return;
+    }
     setState(() => _saving = true);
     try {
-      await repository.uploadAvatar(
-        bytes: await photo.readAsBytes(),
-        filename: photo.name,
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      final photo = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 1200,
+        maxHeight: 1200,
       );
-      await _load();
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (photo == null || !mounted || !_pageSessionCurrent) return;
+      if (await photo.length() > 12 * 1024 * 1024) {
+        throw const FormatException('画像は12MB以下のものを選んでください。');
+      }
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (!mounted || !_pageSessionCurrent) return;
+      final source = await photo.readAsBytes();
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (!mounted || !_pageSessionCurrent) return;
+      final prepared = await compute(prepareProfileCrop141, source);
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (!mounted || !_pageSessionCurrent) return;
       if (!mounted) return;
+      final jpeg = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePhotoCropPage141(
+            image: prepared,
+            aspectRatio: 1,
+            avatar: true,
+          ),
+        ),
+      );
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (jpeg == null || !mounted || !_pageSessionCurrent) return;
+      await repository.uploadAvatar(
+        bytes: jpeg,
+        filename: 'profile.jpg',
+        isCurrent: () => mounted && _pageSessionCurrent && _saving,
+      );
+      await _pageSessionGuard!.checkAfterQueuedEvents();
+      if (!mounted || !_pageSessionCurrent) return;
+      await _load();
+      if (!mounted || !_pageSessionCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: CompanyLogoText113(
@@ -706,14 +778,14 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       );
-    } catch (error) {
-      if (!mounted) return;
+    } catch (_) {
+      if (!mounted || !_pageSessionCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: CompanyLogoText113(
-            SkoLanguageController.trParams("写真を登録できませんでした: {value0}", {
-              "value0": error,
-            }),
+          content: Text(
+            SkoLanguageController.isEnglish
+                ? 'Could not save this photo. Choose another photo.'
+                : '写真を保存できませんでした。別の写真を選んでください。',
           ),
         ),
       );
@@ -832,34 +904,13 @@ class _ProfilePageState extends State<ProfilePage> {
       body: SafeArea(
         child: ProfileContentLayout137(
           children: [
-            ProfileHeader137(
+            ProfileHeader140(
+              key: _profileHeaderKey141,
               cover: _cover137,
               avatar: data?.avatarUrl == null
                   ? null
                   : NetworkImage(data!.avatarUrl!),
-              busy: _coverBusy137,
-              onChangeCover:
-                  _loading || _error != null || _saving || _coverBusy137
-                  ? null
-                  : _pickCover137,
-              onChangeAvatar:
-                  _loading || _error != null || _saving || _coverBusy137
-                  ? null
-                  : _pickPhoto,
             ),
-            if (!_loading &&
-                _error == null &&
-                (data?.displayName ?? '').isNotEmpty) ...[
-              const SizedBox(height: 12),
-              CompanyLogoText113(
-                data!.displayName,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.4,
-                ),
-              ),
-            ],
             const SizedBox(height: 20),
             if (_loading) const Center(child: CircularProgressIndicator()),
             if (_error != null)
@@ -891,13 +942,22 @@ class _ProfilePageState extends State<ProfilePage> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: CompanyLogoText113(
-                          SkoLanguageController.isEnglish ? 'Account' : 'アカウント',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                      ProfileAccountHeading140(
+                        busy: _coverBusy137,
+                        onChangeAvatar:
+                            _loading ||
+                                _error != null ||
+                                _saving ||
+                                _coverBusy137
+                            ? null
+                            : _pickPhoto,
+                        onChangeCover:
+                            _loading ||
+                                _error != null ||
+                                _saving ||
+                                _coverBusy137
+                            ? null
+                            : _pickCover137,
                       ),
                       const SizedBox(height: 16),
                       TextField(
@@ -974,6 +1034,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             ],
+            if (!_loading &&
+                _error == null &&
+                data?.companyAvailable == true &&
+                data!.companyId.isNotEmpty)
+              _ownSignature139(data.companyId),
             const SizedBox(height: 16),
             if (!_loading && _error == null)
               Card(

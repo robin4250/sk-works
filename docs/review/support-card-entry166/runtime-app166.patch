@@ -1,0 +1,46 @@
+--- a/lib/app_v2.dart
++++ b/lib/app_v2.dart
+@@ -1282,7 +1282,7 @@
+       return _identity.companyId != null &&
+           _identity.can('can_view_card_invoice_payments');
+     }
+-    if (!_identity.isSubAdmin) return true;
++    if (_identity.isAdmin || !_identity.isSubAdmin) return true;
+     if (knownMemberCardKeys.contains(key)) {
+       return _identity.can('can_view_card_$key');
+     }
+@@ -1532,7 +1532,6 @@
+     }
+ 
+     final restricted = <String, String>{
+-      'approvals': 'can_approve_daily_report_edits',
+       'invoices': 'can_view_card_invoice_payments',
+       // 社員一覧・個人ページは管理者/サブ管理者だけ。
+ 
+@@ -1852,7 +1851,10 @@
+         page = EmployeeInitialRegistrationPage(companyId: _identity.companyId);
+         break;
+       case 'approvals':
+-        page = ApprovalsHubPage(identity: _identity);
++        final approvals = ApprovalsHubPage(identity: _identity);
++        page = _identity.isSupportAccount
++            ? SecondaryProtectedPage(title: '承認一覧', child: approvals)
++            : approvals;
+         break;
+       case 'payroll':
+         page = const SecondaryProtectedPage(
+@@ -2169,10 +2171,13 @@
+         return;
+       case 'member_permissions':
+         if (!_isAdmin) return;
+-        page = MemberPermissionPage(
++        final permissions = MemberPermissionPage(
+           canInviteViewers: true,
+           companyId: _identity.companyId,
+         );
++        page = _identity.isSupportAccount
++            ? SecondaryProtectedPage(title: '権限付与', child: permissions)
++            : permissions;
+         break;
+       case 'support_sub_ids':
+         if (!_identity.isManagement) return;

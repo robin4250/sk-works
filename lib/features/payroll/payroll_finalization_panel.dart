@@ -163,8 +163,9 @@ class _PayrollFinalizationPanelState extends State<PayrollFinalizationPanel> {
             ),
           ) ??
           false;
-      if (!confirmed || !mounted || generation != _generation || !_ready)
+      if (!confirmed || !mounted || generation != _generation || !_ready) {
         return;
+      }
       sent = true;
       final result = await repository.finalize(statement, revision);
       if (!mounted || generation != _generation) return;

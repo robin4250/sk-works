@@ -3,6 +3,7 @@
 /// Dedicated map, invitation and vehicle pages validate their own saved targets.
 bool notificationTargetIsValid(String? actionKey, String? actionId) {
   const requiredTargets = <String>{
+    'message_box_notice173',
     'shift_plan133',
     'invitation_final_approval131',
     'invitation_final_completed131',

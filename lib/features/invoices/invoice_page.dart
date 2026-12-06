@@ -373,8 +373,9 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
       decoration: InputDecoration(labelText: SkoLanguageController.tr(label)),
       validator: (value) {
         final number = double.tryParse(value ?? '');
-        if (number == null || number < 0)
+        if (number == null || number < 0) {
           return SkoLanguageController.tr("0以上の数値を入力してください");
+        }
         return null;
       },
     );
@@ -392,8 +393,9 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
       validator: (value) {
         final number = int.tryParse(value ?? '');
         if (number == null) return SkoLanguageController.tr("整数を入力してください");
-        if (!allowNegative && number < 0)
+        if (!allowNegative && number < 0) {
           return SkoLanguageController.tr("0以上の数値を入力してください");
+        }
         return null;
       },
     );

@@ -271,8 +271,9 @@ class IndividualPayrollSettingsRepository {
         .eq('worker_id', workerId)
         .eq('period_start', month)
         .limit(2);
-    if (_client.auth.currentUser?.id != actor)
+    if (_client.auth.currentUser?.id != actor) {
       throw StateError('Session changed');
+    }
     if (rows.isEmpty) return null;
     if (rows.length != 1 ||
         rows.first['company_id'] != companyId ||
@@ -385,8 +386,9 @@ bool individualPayrollSettingWriteReceiptMatches(
       raw['company_id'] != companyId ||
       raw['worker_id'] != workerId ||
       raw['actor_id'] != actorId ||
-      raw['setting'] is! Map)
+      raw['setting'] is! Map) {
     return false;
+  }
   final setting = raw['setting'] as Map;
   final stamp = setting['updated_at'];
   return setting['company_id'] == companyId &&

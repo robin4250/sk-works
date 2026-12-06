@@ -72,8 +72,9 @@ class _InvoiceNativePdfViewState extends State<InvoiceNativePdfView> {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'scale' && call.arguments is num && mounted) {
         final value = (call.arguments as num).toDouble();
-        if (value.isFinite)
+        if (value.isFinite) {
           setState(() => _scale = value.clamp(1.0, 5.0).toDouble());
+        }
       }
     });
     _load();

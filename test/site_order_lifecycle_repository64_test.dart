@@ -200,8 +200,9 @@ class _Wire64 extends http.BaseClient {
           final copy = receipt == null
               ? null
               : Map<String, dynamic>.from(receipt!);
-          if (mode == 'wrong-old-flag' && copy != null)
+          if (mode == 'wrong-old-flag' && copy != null) {
             copy['old_reference_retired'] = shared;
+          }
           value = {
             'result': {
               'contract_version': 1,
@@ -298,7 +299,7 @@ void main() {
     jsonDecode(File(path).readAsStringSync()) as Map,
   );
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final shared in [false, true])
+  for (final shared in [false, true]) {
     test(
       'committed ${shared ? 'shared' : 'unsent'} revision filters only captured old document despite new active context',
       () async {
@@ -376,6 +377,7 @@ void main() {
         }
       },
     );
+  }
   test(
     'unknown mutation remains quarantined and explicit cancel uses status8 instead of trusting acknowledgement',
     () async {
@@ -494,7 +496,7 @@ void main() {
       }
     },
   );
-  for (final committed in [false, true])
+  for (final committed in [false, true]) {
     test(
       'legacy old-ref missing ${committed ? 'committed' : 'absent'} record is never inferred from current context',
       () async {
@@ -543,4 +545,5 @@ void main() {
         }
       },
     );
+  }
 }

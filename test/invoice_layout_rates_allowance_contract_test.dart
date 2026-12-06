@@ -1,3 +1,4 @@
+import 'support/source_contract_matchers.dart' as source_match;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,7 @@ void main() {
   test('invoice uses generated company and surname-only approval seals', () {
     final pdf = read('lib/features/invoices/invoice_pdf_service.dart');
     expect(pdf, contains('_datedApprovalStamp'));
-    expect(pdf, contains("record.stampRole == 'approval' ? '承認' : '確認'"));
+    expect(pdf, source_match.code('_legacyApprovalStamp(record)'));
     expect(pdf, contains('record.stampSurname'));
     expect(pdf, contains('CompanySealPdf.build('));
     expect(

@@ -472,7 +472,9 @@ void main() {
         );
         await settle(tester);
         debugPrint('fixture managed initial loaded');
-        await tester.tap(find.text('合成社員A'));
+        await tester.tap(find.byKey(const ValueKey('document-worker-picker136')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('choice-wheel-confirm135')));
         await settle(tester);
         debugPrint('fixture managed employee selected');
         verify(tester, '合成書類A', false);

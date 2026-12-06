@@ -53,7 +53,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
-    client = SupabaseClient('https://master-owner-fixture.invalid', 'public-fixture',
+    client = SupabaseClient(
+      'https://master-owner-fixture.invalid',
+      'public-fixture',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
         expect(r.url.host, 'master-owner-fixture.invalid');
@@ -91,7 +93,6 @@ void main() {
         );
       }),
     );
-
   });
   setUp(() {
     masterWait = null;
@@ -129,11 +130,30 @@ void main() {
       await settle(t);
       expect(find.text('DO-NOT-MOUNT'), findsNothing);
       expect(find.text('Master認証を利用できません。'), findsOneWidget);
-      await t.pumpWidget(LineTestApp(home: LineMasterWorkspacePage(client: client, masterCheck: () async => true)));
+      await t.pumpWidget(
+        LineTestApp(
+          home: LineMasterWorkspacePage(
+            client: client,
+            masterCheck: () async => true,
+          ),
+        ),
+      );
       await settle(t);
       expect(find.byKey(const ValueKey('line-master-chat')), findsNothing);
-      expect(masterCalls, 1, reason: 'callback cannot bypass non-owner pre-RPC denial');
-      await t.pumpWidget(const MaterialApp(home: MasterProtectedPage(title: 'unconfigured-default', dedicatedMode: true, child: Text('DEFAULT-MUST-NOT-MOUNT'))));
+      expect(
+        masterCalls,
+        1,
+        reason: 'callback cannot bypass non-owner pre-RPC denial',
+      );
+      await t.pumpWidget(
+        const MaterialApp(
+          home: MasterProtectedPage(
+            title: 'unconfigured-default',
+            dedicatedMode: true,
+            child: Text('DEFAULT-MUST-NOT-MOUNT'),
+          ),
+        ),
+      );
       await settle(t);
       expect(find.text('DEFAULT-MUST-NOT-MOUNT'), findsNothing);
       expect(find.text('Master認証を利用できません。'), findsOneWidget);
@@ -149,7 +169,7 @@ void main() {
       await login(MasterOwnerAccess.ownerId, 'before-refresh');
       await t.pumpWidget(MaterialApp(home: SettingsPage(client: client)));
       await settle(t);
-      expect(find.text('Master 機能設定'), findsOneWidget);
+      expect(find.text('マスター管理'), findsOneWidget);
       final oldToken = client.auth.currentSession!.accessToken;
       await login(MasterOwnerAccess.ownerId, 'after-refresh');
       // Emit actual SDK auth notification under the replacement same-UID/SID Session.
@@ -158,10 +178,12 @@ void main() {
         broadcast: false,
       );
       await settle(t);
-      expect(find.text('Master 機能設定'), findsOneWidget);
+      expect(find.text('マスター管理'), findsOneWidget);
       expect(bearers.last, 'Bearer ${client.auth.currentSession!.accessToken}');
       expect(bearers.last, isNot('Bearer $oldToken'));
-      await t.pumpWidget(LineTestApp(home: LineMasterWorkspacePage(client: client)));
+      await t.pumpWidget(
+        LineTestApp(home: LineMasterWorkspacePage(client: client)),
+      );
       await settle(t);
       expect(find.byKey(const ValueKey('line-master-chat')), findsOneWidget);
       await login(MasterOwnerAccess.ownerId, 'workspace-refresh');
@@ -200,7 +222,9 @@ void main() {
       await login(MasterOwnerAccess.ownerId, 'pending-workspace');
       masterWait = Completer<void>();
       masterReached = Completer<void>();
-      await t.pumpWidget(LineTestApp(home: LineMasterWorkspacePage(client: client)));
+      await t.pumpWidget(
+        LineTestApp(home: LineMasterWorkspacePage(client: client)),
+      );
       await settle(t);
       expect(masterReached, isNull);
       client.auth.notifyException(StateError('synthetic-auth-stream-error'));

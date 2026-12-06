@@ -109,6 +109,8 @@ jobs:
           assert hashlib.sha256(raw).hexdigest()=='3acf9090f2c027840bba43351f4d9e173759baa8b7c0340c05db9e28731f0d1f'
           articles=json.loads(raw); assert len(articles)==22
           geometry=json.loads(Path('docs/fixtures/trade-document-design/original-design-20261029.json').read_text())
+          # Approved build 115 delta: unit cells widened by 10pt, original fixture immutable.
+          for kind in ['order','acceptance']: geometry[kind]['grid_columns'][2]-=10
           folder=Path('build/trade-terms-proof')
           assert len(list(folder.glob('*.pdf')))==12
           clean=lambda value: ''.join(value.split())
@@ -134,6 +136,10 @@ jobs:
                   assert g['data_rows']==9
                   assert '協力会社名（仮）' not in front_text and 'すみだ建設株式会社' not in front_text
                   spans=[span for block in modern[1].get_text('dict')['blocks'] for line in block.get('lines',[]) for span in line.get('spans',[])]
+                  publisher=[span for span in spans if clean(span['text'])==clean('（株）SKOJAPAN.com')]
+                  assert len(publisher)==1 and abs(publisher[0]['size']-7)<.05,(kind,'publisher footer')
+                  assert publisher[0]['bbox'][1]>modern[1].rect.height-30,(kind,'publisher footer position')
+                  spans=[span for span in spans if span not in publisher]
                   # Separate text operators on one physical baseline may become
                   # multiple logical MuPDF lines. Verify the actual paper order.
                   groups={}
@@ -159,7 +165,11 @@ jobs:
                       for block in page.get_text('dict')['blocks']:
                           if block['type']==0:
                               x0,y0,x1,y1=block['bbox']
-                              assert x0>=33 and y0>=24 and x1<=page.rect.width-33 and y1<=page.rect.height-33,(kind,index,block['bbox'])
+                              block_text=clean(''.join(span['text'] for line in block.get('lines',[]) for span in line['spans']))
+                              if block_text==clean('（株）SKOJAPAN.com'):
+                                  assert x0>=33 and x1<=page.rect.width-33 and y0>page.rect.height-30 and y1<page.rect.height-10,(kind,index,'publisher footer bounds',block['bbox'])
+                              else:
+                                  assert x0>=33 and y0>=24 and x1<=page.rect.width-33 and y1<=page.rect.height-33,(kind,index,block['bbox'])
                       page.get_pixmap(matrix=fitz.Matrix(1.5,1.5)).save(folder/f'{kind}-terms-{index+1}.png')
           for kind in ['order','acceptance']:
               with fitz.open(folder/f'{kind}-unregistered.pdf') as unsigned:

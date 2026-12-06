@@ -10,8 +10,9 @@ int residentTaxAnnualYen(Object? value) {
 }
 
 List<int?> _displayAmounts(Object? raw) {
-  if (raw is! List || raw.length != 12)
+  if (raw is! List || raw.length != 12) {
     throw const FormatException('年度の住民税を確認できません');
+  }
   return List<int?>.unmodifiable(
     raw.map((v) => v == null ? null : residentTaxAnnualYen(v)),
   );
@@ -168,8 +169,9 @@ class SupabaseResidentTaxAnnualRepository
     final subscription = client.auth.onAuthStateChange.listen(
       (event) {
         if (event.session?.user.id != actor ||
-            event.session?.accessToken != token)
+            event.session?.accessToken != token) {
           revoked = true;
+        }
       },
       onError: (Object _) {
         revoked = true;
@@ -282,8 +284,9 @@ class SupabaseResidentTaxAnnualRepository
         'p_request_id': requestId,
       });
     } on PostgrestException catch (error) {
-      if (const {'40001', '22023', '42501', 'PGRST202'}.contains(error.code))
+      if (const {'40001', '22023', '42501', 'PGRST202'}.contains(error.code)) {
         throw const ResidentTaxAnnualReloadRequired();
+      }
       rethrow;
     }
     if (raw is! Map ||

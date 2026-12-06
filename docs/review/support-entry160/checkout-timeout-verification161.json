@@ -1,0 +1,10 @@
+{
+  "failureObserved": "daily-report status overlay prevented company reapproval UI",
+  "fix": "20-second timeout for authoritative pending-report and shared-context reads; retry remains blocked until successful authoritative read",
+  "test": "stalled check offers retry, late response cannot unlock, successful retry can unlock",
+  "testPassed": true,
+  "analyzerErrors": 0,
+  "analyzerWarnings": 0,
+  "preexistingStyleInfos": 7,
+  "fullCompanyApprovalStillPending": true
+}

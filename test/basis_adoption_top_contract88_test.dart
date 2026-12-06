@@ -189,8 +189,9 @@ void main() {
         };
         final proof =
             (p['reviews'] as List).single['financial_comparisons'][0] as Map;
-        for (final phase in ['before', 'after'])
+        for (final phase in ['before', 'after']) {
           proof[phase]['line_items'][0]['unit'] = unit;
+        }
         expect(parse(p).canAdopt, true);
         row(p)['after_effective_flags']['include_paid_leave'] = false;
         expect(parse(p).canAdopt, false);

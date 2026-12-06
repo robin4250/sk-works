@@ -45,10 +45,12 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
   @override
   Future<MasterCredentialStatus> read(MasterCredentialBinding binding) async {
     final status = await _settings.read(binding);
-    if (!binding.sameAs(this.binding))
+    if (!binding.sameAs(this.binding)) {
       throw const MasterCredentialRejected('denied');
-    if (status.configured ? status.version < 1 : status.version != 0)
+    }
+    if (status.configured ? status.version < 1 : status.version != 0) {
       throw const FormatException('Invalid dedicated Master state');
+    }
     return status;
   }
 
@@ -70,18 +72,22 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
     MasterCredentialBinding captured,
     Map<String, dynamic> args,
   ) async {
-    if (!captured.sameAs(binding))
+    if (!captured.sameAs(binding)) {
       throw const MasterCredentialRejected('denied');
+    }
     final raw = await client
         .rpc(name, params: args)
         .setHeader('Authorization', 'Bearer ${captured.token}');
-    if (!captured.sameAs(binding))
+    if (!captured.sameAs(binding)) {
       throw const MasterCredentialRejected('denied');
-    if (raw is! Map)
+    }
+    if (raw is! Map) {
       throw const FormatException('Invalid dedicated Master response');
+    }
     final value = Map<String, dynamic>.from(raw);
-    if (value['protocol'] != 'sko-master-password-v1')
+    if (value['protocol'] != 'sko-master-password-v1') {
       throw const FormatException('Invalid dedicated Master protocol');
+    }
     if (_keys(value, {'protocol', 'status'}) &&
         {
           'denied',
@@ -91,8 +97,9 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
           'conflict',
           'not_verified',
           'locked',
-        }.contains(value['status']))
+        }.contains(value['status'])) {
       throw MasterCredentialRejected(value['status'] as String);
+    }
     return value;
   }
 
@@ -102,8 +109,9 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
     int version,
     String requestId,
   ) async {
-    if (version < 1 || !_uuid.hasMatch(requestId))
+    if (version < 1 || !_uuid.hasMatch(requestId)) {
       throw const MasterCredentialRejected('invalid');
+    }
     final value = await _rpc('begin_master_password_operation', captured, {
       'p_device_key': captured.deviceKey,
       'p_operation': 'unlock',
@@ -135,8 +143,9 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
         expires == null ||
         !expires.isUtc ||
         !expires.isAfter(DateTime.now()) ||
-        expires.difference(DateTime.now()).inSeconds > 120)
+        expires.difference(DateTime.now()).inSeconds > 120) {
       throw const FormatException('Invalid dedicated Master challenge');
+    }
     return MasterCredentialChallenge(id: id, nonce: nonce, expiresAt: expires);
   }
 
@@ -150,8 +159,9 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
   ) async {
     if (!challenge.expiresAt.isAfter(DateTime.now()) ||
         password.isEmpty ||
-        utf8.encode(password).length > 72)
+        utf8.encode(password).length > 72) {
       throw const MasterCredentialRejected('invalid');
+    }
     final value = await _rpc('verify_master_password_operation', captured, {
       'p_device_key': captured.deviceKey,
       'p_challenge_id': challenge.id,
@@ -171,7 +181,8 @@ class MasterPasswordEntryRepository implements MasterPasswordEntryAccess {
         value['operation'] != 'unlock' ||
         value['request_id'] != requestId ||
         value['credential_version'] != version ||
-        value['configured'] != true)
+        value['configured'] != true) {
       throw const FormatException('Invalid dedicated Master verification');
+    }
   }
 }

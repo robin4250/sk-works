@@ -287,12 +287,14 @@ class LineSavedMonthlyMergeRepository extends ChangeNotifier {
       throw StateError('まとめ先と追加元を確認してください。');
     }
     final generation = ++_pairGeneration;
-    if (_source != sourceGroup && _pendingPayload == null)
+    if (_source != sourceGroup && _pendingPayload == null) {
       _preparedCommands.clear();
+    }
     _source = null;
     final company = await _scope(targetGroup);
-    if (await _scope(sourceGroup) != company)
+    if (await _scope(sourceGroup) != company) {
       throw StateError('別会社のデータは追加できません。');
+    }
     await _scope(targetGroup);
     // Recheck after awaits: another verification cannot replace this binding.
     if (generation != _pairGeneration ||

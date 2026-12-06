@@ -57,7 +57,7 @@ class _Harness {
     String part(Object value) =>
         base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
     return '${part({'alg': 'HS256'})}.${part({
-      'sub': actor,
+      'sub': actor, 'role': 'authenticated', 'session_id': 'fixture-session-$actor',
       'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
     })}.fixture-signature';
   }
@@ -205,7 +205,7 @@ void main() {
       expect(h.inserts, 1);
       expect(h.insertedPayload, {
         'company_id': _company, 'worker_id': _worker, 'site_id': _site,
-        'event_type': 'clock_in', 'verification_mode': 'location_photo',
+        'event_type': 'clock_in', 'verification_mode': 'location_photo', 'shift_occurrence': 0,
         'latitude': 35.0, 'longitude': 139.0, 'accuracy_m': 5.0,
         'distance_to_site_m': null, 'proximity_status': 'near_site',
         'photo_storage_path': h.uploadedPath, 'note': 'preserve original evidence',

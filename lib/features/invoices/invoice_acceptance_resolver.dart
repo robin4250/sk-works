@@ -42,8 +42,9 @@ class InvoiceAcceptanceResolver {
         throw StateError('注文請書の自動生成設定を確認できません。');
       }
     }
-    if (workspace['auto_generate'] == false || templateAuto == false)
+    if (workspace['auto_generate'] == false || templateAuto == false) {
       return null;
+    }
     if ((workspace['source_locked'] == true && parentSealSnapshot == null) ||
         ((parentSealSnapshot == null) != (parentSealEnabled == null))) {
       throw StateError('元の請求書の印影を確認できません。');

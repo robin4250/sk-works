@@ -57,8 +57,9 @@ class _LineHistoricalMonthlyImportPageState
     try {
       final features = await _repository?.features();
       if (mounted) setState(() => _enabled = features?.invoice == true);
-      if (_enabled && mounted && _commands.isEmpty && _groupId != null)
+      if (_enabled && mounted && _commands.isEmpty && _groupId != null) {
         await _receive();
+      }
     } catch (_) {
       if (mounted) setState(() => _error = '取込設定とログイン状態を確認してください。');
     }
@@ -176,8 +177,9 @@ class _LineHistoricalMonthlyImportPageState
         });
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = '連携LINEの受信データを取得できませんでした。接続と権限を確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -185,8 +187,9 @@ class _LineHistoricalMonthlyImportPageState
 
   Future<void> _save() async {
     final repository = _repository;
-    if (repository == null || _history.isEmpty || !_enabled || _groupId == null)
+    if (repository == null || _history.isEmpty || !_enabled || _groupId == null) {
       return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -212,8 +215,9 @@ class _LineHistoricalMonthlyImportPageState
               'invoice',
               month,
             );
-            if (workspace['can_edit'] != true)
+            if (workspace['can_edit'] != true) {
               throw StateError('Invoice management required');
+            }
             final previous = [
               for (final row in workspace['candidate_rows'] as List)
                 Map<String, dynamic>.from(row as Map),

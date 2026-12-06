@@ -120,8 +120,9 @@ class _Settings extends IndividualPayrollSettingsRepository {
       });
     }
     this.values.addAll(values);
-    if (failAfterWorkerSave)
+    if (failAfterWorkerSave) {
       throw StateError('synthetic worker response unknown');
+    }
   }
 }
 

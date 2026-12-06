@@ -802,8 +802,9 @@ class SiteOrderWorkflowRepository extends SiteOrderWorkflowApi {
       )['result'],
     );
     final recipient = result['recipient_company_id'];
-    if (!SiteOrderPendingPrepare.validId(recipient))
+    if (!SiteOrderPendingPrepare.validId(recipient)) {
       throw StateError('保存した共有先を照合できません。');
+    }
     // First pin is from the immutable server purpose, never today's directory.
     return SiteOrderExecutionObservation.decode(
       result,
@@ -972,8 +973,9 @@ class SiteOrderWorkflowRepository extends SiteOrderWorkflowApi {
         );
       }
       if (value['has_more'] == false) {
-        if (value['next_cursor'] != null)
+        if (value['next_cursor'] != null) {
           throw StateError('登録会社の続き状態を確認できません。');
+        }
         await verify();
         return List.unmodifiable(targets);
       }
@@ -2115,8 +2117,9 @@ class SiteOrderWorkflowRepository extends SiteOrderWorkflowApi {
         'confirmed': true,
       }, write: true);
       final receipt = await reconcileSavedOrder64(saved.orderId);
-      if (receipt?['operation_state'] != 'revision_prepared')
+      if (receipt?['operation_state'] != 'revision_prepared') {
         throw const SiteOrderResultUnknown();
+      }
     } catch (_) {
       throw const SiteOrderResultUnknown();
     }
@@ -2158,8 +2161,9 @@ class SiteOrderWorkflowRepository extends SiteOrderWorkflowApi {
         'confirmed': true,
       }, write: true);
       final receipt = await reconcileSavedOrder64(saved.orderId);
-      if (receipt?['operation_state'] != 'issuer_listing_hidden')
+      if (receipt?['operation_state'] != 'issuer_listing_hidden') {
         throw const SiteOrderResultUnknown();
+      }
     } catch (_) {
       throw const SiteOrderResultUnknown();
     }
@@ -2217,8 +2221,9 @@ class SiteOrderWorkflowRepository extends SiteOrderWorkflowApi {
           receipt['request_id'] != request ||
           receipt['late_request_blocked'] != true ||
           receipt['business_changed'] != false ||
-          receipt['retry_automatically'] != false)
+          receipt['retry_automatically'] != false) {
         throw const SiteOrderResultUnknown();
+      }
       await verify();
       await _lifecycleJournal64.resolve(_actor, _company!, orderId, request);
       await verify();

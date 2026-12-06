@@ -126,8 +126,9 @@ class SupabaseCommonPayrollPublicationRepository
     var revoked = false;
     final subscription = _client.auth.onAuthStateChange.listen(
       (e) {
-        if (e.session?.accessToken != token || e.session?.user.id != actor)
+        if (e.session?.accessToken != token || e.session?.user.id != actor) {
           revoked = true;
+        }
       },
       onError: (Object _) {
         revoked = true;
@@ -141,8 +142,9 @@ class SupabaseCommonPayrollPublicationRepository
                 .setHeader('Authorization', 'Bearer $token');
       if (revoked ||
           sessionKey != token ||
-          _client.auth.currentUser?.id != actor)
+          _client.auth.currentUser?.id != actor) {
         throw StateError('Session changed');
+      }
       return result;
     } finally {
       await subscription.cancel();
@@ -181,8 +183,9 @@ class SupabaseCommonPayrollPublicationRepository
       request.state.companyId,
       applicationSummary: CommonPayrollPublicationSummary.fromReceipt(raw),
     );
-    if (result.timelineVersion != raw['publication_version'])
+    if (result.timelineVersion != raw['publication_version']) {
       throw StateError('Payroll publication receipt differs');
+    }
     return result;
   }
 }

@@ -64,6 +64,9 @@ class SharedDailyReportContext {
     this.explicitFinalizationManagedOnly = false,
     this.pendingWorkerIds = const [],
     this.supervisorPendingReasons = const [],
+    this.sessionDocumentComplete139 = false,
+    this.dailyFinanceStatus139,
+    this.dailyFinancePendingReasons139 = const [],
   });
   final String actorId, companyId, state, reporterName;
   final String? workerId, reportId, sourceClockInId, clockOutId, reportStatus;
@@ -73,6 +76,12 @@ class SharedDailyReportContext {
   final Map<String, dynamic>? hoursAnnex;
   final Map<String, dynamic>? workBasis;
   final Map<String, dynamic>? documentBasis;
+  final bool sessionDocumentComplete139;
+  final String? dailyFinanceStatus139;
+  final List<Map<String, String>> dailyFinancePendingReasons139;
+  bool get dailyFinancePending139 => dailyFinanceStatus139 == 'pending';
+  bool get dailyFinanceReady139 =>
+      dailyFinanceStatus139 == 'ready' && sessionDocumentComplete139;
   final bool supervisorReady;
   final bool batchAttendanceAuthorized133;
   final bool explicitFinalizationRequired,
@@ -120,7 +129,8 @@ class SharedDailyReportContext {
       !supervisorSaved &&
       (canManageAttendance ||
           approvedEditRequestId != null ||
-          (reporterSaved && (sourceClockInId != null || batchAttendanceAuthorized133)));
+          (reporterSaved &&
+              (sourceClockInId != null || batchAttendanceAuthorized133)));
   bool get canCollectSupervisor =>
       canAccessSupervisorCollection &&
       supervisorReady &&
@@ -185,7 +195,10 @@ class SharedDailyReportContext {
       invalid();
     }
     final row = Map<String, dynamic>.from(raw);
-    if (row.containsKey('batch_authorized133') && row['batch_authorized133'] is! bool) invalid();
+    if (row.containsKey('batch_authorized133') &&
+        row['batch_authorized133'] is! bool) {
+      invalid();
+    }
     String? id(String key, {bool mustExist = false}) {
       final value = row[key];
       if (value == null && !mustExist) {
@@ -680,7 +693,61 @@ class SharedDailyReportContext {
                 row['supervisor_ready'] != false))) {
       invalid();
     }
+    String? dailyFinanceStatus;
+    var sessionComplete = false;
+    final financeReasons = <Map<String, String>>[];
+    final financeKeys = [
+      'session_document_complete',
+      'daily_finance_status',
+      'daily_finance_pending_reasons',
+    ];
+    if (financeKeys.any(row.containsKey)) {
+      final status = row['daily_finance_status'];
+      final complete = row['session_document_complete'];
+      final pending = row['daily_finance_pending_reasons'];
+      if ((status != 'pending' && status != 'ready') ||
+          complete is! bool ||
+          pending is! List ||
+          pending.length > 100) {
+        invalid();
+      }
+      final workers = <String>{};
+      for (final item in pending) {
+        if (item is! Map ||
+            item['worker_id'] is! String ||
+            !_uuid.hasMatch(item['worker_id'] as String) ||
+            !workers.add(item['worker_id'] as String) ||
+            !const [
+              'same_day_sessions_pending',
+              'payroll_period_sessions_pending',
+            ].contains(item['reason'])) {
+          invalid();
+        }
+        financeReasons.add(
+          Map.unmodifiable({
+            'worker_id': item['worker_id'] as String,
+            'reason': item['reason'] as String,
+          }),
+        );
+      }
+      if (complete &&
+          (row['report_status'] != 'signed' ||
+              row['reporter_saved'] != true ||
+              row['supervisor_saved'] != true ||
+              row['explicit_finalization_completed'] != true)) {
+        invalid();
+      }
+      if (status == 'ready' && (!complete || financeReasons.isNotEmpty)) {
+        invalid();
+      }
+      if (status == 'pending' && financeReasons.isEmpty) invalid();
+      dailyFinanceStatus = status as String;
+      sessionComplete = complete;
+    }
     return SharedDailyReportContext(
+      sessionDocumentComplete139: sessionComplete,
+      dailyFinanceStatus139: dailyFinanceStatus,
+      dailyFinancePendingReasons139: List.unmodifiable(financeReasons),
       actorId: actorId,
       companyId: company,
       workerId: worker,

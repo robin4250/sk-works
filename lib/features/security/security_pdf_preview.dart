@@ -17,6 +17,7 @@ class SecurityPdfPreview extends StatefulWidget {
     required this.sharePdf,
     this.english = false,
     this.previewBuilder,
+    this.title,
   });
 
   final Future<void> Function() authorize;
@@ -24,6 +25,7 @@ class SecurityPdfPreview extends StatefulWidget {
   final Future<void> Function(Uint8List) printPdf;
   final Future<void> Function(Uint8List) sharePdf;
   final bool english;
+  final String? title;
   @visibleForTesting
   final Widget Function(Uint8List)? previewBuilder;
 
@@ -100,7 +102,12 @@ class _SecurityPdfPreviewState extends State<SecurityPdfPreview> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.english ? 'Security PDF preview' : SkoLanguageController.tr("セキュリティPDFプレビュー")),
+      title: Text(
+        widget.title ??
+            (widget.english
+                ? 'Security PDF preview'
+                : SkoLanguageController.tr("セキュリティPDFプレビュー")),
+      ),
     ),
     body: _failed
         ? Center(
@@ -144,12 +151,20 @@ class _SecurityPdfPreviewState extends State<SecurityPdfPreview> {
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _handoff(widget.printPdf),
                       icon: const Icon(Icons.print_outlined),
-                      label: Text(widget.english ? 'Print' : SkoLanguageController.tr("印刷")),
+                      label: Text(
+                        widget.english
+                            ? 'Print'
+                            : SkoLanguageController.tr("印刷"),
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _handoff(widget.sharePdf),
                       icon: const Icon(Icons.save_alt),
-                      label: Text(widget.english ? 'Save / share' : SkoLanguageController.tr("保存・共有")),
+                      label: Text(
+                        widget.english
+                            ? 'Save / share'
+                            : SkoLanguageController.tr("保存・共有"),
+                      ),
                     ),
                   ],
                 ),

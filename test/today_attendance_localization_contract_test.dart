@@ -11,7 +11,7 @@ void main() {
     expect(source, source_match.code("SkoLanguageController.isEnglish ? \"Today's Attendance\""));
     expect(source, source_match.code("'My Company"));
     expect(source, source_match.code("'Subcontractors"));
-    expect(source, source_match.literal('Past Month'));
+    expect(source, source_match.literal('Monthly attendance, allowances and overtime'));
     expect(source, source_match.literal('No attendance records for today yet.'));
     expect(source, source_match.literal('Working'));
     expect(source, source_match.literal('Clocked Out'));

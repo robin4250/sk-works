@@ -11,7 +11,7 @@ void main() {
   });
   for (final definition in DocumentStandardTemplates87.sumidaOriginals108) {
     test(
-      '${definition.name} preserves blank role slots and unreviewed typed input',
+      '${definition.name} preserves original role slots, supplied defaults and unreviewed typed input',
       () async {
         final result = await DocumentStandardTemplates87.build(definition.kind);
         final metadata = result.metadata;
@@ -21,7 +21,15 @@ void main() {
         expect((metadata['policy_draft'] as Map)['reviewed'], isFalse);
         expect(result.elements, isNotEmpty);
         expect(
-          result.elements.every((e) => e.kind == 'text' && e.text.isEmpty),
+          result.elements.every(
+            (e) =>
+                e.kind == 'text' &&
+                e.text ==
+                    ((metadata['fields'] as List).cast<Map>().singleWhere(
+                          (raw) => raw['id'] == e.id,
+                        )['text'] ??
+                        ''),
+          ),
           isTrue,
         );
         final slots = (metadata['input_slots'] as List).cast<Map>();

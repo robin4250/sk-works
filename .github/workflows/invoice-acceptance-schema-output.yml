@@ -32,7 +32,16 @@ jobs:
           from pathlib import Path
           root=Path('/tmp/invoice-schema-output')
           compact=lambda s:''.join(s.split())
-          docs={p.stem:fitz.open(p) for p in root.glob('*.pdf')}
+          # Verify standalone financial pages, then construct an explicit
+          # comparison bundle; the app does not append forms to money PDFs.
+          docs={}
+          for path in root.glob('*.pdf'):
+              if '.appendix.' in path.name: continue
+              doc=fitz.open(path)
+              assert len(doc)==2,(path,len(doc))
+              appendix=fitz.open(path.with_name(path.stem+'.appendix.pdf'))
+              doc.insert_pdf(appendix)
+              docs[path.stem]=doc
           assert set(docs)=={'missing-capability','current-capability','saved-original'}
           current,old,saved=(docs[k] for k in ('current-capability','missing-capability','saved-original'))
           assert len(current)==len(old)==4

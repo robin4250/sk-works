@@ -9,7 +9,7 @@ import 'package:sk_works/features/people/employee_registration_list_card.dart';
 
 void main() {
   for (final language in ['ja', 'en'])
-    for (final scale in [1.0, 1.6, 2.0])
+    { for (final scale in [1.0, 1.6, 2.0]) {
       for (final complete in [false, true]) {
         testWidgets(
           '$language 320 gauge scale $scale complete $complete has no clipping',
@@ -60,11 +60,12 @@ void main() {
               8,
             );
             expect(tester.takeException(), isNull);
-            if (complete)
+            if (complete) {
               expect(
                 find.textContaining('All Green'),
                 english ? findsNothing : findsOneWidget,
               );
+            }
             final details = find.text(english ? 'View each step' : '工程を詳しく見る');
             await tester.tap(details);
             await tester.pumpAndSettle();
@@ -80,6 +81,7 @@ void main() {
           },
         );
       }
+    } }
   testWidgets(
     'two groups derive from canonical all-green and update without moving records',
     (tester) async {

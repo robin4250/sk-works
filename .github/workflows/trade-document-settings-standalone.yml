@@ -50,6 +50,8 @@ jobs:
                       assert expected in text,(kind,expected)
           for name in ['invoice-with-acceptance','invoice-with-automatic-acceptance']:
               with fitz.open(root/f'{name}.pdf') as doc:
+                  assert len(doc)==1,(name,'standalone financial body',len(doc))
+                  doc.insert_pdf(fitz.open(root/(name+'.appendix.pdf')))
                   assert len(doc)==(3 if 'automatic' in name else 2),(name,len(doc))
                   assert ('請書' if 'automatic' in name else '注文請書') in ''.join(doc[1].get_text().split()),name
           for path in root.glob('*.pdf'):

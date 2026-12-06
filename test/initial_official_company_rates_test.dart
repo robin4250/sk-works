@@ -66,13 +66,14 @@ class Rates extends Fake
     fetches++;
     months = value;
     if (failFetch) throw StateError('offline or unsupported official year');
-    if (changeScope)
+    if (changeScope) {
       scope = const CompanyPayrollRateScope(
         version: 2,
         value: {'insurer': 'kyokai'},
         updatedBy: 'actor',
         updatedAt: '',
       );
+    }
     if (existingDuringFetch) items = [saved()];
     if (!keepOld) {
       candidates = [

@@ -209,12 +209,13 @@ class RegisteredAppleLogin {
       transport.close();
       await subscription.cancel();
       try {
-        if (!kIsWeb)
+        if (!kIsWeb) {
           await channel
               .invokeMethod<Object?>('cancelAppleCredential', {
                 'request_id': id,
               })
               .timeout(const Duration(seconds: 2));
+        }
       } catch (_) {
         // A finished or unavailable native request needs no cleanup.
       }

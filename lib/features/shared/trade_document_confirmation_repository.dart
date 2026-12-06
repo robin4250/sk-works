@@ -41,8 +41,9 @@ class SupabaseTradeConfirmationRepository
     _entryScope = TradeDocumentFormSession(_client);
     _subscription = _client.auth.onAuthStateChange.listen((event) {
       if (event.session?.user.id != _actor ||
-          event.session?.accessToken != _token)
+          event.session?.accessToken != _token) {
         _revoked = true;
+      }
     }, onError: (Object _) => _revoked = true);
   }
   final SupabaseClient _client;

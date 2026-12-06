@@ -121,7 +121,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expectEnglish(tester);
-      expect(find.text('Current sign-in'), findsOneWidget);
+      expect(find.text(SkoLanguageController.tr('ログイン情報')), findsOneWidget);
       await tester.drag(find.byType(ListView).first, const Offset(0, -700));
       await tester.pumpAndSettle();
       expectEnglish(tester);

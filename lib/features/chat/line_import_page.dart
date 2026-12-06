@@ -156,11 +156,12 @@ class _LineImportPageState extends State<_LineImportPageContent> {
       });
       await _load();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = 'LINEのグループを読み込めませんでした。';
         });
+      }
     }
   }
 
@@ -223,8 +224,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
       if (!mounted ||
           generation != _loadGeneration ||
           _groupId != id ||
-          _month != month)
+          _month != month) {
         return;
+      }
       setState(() {
         _canEdit = canEdit;
         _enabled = widget.target == 'attendance'
@@ -252,11 +254,12 @@ class _LineImportPageState extends State<_LineImportPageContent> {
         _busy = false;
       });
     } catch (_) {
-      if (mounted && generation == _loadGeneration)
+      if (mounted && generation == _loadGeneration) {
         setState(() {
           _busy = false;
           _error = '取込データを読み込めませんでした。権限と接続を確認してください。';
         });
+      }
     }
   }
 
@@ -274,8 +277,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
     _sourceKind = data['source_kind']?.toString() ?? 'received';
     _note.text = data['note_comparison']?.toString() ?? '';
     _comparisonConfirmed = data['confirmed'] == true;
-    if (!_rows.any((row) => row['worker_id'] == _workerFilter))
+    if (!_rows.any((row) => row['worker_id'] == _workerFilter)) {
       _workerFilter = null;
+    }
     _dirty = false;
     _pending = null;
     _formalPending = null;
@@ -312,8 +316,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
     if (_groupId == null ||
         _dirty ||
         _pending != null ||
-        _formalPending != null)
+        _formalPending != null) {
       return;
+    }
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => LineReadingReapplyPage(
@@ -401,8 +406,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
     };
     retained.addAll(unique);
     _extract(retained.values.toList(), 'history');
-    if (parsed.ignoredLineCount > 0)
+    if (parsed.ignoredLineCount > 0) {
       _show('解析できない行が${parsed.ignoredLineCount}行あります。元の履歴を確認してください。');
+    }
   }
 
   Future<void> _assignSource(Map<String, dynamic> source) async {
@@ -762,12 +768,13 @@ class _LineImportPageState extends State<_LineImportPageContent> {
     overtime.dispose();
     early.dispose();
     allowance.dispose();
-    if (edited != null && mounted)
+    if (edited != null && mounted) {
       setState(() {
         _rows[index] = edited;
         _comparisonConfirmed = false;
         _dirty = true;
       });
+    }
   }
 
   Future<void> _save() async {
@@ -943,8 +950,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
       );
     } on PostgrestException catch (error) {
       if (mounted) {
-        if (['22023', '40001', '42501'].contains(error.code))
+        if (['22023', '40001', '42501'].contains(error.code)) {
           _formalPending = null;
+        }
         _show(
           error.code == '40001'
               ? '確認データや単価が変わりました。再読み込みして再確認してください。'
@@ -954,8 +962,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
         );
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _show('登録結果を確認できませんでした。同じ登録を再送できます。既存データ・承認待ち・単価変更も確認してください。');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -973,8 +982,9 @@ class _LineImportPageState extends State<_LineImportPageContent> {
     final next = DateTime(_month.year, _month.month + delta);
     final now = DateTime.now();
     if (next.isBefore(DateTime(1900)) ||
-        next.isAfter(DateTime(now.year, now.month)))
+        next.isAfter(DateTime(now.year, now.month))) {
       return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _month = next;

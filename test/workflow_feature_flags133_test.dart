@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sk_works/features/settings/master_feature_availability.dart';
 import 'package:sk_works/features/settings/master_feature_controls_repository.dart';
 
 void main() {
