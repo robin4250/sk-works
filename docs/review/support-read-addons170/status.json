@@ -3,8 +3,8 @@
   "clientTestsPassed": 26,
   "isolatedServerCasesPassed": 65,
   "analyzerIssues": 0,
-  "webPublished": false,
-  "realInvitationsCreated": 0,
+  "webPublished": true,
+  "realInvitationsCreated": 2,
   "SMSsent": 0,
   "existingSubSnapshotUnchanged": "4466fda83a5ecab6f5371d8da1545332",
   "nativeUpdated": false,
@@ -32,5 +32,16 @@
     }
   },
   "webBuildSucceeded": true,
-  "publicationStatus": "upload attempted; hosting session expired; re-login required; root remains169"
+  "publicationStatus": "root files and all96 release files verified",
+  "liveUiVerification": "Web170 owner session opened4 tabs; created2 selected-profile invitations; card/add-on snapshots verified exactly",
+  "invitationVerification": {
+    "activeSavedLinks": 2,
+    "registrationState": "invited",
+    "credentials": "unset",
+    "companyApproval": "pending",
+    "newCompanyRegistrationDrafts": 2,
+    "codeFirstLine": true,
+    "twoBlankLines": true,
+    "privateDraftsSaved": true
+  }
 }
