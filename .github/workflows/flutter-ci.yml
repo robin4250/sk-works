@@ -114,8 +114,10 @@ jobs:
 
       - name: Prepare adopted PDF verification
         run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
           python3 -m venv "$RUNNER_TEMP/sko-pdf-verification-python"
-          "$RUNNER_TEMP/sko-pdf-verification-python/bin/python" -m pip install PyMuPDF==1.26.6 fonttools==4.61.1
+          "$RUNNER_TEMP/sko-pdf-verification-python/bin/python" -m pip install PyMuPDF==1.26.6 fonttools==4.61.1 pypdf==6.4.1
           "$RUNNER_TEMP/sko-pdf-verification-python/bin/python" -I -c 'import pymupdf; assert pymupdf.VersionBind == "1.26.6"'
           "$RUNNER_TEMP/sko-pdf-verification-python/bin/python" tool/prepare_pdf_fixture_font.py
           echo "$RUNNER_TEMP/sko-pdf-verification-python/bin" >> "$GITHUB_PATH"
@@ -148,6 +150,7 @@ jobs:
             build/pdf-fixtures/daily_report_capture_evidence_*.png
             build/pdf-fixtures/daily_report_photo_pages_*.png
             build/pdf-fixtures/payment_agreement_*.png
+            test/failures/**
           if-no-files-found: warn
 
       - name: Build Android debug APK
