@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,7 +159,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byKey(const ValueKey('audience-preview')),
-      matchesGoldenFile('goldens141/chat-audience.png'),
+      matchesGoldenFile(
+        'goldens141/${Platform.isLinux ? 'linux/' : ''}chat-audience.png',
+      ),
     );
   });
 }

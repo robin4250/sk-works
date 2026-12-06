@@ -120,7 +120,12 @@ class ManualPdfService {
     document.addPage(
       pw.MultiPage(
         pageFormat: format,
-        margin: const pw.EdgeInsets.all(14 * PdfPageFormat.mm),
+        margin: const pw.EdgeInsets.fromLTRB(
+          14 * PdfPageFormat.mm,
+          14 * PdfPageFormat.mm,
+          16 * PdfPageFormat.mm,
+          14 * PdfPageFormat.mm,
+        ),
         maxPages: pageBudget(sections.map((section) => section.title)),
         footer: footer,
         build: (_) => [
@@ -160,7 +165,12 @@ class ManualPdfService {
       document.addPage(
         pw.MultiPage(
           pageFormat: format,
-          margin: const pw.EdgeInsets.all(14 * PdfPageFormat.mm),
+          margin: const pw.EdgeInsets.fromLTRB(
+            14 * PdfPageFormat.mm,
+            14 * PdfPageFormat.mm,
+            16 * PdfPageFormat.mm,
+            14 * PdfPageFormat.mm,
+          ),
           maxPages: pageBudget([
             section.title,
             section.summary,
@@ -189,7 +199,10 @@ class ManualPdfService {
               ),
             ),
             pw.SizedBox(height: 8),
-            CompanyLogoPdf113.text(section.summary, overflow: pw.TextOverflow.span),
+            CompanyLogoPdf113.text(
+              section.summary,
+              overflow: pw.TextOverflow.span,
+            ),
             pw.SizedBox(height: 12),
             CompanyLogoPdf113.text(
               language.translate('操作手順'),
@@ -210,7 +223,10 @@ class ManualPdfService {
               style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 6),
-            CompanyLogoPdf113.text(section.support, overflow: pw.TextOverflow.span),
+            CompanyLogoPdf113.text(
+              section.support,
+              overflow: pw.TextOverflow.span,
+            ),
             pw.SizedBox(height: 12),
             pw.Link(
               destination: 'contents',

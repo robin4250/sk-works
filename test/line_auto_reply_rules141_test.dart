@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -316,7 +318,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byKey(const ValueKey('preview')),
-      matchesGoldenFile('goldens141/rules-page.png'),
+      matchesGoldenFile(
+        'goldens141/${Platform.isLinux ? 'linux/' : ''}rules-page.png',
+      ),
     );
     expect(tester.takeException(), isNull);
   });
@@ -344,7 +348,9 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byKey(const ValueKey('preview-monthly')),
-      matchesGoldenFile('goldens141/monthly-rules-page.png'),
+      matchesGoldenFile(
+        'goldens141/${Platform.isLinux ? 'linux/' : ''}monthly-rules-page.png',
+      ),
     );
     expect(tester.takeException(), isNull);
   });
