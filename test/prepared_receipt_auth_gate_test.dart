@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:sk_works/features/auth/invitation_registration_refresh131.dart';
 import 'package:sk_works/features/auth/invitation_approval_waiting131.dart';
 import 'package:sk_works/features/auth/initial_or_returning_auth131.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sk_works/data/supabase_backend.dart';
 import 'package:sk_works/features/auth/auth_gate.dart';
+import 'package:sk_works/features/auth/admin_initial_setup_page.dart';
 import 'package:sk_works/features/auth/employee_onboarding_pages.dart';
 import 'package:sk_works/features/auth/invitation_launch_context.dart';
 import 'package:sk_works/features/auth/prepared_company_page.dart';
@@ -30,6 +32,7 @@ Map<String, dynamic> registrationGate131 = {
 };
 bool resumedTradeAccepted131 = false;
 bool received = false;
+bool ownSetupRequired160 = false;
 bool failReceipt = false;
 bool employeeOffer = false;
 final calls = <String>[];
@@ -66,8 +69,10 @@ Widget gate(
   InvitationGuideLifecycle lifecycle, {
   String? title,
   bool employee = false,
+  bool support = false,
 }) => MaterialApp(
   home: SupabaseAuthGate(
+    supportInvitationPending: support,
     companyInvitation: title == null ? null : (code: code, title: title),
     invitationLifecycle: lifecycle,
     employeeInvitationOnly: employee,
@@ -165,7 +170,10 @@ void main() {
           );
         }
         if (r.url.path.endsWith('/admin_initial_setup_state')) {
-          return reply({'required': false, 'completed': true});
+          return reply({
+            'required': ownSetupRequired160,
+            'completed': !ownSetupRequired160,
+          });
         }
         if (r.url.path.endsWith('/special_partner_registration')) {
           final params = jsonDecode(r.body) as Map;
@@ -225,6 +233,7 @@ void main() {
     registrationGate131 = {'status': 'none', 'has_existing_access': true};
     resumedTradeAccepted131 = false;
     received = false;
+    ownSetupRequired160 = false;
     failReceipt = false;
     employeeOffer = false;
     calls.clear();
@@ -242,6 +251,61 @@ void main() {
     await settle(tester);
   }
 
+  testWidgets(
+    'support entry defers own-company wizard without marking it completed',
+    (tester) async {
+      received = true;
+      ownSetupRequired160 = true;
+      await tester.pumpWidget(gate(InvitationGuideLifecycle(), support: true));
+      await settle(tester);
+      expect(find.text('fixture home'), findsOneWidget);
+      expect(find.byType(AdminInitialSetupWizardPage), findsNothing);
+      expect(
+        calls.where((p) => p.endsWith('/mark_admin_initial_setup_step')),
+        isEmpty,
+      );
+      expect(
+        calls.where((p) => p.endsWith('/admin_initial_setup_state')),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester);
+      await tester.pumpWidget(gate(InvitationGuideLifecycle()));
+      await settle(tester);
+      expect(find.byType(AdminInitialSetupWizardPage), findsOneWidget);
+      expect(find.text('fixture home'), findsNothing);
+    },
+  );
+  testWidgets(
+    'support entry still blocks unapproved registration before every company read',
+    (tester) async {
+      registrationGate131 = {
+        'status': 'approval_pending',
+        'kind': 'sko',
+        'request_id': partner,
+        'has_existing_access': false,
+      };
+      await tester.pumpWidget(gate(InvitationGuideLifecycle(), support: true));
+      await settle(tester);
+      expect(find.byType(InvitationApprovalWaiting131), findsOneWidget);
+      expect(find.text('fixture home'), findsNothing);
+      expect(calls.where((p) => p.endsWith('/company_members')), isEmpty);
+    },
+  );
+  testWidgets(
+    'support entry still requires an own-company registration before its destination',
+    (tester) async {
+      // A server-prepared offer must still be received; support presentation never creates membership.
+      await tester.pumpWidget(gate(InvitationGuideLifecycle(), support: true));
+      await settle(tester);
+      expect(find.byType(PreparedCompanyPage), findsOneWidget);
+      expect(find.text('fixture home'), findsNothing);
+      expect(
+        calls.where((p) => p.endsWith('/mark_admin_initial_setup_step')),
+        isEmpty,
+      );
+    },
+  );
   for (final kind in ['employee', 'viewer', 'sko', 'trade']) {
     testWidgets(
       '$kind pending approval blocks every company/profile read and survives reentry',
@@ -464,9 +528,7 @@ void main() {
   });
   for (final guideOnly in [false, true]) {
     testWidgets(
-      guideOnly
-          ? 'employee guide remains pending after ID link'
-          : 'employee signup context clears but profile approval stays required',
+      guideOnly ? 'employee guide remains pending after ID link' : 'employee signup context clears but profile approval stays required',
       (tester) async {
         employeeOffer = true;
         final lifecycle = InvitationGuideLifecycle();

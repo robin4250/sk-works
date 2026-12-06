@@ -46,6 +46,34 @@ class SecondaryBiometricDevice113 {
     });
   }
 
+  static Future<Object?> openMain165(
+    SupabaseClient client,
+    String reason,
+  ) async {
+    final session = client.auth.currentSession;
+    if (!supported || session == null || session.isExpired) {
+      throw StateError('Authentication required');
+    }
+    final token = session.accessToken;
+    final proof = await channel.invokeMapMethod<String, dynamic>('read', {
+      'actor': session.user.id,
+      'reason': reason,
+    });
+    if (proof == null || client.auth.currentSession?.accessToken != token) {
+      throw StateError('Authentication changed');
+    }
+    return client
+        .rpc(
+          'open_main_secondary_biometric165',
+          params: {
+            'p_device_id': proof['device'],
+            'p_credential': proof['credential'],
+          },
+        )
+        .setHeader('Authorization', 'Bearer $token')
+        .timeout(const Duration(seconds: 25));
+  }
+
   static Future<Object?> open(
     SupabaseClient client,
     String companyId,

@@ -1,3 +1,4 @@
+import 'work_session_report_summary139.dart';
 import '../operations/vehicle_route_operational_labels61.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -52,6 +53,8 @@ class DailyReportMonthEntry {
     this.createdAt,
     this.reporterSigned = false,
     this.supervisorSigned = false,
+    this.workSessionSummary139,
+    this.workSessionMetadataKnown139 = false,
   });
   final String id, name, status;
   final DateTime date;
@@ -59,6 +62,24 @@ class DailyReportMonthEntry {
   final RouteVisitReportContext? visitContext;
   final DateTime? createdAt;
   final bool reporterSigned, supervisorSigned;
+  final WorkSessionReportSummary139? workSessionSummary139;
+  final bool workSessionMetadataKnown139;
+  DailyReportMonthEntry withWorkSessionSummary139(
+    WorkSessionReportSummary139? summary,
+  ) => DailyReportMonthEntry(
+    id: id,
+    date: date,
+    name: name,
+    status: status,
+    siteId: siteId,
+    routeId: routeId,
+    visitContext: visitContext,
+    createdAt: createdAt,
+    reporterSigned: reporterSigned,
+    supervisorSigned: supervisorSigned,
+    workSessionSummary139: summary,
+    workSessionMetadataKnown139: true,
+  );
   DailyReportSaveState get saveState {
     if (const ['signed', 'completed'].contains(status))
       return DailyReportSaveState.saved;
@@ -105,6 +126,31 @@ class DailyReportMonthRepository {
   void checkActor(String user) {
     if (client.auth.currentUser?.id != user) {
       throw StateError('ログインが変更されました。画面を開き直してください。');
+    }
+  }
+
+  Future<List<DailyReportMonthEntry>> enrichWorkSessions139(
+    List<DailyReportMonthEntry> entries,
+  ) async {
+    final ids = entries.where((e) => !e.isVisit).map((e) => e.id).toSet();
+    if (ids.isEmpty) return entries;
+    try {
+      final result = await WorkSessionReportSummaryRepository139(
+        client,
+      ).load(ids).timeout(const Duration(seconds: 2));
+      return [
+        for (final entry in entries)
+          if (entry.isVisit)
+            entry
+          else if (result.visibleIds.contains(entry.id))
+            entry.withWorkSessionSummary139(result.summaries[entry.id]),
+      ];
+    } on WorkSessionSummarySessionChanged139 {
+      rethrow;
+    } catch (_) {
+      // Older deployments keep their existing list; unknown metadata is not
+      // represented as a known legacy report or an invented first occurrence.
+      return entries;
     }
   }
 
@@ -301,8 +347,9 @@ class DailyReportMonthRepository {
         query = query.or(
           'report_date.gt.${dateKey(afterDate)},and(report_date.eq.${dateKey(afterDate)},id.gt.$afterId)',
         );
-      final rows = await VehicleRouteOperationalLabels61(client)
-          .list(() => query.order('report_date').order('id').range(0, 199));
+      final rows = await VehicleRouteOperationalLabels61(
+        client,
+      ).list(() => query.order('report_date').order('id').range(0, 199));
       checkActor(user);
       for (final row in rows) {
         final id = row['id'];
@@ -510,7 +557,8 @@ class DailyReportMonthRepository {
             query = query
                 .eq('status', 'draft')
                 .not('representative_signature_json', 'is', null);
-            supervisorFilter = 'supervisor_signature_json.not.is.null,signature_json.not.is.null';
+            supervisorFilter =
+                'supervisor_signature_json.not.is.null,signature_json.not.is.null';
             break;
           case DailyReportSaveState.inputPending:
             query = query
@@ -528,8 +576,9 @@ class DailyReportMonthRepository {
         } else if (cursorFilter != null) {
           query = query.or(cursorFilter);
         }
-        final rows = await VehicleRouteOperationalLabels61(client)
-            .list(() => query.order('report_date').order('id').range(0, 199));
+        final rows = await VehicleRouteOperationalLabels61(
+          client,
+        ).list(() => query.order('report_date').order('id').range(0, 199));
         checkActor(user);
         for (final row in rows) {
           final id = row['id'],

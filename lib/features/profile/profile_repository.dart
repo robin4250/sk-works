@@ -6,6 +6,7 @@ import '../../data/supabase_backend.dart';
 import '../auth/app_auth_mutation_gateway.dart';
 import '../auth/secondary_reset_session_guard.dart';
 import 'avatar_upload_format.dart';
+import 'profile_image_upload_scope141.dart';
 
 class ProfileData {
   const ProfileData({
@@ -249,54 +250,78 @@ class ProfileRepository {
   Future<void> uploadAvatar({
     required Uint8List bytes,
     required String filename,
+    bool Function()? isCurrent,
   }) async {
-    final user = _client.auth.currentUser;
-    if (user == null) throw StateError('ログインが必要です。');
-
     final format = AvatarUploadFormat.inspect(bytes);
-
-    final existing = await _client
-        .from('user_profiles')
-        .select('avatar_storage_path')
-        .eq('user_id', user.id)
-        .limit(1);
-    final oldPath = existing.isEmpty
-        ? null
-        : existing.first['avatar_storage_path']?.toString();
-
-    final extension = format.extension;
-    final path =
-        '${user.id}/avatar-${DateTime.now().microsecondsSinceEpoch}$extension';
-
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          bytes,
-          fileOptions: FileOptions(upsert: false, contentType: format.mime),
-        );
-
+    final immutableBytes = Uint8List.fromList(bytes);
+    final scope = ProfileImageUploadScope141(_client, isCurrent: isCurrent);
     try {
-      await _client.from('user_profiles').upsert({
-        'user_id': user.id,
-        'avatar_storage_path': path,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      });
-
-      if (oldPath != null && oldPath.isNotEmpty && oldPath != path) {
-        try {
-          await _client.storage.from(_bucket).remove([oldPath]);
-        } catch (_) {
-          // The new avatar is already active; stale-file cleanup is best effort.
-        }
-      }
-    } catch (_) {
+      await scope.ready();
+      final existing = await _client
+          .from('user_profiles')
+          .select('avatar_storage_path')
+          .eq('user_id', scope.actor)
+          .limit(1)
+          .setHeader('Authorization', scope.authorization);
+      await scope.check();
+      final oldPath = existing.isEmpty
+          ? null
+          : existing.first['avatar_storage_path']?.toString();
+      final path =
+          '${scope.actor}/avatar-${DateTime.now().microsecondsSinceEpoch}${format.extension}';
+      await scope.check();
+      await scope
+          .bucket(_bucket)
+          .uploadBinary(
+            path,
+            immutableBytes,
+            fileOptions: FileOptions(upsert: false, contentType: format.mime),
+          );
+      await scope.check();
+      var published = false;
       try {
-        await _client.storage.from(_bucket).remove([path]);
-      } catch (_) {
-        // Preserve the original profile update failure.
+        await scope.check();
+        await _client
+            .from('user_profiles')
+            .upsert({
+              'user_id': scope.actor,
+              'avatar_storage_path': path,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            })
+            .setHeader('Authorization', scope.authorization);
+        published = true;
+        await scope.check();
+        if (oldPath != null &&
+            oldPath.isNotEmpty &&
+            oldPath != path &&
+            scope.ownsPath(oldPath)) {
+          try {
+            await scope.check();
+            await scope.bucket(_bucket).remove([oldPath]);
+            await scope.check();
+          } catch (_) {
+            // Network cleanup failure is harmless; a changed actor/session is not.
+            scope.checkNow();
+          }
+        }
+      } catch (error) {
+        // Unknown ACK may already reference this object. Never delete it on a
+        // timeout/transport failure, nor with credentials from a later session.
+        if (!published &&
+            error is PostgrestException &&
+            const {'42501', '23505', '22023', 'PT409'}.contains(error.code)) {
+          try {
+            await scope.check();
+            await scope.bucket(_bucket).remove([path]);
+            await scope.check();
+          } catch (_) {
+            /* Retain an orphan rather than deleting under another scope. */
+          }
+        }
+        rethrow;
       }
-      rethrow;
+    } finally {
+      await scope.close();
     }
   }
 

@@ -16,12 +16,17 @@ class EmployeeInvitePage extends StatefulWidget {
     super.key,
     this.canAssignManagementRole = false,
     this.repository,
+    this.showAppBar = true,
   }) : isViewerInvitation = false;
 
-  const EmployeeInvitePage.viewer({super.key, this.repository})
-    : isViewerInvitation = true,
-      canAssignManagementRole = false;
+  const EmployeeInvitePage.viewer({
+    super.key,
+    this.repository,
+    this.showAppBar = true,
+  }) : isViewerInvitation = true,
+       canAssignManagementRole = false;
 
+  final bool showAppBar;
   final bool canAssignManagementRole;
   final bool isViewerInvitation;
   final EmployeeInviteRepository? repository;
@@ -334,8 +339,9 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
 
   Future<bool> _reauthorizeSecret() async {
     final repository = _repository;
-    if (repository == null || _sessionChanged || _secretCheckInFlight)
+    if (repository == null || _sessionChanged || _secretCheckInFlight) {
       return false;
+    }
     _secretCheckInFlight = true;
     try {
       if (_needsCards) {
@@ -350,7 +356,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
       return mounted && !_sessionChanged;
     } catch (_) {
       repository.clearRegistrationSecrets();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _result = null;
           _invitationOutcomeUncertain = true;
@@ -359,6 +365,7 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
             'Your invitation permissions could not be verified. Close and reopen this page.',
           );
         });
+      }
       _secretTimer?.cancel();
       return false;
     } finally {
@@ -430,14 +437,16 @@ class _EmployeeInvitePageState extends State<EmployeeInvitePage> {
               .displayName;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.isViewerInvitation
-              ? _tr('閲覧者招待', "Invite a Viewer")
-              : _tr('従業員登録', "Employee registration"),
-          style: const TextStyle(fontWeight: FontWeight.w900),
-        ),
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(
+                widget.isViewerInvitation
+                    ? _tr('閲覧者招待', "Invite a Viewer")
+                    : _tr('従業員登録', "Employee registration"),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

@@ -1,3 +1,4 @@
+import 'main_secondary_entry_access165.dart';
 import '../../international/language_controller.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -217,15 +218,24 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
     }
     final generation = ++_generation, token = session.accessToken;
     try {
-      if (_entryAccess == null && widget.entryAccess != null) {
-        _entryAccess = widget.entryAccess!();
-        _entryAccess!.addListener(_entryInvalidated);
+      if (_entryAccess == null) {
+        final delegate = widget.entryAccess?.call();
+        final support =
+            session.user.appMetadata['sko_support_sub_id'] is String;
+        _entryAccess =
+            support || widget.title == 'サブID管理' || widget.title == '伝言BOX'
+            ? MainSecondaryEntryAccess165(
+                SupabaseBackend.client,
+                delegate: delegate,
+              )
+            : delegate;
+        _entryAccess?.addListener(_entryInvalidated);
       }
       await _entryAccess?.prepare();
       if (!_acceptAttempt(generation, userId, token)) return;
-      final configured = await repository.secondaryPasswordConfigured(
-        accessToken: token,
-      );
+      final configured =
+          _entryAccess?.configuredOverride ??
+          await repository.secondaryPasswordConfigured(accessToken: token);
       if (!_acceptAttempt(generation, userId, token)) return;
       final prefs = await SharedPreferences.getInstance();
       if (!_acceptAttempt(generation, userId, token)) return;
@@ -242,6 +252,7 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
       if (!_acceptAttempt(generation, userId, token)) return;
       setState(() {
         _secondaryConfigured = configured;
+        _unlocked = _entryAccess?.isOpen == true;
         _configurationKnown = true;
         _biometricEnabled = enabled;
         _biometricAvailable = available;
@@ -774,7 +785,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                           controller: _password,
                           obscureText: _obscure,
                           decoration: InputDecoration(
-                            labelText: SkoLanguageController.tr("第2パスワード"),
+                            labelText: SkoLanguageController.tr(
+                              _entryAccess?.passwordLabel ?? "第2パスワード",
+                            ),
                             prefixIcon: const Icon(Icons.password_outlined),
                             suffixIcon: IconButton(
                               onPressed: () =>
@@ -880,7 +893,9 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         onSubmitted: (_) =>
                             _busy ? null : _unlockWithPassword(),
                         decoration: InputDecoration(
-                          labelText: SkoLanguageController.tr("第2パスワード"),
+                          labelText: SkoLanguageController.tr(
+                            _entryAccess?.passwordLabel ?? "第2パスワード",
+                          ),
                           prefixIcon: const Icon(Icons.password_outlined),
                           suffixIcon: IconButton(
                             onPressed: () =>
@@ -908,10 +923,11 @@ class _SecondaryProtectedPageState extends State<SecondaryProtectedPage>
                         icon: const Icon(Icons.lock_open_outlined),
                         label: Text(SkoLanguageController.tr("第2パスワードで開く")),
                       ),
-                      TextButton(
-                        onPressed: _busy ? null : _resetPassword,
-                        child: Text(SkoLanguageController.tr("第2パスワードを再設定")),
-                      ),
+                      if (_entryAccess?.passwordLabel == null)
+                        TextButton(
+                          onPressed: _busy ? null : _resetPassword,
+                          child: Text(SkoLanguageController.tr("第2パスワードを再設定")),
+                        ),
                       if (_biometricAvailable &&
                           (_entryAccess?.requiredByServer != true ||
                               _entryAccess?.supportsDeviceBiometric ==

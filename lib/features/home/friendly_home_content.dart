@@ -1,4 +1,5 @@
 import 'required_document_evidence_notice.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -129,7 +130,9 @@ class FriendlyHomeContent extends StatelessWidget {
               children: [
                 if (announcementCard != null) announcementCard!,
                 if (tutorialCard != null) tutorialCard!,
-                if (requiredDocumentAttention.hasMissing) ...[
+                if (!identity.isSupportAccount &&
+                    (requiredDocumentAttention.hasMissing ||
+                    identity.isViewer)) ...[
                   const SizedBox(height: 12),
                   Opacity(
                     opacity: appearance.cardOpacity,
@@ -140,7 +143,8 @@ class FriendlyHomeContent extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (requiredDocumentAttention.hasUnknownDocumentEvidence) ...[
+                if (!identity.isSupportAccount &&
+                    requiredDocumentAttention.hasUnknownDocumentEvidence) ...[
                   const SizedBox(height: 12),
                   RequiredDocumentEvidenceNotice(
                     attention: requiredDocumentAttention,
@@ -163,7 +167,8 @@ class FriendlyHomeContent extends StatelessWidget {
                       onTap: () => onOpen('route_visit_recover'),
                     ),
                   ),
-                if (identity.isAdmin) const InitialCompanyRatesCard(),
+                if (const {'owner', 'admin'}.contains(identity.role))
+                  const InitialCompanyRatesCard(),
                 const SizedBox(height: 14),
                 _OrderedHomeContent(
                   weatherCard: showWeatherForecast ? weatherCard : null,
@@ -220,25 +225,25 @@ class _RequiredDocumentAttentionCardState
     SkoLanguageController.watch(context);
     final scheme = Theme.of(context).colorScheme;
     return HomeInformationCard(
-        heightFactor: 0.8,
-        icon: Icons.notifications_active_outlined,
-        leading: const Text('⚠️', style: TextStyle(fontSize: 25, height: 1)),
-        title: SkoLanguageController.tr('要対応'),
-        details:
-            (widget.attention.notificationPreviewItems.isEmpty
-                    ? widget.attention.notificationPreviews
-                    : widget.attention.notificationPreviewItems
-                          .map(attentionItemPreview)
-                          .toList())
-                .join('\n'),
-        trailing: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '${SkoLanguageController.tr('未対応')} ${widget.attention.unresolvedCount}${SkoLanguageController.isEnglish ? '' : '件'}',
-            style: TextStyle(color: scheme.error, fontWeight: FontWeight.w900),
-          ),
+      heightFactor: 0.8,
+      icon: Icons.notifications_active_outlined,
+      leading: const Text('⚠️', style: TextStyle(fontSize: 25, height: 1)),
+      title: SkoLanguageController.tr('要対応'),
+      details:
+          (widget.attention.notificationPreviewItems.isEmpty
+                  ? widget.attention.notificationPreviews
+                  : widget.attention.notificationPreviewItems
+                        .map(attentionItemPreview)
+                        .toList())
+              .join('\n'),
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '${SkoLanguageController.tr('未対応')} ${widget.attention.unresolvedCount}${SkoLanguageController.isEnglish ? '' : '件'}',
+          style: TextStyle(color: scheme.error, fontWeight: FontWeight.w900),
         ),
-        onTap: () => widget.onOpen('notifications'),
+      ),
+      onTap: () => widget.onOpen('notifications'),
     );
   }
 }
@@ -304,9 +309,8 @@ class _PersonalAttendanceCard extends StatelessWidget {
                 children: [
                   Text(
                     SkoLanguageController.tr('本日の勤怠報告'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w900),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -1025,9 +1029,8 @@ class _TodayAttendanceHomeCard extends StatelessWidget {
               if (SkoLanguageController.isEnglish)
                 Text(
                   "View attendance counts by site, separated into your company and subcontractors.",
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontSize: 11),
                 )
               else
                 FittedBox(
@@ -1037,9 +1040,8 @@ class _TodayAttendanceHomeCard extends StatelessWidget {
                     SkoLanguageController.tr("自社と下請けを分けて、現場ごとの出勤人数を確認できます。"),
                     maxLines: 1,
                     softWrap: false,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 11),
                   ),
                 ),
               const SizedBox(height: 7.2),
@@ -1229,9 +1231,8 @@ class _HomeActionTile extends StatelessWidget {
           }
         }
         final lineHeight =
-            MediaQuery.textScalerOf(
-              context,
-            ).scale(fittedStyle.fontSize ?? labelStyle.fontSize!) *
+            MediaQuery.textScalerOf(context)
+                .scale(fittedStyle.fontSize ?? labelStyle.fontSize!) *
             1.15;
         final visibleLines = fourColumns && constraints.hasBoundedHeight
             ? (constraints.maxHeight / lineHeight).floor().clamp(

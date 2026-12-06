@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'first_access_policy131.dart';
 import 'invited_first_access_page131.dart';
 import 'secure_onboarding_pages.dart';
@@ -9,11 +10,13 @@ class InitialOrReturningAuth131 extends StatefulWidget {
     required this.onAuthenticated,
     this.companyInvitationCode,
     this.employeeInvitationOnly = false,
+    this.forceFirstUse = false,
     this.onTradeInvitation,
   });
   final VoidCallback onAuthenticated;
   final String? companyInvitationCode;
   final bool employeeInvitationOnly;
+  final bool forceFirstUse;
   final void Function(String code, String kind)? onTradeInvitation;
   @override
   State<InitialOrReturningAuth131> createState() =>
@@ -29,6 +32,7 @@ class _InitialOrReturningAuth131State extends State<InitialOrReturningAuth131> {
       if (mounted) {
         setState(
           () => _returning =
+              !widget.forceFirstUse &&
               completed &&
               widget.companyInvitationCode == null &&
               !widget.employeeInvitationOnly,

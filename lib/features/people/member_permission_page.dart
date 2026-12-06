@@ -1,9 +1,7 @@
 import '../../widgets/task_page.dart';
-import 'viewer_registration_list_page71.dart';
 import 'package:flutter/material.dart';
 
 import '../notifications/notification_bell.dart';
-import 'employee_invite_page.dart';
 import 'member_permission_repository.dart';
 import '../../international/language_controller.dart';
 
@@ -13,10 +11,12 @@ class MemberPermissionPage extends StatefulWidget {
     this.canInviteViewers = false,
     this.repository,
     this.companyId,
+    this.initialViewerUserId,
   });
 
   final bool canInviteViewers;
   final String? companyId;
+  final String? initialViewerUserId;
   @visibleForTesting
   final MemberPermissionRepository? repository;
 
@@ -31,6 +31,7 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
   List<MemberPermissionRecord> _items = const [];
   List<ApprovalAssigneeRecord> _approvalAssignees = const [];
   bool _loading = true;
+  bool _openedInitialViewer = false;
   String? _error;
 
   @override
@@ -65,6 +66,16 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
         _approvalAssignees = values[1] as List<ApprovalAssigneeRecord>;
         _loading = false;
       });
+      if (!_openedInitialViewer && widget.initialViewerUserId != null) {
+        _openedInitialViewer = true;
+        final index = _items.indexWhere(
+          (item) =>
+              item.userId == widget.initialViewerUserId &&
+              item.role == 'viewer',
+        );
+        if (index < 0) throw StateError('閲覧者の登録状態が変わりました。');
+        await _edit(index);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -87,19 +98,7 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
           SkoLanguageController.tr('アプリ利用者の権限'),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
-        actions: [
-          if (widget.canInviteViewers && !_loading && _error == null)
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => const EmployeeInvitePage.viewer(),
-                ),
-              ),
-              icon: const Icon(Icons.person_add_outlined),
-              label: Text(SkoLanguageController.tr('閲覧者招待')),
-            ),
-          const SkoNotificationBell(),
-        ],
+        actions: [const SkoNotificationBell()],
       ),
       body: SafeArea(
         child: _loading
@@ -127,7 +126,7 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
               )
             : ListView.separated(
                 padding: const EdgeInsets.all(12),
-                itemCount: _items.length + 2,
+                itemCount: _items.length + 1,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   if (index == 0) {
@@ -154,46 +153,7 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
                     );
                   }
 
-                  if (index == 1) {
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.visibility_outlined),
-                        title: Text(
-                          SkoLanguageController.isEnglish ? 'Viewers' : '閲覧者一覧',
-                        ),
-                        subtitle: Text(
-                          SkoLanguageController.isEnglish
-                              ? 'Invitations, registration and card access'
-                              : '招待中・登録済みとカードの許可を確認',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => ViewerRegistrationListPage71(
-                                companyId: widget.companyId,
-                                onEditRegistered: (userId) async {
-                                  await _load();
-                                  if (!mounted) return;
-                                  final idx = _items.indexWhere(
-                                    (item) =>
-                                        item.userId == userId &&
-                                        item.role == 'viewer',
-                                  );
-                                  if (idx < 0) {
-                                    throw StateError('閲覧者の登録状態が変わりました。');
-                                  }
-                                  await _edit(idx);
-                                },
-                              ),
-                            ),
-                          );
-                          if (mounted) _load();
-                        },
-                      ),
-                    );
-                  }
-                  final item = _items[index - 2];
+                  final item = _items[index - 1];
                   return Card(
                     child: ListTile(
                       leading: const CircleAvatar(
@@ -209,7 +169,7 @@ class _MemberPermissionPageState extends State<MemberPermissionPage> {
                           : const Icon(Icons.chevron_right),
                       onTap: item.role == 'owner'
                           ? null
-                          : () => _edit(index - 2),
+                          : () => _edit(index - 1),
                     ),
                   );
                 },

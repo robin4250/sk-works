@@ -581,7 +581,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             initiallyExpanded: false,
                             explanation: true,
                             child: Text(
-                              SkoLanguageController.tr('対象2社の準備・検証・本人への引き継ぎ'),
+                              SkoLanguageController.tr('対象3社の準備・検証・本人への引き継ぎ'),
                             ),
                           ),
                           trailing: const Icon(Icons.chevron_right),

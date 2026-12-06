@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sk_works/features/companies/company_registration_progress76.dart';
 import 'package:sk_works/features/companies/company_registration_progress_section76.dart';
 import 'package:sk_works/features/people/employee_invite_repository.dart';
-import 'package:sk_works/features/people/employee_registration_progress.dart';
 
 const id = '10000000-0000-4000-8000-000000000001';
 Map<String, Object?> row(bool available) => {

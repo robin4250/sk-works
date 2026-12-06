@@ -1,6 +1,8 @@
+import '../support/support_extra_permissions170.dart';
 import '../../international/language_controller.dart';
 import 'package:flutter/widgets.dart';
 import '../auth/secondary_reset_session_guard.dart';
+import '../auth/apple_session_navigation_binding.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/supabase_backend.dart';
@@ -48,6 +50,8 @@ class HomeIdentity {
     this.permissions = const {},
     this.companyId,
     this.moduleAvailability = const HomeModuleAvailability.unknown(),
+    this.supportFullBusiness = false,
+    this.supportSubAccount = false,
   });
 
   final String role;
@@ -56,6 +60,9 @@ class HomeIdentity {
   final String? companyId;
   final Map<String, bool> permissions;
   final HomeModuleAvailability moduleAvailability;
+  final bool supportFullBusiness;
+  final bool supportSubAccount;
+  bool get isSupportAccount => supportSubAccount || supportFullBusiness;
 
   HomeCardRoute routeForCard(String card) {
     if (!moduleAvailability.verified) return HomeCardRoute.unavailable;
@@ -72,7 +79,7 @@ class HomeIdentity {
         : HomeCardRoute.unavailable;
   }
 
-  bool get isAdmin => role == 'owner' || role == 'admin';
+  bool get isAdmin => role == 'owner' || role == 'admin' || supportFullBusiness;
   bool get isViewer => role == 'viewer';
   bool get canReviewEmployeeOnboarding =>
       (isAdmin || isSubAdmin) &&
@@ -174,6 +181,34 @@ class HomeMembershipRepository {
       // enrichment must never downgrade owner/admin/manager to viewer.
       final rawRole = rows.first['role']?.toString() ?? 'viewer';
       final role = rawRole == 'employee' ? 'worker' : rawRole;
+      var supportFullBusiness = false;
+      var supportSubAccount = false;
+      var supportAddons = <String, bool>{};
+      if (user.appMetadata.containsKey('sko_support_sub_id')) {
+        final binding = AppleSessionNavigationBinding.fromSession(captured);
+        final support = await lease.rpc('support_business_identity146', {});
+        if (binding == null ||
+            support is! Map ||
+            support['protocol'] != 'sko-support-business-v1' ||
+            support['actor_id'] != user.id ||
+            support['session_id'] != binding.sessionId ||
+            support['sub_id'] != user.appMetadata['sko_support_sub_id'] ||
+            support['company_id'] != selectedCompany ||
+            support['actual_role'] != role ||
+            support['full_business'] is! bool) {
+          throw StateError('サポート対象の会社を確認できません。');
+        }
+        supportAddons = supportExtraContext170(
+          await lease.rpc('support_extra_context170', {}),
+          actor: user.id,
+          company: selectedCompany,
+          sub: user.appMetadata['sko_support_sub_id'] as String,
+          session: binding.sessionId,
+        );
+        supportSubAccount = true;
+        supportFullBusiness =
+            support['full_business'] == true && role == 'manager';
+      }
 
       List<dynamic> companies = const [];
       List<dynamic> profiles = const [];
@@ -211,6 +246,7 @@ class HomeMembershipRepository {
                 .select('name')
                 .eq('id', selectedCompany)
                 .limit(1)
+                .setHeader('x-sko-card-contract', '142')
                 .setHeader('Authorization', 'Bearer ${captured.accessToken}');
           } catch (_) {
             // Company display data is optional for role resolution.
@@ -223,6 +259,7 @@ class HomeMembershipRepository {
                 .select('display_name')
                 .eq('user_id', user.id)
                 .limit(1)
+                .setHeader('x-sko-card-contract', '142')
                 .setHeader('Authorization', 'Bearer ${captured.accessToken}');
           } catch (_) {
             // Profile display data is optional for role resolution.
@@ -233,6 +270,7 @@ class HomeMembershipRepository {
             if (raw.length == 1) {
               permissionValue = await _client
                   .rpc('current_feature_permissions')
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             }
           } catch (_) {
@@ -244,6 +282,7 @@ class HomeMembershipRepository {
             if (raw.length == 1) {
               payrollAdjustmentPermissionValue = await _client
                   .rpc('current_payroll_adjustment_permissions')
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             }
           } catch (_) {
@@ -258,6 +297,7 @@ class HomeMembershipRepository {
                     'my_tax_rate_card_access',
                     params: {'p_company_id': selectedCompany},
                   )
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             } catch (_) {
               // A delegated card must stay hidden without a verified grant.
@@ -272,6 +312,7 @@ class HomeMembershipRepository {
                     'my_member_card_access',
                     params: {'p_company_id': selectedCompany},
                   )
+                  .setHeader('x-sko-card-contract', '142')
                   .setHeader('Authorization', 'Bearer ${captured.accessToken}');
             } catch (_) {
               // A missing/denied V2 contract never enables a delegated card.
@@ -336,6 +377,29 @@ class HomeMembershipRepository {
         }
       }
 
+      permissions['can_view_message_box'] = false;
+      try {
+        final scope = await lease.rpc('message_box_context172', {
+          'p_company': selectedCompany,
+        });
+        final binding = AppleSessionNavigationBinding.fromSession(captured);
+        if (scope is Map &&
+            scope['protocol'] == 'sko-message-box-v172' &&
+            scope['actor_id'] == user.id &&
+            scope['session_id'] == binding?.sessionId &&
+            scope['company_id'] == selectedCompany &&
+            scope['can_view'] is bool) {
+          permissions['can_view_message_box'] = scope['can_view'] == true;
+        }
+      } catch (_) {
+        // Optional new module fails closed without interrupting ordinary login.
+      }
+
+      for (final key in supportReadAddonKeys170) {
+        permissions['can_view_card_$key'] =
+            supportSubAccount && supportAddons[key] == true;
+        permissions['can_edit_card_$key'] = false;
+      }
       if (role == 'manager' || role == 'viewer') {
         permissions['can_manage_attendance'] =
             permissions['can_edit_card_attendance_list'] == true;
@@ -364,6 +428,8 @@ class HomeMembershipRepository {
         companyName: companyName,
         displayName: displayName,
         permissions: permissions,
+        supportFullBusiness: supportFullBusiness,
+        supportSubAccount: supportSubAccount,
         moduleAvailability: HomeModuleAvailability.fromResponse(
           cardAccess,
           selectedCompany,

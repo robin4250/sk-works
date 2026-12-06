@@ -15,11 +15,15 @@ class ViewerRegistrationListPage71 extends StatefulWidget {
   const ViewerRegistrationListPage71({
     super.key,
     this.companyId,
+    this.showAppBar = true,
+    this.onInvite,
     this.gateway,
     this.onEditRegistered,
     this.openAdviceSmsComposer,
   });
   final String? companyId;
+  final bool showAppBar;
+  final VoidCallback? onInvite;
   final Future<bool> Function(Uri)? openAdviceSmsComposer;
   final ViewerRegistrationGateway71? gateway;
   final Future<void> Function(String userId)? onEditRegistered;
@@ -39,6 +43,8 @@ class _ViewerRegistrationListPage71State
   String? error;
   int generation = 0;
   StreamSubscription? _auth;
+  TabController? _tabs;
+  int? _lastTab;
   String? _token;
   String tr(String ja, String en) => SkoLanguageController.isEnglish ? en : ja;
   @override
@@ -62,9 +68,30 @@ class _ViewerRegistrationListPage71State
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabs = widget.showAppBar
+        ? null
+        : DefaultTabController.maybeOf(context);
+    if (tabs == _tabs) return;
+    _tabs?.removeListener(_tabChanged);
+    _tabs = tabs;
+    _lastTab = tabs?.index;
+    _tabs?.addListener(_tabChanged);
+  }
+
+  void _tabChanged() {
+    final tabs = _tabs;
+    if (tabs == null || tabs.indexIsChanging || tabs.index == _lastTab) return;
+    _lastTab = tabs.index;
+    if (tabs.index == 0 && mounted) unawaited(load());
+  }
+
+  @override
   void dispose() {
     generation++;
     _auth?.cancel();
+    _tabs?.removeListener(_tabChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -144,87 +171,123 @@ class _ViewerRegistrationListPage71State
   Widget build(BuildContext context) {
     SkoLanguageController.watch(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('閲覧者一覧', 'Viewers')),
-        actions: [
-          IconButton(
-            tooltip: tr('再読み込み', 'Reload'),
-            onPressed: loading ? null : load,
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: tr('閲覧者招待', 'Invite viewer'),
-            onPressed: loading || error != null
-                ? null
-                : () async {
-                    await Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => const EmployeeInvitePage.viewer(),
+      appBar: widget.showAppBar
+          ? AppBar(title: Text(tr('閲覧者一覧', 'Viewers')), actions: _actions())
+          : null,
+      body: Column(
+        children: [
+          if (!widget.showAppBar)
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: _actions()),
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tr(
+                              '閲覧者一覧を確認できません。招待を作り直さず、再読み込みしてください。',
+                              'Could not verify viewers. Reload without creating another invitation.',
+                            ),
+                          ),
+                          Text(SkoLanguageController.trError(error!)),
+                          FilledButton(
+                            onPressed: load,
+                            child: Text(tr('再読み込み', 'Reload')),
+                          ),
+                        ],
                       ),
-                    );
-                    if (mounted) load();
-                  },
-            icon: const Icon(Icons.person_add_outlined),
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        tr(
+                          '招待中と登録済みの閲覧者を確認できます。カードの許可は登録関係の承認担当とは別です。',
+                          'Review invited and registered viewers. Card access is separate from registration approval duties.',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (rows.isEmpty)
+                        Text(tr('閲覧者は登録されていません。', 'No viewers found.')),
+                      RegistrationProgressGroups<ViewerRegistrationRow71>(
+                        items: rows,
+                        english: SkoLanguageController.isEnglish,
+                        isComplete: (row) => ViewerRegistrationSupport77.from(
+                          row,
+                          english: SkoLanguageController.isEnglish,
+                        ).isComplete,
+                        itemBuilder: (row) => Card(
+                          key: ValueKey('viewer-progress-${row.workerId}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ListTile(
+                                leading: const Icon(Icons.visibility_outlined),
+                                title: Text(row.name),
+                                subtitle: Text(
+                                  '${row.statusLabel(SkoLanguageController.isEnglish)}\n${row.phone}',
+                                ),
+                                isThreeLine: true,
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => open(row),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  12,
+                                ),
+                                child: ViewerRegistrationSupportCard77(
+                                  row: row,
+                                  english: SkoLanguageController.isEnglish,
+                                  gateway: gateway!,
+                                  openSmsComposer: widget.openAdviceSmsComposer,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tr(
-                        '閲覧者一覧を確認できません。招待を作り直さず、再読み込みしてください。',
-                        'Could not verify viewers. Reload without creating another invitation.',
-                      ),
-                    ),
-                    Text(SkoLanguageController.trError(error!)),
-                    FilledButton(
-                      onPressed: load,
-                      child: Text(tr('再読み込み', 'Reload')),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  tr(
-                    '招待中と登録済みの閲覧者を確認できます。カードの許可は登録関係の承認担当とは別です。',
-                    'Review invited and registered viewers. Card access is separate from registration approval duties.',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (rows.isEmpty)
-                  Text(tr('閲覧者は登録されていません。', 'No viewers found.')),
-                RegistrationProgressGroups<ViewerRegistrationRow71>(
-                  items:rows,
-                  english:SkoLanguageController.isEnglish,
-                  isComplete:(row)=>ViewerRegistrationSupport77.from(row,english:SkoLanguageController.isEnglish).isComplete,
-                  itemBuilder:(row)=>Card(
-                    key:ValueKey('viewer-progress-${row.workerId}'),
-                    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                      ListTile(
-                        leading:const Icon(Icons.visibility_outlined),title:Text(row.name),
-                        subtitle:Text('${row.statusLabel(SkoLanguageController.isEnglish)}\n${row.phone}'),
-                        isThreeLine:true,trailing:const Icon(Icons.chevron_right),onTap:()=>open(row),
-                      ),
-                      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),
-                        child:ViewerRegistrationSupportCard77(row:row,english:SkoLanguageController.isEnglish,gateway:gateway!,openSmsComposer:widget.openAdviceSmsComposer)),
-                    ]),
-                  ),
-                ),
-              ],
-            ),
     );
   }
+
+  List<Widget> _actions() => [
+    IconButton(
+      tooltip: tr('再読み込み', 'Reload'),
+      onPressed: loading ? null : load,
+      icon: const Icon(Icons.refresh),
+    ),
+    IconButton(
+      tooltip: tr('閲覧者招待', 'Invite viewer'),
+      onPressed: loading || error != null
+          ? null
+          : () async {
+              if (widget.onInvite != null) {
+                widget.onInvite!();
+              } else {
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const EmployeeInvitePage.viewer(),
+                  ),
+                );
+                if (mounted) load();
+              }
+            },
+      icon: const Icon(Icons.person_add_outlined),
+    ),
+  ];
 }
 
 class _ViewerDetail71 extends StatefulWidget {
@@ -354,9 +417,14 @@ class _ViewerDetail71State extends State<_ViewerDetail71> {
                     },
               child: Text(tr('登録済みの権限を変更', 'Change registered access')),
             ),
-          const SizedBox(height:12),
-          ViewerRegistrationSupportCard77(row:row,english:SkoLanguageController.isEnglish,gateway:widget.gateway,openSmsComposer:widget.openAdviceSmsComposer),
-          const SizedBox(height:12),
+          const SizedBox(height: 12),
+          ViewerRegistrationSupportCard77(
+            row: row,
+            english: SkoLanguageController.isEnglish,
+            gateway: widget.gateway,
+            openSmsComposer: widget.openAdviceSmsComposer,
+          ),
+          const SizedBox(height: 12),
           if (!row.registered && row.invitationId != null)
             EmployeeInvitationResumeCard(workerId: row.workerId),
         ],

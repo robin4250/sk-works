@@ -122,8 +122,15 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
   @override
   Future<bool> unlock(String password) => _unlock(password: password);
 
-  Future<bool> _unlock({String? password, String? biometricReason}) async {
-    if (password == null && biometricReason == null)
+  @override
+  Future<bool> unlockWithVerifiedMain165() => _unlock(verifiedMain165: true);
+
+  Future<bool> _unlock({
+    String? password,
+    String? biometricReason,
+    bool verifiedMain165 = false,
+  }) async {
+    if (password == null && biometricReason == null && !verifiedMain165)
       throw StateError("Authentication required");
     if ((password != null && password.isEmpty)) {
       throw StateError('Reopen the payroll page');
@@ -137,7 +144,18 @@ class CommonAllowanceEntryAccess extends SecondaryEntryAccess {
     final epoch = _epoch,
         identity = _identity,
         token = client.auth.currentSession!.accessToken;
-    final raw = biometricReason != null
+    final raw = verifiedMain165
+        ? await client
+              .rpc(
+                'open_support_secondary_scope165',
+                params: {
+                  'p_company_id': companyId,
+                  'p_scope': 'common_allowance',
+                },
+              )
+              .setHeader('Authorization', 'Bearer $token')
+              .timeout(const Duration(seconds: 25))
+        : biometricReason != null
         ? await SecondaryBiometricDevice113.open(
             client,
             companyId,

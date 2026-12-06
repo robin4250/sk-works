@@ -9,10 +9,12 @@ class ExpenseReviewDetailPage extends StatelessWidget {
     super.key,
     required this.claim,
     this.onEdit,
+    this.readOnly = false,
     this.onHistory,
     this.onDelete,
   });
   final ExpenseClaim claim;
+  final bool readOnly;
   final Future<void> Function()? onEdit, onHistory, onDelete;
 
   @override
@@ -55,7 +57,8 @@ class ExpenseReviewDetailPage extends StatelessWidget {
     }) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       child: Semantics(
-        label: '${SkoLanguageController.tr(label)}${SkoLanguageController.isEnglish ? ": " : "："}$value',
+        label:
+            '${SkoLanguageController.tr(label)}${SkoLanguageController.isEnglish ? ": " : "："}$value',
         excludeSemantics: true,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +87,13 @@ class ExpenseReviewDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(SkoLanguageController.tr("経費の承認・振り分け")),
+        title: Text(
+          readOnly
+              ? (SkoLanguageController.isEnglish
+                    ? 'Expense claim details'
+                    : '経費申請の詳細')
+              : SkoLanguageController.tr("経費の承認・振り分け"),
+        ),
         actions: [
           IconButton(
             tooltip: SkoLanguageController.tr("ヘルプ"),
@@ -192,7 +201,9 @@ class ExpenseReviewDetailPage extends StatelessWidget {
                   if (claim.reviewedBy != null)
                     Text(
                       SkoLanguageController.trParams("担当：{value0}", {
-                        "value0": claim.reviewedByName ?? SkoLanguageController.tr("経費承認担当"),
+                        "value0":
+                            claim.reviewedByName ??
+                            SkoLanguageController.tr("経費承認担当"),
                       }),
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),

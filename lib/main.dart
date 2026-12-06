@@ -1,3 +1,6 @@
+import 'features/auth/secure_onboarding_pages.dart';
+import 'features/support/support_invitation_route147.dart';
+import 'features/support/support_invitation_page147.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -36,8 +39,10 @@ Future<void> main() async {
             final employeeUri = employeeRegistrationLaunchUri(initial);
             nativeEmployeeLaunch = employeeUri != null;
             uri =
+                supportInvitationLaunchUri147(initial) ??
                 employeeUri ??
-                (isEmployeeRegistrationLinkRoute(initial)
+                ((isEmployeeRegistrationLinkRoute(initial) ||
+                        isSupportInvitationRoute147(initial))
                     ? Uri.https(
                         'app.skojapan.com',
                         '/',
@@ -56,6 +61,25 @@ Future<void> main() async {
   );
   if (invitationFragment != null) writeCompanyInvitationTab(invitationFragment);
   final invitationUri = uri.replace(fragment: invitationFragment ?? '');
+  if (isSupportInvitationRoute147(uri) &&
+      supportInvitationToken147(uri) == null) {
+    writeCompanyInvitationTab('');
+    runApp(
+      const NativeEmployeeInvitationReceiver(
+        initialChild: UnavailableInvitationApp(),
+      ),
+    );
+    return;
+  }
+  final supportToken = supportInvitationToken147(invitationUri);
+  if (supportToken != null) {
+    runApp(
+      NativeEmployeeInvitationReceiver(
+        initialChild: SupportInvitationApp147(token: supportToken),
+      ),
+    );
+    return;
+  }
   final pendingInvitation = readTradeCompanyInvitation(invitationUri);
   final guideMatch = RegExp(
     r'^/?[?]guide_invite=([0-9a-f-]{36})$',
@@ -211,6 +235,16 @@ class _NativeEmployeeInvitationReceiverState
   }
 
   Future<void> _receive(Uri incoming) async {
+    if (isSupportInvitationRoute147(incoming)) {
+      ++_generation;
+      final token = supportInvitationToken147(incoming);
+      setState(
+        () => _child = token == null
+            ? const UnavailableInvitationApp()
+            : SupportInvitationApp147(token: token),
+      );
+      return;
+    }
     final uri = employeeRegistrationLaunchUri(incoming);
     if (uri == null) {
       if (isEmployeeRegistrationLinkRoute(incoming)) {
@@ -277,4 +311,47 @@ class _NativeEmployeeInvitationReceiverState
 
   @override
   Widget build(BuildContext context) => _child ?? widget.initialChild;
+}
+
+class SupportInvitationApp147 extends StatefulWidget {
+  const SupportInvitationApp147({super.key, required this.token});
+  final String token;
+  @override
+  State<SupportInvitationApp147> createState() =>
+      _SupportInvitationApp147State();
+}
+
+class _SupportInvitationApp147State extends State<SupportInvitationApp147> {
+  SecureAuthEntry? _entry;
+  bool _completed = false;
+  @override
+  Widget build(BuildContext context) => _entry == null
+      ? ValueListenableBuilder(
+          valueListenable: SkoLanguageController.pack,
+          builder: (context, _, child) => MaterialApp(
+            theme: ThemeData(useMaterial3: true),
+            home: SupportInvitationGuide147(
+              token: widget.token,
+              onContinue: (entry) => setState(() => _entry = entry),
+            ),
+          ),
+        )
+      : SkWorksApp(
+          initialAuthEntry: _entry,
+          supportInvitationPending: !_completed,
+          authenticatedHomeBuilder: (signOut) =>
+              _completed ||
+                  SupabaseBackend
+                          .client
+                          .auth
+                          .currentUser
+                          ?.appMetadata['sko_support_sub_id']
+                      is String
+              ? HomePage(onSignOut: signOut)
+              : SupportInvitationClaim147(
+                  token: widget.token,
+                  onSignOut: signOut,
+                  onOpenMain: () => setState(() => _completed = true),
+                ),
+        );
 }

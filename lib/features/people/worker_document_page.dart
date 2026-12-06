@@ -1,3 +1,4 @@
+import 'document_role_exemptions144.dart';
 import '../../branding/company_logo_text113.dart';
 import 'standard_employee_documents111.dart';
 import '../../widgets/task_page.dart';
@@ -707,7 +708,8 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                                   ),
                                   if (_canManageStatuses &&
                                       _repository?.exemptionEditingAvailable ==
-                                          true)
+                                          true &&
+                                      exemption?['role_exempt'] != true)
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton.icon(
@@ -905,6 +907,40 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
     }
   }
 
+  Future<void> _editStandardRoles145(StandardEmployeeDocument111 item, Map<String, dynamic>? saved) async {
+    final repository = _repository;
+    final actor = _loadedActorId;
+    if (repository == null || actor == null || repository.actorId != actor || !_canManageRequirements) return;
+    var roles = documentExemptRoles144(saved?['exempt_roles']);
+    final selected = await showTaskPage<List<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => TaskPage(
+        title: CompanyLogoText113(SkoLanguageController.tr(item.name)),
+        constraints: const BoxConstraints(maxWidth: 560),
+        content: SingleChildScrollView(child: DocumentRoleExemptions144(
+          roles: roles, onChanged: (value) => setDialogState(() => roles = value))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(SkoLanguageController.tr('キャンセル'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, roles), child: Text(SkoLanguageController.tr('保存'))),
+        ],
+      )),
+    );
+    if (selected == null || !mounted || repository.actorId != actor) return;
+    try {
+      if (saved == null) {
+        await repository.addRequirement(name: item.name, scope: 'internal', isRequired: true, expiryRequired: item.expiry, exemptRoles: selected);
+      } else {
+        final updated = saved['updated_at'];
+        if (updated is! String) throw StateError('書類の更新日時を確認できません。再読み込みしてください。');
+        await repository.setRequirementRoleExemptions145(id: saved['id'] as String, exemptRoles: selected,
+          expectedActive: saved['is_active'] != false, expectedUpdatedAt: updated);
+      }
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SkoLanguageController.tr('保存結果を確認できません。再読み込みして表示設定を確認してください。'))));
+    }
+  }
+
   Widget _buildSettings() {
     final rows = _requirements
         .where((r) => workerDocumentMatchesScope(r['scope'], _scope))
@@ -1054,6 +1090,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                             rows: _retainedRequirements,
                             busy: _starterSaving111,
                             onChanged: _setStarter111,
+                            onEditRoles: _editStandardRoles145,
                           );
                         final row = rows[i - (_scope == 'internal' ? 1 : 0)];
                         return Card(
@@ -1603,6 +1640,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
         (_scope == 'upstream' ? 'upstream' : 'internal');
     var isRequired = current?['is_required'] != false;
     var expiryRequired = current?['expiry_required'] == true;
+    var exemptRoles = documentExemptRoles144(current?['exempt_roles']);
     String? nameError;
 
     final route = TaskPageRoute<Map<String, dynamic>>(
@@ -1796,6 +1834,10 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                       }),
                       child: const CompanyLogoText113('写真・証明書の提出に戻す'),
                     ),
+                  DocumentRoleExemptions144(
+                    roles: exemptRoles,
+                    onChanged: (value) => setDialogState(() => exemptRoles = value),
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: CompanyLogoText113(SkoLanguageController.tr("必須")),
@@ -1847,6 +1889,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
                   'scope': scope,
                   'isRequired': isRequired,
                   'expiryRequired': expiryRequired,
+                  'exemptRoles': exemptRoles,
                   'warehouse': selectedWarehouse,
                   'warehouseTouched': warehouseTouched,
                   if (policyTouched) 'field_policy': selectedPolicy,
@@ -1897,6 +1940,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           'scope': draft['scope'],
           'is_required': draft['isRequired'],
           'expiry_required': draft['expiryRequired'],
+          'exempt_roles': draft['exemptRoles'],
         });
       } else if (current == null) {
         await repository.addRequirement(
@@ -1904,6 +1948,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           scope: draft['scope'] as String,
           isRequired: draft['isRequired'] as bool,
           expiryRequired: draft['expiryRequired'] as bool,
+          exemptRoles: documentExemptRoles144(draft['exemptRoles']),
         );
       } else {
         await repository.updateRequirement(
@@ -1912,6 +1957,7 @@ class _WorkerDocumentPageState extends State<WorkerDocumentPage> {
           scope: draft['scope'] as String,
           isRequired: draft['isRequired'] as bool,
           expiryRequired: draft['expiryRequired'] as bool,
+          exemptRoles: documentExemptRoles144(draft['exemptRoles']),
         );
       }
       _reload();

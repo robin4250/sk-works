@@ -15,6 +15,7 @@ void main() {
   String state = 'prepared';
   var threeBusinesses = false;
   var wrongActor = false;
+  var receiptTest = false;
   const partners = [fixture.partner,
     '40000000-0000-0000-0000-000000000002',
     '40000000-0000-0000-0000-000000000003'];
@@ -23,11 +24,23 @@ void main() {
     state = 'prepared';
     threeBusinesses = false;
     wrongActor = false;
+    receiptTest = false;
     SkoLanguageController.pack.value = LanguagePackRegistry.resolve('ja');
     client = SupabaseClient('https://prepared-admin-fixture.invalid', 'public-fixture',
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       httpClient: MockClient((r) async {
+        if (r.url.path.endsWith('/handover_test_status141')) return http.Response(jsonEncode(receiptTest ? [fixture.partner] : []), 200, headers: {'content-type':'application/json'}, request:r);
         final body = jsonDecode(r.body) as Map<String, dynamic>;
+        if (r.url.path.endsWith('/issue_handover_test141')) {
+          mutations.add(body);
+          return http.Response(jsonEncode({'code': List.filled(48, 'a').join()}), 200, headers: {'content-type':'application/json'}, request:r);
+        }
+        if (r.url.path.endsWith('/finish_handover_test141')) {
+          mutations.add(body);
+          state = 'awaiting_owner';
+          receiptTest = false;
+          return http.Response('{}', 200, headers: {'content-type':'application/json'}, request:r);
+        }
         if (body['p_action'] == 'workspace') {
           return http.Response(jsonEncode({'contract_version': 1, 'items': [
             if (!threeBusinesses) {...fixture.offer(), 'state': state}
@@ -91,6 +104,30 @@ void main() {
     expect(find.text('検証用の連携を解除する'), findsNothing);
     expect(find.text('検証を終了して本人の受領待ちにする'), findsNothing);
     expect(mutations, isEmpty);
+  });
+  testWidgets('本人コードを変更せず明示確認後に検証コードを表示する', (t) async {
+    state = 'awaiting_owner';
+    await open(t);
+    await t.tap(find.text('検証用コードを発行'));
+    await t.pumpAndSettle();
+    expect(mutations, isEmpty);
+    await t.tap(find.text('確認して進む'));
+    await t.pumpAndSettle();
+    expect(mutations.single, {'p_partner': fixture.partner});
+    expect(find.text(List.filled(48, 'a').join()), findsOneWidget);
+  });
+  testWidgets('今回の検証は既存会社の連携解除を案内せず終了する', (t) async {
+    state = 'testing';
+    receiptTest = true;
+    await open(t);
+    expect(find.text('検証用の連携を解除する'), findsNothing);
+    await t.tap(find.text('今回の検証を終了'));
+    await t.pumpAndSettle();
+    expect(mutations, isEmpty);
+    await t.tap(find.text('確認して進む'));
+    await t.pumpAndSettle();
+    expect(mutations.single, {'p_partner': fixture.partner});
+    expect(find.text('社長ご本人の受領待ち'), findsOneWidget);
   });
   testWidgets('小さい画面でもボタンがはみ出さない', (t) async {
     t.view.physicalSize = const Size(320, 640);

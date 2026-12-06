@@ -1,3 +1,4 @@
+import '../daily_reports/work_session_report_entry139.dart';
 import '../../widgets/task_page.dart';
 import 'package:flutter/material.dart';
 
@@ -83,18 +84,24 @@ Future<CheckoutReportResumeTarget> openCheckoutReportResumeTarget(
   } else {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => DailyReportPage(
-          autoStartGuided135: true,
-          initialDate: current.workDate,
-          initialSiteId: current.siteId,
-          initialRouteAssignmentId: current.routeId,
-          initialReportId: current.reportId,
-          vehicleClockInId: current.sourceClockInId,
-          groupClockInAnchorId: current.sourceClockInId,
-          restrictedReporterRegistration: started != null,
-          registrationActorId: startedActor,
-          registrationCompanyId: started?.companyId,
-          registrationWorkerId: started?.workerId,
+        builder: (_) => WorkSessionReportEntry139(
+          anchorSourceId: current.sourceClockInId,
+          expectedReportId: current.reportId,
+          beforeLegacy: null,
+          reportBuilder: (context, binding) => DailyReportPage(
+            workSession139: binding,
+            autoStartGuided135: true,
+            initialDate: binding.candidates.workDate,
+            initialSiteId: binding.candidates.siteId,
+            initialRouteAssignmentId: binding.candidates.routeAssignmentId,
+            initialReportId: binding.reportId,
+            vehicleClockInId: current.sourceClockInId,
+            groupClockInAnchorId: current.sourceClockInId,
+            restrictedReporterRegistration: started != null,
+            registrationActorId: startedActor,
+            registrationCompanyId: started?.companyId,
+            registrationWorkerId: started?.workerId,
+          ),
         ),
       ),
     );

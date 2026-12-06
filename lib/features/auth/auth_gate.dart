@@ -9,6 +9,7 @@ import 'prepared_company_page.dart';
 import '../../international/language_switcher.dart';
 import 'invitation_flow_header.dart';
 import '../../international/language_controller.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../data/supabase_backend.dart';
@@ -37,6 +38,8 @@ class SupabaseAuthGate extends StatefulWidget {
     this.invitationKind,
     this.employeeInvitationOnly = false,
     this.invitationLifecycle,
+    this.initialAuthEntry,
+    this.supportInvitationPending = false,
   });
 
   final Widget Function(VoidCallback onSignOut) homeBuilder;
@@ -46,6 +49,12 @@ class SupabaseAuthGate extends StatefulWidget {
   final String? invitationKind;
   final bool employeeInvitationOnly;
   final InvitationGuideLifecycle? invitationLifecycle;
+  final SecureAuthEntry? initialAuthEntry;
+
+  /// Defer only this user's own-company wizard while accepting an external
+  /// support invitation. Registration approval and company-profile checks
+  /// above this branch remain mandatory; server permissions are unchanged.
+  final bool supportInvitationPending;
 
   @override
   State<SupabaseAuthGate> createState() => _SupabaseAuthGateState();
@@ -190,9 +199,8 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate>
 
     final companyScope = await companyScopeRead.value;
     if (!companyScope.exists) {
-      final offers = await PreparedCompanyRepository(
-        SupabaseBackend.client,
-      ).load();
+      final offers = await PreparedCompanyRepository(SupabaseBackend.client)
+          .load();
       if (SupabaseBackend.client.auth.currentUser?.id != user.id) {
         throw StateError('ログイン状態が変わりました。');
       }
@@ -212,7 +220,8 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate>
       return const _GateState.needsCompany();
     }
 
-    final adminSetupRepository = companyScope.needsAdminSetupCheck
+    final adminSetupRepository =
+        companyScope.needsAdminSetupCheck && !widget.supportInvitationPending
         ? AdminInitialSetupRepository.maybeCreate()
         : null;
     if (adminSetupRepository != null) {
@@ -339,13 +348,25 @@ class _SupabaseAuthGateState extends State<SupabaseAuthGate>
             dedicatedSlot: state.publisherSlot!,
             onSignOut: _signOut,
           ),
-          _GateStatus.unauthenticated => InitialOrReturningAuth131(
-            onAuthenticated: _reload,
-            companyInvitationCode: invitation?.code,
-            onTradeInvitation: _retainTradeInvitation131,
-            employeeInvitationOnly:
-                widget.employeeInvitationOnly && !_completedInvitationGuide,
-          ),
+          _GateStatus.unauthenticated =>
+            widget.initialAuthEntry == SecureAuthEntry.administratorRegistration
+                ? InitialOrReturningAuth131(
+                    forceFirstUse: true,
+                    onAuthenticated: _reload,
+                  )
+                : widget.initialAuthEntry != null
+                ? SecureAuthPage(
+                    onAuthenticated: _reload,
+                    entry: widget.initialAuthEntry!,
+                  )
+                : InitialOrReturningAuth131(
+                    onAuthenticated: _reload,
+                    companyInvitationCode: invitation?.code,
+                    onTradeInvitation: _retainTradeInvitation131,
+                    employeeInvitationOnly:
+                        widget.employeeInvitationOnly &&
+                        !_completedInvitationGuide,
+                  ),
           _GateStatus.invitationApprovalPending => InvitationApprovalWaiting131(
             reviewState: state.reviewState,
             onRefresh: _reload,

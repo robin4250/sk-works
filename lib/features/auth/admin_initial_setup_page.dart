@@ -7,6 +7,8 @@ import '../people/employee_initial_registration_page.dart';
 import '../people/employee_registration_page.dart';
 import '../qualifications/qualification_cloud_page.dart';
 import 'admin_initial_setup_repository.dart';
+import 'secondary_protected_page.dart';
+import '../support/support_sub_id_page142.dart';
 
 class AdminInitialSetupWizardPage extends StatefulWidget {
   const AdminInitialSetupWizardPage({
@@ -175,6 +177,20 @@ class _AdminInitialSetupWizardPageState
                           "管理者の初回設定はこの順番で進めます。現場登録や単価設定は初回必須ではなく、SKO開始後に通常メニューから設定できます。",
                         ),
                         style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.support_agent),
+                    label: Text(SkoLanguageController.isEnglish
+                        ? 'Open support sub IDs'
+                        : 'サブID管理を開く'),
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const SecondaryProtectedPage(
+                          title: 'サブID管理',
+                          child: SupportSubIdPage142(),
+                        ),
                       ),
                     ),
                   ),
